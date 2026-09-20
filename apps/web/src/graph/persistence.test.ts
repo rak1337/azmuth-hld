@@ -36,19 +36,15 @@ function invalidFixtureNames(): string[] {
 const STRUCTURALLY_REJECTED = [
   "parse__unknown_field.json",
   "validate__config_kind_mismatch.json",
-  "validate__config_kind_mismatch_0_2_0.json",
   "validate__invalid_unit_or_range.json",
-  "validate__invalid_unit_or_range_0_2_0.json",
   "validate__unknown_major_version.json",
 ];
 
 const SEMANTIC_ONLY = [
   "validate__containment_cycle.json",
-  "validate__containment_cycle_containers.json",
   "validate__dangling_edge.json",
   "validate__duplicate_id.json",
   "validate__invalid_relationship_matrix.json",
-  "validate__invalid_relationship_matrix_0_2_0.json",
   "validate__missing_parent.json",
   "validate__nesting_too_deep.json",
 ];

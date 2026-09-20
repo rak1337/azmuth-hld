@@ -279,11 +279,15 @@ impl Relationship {
 // two of them per relationship, so the matrix has exactly one source of truth.
 
 /// Kinds that originate a request: the source side of `calls` and `resolves_to`.
+///
+/// The 0.1.0 generic `load_balancer` is deliberately absent: routes, not calls, is what it does, and
+/// leaving it out keeps the whole 0.1.0 sub-matrix byte-for-byte unchanged (see
+/// [`tests::the_0_1_0_submatrix_is_unchanged`]).
 const fn issues_requests(kind: NodeKind) -> bool {
     use NodeKind::{
         ApiGateway, ApplicationLoadBalancer, Cdn, ContainerPlatform, External, ExternalSystem,
-        LoadBalancer, MobileClient, NetworkLoadBalancer, ReverseProxy, ServerlessFunction, Service,
-        TrainingJob, WebClient, Worker,
+        MobileClient, NetworkLoadBalancer, ReverseProxy, ServerlessFunction, Service, TrainingJob,
+        WebClient, Worker,
     };
     matches!(
         kind,
@@ -297,7 +301,6 @@ const fn issues_requests(kind: NodeKind) -> bool {
             | ContainerPlatform
             | TrainingJob
             | Cdn
-            | LoadBalancer
             | NetworkLoadBalancer
             | ApplicationLoadBalancer
             | ApiGateway
@@ -750,6 +753,65 @@ mod tests {
             Relationship::ReadsFrom,
             NodeKind::Database
         ));
+    }
+
+    /// The whole 0.1.0 sub-matrix — every 0.1.0 kind and relationship — is unchanged in 0.2.0.
+    ///
+    /// This is the exhaustive compatibility statement for a consumer still on 0.1.0: the new kinds add
+    /// rows, but they do not alter what a document made only of 0.1.0 kinds permits.
+    #[test]
+    fn the_0_1_0_submatrix_is_unchanged() {
+        use NodeKind::{Cache, Database, External, LoadBalancer, Queue, Service, Worker};
+        use Relationship::{Calls, ConsumesFrom, PublishesTo, ReadsFrom, RoutesTo, WritesTo};
+
+        let v0_kinds = [
+            Service,
+            Worker,
+            Database,
+            Cache,
+            Queue,
+            LoadBalancer,
+            External,
+        ];
+        let v0_relationships = [
+            Calls,
+            ReadsFrom,
+            WritesTo,
+            PublishesTo,
+            ConsumesFrom,
+            RoutesTo,
+        ];
+
+        let expected = |source: NodeKind, relationship: Relationship, target: NodeKind| -> bool {
+            match relationship {
+                Calls => {
+                    matches!(source, Service | Worker | External)
+                        && matches!(target, Service | External)
+                }
+                ReadsFrom => {
+                    matches!(source, Service | Worker) && matches!(target, Database | Cache)
+                }
+                WritesTo => {
+                    matches!(source, Service | Worker) && matches!(target, Database | Cache | Queue)
+                }
+                PublishesTo => matches!(source, Service | Worker) && matches!(target, Queue),
+                ConsumesFrom => matches!(source, Service | Worker) && matches!(target, Queue),
+                RoutesTo => matches!(source, LoadBalancer) && matches!(target, Service | External),
+                _ => unreachable!("only 0.1.0 relationships are enumerated"),
+            }
+        };
+
+        for source in v0_kinds {
+            for relationship in v0_relationships {
+                for target in v0_kinds {
+                    assert_eq!(
+                        is_allowed(source, relationship, target),
+                        expected(source, relationship, target),
+                        "0.1.0 triple {source:?} {relationship:?} {target:?} changed"
+                    );
+                }
+            }
+        }
     }
 
     /// Representative derived rows for the 0.2.0 additions.
