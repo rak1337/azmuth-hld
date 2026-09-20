@@ -118,6 +118,35 @@
       "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
       "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
       "note": "Tip of the authorized stack; the combined candidate under re-review is this SHA."
+    },
+    {
+      "task_id": "GRAPH-002",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "plan_revision": "6ef96f0",
+      "candidate_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "branch": "deepseek/graph-002",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/graph-002",
+      "reserved_paths": [
+        "crates/domain/src/report.rs",
+        "apps/api/src/",
+        "packages/contracts/",
+        "apps/web/src/graph/validation.ts",
+        "tests/e2e/validation-boundary.spec.ts",
+        "docs/10-project/decisions/ADR-0008-validation-boundary.md"
+      ],
+      "reserved_contracts": [
+        "Validation report contract 0.1.0"
+      ],
+      "dependencies": [
+        "Remediated stack tip 2e272b4d (unreviewed, unintegrated)",
+        "User direction 2026-09-20 to implement GRAPH-002 with review deferred to later",
+        "No new dependencies: axum DefaultBodyLimit and the existing serde/tower stack"
+      ],
+      "started_at": "2026-09-20T19:15:00Z",
+      "heartbeat_at": "2026-09-20T20:05:00Z",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "note": "Closes R07b. Adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed. The measured collection maxima exceed the declared document limit; reconciliation is returned to review."
     }
   ],
   "mode": "manual_serialized_assignments",

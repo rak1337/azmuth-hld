@@ -24,7 +24,7 @@
     "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "AWAITING_CODEX_REREVIEW",
+  "current_task": "GRAPH-002_AWAITING_REVIEW",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -33,13 +33,13 @@
     "rereview_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
     "disposition": {
       "fixed_pending_re_review": ["R01", "R02", "R03", "R04", "R05", "R06", "R08", "R09"],
-      "partly_fixed_returned_to_review": ["R07 (R07a fixed; R07b transport boundary needs pre-code review)"],
+      "partly_fixed_returned_to_review": ["R07 (R07a fixed; R07b implemented at GRAPH-002 under user authorization, awaiting review)"],
       "combined_candidate": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef"
     },
     "open": [
-      "Codex re-review of the corrected candidates; no verdict exists yet",
-      "R07b focused plan: packet prepared in docs/10-project/tasks/GRAPH-002.md; needs explicit user authorization for a transport surface and a Codex pre-code review before any code",
-      "cross-process contract round-trip evidence, which depends on GRAPH-002"
+      "Codex re-review of the corrected candidates and of GRAPH-002; no verdict exists yet",
+      "The declared collection maxima exceed the declared document limit; reconciling them is returned to review (docs/10-project/handoffs/GRAPH-002-measurement.md)",
+      "GRAPH-002 adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed"
     ]
   },
   "candidates": {
@@ -77,6 +77,15 @@
       "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
       "status": "remediated_R01_R03_R08_awaiting_re_review",
       "integrated": false
+    },
+    "GRAPH-002": {
+      "branch": "deepseek/graph-002",
+      "worktree": ".worktrees/graph-002",
+      "base_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "candidate_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Closes R07b under recorded user direction; review deferred by the user to later."
     }
   },
   "completed": [
