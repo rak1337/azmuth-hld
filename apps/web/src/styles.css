@@ -249,7 +249,7 @@ p {
 }
 
 .bar__checks[data-count]:not([data-count="0"]) {
-  color: var(--color-error);
+  color: var(--color-warn);
 }
 
 .bar__key {
@@ -629,7 +629,7 @@ p {
 }
 
 .ribbon__segment[data-filled="false"] .ribbon__segment-fill {
-  opacity: 0.25;
+  opacity: 0.45;
 }
 
 .ribbon__segment[data-active="true"] .ribbon__segment-fill {
@@ -703,7 +703,7 @@ p {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: min(900px, 72vw);
+  max-width: min(1040px, 80vw);
   padding: var(--space-3);
   pointer-events: none;
   background: var(--color-surface-overlay);
@@ -740,11 +740,14 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /*
+   * One line each is the design; the text is written to fit at 1440. It wraps rather than being clipped,
+   * because a line that is cut off mid-word is a sentence the reader cannot finish.
+   */
+  white-space: normal;
+  text-wrap: pretty;
 }
 
 .pressure__line > span {
@@ -2007,30 +2010,9 @@ p {
 /* Every value is a token; no colour literal appears in this file.              */
 
 /*
- * The shell has one more row than UI-002's: the causal timeline, when the user opens it, is a real row
- * rather than an overlay, so it never covers the canvas or the drill-down.
+ * UI-005 removed the timeline row this section used to add: the timeline is a drawer now, opened from the
+ * command palette, and the ribbon is the one row of the screen that shows time.
  */
-.app {
-  grid-template-rows: var(--header-height) minmax(0, 1fr) auto var(--status-height) auto;
-}
-
-.app__transport {
-  grid-row: 5;
-}
-
-.app__timeline {
-  grid-row: 3;
-  min-height: 0;
-  overflow: auto;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-}
-
-.app__rail-block--run {
-  flex: 0 0 auto;
-  overflow: visible;
-}
-
 
 /* ------------------------------------------------------------------ capacity */
 .capacity-shell summary {

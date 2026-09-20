@@ -466,9 +466,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
+      // A slider is not a text field: after scrubbing, `F`, `T`, `X` and the lens keys must still work.
+      // Only controls that take text (or a select, or a rich-text surface) swallow the shortcuts.
+      const inputType = target instanceof HTMLInputElement ? target.type : "";
       const typing =
         target instanceof HTMLElement &&
-        (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+        (target.isContentEditable ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          (target.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(inputType)));
 
       if (event.key === "Escape") {
         if (diagnosticsOpen) {
@@ -698,11 +704,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          * the document's own controls away exactly when a component is selected, and the two answer
          * different questions: what is inside it now, and what it is.
          */}
-        {frame === null || simulationState.selectedStationId === null ? null : (
-          <div className="app__inspector-drill">
-            <StationDrilldown />
-          </div>
-        )}
+        {/*
+         * In the Levers lens the handles come first: the lens exists to be dragged, and a reader who has
+         * to scroll past the drill-down to find the lever has been given a panel instead of a lever.
+         */}
         {lens !== "levers" || selectedNode === undefined ? null : (
           <Levers
             nodeId={selectedNode.id}
@@ -712,6 +717,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
               dispatch({ type: "node/configure", id, configuration })
             }
           />
+        )}
+        {frame === null || simulationState.selectedStationId === null ? null : (
+          <div className="app__inspector-drill">
+            <StationDrilldown />
+          </div>
         )}
         <Inspector
           document={editor.document}
@@ -763,7 +773,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           selectionOverlay={selectionOverlay}
         />
         {lens === "pressure" ? <PressureHeadline /> : null}
-        {lens === "trace" || ribbon !== null ? <Ribbon /> : null}
+        {/*
+         * The ribbon is a function of a run, so it is not on a canvas that has nothing to replay — and it
+         * never covers the empty state, which is the one screen a first-time visitor has to be able to
+         * click through.
+         */}
+        {frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
         <SimulationOverlay />
       </main>
 

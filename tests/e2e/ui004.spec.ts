@@ -20,6 +20,23 @@ const EVIDENCE = "docs/10-project/evidence/ui-004";
 const NODE_WIDTH = 200;
 const NODE_HEIGHT = 220;
 
+/**
+ * Opens the command palette.
+ *
+ * UI-005 moved the component vocabulary behind one search box and the run panel behind a drawer, so the
+ * journey opens what it is about. The assertions themselves are UI-004's and are unchanged.
+ */
+async function openPalette(page: Page): Promise<void> {
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("command-palette")).toBeVisible();
+}
+
+/** Opens the run panel drawer, which is where the engine's own figures are now read. */
+async function openRunPanel(page: Page): Promise<void> {
+  await page.getByTestId("open-run").click();
+  await expect(page.getByTestId("run-panel")).toBeVisible();
+}
+
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
@@ -49,6 +66,7 @@ function canvasNode(page: Page, label: string) {
 test.describe("the palette offers the contract's whole vocabulary", () => {
   test("renders 34 kinds in eight families and all 15 relationships", async ({ page }) => {
     await page.goto("/");
+    await openPalette(page);
 
     await expect(page.getByTestId("palette-count")).toHaveText("34 of 34 components shown");
     await expect(page.locator("[data-kind]")).toHaveCount(34);
@@ -77,6 +95,7 @@ test.describe("the palette offers the contract's whole vocabulary", () => {
     await expect(page.locator(".react-flow__node", { hasText: "Training job" })).toHaveCount(1);
 
     // And every relationship is selectable where the matrix permits it.
+    await openPalette(page);
     await page.getByTestId("palette-kind-service").click();
     await expect(page.getByTestId("palette-relationship-calls")).toBeEnabled();
     await expect(page.getByTestId("palette-relationship-calls")).toHaveAttribute("aria-pressed", "false");
@@ -269,6 +288,7 @@ test.describe("the capacity route answers a load sweep", () => {
     });
 
     await loadExampleAndRun(page);
+    await openRunPanel(page);
     await page.getByTestId("capacity-shell").locator("summary").click();
     await expect(page.getByTestId("capacity-panel")).toBeVisible();
 
@@ -308,9 +328,11 @@ test.describe("the capacity route answers a load sweep", () => {
     await loadExampleAndRun(page);
     // A day-long window at 100 ms buckets asks for 864 000 buckets, past the route's declared cap. The
     // engine refuses rather than clamping, and the panel shows the refusal instead of a sweep.
+    await openRunPanel(page);
     await page.getByTestId("run-duration").fill("86400000");
     // Wait for the run's own re-request to settle, so the sweep below is the only thing in flight.
     await expect(page.getByTestId("run-panel")).toContainText("refused", { timeout: 30_000 });
+    await openRunPanel(page);
     await page.getByTestId("capacity-shell").locator("summary").click();
     await page.getByTestId("capacity-run").click();
     await expect(page.getByTestId("capacity-refusal")).toBeVisible({ timeout: 60_000 });
@@ -416,12 +438,13 @@ test.describe("the surface is captured at 1440x900", () => {
     await useTheme(page, "dark");
     await page.screenshot({ path: `${EVIDENCE}/01-run-dark-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/02-canvas-dark-1440x900.png` });
-    await page.locator(".app__rail").screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
+    await openPalette(page);
+    await page.screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
 
     await useTheme(page, "light");
     await page.screenshot({ path: `${EVIDENCE}/09-run-light-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/10-canvas-light-1440x900.png` });
-    await page.locator(".app__rail").screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
+    await page.screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
     await useTheme(page, "dark");
 
     // A single card at reading size, so the interior is inspected and not guessed at.
@@ -436,6 +459,7 @@ test.describe("the surface is captured at 1440x900", () => {
 
     // The sweep, with the engine's answer on screen. The rail scrolls, so the capture is clipped to the
     // rail's own box after the result is brought into view.
+    await openRunPanel(page);
     await page.getByTestId("capacity-shell").locator("summary").click();
     await page.getByTestId("capacity-run").click();
     await expect(page.getByTestId("capacity-result")).toBeVisible({ timeout: 60_000 });

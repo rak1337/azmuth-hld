@@ -40,6 +40,7 @@ test("refuses to save while the validator cannot be reached", async ({ page }) =
   await expect(page.getByText("Components · 8")).toBeVisible({ timeout: 15_000 });
 
   await page.route("**/api/graphs/validate", (route) => route.abort());
-  await page.getByTestId("save-graph").click();
+  await page.keyboard.press("/");
+  await page.getByTestId("command-save").click();
   await expect(page.getByText("Save refused: the validator is unreachable")).toBeVisible();
 });

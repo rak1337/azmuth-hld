@@ -159,10 +159,17 @@ function OverlayAnchor({
   if (at === undefined) {
     return null;
   }
-  const left = panX + (at.x + NODE_WIDTH + 16) * zoom;
+  // Beside the card, or on its other side when the card is near the right edge: an overlay that runs off
+  // the canvas is a panel the reader cannot reach.
+  const WIDTH = 336;
+  const right = panX + (at.x + NODE_WIDTH + 16) * zoom;
+  const left = right + WIDTH > window.innerWidth - 8 ? panX + at.x * zoom - WIDTH - 16 : right;
   const top = panY + at.y * zoom;
   return (
-    <div className="selection-anchor" style={{ left: `${String(left)}px`, top: `${String(Math.max(12, top))}px` }}>
+    <div
+      className="selection-anchor"
+      style={{ left: `${String(Math.max(8, left))}px`, top: `${String(Math.max(12, top))}px` }}
+    >
       {children}
     </div>
   );

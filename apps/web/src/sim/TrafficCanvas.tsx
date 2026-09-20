@@ -378,10 +378,12 @@ export function TrafficCanvas({
           if (place === undefined || waiting === 0) {
             continue;
           }
+          // Screen coordinates, like every other mark on this surface: the chips sit on the card's own
+          // top-right corner whatever the pan and zoom are.
+          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
           const drawn = Math.min(waiting, MAX_DRAWN_CHIPS);
           for (let at = 0; at < drawn; at += 1) {
-            const y = place.y - 6 - at * 5;
-            context.strokeRect(place.x + NODE_WIDTH - 26, y - 3, 20, 3);
+            context.strokeRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
           }
         }
       }
@@ -393,22 +395,22 @@ export function TrafficCanvas({
           if (place === undefined || station.queueDepth === 0) {
             continue;
           }
+          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
           const drawn = Math.min(station.queueDepth, MAX_DRAWN_CHIPS);
           context.fillStyle = station.band === "saturated" ? current.error : current.warn;
           for (let at = 0; at < drawn; at += 1) {
-            const y = place.y - 6 - at * 5;
-            context.fillRect(place.x + NODE_WIDTH - 26, y - 3, 20, 3);
+            context.fillRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
           }
           // The count is always a number, and the ghost is always a comparison rather than the only cue.
           context.fillStyle = current.text;
-          context.textAlign = "left";
+          context.textAlign = "right";
           context.font = `${String(Math.round(11 * scale))}px ${current.fontFamily}`;
           const ghostDepth = ghost?.get(station.id) ?? null;
           const comparison = ghostDepth === null || ghostDepth === station.queueDepth ? "" : ` (was ${String(ghostDepth)})`;
           context.fillText(
             `${String(station.queueDepth)} waiting${station.queueDepth > drawn ? ` · ${String(drawn)} drawn` : ""}${comparison}`,
-            place.x + NODE_WIDTH - 30,
-            place.y - 14 - drawn * 5,
+            corner.x,
+            corner.y - 14 - drawn * 5,
           );
         }
       }

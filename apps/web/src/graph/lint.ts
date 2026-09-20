@@ -14,8 +14,7 @@
 
 import type { Graph, NodeId, NodeKind } from "@azmuth-hld/contracts";
 
-import { derivedIngress } from "../sim/frame";
-import { CONFIG_NUMERIC_BOUNDS, PERMITTED_CONFIG_KEYS } from "./model";
+import { CONFIG_KEYS, CONFIG_NUMERIC_BOUNDS, PERMITTED_CONFIG_KEYS } from "./model";
 
 /** One named design check one component fails. */
 export interface DesignCheck {
@@ -32,6 +31,16 @@ export interface DesignChecks {
   /** Checks that are about the document rather than one component. */
   readonly documentChecks: readonly string[];
 }
+
+/**
+ * Kinds that declare a placement scope rather than a participant in a request's path.
+ *
+ * A region, an availability zone and a virtual network are where things are, not things a request is
+ * routed to: the contract's own relationship vocabulary has no edge that carries traffic into one, so
+ * "nothing routes into or out of it" is what the document means rather than a fault. They are excluded
+ * from the isolation check for exactly that reason.
+ */
+const PLACEMENT_KINDS: readonly NodeKind[] = ["region", "availability_zone", "virtual_network"];
 
 /** Kinds whose whole purpose is to choose between successors. */
 const BALANCING_KINDS: readonly NodeKind[] = [
@@ -63,6 +72,9 @@ export function lintDocument(graph: Graph): DesignChecks {
   // Rule: isolated-component. A component nothing routes into or out of cannot be exercised by any run,
   // so it is either a mistake or a note to self — and the surface says which it looks like.
   for (const node of graph.nodes) {
+    if (PLACEMENT_KINDS.includes(node.kind)) {
+      continue;
+    }
     if ((incoming.get(node.id) ?? 0) === 0 && (outgoing.get(node.id) ?? []).length === 0) {
       checks.push({
         nodeId: node.id,
@@ -72,38 +84,16 @@ export function lintDocument(graph: Graph): DesignChecks {
     }
   }
 
-  // Rule: unreachable-from-ingress. The engine derives ingress as the components no relationship targets,
-  // so a component the walk never reaches can never be arrived at either.
-  const ingress = derivedIngress(graph);
-  if (ingress.length === 0 && graph.nodes.length > 0) {
-    documentChecks.push(
-      "no-ingress: every component is the target of a relationship, so the engine derives no ingress and no request can enter",
-    );
-  }
-  const reached = new Set<NodeId>();
-  const queue = [...ingress];
-  while (queue.length > 0) {
-    const id = queue.pop();
-    if (id === undefined || reached.has(id)) {
-      continue;
-    }
-    reached.add(id);
-    for (const next of outgoing.get(id) ?? []) {
-      if (!reached.has(next)) {
-        queue.push(next);
-      }
-    }
-  }
-  for (const node of graph.nodes) {
-    if (!reached.has(node.id)) {
-      checks.push({
-        nodeId: node.id,
-        rule: "unreachable-from-ingress",
-        message:
-          "unreachable-from-ingress: no path reaches it from a component the engine derives as ingress",
-      });
-    }
-  }
+  /*
+   * There is deliberately no reachability check here.
+   *
+   * The engine derives ingress as the components no relationship targets, and it routes a completion
+   * through the successors of its own derived model — which this module cannot see before a run. A walk
+   * over the document's declared edges would use a different direction from the engine's for
+   * relationships like `consumes_from`, and a check that says "no path reaches this" on that basis is a
+   * conclusion the document does not support. DESIGN_STANDARD rule 1: nothing is reported that the
+   * engine did not report.
+   */
 
   for (const node of graph.nodes) {
     // Rule: balancer-with-one-successor. A load balancer's whole job is choosing between successors, so
@@ -117,11 +107,22 @@ export function lintDocument(graph: Graph): DesignChecks {
       });
     }
 
-    // Rules the contract states: configuration a kind does not permit, and numeric configuration outside
-    // the bounds the contract declares.
+    /*
+     * Rules the contract states: configuration a kind does not permit, and numeric configuration outside
+     * the bounds the contract declares.
+     *
+     * Only keys this surface's editor knows (contract v0.1.0's `CONFIG_KEYS`) are judged. The 0.2.0
+     * contract added thirty more keys — `record_type`, `tls_termination`, `accelerator`, `role`, `shards`
+     * — and `PERMITTED_CONFIG_KEYS` mirrors only the older set, so judging an unknown key against it would
+     * report a violation on a document the authoritative validator accepts. A key outside this surface's
+     * knowledge is left to the validator, which is the only thing that decides legality.
+     */
     const permitted = PERMITTED_CONFIG_KEYS[node.kind] ?? [];
     for (const [key, value] of Object.entries(node.configuration as Record<string, unknown>)) {
       if (value === null || value === undefined) {
+        continue;
+      }
+      if (!(CONFIG_KEYS as readonly string[]).includes(key)) {
         continue;
       }
       if (!(permitted as readonly string[]).includes(key)) {

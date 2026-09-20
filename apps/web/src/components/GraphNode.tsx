@@ -117,6 +117,8 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       className="graph-node"
       data-selected={selected ? "true" : undefined}
       data-dimmed={data.dimmed === true ? "true" : undefined}
+      /* The named checks this card fails, so a reader and a test can both see there is one. */
+      data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
       style={style}
     >
       <Handle type="target" position={Position.Left} />
@@ -140,10 +142,9 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
           // A design check, inline on the card that fails it, naming the rule it implements. It is the
           // document's own conclusion, not a run's, so it is here before anything is simulated.
           <Badge
-            tone="error"
+            tone="warn"
             dot
             title={(data.lint ?? []).join("\n")}
-            data-testid={`node-lint-${id}`}
           >
             {`${String((data.lint ?? []).length)} check${(data.lint ?? []).length === 1 ? "" : "s"}`}
           </Badge>

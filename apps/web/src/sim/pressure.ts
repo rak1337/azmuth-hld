@@ -189,7 +189,9 @@ export function capacityBinding(capacity: CapacityReport | null): {
  * binding load that is still below the declared threshold.
  *
  * A station below the threshold cannot be what is binding, so changing it cannot remove the constraint.
- * The response carries the figure; this picks it and says why.
+ * A station whose kind declares a capacity field is preferred, because "adding a replica to it does not
+ * help" is the sentence a reader can act on; where none is below the threshold the most-utilised station
+ * that is below it is named instead, and the line says its kind declares no capacity field.
  */
 export function doesNotHelp(
   capacity: CapacityReport | null,
@@ -205,7 +207,11 @@ export function doesNotHelp(
   if (point === undefined) {
     return null;
   }
-  let best: { stationId: string; permille: number | null } | null = null;
+  const parametersOf = (stationId: string) => {
+    const kind = capacity.model.stations.find((station) => station.station_id === stationId)?.kind;
+    return capacity.model.kind_parameters.find((candidate) => candidate.kind === kind) ?? null;
+  };
+  let best: { stationId: string; permille: number; scalable: boolean } | null = null;
   for (const station of point.stations) {
     if (station.station_id === binding.stationId) {
       continue;
@@ -213,23 +219,25 @@ export function doesNotHelp(
     if (station.utilisation_permille === null || station.utilisation_permille >= binding.thresholdPermille) {
       continue;
     }
-    if (
+    const scalable = parametersOf(station.station_id)?.scalable ?? false;
+    const better =
       best === null ||
-      (station.utilisation_permille ?? 0) > (best.permille ?? -1) ||
-      (station.utilisation_permille === best.permille && station.station_id < best.stationId)
-    ) {
-      best = { stationId: station.station_id, permille: station.utilisation_permille };
+      (scalable && !best.scalable) ||
+      (scalable === best.scalable &&
+        (station.utilisation_permille > best.permille ||
+          (station.utilisation_permille === best.permille && station.station_id < best.stationId)));
+    if (better) {
+      best = { stationId: station.station_id, permille: station.utilisation_permille, scalable };
     }
   }
   if (best === null) {
     return null;
   }
-  const kind = capacity.model.stations.find((station) => station.station_id === best?.stationId)?.kind;
-  const parameters = capacity.model.kind_parameters.find((candidate) => candidate.kind === kind);
+  const parameters = parametersOf(best.stationId);
   return {
     stationId: best.stationId,
     permille: best.permille,
-    scalable: parameters?.scalable ?? false,
+    scalable: best.scalable,
     change: parameters?.scale_field ?? "",
   };
 }
@@ -307,13 +315,13 @@ function queueEvidence(growth: QueueGrowth | null): PressureEvidence {
   if (growth.maxDepth === growth.minDepth) {
     return {
       id: "queue-growth",
-      text: `queue held at ${String(growth.maxDepth)} across the ${String(growth.atPositionMs)} ms observed, from the trace's own queue_depth`,
+      text: `queue held at ${String(growth.maxDepth)} across the ${String(growth.atPositionMs)} ms observed, from the trace's queue_depth`,
       projection: false,
     };
   }
   return {
     id: "queue-growth",
-    text: `queue grew ${String(growth.minDepth)} → ${String(growth.maxDepth)} between ${String(growth.fromMs)} ms and ${String(growth.toMs)} ms, from the trace's own queue_depth`,
+    text: `queue grew ${String(growth.minDepth)} → ${String(growth.maxDepth)} between ${String(growth.fromMs)} ms and ${String(growth.toMs)} ms, from the trace's queue_depth`,
     projection: false,
   };
 }
@@ -355,10 +363,10 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
       : `would drain it to ${formatPermille(candidate.projection.observed_utilisation_permille)}`;
   const expressible = candidate.expressible_in_contract
     ? ""
-    : " (contract v0 cannot express that change for this kind, so the run's service time is the lever)";
+    : "; contract v0 has no field for it on this kind, so the run's service time is the lever";
   return {
     id: "projection",
-    text: `${change} ${projected} — a projection the engine re-simulated, not a promise${expressible}`,
+    text: `${change} ${projected} — projection, not a promise${expressible}`,
     projection: true,
   };
 }
@@ -391,11 +399,11 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
     ? `adding a ${pick.change === "concurrency" ? "concurrency slot" : "replica"} to ${pick.stationId}`
     : `changing ${pick.stationId}`;
   const because = pick.scalable
-    ? `${pick.stationId} sits at ${formatPermille(pick.permille)} at the binding load, below the ${String(thresholdPermille)} ‰ threshold`
-    : `${pick.stationId} sits at ${formatPermille(pick.permille)}, below the ${String(thresholdPermille)} ‰ threshold, and its kind declares no capacity field`;
+    ? `${pick.stationId} is at ${formatPermille(pick.permille)} at the binding load, below the ${String(thresholdPermille)} ‰ threshold`
+    : `${pick.stationId} is at ${formatPermille(pick.permille)}, below the ${String(thresholdPermille)} ‰ threshold, and its kind declares no capacity field`;
   return {
     id: "does-not-help",
-    text: `${lever} does not help — ${because}, so the constraint is not there — a projection from the swept model`,
+    text: `${lever} does not help — ${because}, so the constraint is not there — projection`,
     projection: true,
   };
 }

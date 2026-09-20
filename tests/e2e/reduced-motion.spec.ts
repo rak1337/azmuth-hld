@@ -34,7 +34,9 @@ test("keeps the whole surface readable without motion", async ({ page }) => {
   await expect(page.getByTestId("drill-panel")).toBeVisible();
   await expect(page.getByTestId("drill-live-queue")).toContainText("queue 4");
 
-  await page.getByTestId("transport-timeline").click();
+  // The timeline is a drawer now, reached from the command palette, and it is still complete at rest.
+  await page.keyboard.press("/");
+  await page.getByTestId("command-timeline").click();
   await expect(page.getByTestId("timeline-host").locator("canvas")).toBeVisible();
   await expect(page.getByTestId("timeline-facts")).toContainText("events");
 
