@@ -2,6 +2,17 @@
 
 ## Unreleased — 2026-09-20
 
+### Review remediation — GRAPH-001 (R07a, R09)
+
+- R09: CI now runs `pnpm contracts:check` in the web job, and a new test proves the gate exits non-zero
+  when a generated declaration is deliberately tampered with, so JSON Schema → TypeScript drift is
+  actually enforced rather than merely available.
+- R07a: the committed JSON Schema is now derived from the same Rust constants and rule functions the
+  validator uses — version pattern, identifier shape and length, collection maxima, numeric bounds, text
+  lengths and per-kind configuration key sets. The schema rejects 4 of the 10 committed invalid fixtures;
+  the other 6 are referential invariants that JSON Schema cannot express and remain Rust-only. That gap
+  is documented explicitly and returned for review as R07b rather than papered over.
+
 ### GRAPH-001 System Graph contract v0 (candidate, not integrated)
 
 - Implemented the versioned contract in `crates/domain`: envelope, nodes, edges, kind-specific

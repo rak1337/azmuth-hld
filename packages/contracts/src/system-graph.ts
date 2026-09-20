@@ -14,6 +14,39 @@
  */
 export type JsSafeU64 = string;
 /**
+ * A node in the System Graph.
+ *
+ * This interface was referenced by `Graph`'s JSON-Schema
+ * via the `definition` "Node".
+ */
+export type Node = {
+  configuration: NodeConfiguration;
+  /**
+   * Opaque node identifier, unique among nodes.
+   */
+  id: string;
+  /**
+   * Node kind.
+   */
+  kind: "service" | "worker" | "database" | "cache" | "queue" | "load_balancer" | "external";
+  /**
+   * Display label. Never used as a key.
+   */
+  label: string;
+  /**
+   * Optional containing node. Generic containment only in v0.
+   */
+  parent_id?: NodeId | null;
+  /**
+   * Sources backing this node.
+   */
+  source_refs?: SourceRef[];
+  /**
+   * Optional technology catalog reference.
+   */
+  technology?: TechnologyRef | null;
+};
+/**
  * Load-balancer distribution algorithm.
  *
  * This interface was referenced by `Graph`'s JSON-Schema
@@ -92,6 +125,8 @@ export type SourceKind = "human" | "document" | "import" | "simulation" | "measu
 export interface Graph {
   /**
    * Edges in this graph.
+   *
+   * @maxItems 20000
    */
   edges: Edge[];
   /**
@@ -100,6 +135,8 @@ export interface Graph {
   graph_id: string;
   /**
    * Nodes in this graph.
+   *
+   * @maxItems 5000
    */
   nodes: Node[];
   provenance: Provenance;
@@ -161,39 +198,6 @@ export interface EdgeBehavior {
    * Request timeout in whole milliseconds.
    */
   timeout_ms?: number | null;
-}
-/**
- * A node in the System Graph.
- *
- * This interface was referenced by `Graph`'s JSON-Schema
- * via the `definition` "Node".
- */
-export interface Node {
-  configuration: NodeConfiguration;
-  /**
-   * Opaque node identifier, unique among nodes.
-   */
-  id: string;
-  /**
-   * Node kind.
-   */
-  kind: "service" | "worker" | "database" | "cache" | "queue" | "load_balancer" | "external";
-  /**
-   * Display label. Never used as a key.
-   */
-  label: string;
-  /**
-   * Optional containing node. Generic containment only in v0.
-   */
-  parent_id?: NodeId | null;
-  /**
-   * Sources backing this node.
-   */
-  source_refs?: SourceRef[];
-  /**
-   * Optional technology catalog reference.
-   */
-  technology?: TechnologyRef | null;
 }
 /**
  * Kind-specific configuration.

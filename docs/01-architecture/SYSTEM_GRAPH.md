@@ -100,10 +100,31 @@ Simulation semantics, events and metrics (SIM-001); view state, positions, selec
 deployment and telemetry metadata; container kinds; graph digests; the Engineering Knowledge Graph;
 repository ingestion; 3D.
 
+## What the generated schema enforces, and what only Rust enforces
+
+The committed JSON Schema is derived from the Rust types and rules by `schemars` plus generated
+constraint injection that reads the same constants and rule functions the validator uses. It therefore
+enforces, without any hand-written duplicate of the rules:
+
+- the `schema_version` major pattern, identifier shape and length, `revision` shape and
+  non-blank label and reference text;
+- node and edge collection maxima, and the declared numeric bounds on configuration and behaviour;
+- per-node-kind configuration key sets: a key that is not permitted for the kind must be absent or
+  `null`, matching the validator's "null means absent" rule.
+
+It **cannot** express the referential invariants, which are enforced only by `validate`: duplicate
+identifiers, dangling edge endpoints, missing parents, containment cycles, nesting depth, and the
+relationship matrix — whose legality depends on the kinds of the referenced nodes. Of the ten committed
+invalid fixtures, the schema rejects four and the remaining six are semantic-only. **Schema acceptance
+is therefore not semantic validity**, and no consumer may present it as such. Closing that gap requires
+invoking the Rust validator across a transport boundary, which is a separate reviewed task
+(`docs/10-project/reviews/2026-09-20-deepseek-review-response.md`, R07b).
+
 ## Verification
 
-`cargo test -p visulog-domain` covers the fixture set and the Rust → JSON → Rust round-trip;
-`pnpm --filter @visulog/contracts test` validates the same fixtures against the generated types and
-schema; `pnpm contracts:check` fails when the generated artifacts are stale. Regenerate with
-`cargo run -p visulog-domain --example export_schema` and `pnpm contracts:gen`. None of this is
-review-approved.
+`cargo test -p visulog-domain` covers the fixture set, the Rust → JSON → Rust round-trip and the
+presence of the derived schema constraints; `pnpm --filter @visulog/contracts test` validates the same
+fixtures against the generated artifacts and proves the drift gate fails on a tampered declaration;
+`pnpm contracts:check` fails when the committed TypeScript no longer matches the committed schema, and it
+runs in CI. Regenerate with `cargo run -p visulog-domain --example export_schema` and `pnpm contracts:gen`.
+None of this is review-approved.

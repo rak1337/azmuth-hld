@@ -16,3 +16,5 @@ __pycache__/
 *.pyc
 .worktrees/
 .agent-runtime/
+# Scratch directory used by the contract drift-gate test
+.drift-check/
