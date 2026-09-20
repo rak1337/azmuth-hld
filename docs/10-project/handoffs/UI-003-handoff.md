@@ -2,7 +2,7 @@
 
 **Task:** [UI-003](../tasks/UI-003.md) · **Branch:** `deepseek/ui-003` · **Worktree:** `.worktrees/ui-003`
 **Base:** `f0545d4` (the integrator's commit carrying the UI-002 workbench and SIM-002's multi-station
-engine) · **Candidate:** the tip of `deepseek/ui-003` at handoff, recorded below.
+engine) · **Candidate:** `58f64f6`, the tip of `deepseek/ui-003` at handoff.
 **Status:** implemented, tested and evidenced. No DONE and no integration is claimed; review at the
 recorded SHA is the next gate.
 
