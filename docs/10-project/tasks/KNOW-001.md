@@ -127,3 +127,92 @@ Post-review reference: NOT_RUN.
 ## Finding dispositions and integration evidence
 
 Integrator's section. Populated in `## Evidence` and in the handoff; not claimed by the author.
+
+## Evidence
+
+Appended by the authoring session on 2026-09-20, from this worktree only.
+
+### Candidate SHA
+
+- Candidate SHA: **PENDING — set by the record commit that follows this one** (the record commit changes
+  only this line). The candidate is the commit that adds this section, `docs/03-knowledge/comparison.md`,
+  `docs/10-project/handoffs/KNOW-001-handoff.md` and the two index lines.
+- Base SHA: `ca705c18d9b036eaeb4193d00ddad099db16a096` (`git rev-parse ca705c1`).
+- Commits on `deepseek/know-001` in order: `ca0197d` packet → `88013ee` schema → `5f280c2` PostgreSQL →
+  `0d90adc` Redis → `708e2ca` heading correction → `11aa530` Kafka → `facf19d` validator → step-5 commit.
+- Post-review reference: NOT_RUN. No independent review was requested or performed.
+
+### Exact commands and real output
+
+`python3 scripts/check_knowledge.py` (exit 0):
+
+```
+PASS content/cache/redis.md
+PASS content/database/postgresql.md
+PASS content/queue/apache-kafka.md
+UNKNOWN content/cache/redis.md: source record with no publication date stated by the page (x7)
+UNKNOWN content/database/postgresql.md: source record with no publication date stated by the page (x10)
+UNKNOWN content/queue/apache-kafka.md: source record with no publication date stated by the page
+Knowledge check: 3 entry/entries pass, 0 warning(s), 0 failure(s).
+Knowledge validation passed: entry schema, sections, applicability labels, source records and claim linkage.
+Not a substitute for review, and it does not fetch cited URLs.
+```
+
+`python3 scripts/check_repo.py` (exit 0):
+
+```
+Repository integrity passed: state references, links, skill adapters, assignments and doc structure.
+Not a substitute for application checks or Codex review.
+```
+
+Its **first** run on this branch failed and that is part of the evidence, not omitted:
+
+```
+Repository integrity FAILED:
+- Unindexed document: docs/10-project/tasks/KNOW-001.md (add it to docs/README.md or a directory README.md)
+```
+
+It was fixed by one line in `docs/10-project/tasks/README.md` (the row previously read "Not authorized;
+no packet exists") and one line in `docs/10-project/handoffs/README.md`. **Both files are outside this
+task's reserved paths** and the edits are disclosed in the handoff; an integrator may revert them and
+accept the checker failure instead.
+
+Adversarial self-check of the validator (mutated copies under `/tmp/kv/cases`; the three committed
+entries were never modified), each expected to exit 1:
+
+```
+== missing field ==   FAIL ... header missing required field: source_verification                    (exit=1)
+== malformed source == source SRC-7 publication_date must be YYYY-MM-DD or UNKNOWN: 'April 2020'
+                       source SRC-10 url is not an absolute http(s) URL with a dotted host            (exit=1)
+== empty section ==   section `## Tradeoffs` is empty or a stub (4 content characters, 1 non-empty lines) (exit=1)
+== duplicate id ==    duplicate entry id `redis` in: .../dup_a.md, .../dup_b.md                      (exit=1)
+```
+
+`python3 -m py_compile scripts/check_knowledge.py` — compiles clean.
+
+### Acceptance criteria disposition
+
+| # | Criterion | Disposition | Evidence |
+| --- | --- | --- | --- |
+| AC1 | Packet in template style, committed before research | **met** | `ca0197d`; packet written from `templates/TASK.md` before any web fetch |
+| AC2 | Schema covers every field `CONTENT_POLICY.md` requires, plus source-record subfields | **met** | `docs/03-knowledge/ENTRY_SCHEMA.md`; validator key lists |
+| AC3 | Three deep entries: PostgreSQL, Redis, one message queue | **met** | `content/database/postgresql.md`, `content/cache/redis.md`, `content/queue/apache-kafka.md` (Kafka, justified in the packet) |
+| AC4 | Each entry committed in its own commit | **met** | `5f280c2`, `0d90adc`, `11aa530`; plus correction `708e2ca` |
+| AC5 | Validator is stdlib-only and fails on missing field, malformed source, empty required section, duplicate ID | **met** | `facf19d`; adversarial output above, four cases exit 1 |
+| AC6 | Comparison across the three entries on the schema's axes | **met** | `docs/03-knowledge/comparison.md` |
+| AC7 | Every source real and verified before citing; no invented date, statistic, benchmark or anecdote | **met** | Every URL in every `## Sources` record was fetched during this session (directly or by a delegated read-only verifier) and content-matched by probe; 18 sources carry `UNKNOWN` publication dates rather than guesses; the only quoted numbers are the cited pages' own |
+| AC8 | `python3 scripts/check_repo.py` passes | **met** | Real output above, exit 0 |
+| AC9 | `## Evidence` records candidate SHA, exact commands, real output, disposition per criterion | **met** | this section |
+| AC10 | Handoff exists | **met** | `docs/10-project/handoffs/KNOW-001-handoff.md` |
+
+Not met / not run, recorded explicitly:
+
+- **Not run:** any independent review (no Codex pre-review or post-review); any application test, build,
+  typecheck, lint or contract check (no application path is touched); CI (no remote); and any
+  live-URL check by the validator, which has no network access by design.
+- **Not met by design:** a knowledge UI, AI, embeddings, a database and application network calls are
+  non-goals and do not exist on this branch.
+- **Left to the integrator:** `docs/10-project/BACKLOG.md` still lists KNOW-001 as NOT AUTHORIZED and
+  `docs/03-knowledge/CONTENT_POLICY.md` still says the area is not authorized. Both are stale and both
+  are outside the reserved paths, so neither was edited.
+

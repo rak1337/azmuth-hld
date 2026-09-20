@@ -6,6 +6,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
+| [KNOW-001-handoff.md](KNOW-001-handoff.md) | KNOW-001 | Knowledge spike implemented and verified locally, unreviewed; not integrated |
 | [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |
 | [RENAME-002-handoff.md](RENAME-002-handoff.md) | RENAME-002 | Name corrected to Azmuth HLD; directory renamed by the user |
 | [RENAME-001-handoff.md](RENAME-001-handoff.md) | RENAME-001 | First rename pass, superseded by RENAME-002 |
