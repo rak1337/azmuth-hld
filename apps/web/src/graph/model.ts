@@ -17,9 +17,18 @@
  */
 
 import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind, Relationship } from "@visulog/contracts";
+import limits from "@visulog/contracts/schema/contract-limits.json";
 
 /** Contract version this editor speaks. Must match `packages/contracts/schema`. */
 export const SCHEMA_VERSION = "0.1.0";
+
+/**
+ * Declared contract limits, generated from the Rust constants.
+ *
+ * The editor reads them instead of restating them, so a limit change in `crates/domain` cannot leave
+ * the browser enforcing a stale number.
+ */
+export const CONTRACT_LIMITS = limits;
 
 /** Identifier used for a document that the editor created rather than loaded. */
 export const UNTITLED_GRAPH_ID = "graph-untitled";
@@ -145,6 +154,13 @@ export interface EditorState {
   readonly past: readonly EditorSnapshot[];
   readonly future: readonly EditorSnapshot[];
   readonly counter: number;
+  /**
+   * View-level message explaining why an action was refused.
+   *
+   * It is not contract data, is never written into the document, and is not part of history, so undo
+   * and redo never resurrect or replay it.
+   */
+  readonly notice: string | null;
 }
 
 /** A fresh, empty contract document. No graph, metric or evidence content is invented. */
@@ -187,7 +203,33 @@ export function layoutForNodes(nodes: readonly Node[], columns?: number): Record
 
 const GENERATED_ID = /^(?:node|edge)-(\d+)$/;
 
-/** Highest generated-id counter already present, so new ids never collide with loaded ones. */
+/**
+ * Highest counter the numeric generator will use.
+ *
+ * Kept far below `Number.MAX_SAFE_INTEGER` so `counter + 1` is always exact. A document inside the
+ * contract limits holds at most 25,000 identifiers, so the bounded searches below always terminate.
+ */
+export const MAX_GENERATED_COUNTER = 9_000_000_000_000_000;
+
+/** Upper bound on probes per scheme, comfortably above the contract's 25,000-identifier maximum. */
+const MAX_ID_PROBES = 200_000;
+
+/** Suffix used once the numeric space is exhausted or unusable; the numeric scheme cannot produce it. */
+const UNSTRUCTURED_INFIX = "u";
+
+/** A generated identifier together with the counter that produced it. */
+export interface GeneratedId {
+  readonly id: string;
+  readonly counter: number;
+}
+
+/**
+ * Highest generated-id counter already present, so new ids never collide with loaded ones.
+ *
+ * Only suffixes that are safe integers at or below [`MAX_GENERATED_COUNTER`] are adopted. A valid opaque
+ * identifier such as `node-9007199254740992` is therefore ignored rather than treated as a number:
+ * at that magnitude `counter + 1 === counter`, which is exactly how id generation used to stall.
+ */
 export function counterFromDocument(document: Graph): number {
   let counter = 0;
   const ids: string[] = [
@@ -195,16 +237,61 @@ export function counterFromDocument(document: Graph): number {
     ...document.edges.map((edge) => edge.id),
   ];
   for (const id of ids) {
-    const match = GENERATED_ID.exec(id);
-    const digits = match?.[1];
-    if (digits !== undefined) {
-      const value = Number.parseInt(digits, 10);
-      if (Number.isFinite(value) && value > counter) {
-        counter = value;
-      }
+    const digits = GENERATED_ID.exec(id)?.[1];
+    if (digits === undefined || digits.length > 16) {
+      continue;
+    }
+    const value = Number.parseInt(digits, 10);
+    if (Number.isSafeInteger(value) && value > counter && value <= MAX_GENERATED_COUNTER) {
+      counter = value;
     }
   }
   return counter;
+}
+
+/**
+ * Produces a free identifier for `prefix` without ever interpreting a loaded identifier as an
+ * incrementable number.
+ *
+ * The numeric search is bounded and provably sufficient: at most `taken` candidates can be occupied, so
+ * among any `taken + 1` consecutive candidates one is free. If the numeric space is exhausted or unsafe,
+ * a suffix the numeric scheme can never produce is used instead. The function never loops unbounded,
+ * never overflows a safe integer and never reuses a loaded identifier.
+ *
+ * # Throws
+ *
+ * Never for a document inside the contract limits; the final `throw` exists so a future limit change
+ * fails loudly rather than looping or emitting a duplicate.
+ */
+export function nextGeneratedId(
+  prefix: "node" | "edge",
+  isTaken: (candidate: string) => boolean,
+  startCounter: number,
+): GeneratedId {
+  const safeStart = Number.isSafeInteger(startCounter)
+    ? Math.min(Math.max(0, startCounter), MAX_GENERATED_COUNTER)
+    : 0;
+  let counter = safeStart;
+
+  for (let probe = 0; probe < MAX_ID_PROBES; probe += 1) {
+    if (counter >= MAX_GENERATED_COUNTER) {
+      break;
+    }
+    counter += 1;
+    const candidate = `${prefix}-${counter}`;
+    if (!isTaken(candidate)) {
+      return { id: candidate, counter };
+    }
+  }
+
+  for (let probe = 1; probe <= MAX_ID_PROBES; probe += 1) {
+    const candidate = `${prefix}-${UNSTRUCTURED_INFIX}${probe}`;
+    if (!isTaken(candidate)) {
+      return { id: candidate, counter };
+    }
+  }
+
+  throw new Error(`could not allocate a free ${prefix} identifier within ${MAX_ID_PROBES} probes`);
 }
 
 /** Builds editor state from a contract document, assigning deterministic positions. */
@@ -216,6 +303,7 @@ export function createEditorState(graph: Graph): EditorState {
     past: [],
     future: [],
     counter: counterFromDocument(graph),
+    notice: null,
   };
 }
 

@@ -8,6 +8,7 @@ import { Inspector } from "./components/Inspector";
 import { SystemTree } from "./components/SystemTree";
 import { Toolbar } from "./components/Toolbar";
 import {
+  CONTRACT_LIMITS,
   createEditorState,
   createEmptyEditorState,
   createSeededGraph,
@@ -19,8 +20,8 @@ import {
   type NodeConfigurationInput,
   type Point,
 } from "./graph/model";
-import { loadStoredGraph, saveGraph } from "./graph/persistence";
-import { canRedo, canUndo, editorReducer } from "./graph/reducer";
+import { UNCHECKED_SEMANTIC_RULES, loadStoredGraph, saveGraph } from "./graph/persistence";
+import { canRedo, canUndo, deleteRefusal, editorReducer, kindChangeRefusal } from "./graph/reducer";
 import { fetchHealth, type HealthState } from "./health";
 
 /**
@@ -34,7 +35,9 @@ function benchmarkNodeCount(search: string): number | null {
     return null;
   }
   const count = Number.parseInt(raw, 10);
-  return Number.isFinite(count) && count > 0 ? count : null;
+  // Capped at the contract's node maximum. The seed exists to exercise rendering scale, not to model a
+  // system, and an uncapped query parameter would let any URL request an unbounded graph.
+  return Number.isFinite(count) && count > 0 ? Math.min(count, CONTRACT_LIMITS.max_nodes) : null;
 }
 
 /** Initial editor state: empty, or the deterministic benchmark seed when the query asks for one. */
@@ -105,8 +108,14 @@ export function App() {
     editor.selectedNodeId === null ? undefined : findNode(editor.document, editor.selectedNodeId);
 
   const handleAddNode = (kind: NodeKind): void => {
+    const atLimit = editor.document.nodes.length >= CONTRACT_LIMITS.max_nodes;
+    // Always dispatch: the reducer owns the guard and publishes the reason as a notice.
     dispatch({ type: "node/add", kind });
-    setStatus(`Added a ${kindLabel(kind)} node. It is selected and ready to rename.`);
+    setStatus(
+      atLimit
+        ? "No node was added. The reason is shown in the notice."
+        : `Added a ${kindLabel(kind)} node. It is selected and ready to rename.`,
+    );
   };
 
   const handleSelect = (id: NodeId | null): void => {
@@ -124,9 +133,13 @@ export function App() {
   };
 
   const handleChangeKind = (id: NodeId, kind: NodeKind): void => {
+    const refusal = kindChangeRefusal(editor.document, id, kind);
+    // Always dispatch: the reducer re-checks and its notice is what the alert region renders.
     dispatch({ type: "node/changeKind", id, kind });
     setStatus(
-      `Changed ${id} to kind ${kindLabel(kind)}. Its configuration was reset to the permitted defaults for that kind.`,
+      refusal === null
+        ? `Changed ${id} to kind ${kindLabel(kind)}. Its configuration was reset to the permitted defaults for that kind.`
+        : "Kind not changed. The reason is shown in the notice.",
     );
   };
 
@@ -136,8 +149,16 @@ export function App() {
   };
 
   const handleDelete = (id: NodeId): void => {
+    const refusal = deleteRefusal(editor.document, id);
     const removedEdgeCount = edgesTouching(editor.document, id).length;
+    // Always dispatch: the reducer re-checks and its notice is what the alert region renders.
     dispatch({ type: "node/delete", id });
+
+    if (refusal !== null) {
+      // Nothing was deleted, so focus must not move as though it had been.
+      setStatus("Not deleted. The reason is shown in the notice.");
+      return;
+    }
     setStatus(
       `Deleted ${id} and ${String(removedEdgeCount)} edge(s) that touched it. Focus moved to the system tree.`,
     );
@@ -161,19 +182,23 @@ export function App() {
     const result = saveGraph(graph);
     if (result.ok) {
       setStatus(
-        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges to local storage after JSON Schema validation.`,
+        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges to local storage. ` +
+          `The structural JSON Schema check passed; Rust semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}).`,
       );
     } else {
-      setStatus(`Save failed. Nothing was written. ${result.message}`);
+      setStatus(
+        `Save failed. Nothing was written and any stored document is unchanged. ${result.message}`,
+      );
     }
   };
 
   const handleLoad = (): void => {
     const result = loadStoredGraph();
     if (result.ok) {
-      dispatch({ type: "document/load", graph: result.value });
+      dispatch({ type: "document/load", graph: result.value.graph });
       setStatus(
-        `Loaded ${String(result.value.nodes.length)} nodes and ${String(result.value.edges.length)} edges from local storage.`,
+        `Loaded ${String(result.value.graph.nodes.length)} nodes and ${String(result.value.graph.edges.length)} edges from local storage. ` +
+          `Structurally valid only: Rust semantic rules were NOT verified (unchecked: ${result.value.unchecked_rules.join(", ")}).`,
       );
     } else {
       // A rejected document is never partially applied.
@@ -247,6 +272,12 @@ export function App() {
 
       <section className="status-region" aria-labelledby="status-heading">
         <h2 id="status-heading">Status</h2>
+        {editor.notice === null ? null : (
+          <div className="notice-text" role="alert" aria-label="Workbench notice">
+            <p>{editor.notice}</p>
+            <Button onClick={() => dispatch({ type: "notice/dismiss" })}>Dismiss</Button>
+          </div>
+        )}
         <p role="status" aria-label="Workbench status">
           {status}
         </p>

@@ -2,6 +2,27 @@
 
 ## Unreleased — 2026-09-20
 
+### Review remediation — UI-001 (R02, R04–R07)
+
+- R02: id generation no longer interprets a loaded opaque id as a number. A counter is adopted only from
+  a safe-integer suffix below a declared cap, the search is bounded and provably terminating, and a
+  suffix the numeric scheme cannot produce is used once that space is unusable. The reported trigger
+  (`node-9007199254740992`) now completes instead of stalling.
+- R04: a node that contains other nodes can no longer be deleted, because that would leave dangling
+  `parent_id` references. The refusal is explained in a notice, recorded in no history, and the
+  container can be deleted once its children are gone.
+- R05: a kind change that would leave an incident relationship outside the permitted matrix is refused
+  rather than silently reinterpreted. The matrix is read from `relationship-matrix.json`, generated from
+  Rust `is_allowed`, so the browser holds no second copy of the rule.
+- R06: the inspector's pending kind choice is tagged with the node it belongs to, so an unsubmitted
+  draft made for one node cannot appear on or mutate another.
+- R07b: import and save enforce the strengthened generated schema, refuse documents above the declared
+  byte limit at the parse boundary, and no longer report success as though validity were established.
+  Every result states that the check is structural only and lists the six referential rules that remain
+  Rust-only. Closing that gap needs a transport boundary that is returned to review rather than
+  improvised here.
+- The `?benchmark=<n>` fixture is capped at the contract's node maximum.
+
 ### Review remediation — GRAPH-001 (R07a, R09)
 
 - R09: CI now runs `pnpm contracts:check` in the web job, and a new test proves the gate exits non-zero

@@ -101,7 +101,16 @@ function ConfigurationField({ node, keyName }: { readonly node: Node; readonly k
 
 /** The inspector region. */
 export function Inspector({ node, onRename, onChangeKind, onConfigure, onDelete }: InspectorProps) {
-  const [kindDraft, setKindDraft] = useState<NodeKind | null>(null);
+  /**
+   * The pending kind choice, tagged with the node it belongs to.
+   *
+   * The tag is what keeps an unsubmitted draft from leaking: a draft made for node A simply does not
+   * apply to node B, so selecting another node shows that node's real kind without any effect having to
+   * clear state. Resetting on a React `key` alone would not work, because the draft lives here.
+   */
+  const [kindDraft, setKindDraft] = useState<{ readonly nodeId: NodeId; readonly kind: NodeKind } | null>(
+    null,
+  );
 
   if (node === undefined) {
     return (
@@ -118,7 +127,7 @@ export function Inspector({ node, onRename, onChangeKind, onConfigure, onDelete 
       node.configuration[key] !== undefined &&
       node.configuration[key] !== null,
   );
-  const selectedKind = kindDraft ?? node.kind;
+  const selectedKind = kindDraft !== null && kindDraft.nodeId === node.id ? kindDraft.kind : node.kind;
 
   const handleRename = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -184,7 +193,7 @@ export function Inspector({ node, onRename, onChangeKind, onConfigure, onDelete 
             onChange={(event) => {
               const next = NODE_KINDS.find((candidate) => candidate === event.target.value);
               if (next !== undefined) {
-                setKindDraft(next);
+                setKindDraft({ nodeId: node.id, kind: next });
               }
             }}
           >
@@ -222,15 +231,19 @@ export function Inspector({ node, onRename, onChangeKind, onConfigure, onDelete 
         {unexpectedKeys.length > 0 ? (
           <p className="warning-text">
             This document sets {unexpectedKeys.join(", ")}, which kind “
-            {NODE_KIND_LABELS[node.kind]}” does not permit. The JSON Schema does not reject it; Rust
-            validation would. Applying configuration here drops those keys.
+            {NODE_KIND_LABELS[node.kind]}” does not permit. The committed JSON Schema rejects a non-null
+            value there and Rust validation would too, so this document cannot have passed either check.
+            Applying configuration here drops those keys.
           </p>
         ) : null}
       </form>
 
       <div className="inspector-danger">
         <h3>Delete</h3>
-        <p>Deleting this node also deletes every edge that touches it.</p>
+        <p>
+          Deleting this node also deletes every edge that touches it. A node that contains other nodes
+          cannot be deleted until those nodes are moved or deleted first.
+        </p>
         <Button onClick={() => onDelete(node.id)}>Delete node</Button>
       </div>
     </div>

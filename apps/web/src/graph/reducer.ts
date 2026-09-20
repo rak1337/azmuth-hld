@@ -3,25 +3,39 @@
  *
  * Every action is a deterministic function of the previous state and the action: no randomness, no
  * clocks, no I/O and no mutation of the input. History snapshots cover every mutation of contract
- * semantics or layout (add, rename, change kind, configure, move, delete, load, reset). Selection and
- * undo/redo are view operations and are not themselves recorded.
+ * semantics or layout (add, rename, change kind, configure, move, delete, load, reset). Selection,
+ * notices and undo/redo are view operations and are not themselves recorded.
  *
- * Rust remains the authority for graph validity. Actions here only refuse to build configurations the
- * committed contract already forbids by kind or range; they do not replace domain validation.
+ * Rust remains the authority for graph validity. The guards here exist because an ordinary editing
+ * action must not be able to build a document the contract rejects:
+ *
+ * - ids are allocated by a bounded, collision-safe generator that never treats a loaded opaque id as a
+ *   number to increment;
+ * - a node that contains other nodes cannot be deleted, because that would leave dangling `parent_id`
+ *   references (`MissingParent` in the validator);
+ * - a kind change is refused when it would leave an incident relationship outside the permitted matrix,
+ *   and the relationship is never silently reinterpreted.
+ *
+ * These guards read rules generated from Rust (`relationship-matrix.json`, `contract-limits.json`)
+ * rather than restating them, and they narrow what the editor will build without pretending to replace
+ * domain validation.
  */
 
-import type { Graph, Node, NodeConfiguration, NodeId, NodeKind } from "@visulog/contracts";
+import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind } from "@visulog/contracts";
 
+import { isRelationshipAllowed } from "./matrix";
 import {
   CONFIG_ENUM_OPTIONS,
   CONFIG_KEYS,
   CONFIG_NUMERIC_BOUNDS,
+  CONTRACT_LIMITS,
   PERMITTED_CONFIG_KEYS,
   createEditorState,
   createEmptyEditorState,
   defaultConfiguration,
   findNode,
   kindLabel,
+  nextGeneratedId,
   positionForIndex,
   type EditorSnapshot,
   type EditorState,
@@ -40,6 +54,7 @@ export type EditorAction =
   | { readonly type: "node/select"; readonly id: NodeId | null }
   | { readonly type: "document/load"; readonly graph: Graph }
   | { readonly type: "document/reset" }
+  | { readonly type: "notice/dismiss" }
   | { readonly type: "history/undo" }
   | { readonly type: "history/redo" };
 
@@ -63,26 +78,20 @@ function snapshotOf(state: EditorState): EditorSnapshot {
   return { document: state.document, layout: state.layout, counter: state.counter };
 }
 
-/** Records `state` in history and installs `next`, clearing the redo stack. */
+/** Records `state` in history and installs `next`, clearing the redo stack and any stale notice. */
 function commit(state: EditorState, next: EditorCore): EditorState {
-  return { ...next, past: [...state.past, snapshotOf(state)], future: [] };
+  return { ...next, past: [...state.past, snapshotOf(state)], future: [], notice: null };
+}
+
+/** Refuses an action with a readable, non-destructive explanation. */
+function refuse(state: EditorState, notice: string): EditorState {
+  return { ...state, notice };
 }
 
 function hasId(document: Graph, id: string): boolean {
   return (
     document.nodes.some((node) => node.id === id) || document.edges.some((edge) => edge.id === id)
   );
-}
-
-/** Deterministic id from the counter, skipping anything a loaded document already uses. */
-function nextGeneratedId(state: EditorState, prefix: "node" | "edge"): { id: string; counter: number } {
-  let counter = state.counter;
-  let id: string;
-  do {
-    counter += 1;
-    id = `${prefix}-${counter}`;
-  } while (hasId(state.document, id));
-  return { id, counter };
 }
 
 function replaceNode(document: Graph, node: Node): Graph {
@@ -180,6 +189,74 @@ function selectionAfter(document: Graph, selectedNodeId: NodeId | null): NodeId 
   return selectedNodeId;
 }
 
+/**
+ * True when `edge` would still be permitted after `changedId` becomes `changedKind`.
+ *
+ * A dangling endpoint is treated as unaffected here: it is a separate defect that the authoritative
+ * validator reports as `DanglingEdge`, not something a kind change introduces.
+ */
+function relationshipStaysValid(
+  document: Graph,
+  edge: Edge,
+  changedId: NodeId,
+  changedKind: NodeKind,
+): boolean {
+  const sourceKind = edge.source === changedId ? changedKind : findNode(document, edge.source)?.kind;
+  const targetKind = edge.target === changedId ? changedKind : findNode(document, edge.target)?.kind;
+  if (sourceKind === undefined || targetKind === undefined) {
+    return true;
+  }
+  return isRelationshipAllowed(sourceKind, edge.relationship, targetKind);
+}
+
+/**
+ * Reports why a node may not be deleted, or `null` when it may.
+ *
+ * Deleting a node that contains others would leave `parent_id` references pointing at nothing, which
+ * the contract rejects as `MissingParent`. The rule is "refuse until the children are moved or
+ * deleted"; silently reparenting or cascading would both change meaning the user did not ask for.
+ */
+export function deleteRefusal(document: Graph, id: NodeId): string | null {
+  const node = findNode(document, id);
+  if (node === undefined) {
+    return "That node is no longer in the document.";
+  }
+  const children = document.nodes.filter((candidate) => candidate.parent_id === id);
+  if (children.length === 0) {
+    return null;
+  }
+  return `${node.label} contains ${children.length} node(s). Deleting it would leave dangling parent references, which the contract rejects (MissingParent). Delete or move the contained nodes first.`;
+}
+
+/**
+ * Reports why a node's kind may not change, or `null` when it may.
+ *
+ * A kind change that would leave an incident relationship outside the generated matrix is refused
+ * rather than silently reinterpreted.
+ */
+export function kindChangeRefusal(
+  document: Graph,
+  id: NodeId,
+  kind: NodeKind,
+): string | null {
+  const node = findNode(document, id);
+  if (node === undefined) {
+    return "That node is no longer in the document.";
+  }
+  if (node.kind === kind) {
+    return null;
+  }
+  const invalid = document.edges.filter((edge) => !relationshipStaysValid(document, edge, id, kind));
+  if (invalid.length === 0) {
+    return null;
+  }
+  const relationships = [...new Set(invalid.map((edge) => edge.relationship))].join(", ");
+  return (
+    `Changing ${node.label} to ${kindLabel(kind)} would leave ${invalid.length} relationship(s) outside the permitted matrix (${relationships}). ` +
+    "Remove or change those relationships first: the editor will not reinterpret a relationship silently."
+  );
+}
+
 /** True when there is a recorded mutation to undo. */
 export function canUndo(state: EditorState): boolean {
   return state.past.length > 0;
@@ -194,7 +271,17 @@ export function canRedo(state: EditorState): boolean {
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "node/add": {
-      const { id, counter } = nextGeneratedId(state, "node");
+      if (state.document.nodes.length >= CONTRACT_LIMITS.max_nodes) {
+        return refuse(
+          state,
+          `The contract allows at most ${CONTRACT_LIMITS.max_nodes} nodes, so no node was added.`,
+        );
+      }
+      const { id, counter } = nextGeneratedId(
+        "node",
+        (candidate) => hasId(state.document, candidate),
+        state.counter,
+      );
       const node: Node = {
         id,
         kind: action.kind,
@@ -224,9 +311,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
     case "node/changeKind": {
       const node = findNode(state.document, action.id);
+      // A no-op change must stay a no-op: it must not reset configuration either.
       if (node === undefined || node.kind === action.kind) {
         return state;
       }
+
+      const refusal = kindChangeRefusal(state.document, action.id, action.kind);
+      if (refusal !== null) {
+        return refuse(state, refusal);
+      }
+
       const changed: Node = {
         ...node,
         kind: action.kind,
@@ -269,16 +363,23 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
 
     case "node/delete": {
-      if (findNode(state.document, action.id) === undefined) {
+      const node = findNode(state.document, action.id);
+      if (node === undefined) {
         return state;
       }
+
+      const refusal = deleteRefusal(state.document, action.id);
+      if (refusal !== null) {
+        return refuse(state, refusal);
+      }
+
       const layout: Record<NodeId, Point> = { ...state.layout };
       delete layout[action.id];
       return commit(state, {
         document: {
           ...state.document,
           // Deleting a node also deletes every edge that touched it: a dangling edge is invalid.
-          nodes: state.document.nodes.filter((node) => node.id !== action.id),
+          nodes: state.document.nodes.filter((candidate) => candidate.id !== action.id),
           edges: state.document.edges.filter(
             (edge) => edge.source !== action.id && edge.target !== action.id,
           ),
@@ -322,6 +423,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       });
     }
 
+    case "notice/dismiss": {
+      return state.notice === null ? state : { ...state, notice: null };
+    }
+
     case "history/undo": {
       const previous = state.past[state.past.length - 1];
       if (previous === undefined) {
@@ -334,6 +439,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         selectedNodeId: selectionAfter(previous.document, state.selectedNodeId),
         past: state.past.slice(0, -1),
         future: [...state.future, snapshotOf(state)],
+        notice: null,
       };
     }
 
@@ -349,6 +455,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         selectedNodeId: selectionAfter(next.document, state.selectedNodeId),
         past: [...state.past, snapshotOf(state)],
         future: state.future.slice(0, -1),
+        notice: null,
       };
     }
 

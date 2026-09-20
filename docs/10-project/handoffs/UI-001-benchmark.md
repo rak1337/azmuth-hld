@@ -23,7 +23,7 @@ The journey opens `/?benchmark=500`, which seeds a deterministic graph built by
 
 | Item | Value |
 | --- | --- |
-| Date (UTC) | 2026-09-20T13:03:09.330Z |
+| Date (UTC) | 2026-09-20T13:30:05.707Z |
 | Command | pnpm --filter @visulog/web benchmark |
 | Node.js | v26.8.2 |
 | Browser | chromium 153.0.8010.12 |
@@ -42,12 +42,12 @@ number.
 
 | Measurement | Value |
 | --- | --- |
-| Time from document start to 500 rendered node elements | 288.00 ms |
+| Time from document start to 500 rendered node elements | 321.00 ms |
 | Interaction frame samples (one zoom step each) | 12 |
 | Frame delta min | 16.60 ms |
 | Frame delta median | 16.70 ms |
 | Frame delta mean | 16.67 ms |
-| Frame delta max | 16.70 ms |
+| Frame delta max | 16.80 ms |
 
 Frame deltas are `requestAnimationFrame`-to-`requestAnimationFrame` intervals measured while
 dispatching alternating zoom wheel events on the canvas pane. Chromium in headless mode does not
