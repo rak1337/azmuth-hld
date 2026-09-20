@@ -15,7 +15,7 @@
 | UI-002 Workbench rebuild | P0 | AUTHORIZED, not started | Base `3159597`; dark-first; design standard; `tasks/UI-002.md` |
 | SIM-002 Multi-station model, trace and route | P0 | AUTHORIZED, not started | Base `3159597`; ADR-0011 and ADR-0012; `tasks/SIM-002.md` |
 | UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
-| KNOW-001 Three-entry knowledge spike | P1 | NOT AUTHORIZED | Requires an explicit user instruction |
+| KNOW-001 Three-entry knowledge spike | P1 | IN PROGRESS | `deepseek/know-001` in `.worktrees/know-001`; authorized by the whole-blueprint direction; packet, entry schema and validator being written |
 
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are
 not automatically ready work.
