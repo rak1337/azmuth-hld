@@ -126,7 +126,7 @@ PostgreSQL License, a liberal licence similar to BSD or MIT, with no stated plan
 - version_scope: PostgreSQL 17.11 documentation (`/docs/17/`), plus the `/docs/current/` concurrency
   chapter, which resolved to the 18.6 documentation on the access date [claim: docs-current-version].
 
-### Case studies
+## Case studies
 
 ### notion-2021-sharding
 

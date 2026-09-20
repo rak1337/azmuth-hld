@@ -153,7 +153,7 @@ option [claim: redis-8-agpl-option].
   8.6 [claim: redis-streams-idempotent]. The Stack Overflow case study is scoped to the architecture as
   published in February 2016 [claim: so-redis-scale].
 
-### Case studies
+## Case studies
 
 ### stackoverflow-2016
 
