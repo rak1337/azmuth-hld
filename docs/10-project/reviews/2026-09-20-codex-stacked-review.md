@@ -1,5 +1,7 @@
 # Codex post-code review — BOOT-001 through SIM-001
 
+**Status:** record, immutable history. Never edit; add a new record.
+
 Date: 2026-09-20. Reviewer: Codex, user-requested review in the VisuLog task. Implementer: DeepSeek 4.1 Flash (user identification). Phase: post-code. **Overall verdict: CHANGES_REQUESTED. Do not integrate the stack or resume new feature scope on the strength of this review.**
 
 This is the feedback DeepSeek must read and acknowledge before its next implementation session. No product code was changed by the reviewer. No implementation branch was merged, rebased or approved on someone else's behalf. This review does not itself authorize further feature work.

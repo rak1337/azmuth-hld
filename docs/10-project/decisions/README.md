@@ -1,0 +1,26 @@
+# Decision records
+
+**Status:** living index. Records below are immutable once accepted.
+
+One file per decision. The project's numbering is its own and does not match the illustrative list in
+the product blueprint. Superseded decisions stay in place and say what replaced them.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [ADR-0001](ADR-0001-monorepo.md) | Rust-first modular monorepo | Accepted |
+| [ADR-0002](ADR-0002-stack.md) | Rust core and React browser workbench | Rust accepted; rest proposed |
+| [ADR-0003](ADR-0003-domain-contract.md) | Domain and rendering separation | Accepted |
+| [ADR-0004](ADR-0004-simulation.md) | Deterministic behavioural simulation | Accepted |
+| [ADR-0005](ADR-0005-review-gates.md) | Review gates | Accepted |
+| [ADR-0006](ADR-0006-scope.md) | Scope boundary | Accepted |
+| [ADR-0007](ADR-0007-canonical-contract-source.md) | Canonical contract source and generated transport types | Accepted, implemented |
+| [ADR-0008](ADR-0008-validation-boundary.md) | Semantic validation boundary | Accepted, implemented |
+| [ADR-0009](ADR-0009-project-rename.md) | Project rename to Azmuth | Superseded by ADR-0010 |
+| [ADR-0010](ADR-0010-corrected-name.md) | Corrected name: Azmuth HLD | Accepted, implemented |
+| [ADR-0011](ADR-0011-graph-to-simulation-model.md) | Deriving a simulation model from a System Graph | Accepted, not implemented |
+| [ADR-0012](ADR-0012-simulation-traces-and-replay.md) | Simulation traces and client-side replay | Accepted, not implemented |
+
+ADR-0007 and ADR-0008 were cited in project state and assignments before any file existed. They were
+written on 2026-09-20 from the GRAPH-001 and GRAPH-002 records and marked as reconstructions.
+
+New decisions start from [../templates/ADR.md](../templates/ADR.md).

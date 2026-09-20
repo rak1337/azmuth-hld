@@ -1,5 +1,7 @@
 # RENAME-001 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: RENAME-001 — project and repository rename to Azmuth. Decision: ADR-0009.

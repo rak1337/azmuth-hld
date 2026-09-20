@@ -1,3 +1,7 @@
+**Status:** historical reference. The user's original brief, preserved unedited below. It is not operative instructions and has been superseded by `../../00-product/BLUEPRINT.md`.
+
+---
+
 I’m going to make the planning system itself part of the project: one canonical blueprint, one machine-readable state file, milestone trackers, ADRs, and a handoff contract. Another model should be able to read a small fixed set of files and know exactly **what the product is, what exists, what is next, what was intentionally deferred, and what must not be redesigned casually**.
 
 # Backend Intelligence Platform

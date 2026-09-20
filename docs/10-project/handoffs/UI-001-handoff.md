@@ -1,5 +1,7 @@
 # UI-001 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: UI-001 — Canvas and design spike, `docs/10-project/tasks/UI-001.md`.

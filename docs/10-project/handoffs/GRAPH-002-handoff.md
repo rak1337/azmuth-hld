@@ -1,5 +1,7 @@
 # GRAPH-002 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: GRAPH-002 — Semantic validation boundary, `docs/10-project/tasks/GRAPH-002.md`.

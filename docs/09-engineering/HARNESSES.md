@@ -1,5 +1,7 @@
 # Harness entry points
 
+**Status:** living policy.
+
 All project knowledge remains in Git; chat memory is optional convenience. Read `AGENTS.md`, state, current milestone, relevant task/reviews and ADRs in every fresh session.
 
 | Harness | Entry point | Skills |

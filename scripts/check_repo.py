@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Repository integrity check: project-state references, local Markdown links and skill adapters.
+"""Repository integrity check: state references, links, skill adapters and document structure.
 
 This replaced the preparation-only guard when BOOT-001 resumed implementation; see
 docs/10-project/tasks/BOOT-001.md. It is not an application test and not a review attestation, and it
-cannot prove harness obedience.
+cannot prove harness obedience. The documentation-structure rules it enforces are stated
+in docs/README.md.
 """
 import json
 import re
@@ -62,8 +63,48 @@ for folder in sorted((ROOT / "skills").iterdir()):
 for adapter in ["CLAUDE.md", "DEEPSEEK.md", ".cursor/rules/azmuth-hld.mdc"]:
     require("AGENTS.md" in (ROOT / adapter).read_text(), f"Adapter missing canonical entry: {adapter}")
 
+
+# --- documentation structure (rules stated in docs/README.md) ---
+DOCS = ROOT / "docs"
+STATUS_RE = re.compile(r"^(?:\*\*Status:\*\*|Status:)", re.M)
+LONG_DOCS_OK = {"docs/00-product/BLUEPRINT.md", "docs/reference/ORIGINAL_BRIEF.md"}
+MAX_DOC_LINES = 1200
+
+doc_paths = sorted(DOCS.rglob("*.md"))
+index_text = {path: path.read_text() for path in doc_paths if path.name == "README.md"}
+
+for path in doc_paths:
+    rel = path.relative_to(ROOT)
+    text = path.read_text()
+    require(bool(STATUS_RE.search("\n".join(text.split("\n")[:20]))),
+            f"Missing status header in {rel} (see docs/README.md structure rules)")
+    line_count = len(text.split("\n"))
+    require(line_count <= MAX_DOC_LINES or str(rel) in LONG_DOCS_OK,
+            f"Document over {MAX_DOC_LINES} lines needs justification: {rel} ({line_count})")
+    if path.name == "README.md":
+        continue
+    candidates = [DOCS / "README.md", path.parent / "README.md", path.parent.parent / "README.md"]
+    if not any(idx.is_file() and path.name in index_text.get(idx, "") for idx in candidates):
+        errors.append(f"Unindexed document: {rel} (add it to docs/README.md or a directory README.md)")
+
+adr_on_disk = {path.name.split("-")[1] for path in (DOCS / "10-project" / "decisions").glob("ADR-*.md")}
+adr_in_state = {entry.split("-")[1] for entry in state.get("decisions", [])}
+require(adr_on_disk == adr_in_state,
+        f"ADR files and PROJECT_STATE decisions disagree: files only {sorted(adr_on_disk - adr_in_state)}, "
+        f"state only {sorted(adr_in_state - adr_on_disk)}")
+
+backlog = (DOCS / "10-project" / "BACKLOG.md").read_text()
+for packet in sorted((DOCS / "10-project" / "tasks").glob("*.md")):
+    if packet.name != "README.md":
+        require(packet.stem in backlog, f"Task packet not listed in BACKLOG.md: {packet.name}")
+
+for folder in sorted((ROOT / "skills").iterdir()):
+    if folder.is_dir():
+        require(folder.name in (ROOT / "skills" / "INDEX.md").read_text(),
+                f"Skill not listed in skills/INDEX.md: {folder.name}")
+
 if errors:
     print("Repository integrity FAILED:\n" + "\n".join(f"- {error}" for error in errors))
     sys.exit(1)
-print("Repository integrity passed: state references, local links, skill adapters and assignments.")
+print("Repository integrity passed: state references, links, skill adapters, assignments and doc structure.")
 print("Not a substitute for application checks or Codex review.")

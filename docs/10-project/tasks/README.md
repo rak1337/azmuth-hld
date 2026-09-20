@@ -1,0 +1,29 @@
+# Task packets
+
+**Status:** living index.
+
+A packet is written before code and states scope, non-goals, acceptance criteria and required evidence.
+Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), which are authoritative.
+
+## Open
+
+| Task | Packet | Status |
+|---|---|---|
+| UI-002 | [UI-002.md](UI-002.md) | Authorized, not started |
+| SIM-002 | [SIM-002.md](SIM-002.md) | Authorized, not started |
+| UI-003 | [UI-003.md](UI-003.md) | Authorized, blocked on UI-002 and SIM-002 |
+| KNOW-001 | — | Not authorized; no packet exists |
+
+## Closed or awaiting review
+
+| Task | Packet | Status |
+|---|---|---|
+| PREP-001 | [PREP-001.md](PREP-001.md) | Done (preparation) |
+| BOOT-001 | [BOOT-001.md](BOOT-001.md) | Approved for the bootstrap only, not integrated |
+| GRAPH-001 | [GRAPH-001.md](GRAPH-001.md) | Remediated, awaiting re-review |
+| GRAPH-002 | [GRAPH-002.md](GRAPH-002.md) | Implemented, unreviewed |
+| UI-001 | [UI-001.md](UI-001.md) | Remediated, awaiting re-review; surface rejected, superseded by UI-002 |
+| SIM-001 | [SIM-001.md](SIM-001.md) | Remediated, awaiting re-review |
+| RENAME-001 | — | Superseded by RENAME-002 |
+
+New packets start from [../templates/TASK.md](../templates/TASK.md).

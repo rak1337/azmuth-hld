@@ -1,5 +1,7 @@
 # PREP-001 preparation self-check
 
+**Status:** record, immutable history. Never edit; add a new record.
+
 Reviewer: Codex, preparation session 2026-09-20. Scope: documentation, state, structure, skills and planning tooling against the user's request. This is a self-check, not an independent implementation review or authorization to code.
 
 Verdict: preparation ready for handoff; implementation remains PAUSED.

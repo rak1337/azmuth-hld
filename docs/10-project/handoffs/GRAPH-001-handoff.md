@@ -1,5 +1,7 @@
 # GRAPH-001 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: GRAPH-001 — System Graph contract v0, `docs/10-project/tasks/GRAPH-001.md`.

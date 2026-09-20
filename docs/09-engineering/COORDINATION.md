@@ -1,5 +1,7 @@
 # Multi-model coordination
 
+**Status:** living policy.
+
 Use one task owner and one integrator per integration cycle. Models can change between sessions; ownership identifies session, harness, task, worktree and revision rather than just a model name.
 
 The integrator serializes assignments in `coordination/ASSIGNMENTS.json`. It alone edits shared state, milestones and assignments during concurrent work. Task agents write separate task, review and handoff files, then request reconciliation. Git-tracked JSON is an audit record, not an atomic lock. Do not let independent agents race to claim work; the integrator must assign first. Dependency overlaps and shared contracts are resolved before coding.

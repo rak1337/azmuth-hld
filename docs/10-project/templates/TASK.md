@@ -1,5 +1,7 @@
 # Task template
 
+**Status:** template.
+
 Copy to an individually named record and fill every applicable field. Use explicit unknown/not applicable instead of invented evidence.
 
 - ID / title / status / release / milestone / priority

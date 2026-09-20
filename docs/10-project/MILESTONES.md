@@ -1,5 +1,7 @@
 # Milestones
 
+**Status:** living index.
+
 | Milestone | Status | Exit evidence |
 |---|---|---|
 | M0.1 Repository foundation | IN_PROGRESS | Pinned workspaces, real checks and startup; BOOT-001 candidate built, not yet reviewed or integrated |

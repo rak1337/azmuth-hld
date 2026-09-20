@@ -1,5 +1,7 @@
 # Review remediation handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Work: remediation of the Codex stacked review, findings R01–R09 across GRAPH-001, UI-001 and SIM-001.

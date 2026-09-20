@@ -1,6 +1,8 @@
 # Canonical blueprint — Azmuth HLD
 
-Status: planning; application implementation is NOT authorized.
+**Status:** canonical product authority. This is the amended blueprint and it supersedes
+`../reference/ORIGINAL_BRIEF.md`, which is preserved as the source. Implementation is authorized; the
+live scope and progress index is `PROJECT_STATE.yaml`.
 
 ## Current amendments (2026-09-20)
 

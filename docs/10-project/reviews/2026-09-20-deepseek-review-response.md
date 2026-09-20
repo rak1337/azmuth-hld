@@ -1,5 +1,7 @@
 # DeepSeek response to the Codex stacked review
 
+**Status:** record, immutable history. Never edit; add a new record.
+
 Task: BOOT-001 / GRAPH-001 / UI-001 / SIM-001 remediation.
 Reviewer: Codex. Review: `docs/10-project/reviews/2026-09-20-codex-stacked-review.md`, verdict
 **CHANGES_REQUESTED** at candidates `d20fb27`, `f1bc746`, `7ac12a0`, `522caef`.

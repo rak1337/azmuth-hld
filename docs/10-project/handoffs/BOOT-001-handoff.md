@@ -1,5 +1,7 @@
 # BOOT-001 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: BOOT-001 — Executable foundation, `docs/10-project/tasks/BOOT-001.md`.

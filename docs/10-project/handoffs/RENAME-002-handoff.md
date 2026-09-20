@@ -1,5 +1,7 @@
 # RENAME-002 handoff — 2026-09-20
 
+**Status:** record, immutable history. Never edit; add a new handoff.
+
 ## Identity
 
 - Task: RENAME-002 — corrected project name **Azmuth HLD** (`azmuth-hld`). Decision: ADR-0010, which
