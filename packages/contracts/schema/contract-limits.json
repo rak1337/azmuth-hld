@@ -1,0 +1,11 @@
+{
+  "generated_from": "crates/domain constants",
+  "max_document_bytes": 2097152,
+  "max_edges": 20000,
+  "max_id_bytes": 128,
+  "max_label_bytes": 256,
+  "max_nesting_depth": 8,
+  "max_nodes": 5000,
+  "max_reference_bytes": 2048,
+  "schema_version": "0.1.0"
+}

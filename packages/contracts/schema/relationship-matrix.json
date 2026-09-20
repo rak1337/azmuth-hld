@@ -1,0 +1,116 @@
+{
+  "generated_from": "crates/domain is_allowed",
+  "schema_version": "0.1.0",
+  "triples": [
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "external"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "queue"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "service",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "service",
+      "target": "queue"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "external"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "queue"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "worker",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "worker",
+      "target": "queue"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "external"
+    }
+  ]
+}

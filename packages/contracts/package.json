@@ -6,7 +6,9 @@
   "description": "Generated transport types for the versioned System Graph contract. Rust is canonical (ADR-0003).",
   "exports": {
     ".": "./src/index.ts",
-    "./schema/system-graph-0.1.0.schema.json": "./schema/system-graph-0.1.0.schema.json"
+    "./schema/system-graph-0.1.0.schema.json": "./schema/system-graph-0.1.0.schema.json",
+    "./schema/relationship-matrix.json": "./schema/relationship-matrix.json",
+    "./schema/contract-limits.json": "./schema/contract-limits.json"
   },
   "scripts": {
     "gen": "node scripts/generate.mjs",
