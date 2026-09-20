@@ -20,6 +20,19 @@ Repository integrity check: python3 scripts/check_repo.py. It checks project-sta
 
 Exact commands, revisions and limitations for these results are recorded in the BOOT-001 handoff and post-code review request.
 
+## GRAPH-002 validation boundary
+
+`cargo test -p visulog-api` sends every committed fixture through the real `POST /graphs/validate` route
+and asserts the verdict, including the six fixtures the JSON Schema accepts and only Rust can reject. It
+also covers an oversized body (413, refused before parsing), a non-JSON content type (415), an unreadable
+body, a canary that proves field values are never echoed, and determinism across identical requests.
+`pnpm e2e` includes three Chromium journeys that send the committed fixture bytes to the real route: a
+schema-accepted document only Rust can reject, a valid document, and an unreachable validator, which must
+never be treated as acceptance.
+
+`docs/10-project/handoffs/GRAPH-002-measurement.md` records a worst-case measurement and the finding that
+the declared collection maxima exceed the declared document limit.
+
 ## Policy
 
 Contract tests cover serialization/errors; simulation tests cover analytic cases, replay and conservation; browser tests cover real user journeys including keyboard and error states. Test impacted behavior rather than duplicating implementation. Every task records passed/failed/not-run/not-applicable, exact command, revision and limitations. Combined integration tests are mandatory for concurrently developed changes. Only checks that actually ran may be called verified, and no deployment check exists.

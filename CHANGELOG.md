@@ -2,6 +2,30 @@
 
 ## Unreleased — 2026-09-20
 
+### GRAPH-002 semantic validation boundary (candidate, not integrated)
+
+- Closes R07b: the authoritative Rust validator is now reachable from the browser, so an import is judged
+  by the real rules rather than by the schema approximation. Of the ten committed invalid fixtures, the
+  schema rejects four; all ten are now rejected across the boundary.
+- Added a versioned `ValidationReport` contract owned by `crates/domain` with its own `report_version`,
+  generated into the browser types and drift-checked alongside the graph contract. One new
+  `ErrorCode`, `MALFORMED_DOCUMENT`, is produced only by the boundary.
+- Added stateless `POST /graphs/validate` in `apps/api`: the declared body limit is applied before
+  parsing (413), a non-JSON content type is refused (415), and every other answered request carries a
+  report. Errors name a rule, a path and at most an identifier; field values never reach the response or
+  the log.
+- The editor now treats the verdict as three states — accepted, rejected, unknown — and never collapses
+  unknown into accepted: an unreachable validator applies nothing, states which rules were not verified,
+  and requires an explicit, clearly labelled override.
+- Evidence: every committed fixture sent through the real route; oversized, wrong-content-type,
+  unreadable, value-leak-canary and determinism tests; three Chromium journeys including the
+  schema-accepted duplicate-id fixture that only Rust can reject.
+- Measured a worst-case document and found that the declared collection maxima (5 000 nodes,
+  20 000 edges) serialize to 2 127 965 bytes, **above** the declared 2 MiB document limit, so the maxima
+  cannot both be reached over the boundary. Reconciling the two constants is returned to review rather
+  than patched. See `docs/10-project/handoffs/GRAPH-002-measurement.md`.
+- Unreviewed and unintegrated: the user is reviewing later.
+
 ### Review remediation — SIM-001 (R01, R03, R08)
 
 - R01: busy time now includes every service interval that is still in progress at the observation

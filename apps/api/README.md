@@ -1,7 +1,28 @@
 # apps/api
 
-Rust HTTP composition root (BOOT-001). Axum 0.8 serves a liveness endpoint; domain semantics stay in `crates/domain` (ADR-0003).
+Rust HTTP composition root. Axum 0.8 serves two routes; domain semantics stay in `crates/domain`
+(ADR-0003) and this crate must not grow domain rules.
 
-Owns transport, composition and process concerns only. No graph, simulation, persistence or business route exists yet — those belong to GRAPH-001, SIM-001 and later reviewed tasks.
+| Route | Purpose |
+| --- | --- |
+| `GET /health` | Liveness. Not a readiness or dependency check. |
+| `POST /graphs/validate` | Runs the authoritative `visulog_domain::validate` over one submitted System Graph document and returns a versioned `ValidationReport`. |
 
-Commands: `cargo run -p visulog-api` (binds `127.0.0.1:8080`, override with `VISULOG_API_ADDR`), `cargo test -p visulog-api`.
+## The validation route
+
+- **Stateless.** It holds no document, writes nothing and cannot partially apply anything; identical
+  requests produce identical reports.
+- **Bounded before parsing.** The declared body limit (`MAX_DOCUMENT_BYTES`, 2 MiB) is applied by the
+  router, so an oversized body is refused with **413** without being read. A non-JSON content type is
+  refused with **415**. Every other answered request carries a report, so a client has one shape to
+  handle: `outcome` is `valid`, `invalid` or `unparseable`.
+- **No leakage.** Errors name a rule, a document path and at most an identifier. Field values, imported
+  text and secrets are never returned, and the log records only the outcome and the error count.
+- **Unauthenticated.** It must not be exposed publicly before authentication and rate limiting are
+  designed and reviewed. See `docs/10-project/decisions/ADR-0008-validation-boundary.md`.
+
+The report type is owned by `crates/domain` and generated into `@visulog/contracts`, so the browser
+cannot drift from the shape this route returns.
+
+Commands: `cargo run -p visulog-api` (binds `127.0.0.1:8080`, override with `VISULOG_API_ADDR`),
+`cargo test -p visulog-api`.

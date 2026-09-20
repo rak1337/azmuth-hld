@@ -120,6 +120,25 @@ is therefore not semantic validity**, and no consumer may present it as such. Cl
 invoking the Rust validator across a transport boundary, which is a separate reviewed task
 (`docs/10-project/reviews/2026-09-20-deepseek-review-response.md`, R07b).
 
+## Semantic validation boundary
+
+Since GRAPH-002 the authoritative validator is reachable from the browser through
+`POST /graphs/validate` in `apps/api`, which answers with a versioned `ValidationReport` (its own
+`report_version`, independent of `schema_version`). This is what closes the referential gap above: an
+import is judged by the real rules rather than by the schema, and all ten committed invalid fixtures are
+now rejected across that boundary rather than four.
+
+The editor treats the verdict as three states and never collapses "unknown" into "accepted": an
+unreachable validator applies nothing, states which rules were not verified, and requires an explicit,
+clearly labelled override. See ADR-0008 for the surface, its bounds and its non-goals — notably that the
+route is unauthenticated and must not be exposed publicly before authentication and rate limiting are
+reviewed.
+
+The declared limits are not mutually consistent: a document at the collection maxima (5 000 nodes,
+20 000 edges) serializes to 2 127 965 bytes, above the 2 MiB document limit, so it would be refused with
+413 before validation. Reconciling the constants is returned to review; see
+`docs/10-project/handoffs/GRAPH-002-measurement.md`.
+
 ## Verification
 
 `cargo test -p visulog-domain` covers the fixture set, the Rust → JSON → Rust round-trip and the
