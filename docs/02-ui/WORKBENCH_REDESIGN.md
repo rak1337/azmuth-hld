@@ -106,3 +106,52 @@ permanent chrome around them.
 
 A person who has never seen the tool can follow **one** request from arrival to completion, and can say
 out loud **why** the system is slow and **what would not help**, without opening a panel.
+
+## Craft parity: what comparable tools have that this one lacks
+
+Recorded 2026-09-20 after the user compared the workbench unfavourably with three open-source tools. Read
+from their own documentation, not from impressions:
+
+- **`ozers/system-design-canvas`** (MIT): nine templates (microservices, monolith, event-driven,
+  client-server, serverless, data pipeline, real-time analytics, serverless fullstack, Kubernetes); a
+  searchable collapsible component library with drag *or* click; node and connection editors carrying
+  tech-stack suggestions plus latency, format and throughput; **design checks that flag disconnected
+  components, likely bottlenecks and missing tech stacks as you work**; dagre auto-layout; a **⌘K command
+  menu** and a `?` shortcut sheet; **presentation mode that walks the diagram one component at a time,
+  dims everything else and shows a story card per node**; export to PNG/SVG/JSON/Mermaid; share links
+  compressed into the URL; import of its own JSON and of `docker-compose.yml`; snap to grid, minimap,
+  multi-select, group/align, right-click menus; a warm OKLCH token set with light, dark and system
+  themes; fully client-side.
+- **`mingrammer/diagrams`** (MIT): architecture *as code* rendered through Graphviz, with **official
+  provider icon sets** for AWS, Azure, GCP, Kubernetes, Alibaba, Oracle and more. Its diagrams are
+  instantly legible because the icons are the ones people already recognise. It states plainly that it
+  draws and does not control or simulate anything.
+- **`mallahyari/system-design-visualizer`** (MIT): upload an architecture image and have a model infer a
+  Mermaid diagram, then convert that into an interactive graph; click a component to see inferred
+  technology and role. Its README sells a "premium UI: modern, dark-themed dashboard".
+
+### What this means
+
+They are drawing and exploring tools; **none of them simulate**, so the engine, the capacity analysis,
+the traces and the validated contract remain the reason this project exists. But a user's first
+impression is formed by the surface, and on that axis the workbench is behind a tool that does strictly
+less. The gap is not taste, it is table stakes:
+
+1. **Templates to start from.** Nine curated architectures in the competitors; this project has one
+   example plus six JSON files that are not reachable from the surface. KNOW-002's six belong in a
+   template picker.
+2. **A command menu and a shortcut sheet.** The redesign already specifies the command palette; add `?`.
+3. **Presentation mode.** Trace is the request-level version of it. The component-level walk is the
+   same pattern and should exist too.
+4. **Design checks while editing.** The authoritative validator already exists; surface it as inline
+   linting — disconnected component, no ingress, saturated fan-out, missing technology — rather than as
+   an error list after an action.
+5. **Export and share.** PNG, SVG, JSON and Mermaid, plus a share link. A tool that cannot export is a
+   toy.
+6. **Iconography.** Recognisable glyphs per family and provider badges, which is most of why the
+   comparison reads better. Do not ship vendor logos as if licensed; use per-family glyphs plus neutral
+   provider labels.
+7. **Canvas table stakes.** Minimap, snap to grid, multi-select with group/align, right-click menus,
+   copy/paste, undo/redo.
+
+Items 1, 3, 5 and 6 are the ones that change a first impression. They are scoped as **UI-006**.
