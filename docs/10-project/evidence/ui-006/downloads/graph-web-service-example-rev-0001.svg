@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1312" height="1194" viewBox="0 0 1312 1194" role="img" aria-label="graph-web-service-example, 8 components and 10 relationships">
   <defs>
-    <marker id="azmuth-hld-export-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="oklch(0.63 0.012 277)" /></marker>
+    <marker id="azmuth-hld-export-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="oklch(0.68 0.012 277)" /></marker>
     <style>text { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }</style>
   </defs>
   <rect x="0" y="0" width="1312" height="1194" fill="oklch(0.145 0.014 277)" />
@@ -19,7 +19,7 @@
     <rect x="359.9" y="0" width="10" height="10" rx="2" fill="oklch(0.75 0.15 330)" />
     <text x="374.9" y="9" font-size="11" fill="oklch(0.76 0.012 277)">Messaging</text>
   </g>
-  <g fill="none" stroke="oklch(0.63 0.012 277)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#azmuth-hld-export-arrow)">
+  <g fill="none" stroke="oklch(0.68 0.012 277)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#azmuth-hld-export-arrow)">
     <path d="M 524.0 576.0 L 550.0 576.0 L 550.0 268.0 L 576.0 268.0" />
     <path d="M 272.0 576.0 L 284.0 576.0 L 284.0 1082.0 L 564.0 1082.0 L 564.0 268.0 L 576.0 268.0" />
     <path d="M 776.0 268.0 L 802.0 268.0 L 828.0 268.0" />
@@ -47,10 +47,10 @@
     <rect x="82.0" y="454.0" width="20" height="20" rx="4" fill="oklch(0.78 0.09 250 / 0.15)" />
     <g transform="translate(85.0, 457.0) scale(0.5833)" fill="none" stroke="oklch(0.78 0.09 250)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5a1 1 0 0 1 1 1v5" /><path d="M20.5 3.5 12 12" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></g>
     <text x="112.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Edge CDN</text>
-    <text x="82.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">CLIENT AND IDENTITY</text>
-    <text x="82.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">EXTERNAL</text>
+    <text x="82.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">CLIENT AND IDENTITY</text>
+    <text x="82.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">EXTERNAL</text>
     <line x1="82.0" y1="672.0" x2="262.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="82.0" y="688.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="82.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="324.0" y="444.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -58,12 +58,12 @@
     <rect x="334.0" y="454.0" width="20" height="20" rx="4" fill="oklch(0.79 0.14 55 / 0.15)" />
     <g transform="translate(337.0, 457.0) scale(0.5833)" fill="none" stroke="oklch(0.79 0.14 55)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5" /><path d="M4 20 21 3" /><path d="M21 16v5h-5" /><path d="M15 15l6 6" /><path d="M4 4l5 5" /></g>
     <text x="364.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Edge load balancer</text>
-    <text x="334.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">ROUTING</text>
-    <text x="334.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">BALANCER</text>
+    <text x="334.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">ROUTING</text>
+    <text x="334.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">BALANCER</text>
     <rect x="334.0" y="511.0" width="79.8" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="340.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">round robin</text>
     <line x1="334.0" y1="672.0" x2="514.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="334.0" y="688.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="334.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="576.0" y="136.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -71,12 +71,12 @@
     <rect x="586.0" y="146.0" width="20" height="20" rx="4" fill="oklch(0.74 0.15 290 / 0.15)" />
     <g transform="translate(589.0, 149.0) scale(0.5833)" fill="none" stroke="oklch(0.74 0.15 290)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M4 13h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z" /><path d="M7 7.5h.01" /><path d="M7 16.5h.01" /></g>
     <text x="616.0" y="161.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Application tier</text>
-    <text x="586.0" y="182.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">COMPUTE</text>
-    <text x="586.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">SERVICE</text>
+    <text x="586.0" y="182.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">COMPUTE</text>
+    <text x="586.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">SERVICE</text>
     <rect x="586.0" y="203.0" width="73.6" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="592.0" y="216.0" font-size="11" fill="oklch(0.76 0.012 277)">3 replicas</text>
     <line x1="586.0" y1="364.0" x2="766.0" y2="364.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="586.0" y="380.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="586.0" y="380.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="828.0" y="136.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -84,12 +84,12 @@
     <rect x="838.0" y="146.0" width="20" height="20" rx="4" fill="oklch(0.79 0.13 155 / 0.15)" />
     <g transform="translate(841.0, 149.0) scale(0.5833)" fill="none" stroke="oklch(0.79 0.13 155)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></g>
     <text x="868.0" y="161.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Session cache</text>
-    <text x="838.0" y="182.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">DATA</text>
-    <text x="838.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">CACHE</text>
+    <text x="838.0" y="182.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATA</text>
+    <text x="838.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">CACHE</text>
     <rect x="838.0" y="203.0" width="67.4" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="216.0" font-size="11" fill="oklch(0.76 0.012 277)">evict lru</text>
     <line x1="838.0" y1="364.0" x2="1018.0" y2="364.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="838.0" y="380.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="838.0" y="380.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="828.0" y="444.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -97,12 +97,12 @@
     <rect x="838.0" y="454.0" width="20" height="20" rx="4" fill="oklch(0.79 0.13 155 / 0.15)" />
     <g transform="translate(841.0, 457.0) scale(0.5833)" fill="none" stroke="oklch(0.79 0.13 155)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c4.4 0 8-1.1 8-2.5S16.4 2 12 2 4 3.1 4 4.5 7.6 7 12 7z" /><path d="M4 4.5v15C4 20.9 7.6 22 12 22s8-1.1 8-2.5v-15" /><path d="M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5" /></g>
     <text x="868.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Primary database</text>
-    <text x="838.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">DATA</text>
-    <text x="838.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">DATABASE</text>
+    <text x="838.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATA</text>
+    <text x="838.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATABASE</text>
     <rect x="838.0" y="511.0" width="61.3" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">postgres</text>
     <line x1="838.0" y1="672.0" x2="1018.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="838.0" y="688.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="838.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="828.0" y="752.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -110,12 +110,12 @@
     <rect x="838.0" y="762.0" width="20" height="20" rx="4" fill="oklch(0.79 0.13 155 / 0.15)" />
     <g transform="translate(841.0, 765.0) scale(0.5833)" fill="none" stroke="oklch(0.79 0.13 155)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c4.4 0 8-1.1 8-2.5S16.4 2 12 2 4 3.1 4 4.5 7.6 7 12 7z" /><path d="M4 4.5v15C4 20.9 7.6 22 12 22s8-1.1 8-2.5v-15" /><path d="M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5" /></g>
     <text x="868.0" y="777.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Read replica</text>
-    <text x="838.0" y="798.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">DATA</text>
-    <text x="838.0" y="811.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">DATABASE</text>
+    <text x="838.0" y="798.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATA</text>
+    <text x="838.0" y="811.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATABASE</text>
     <rect x="838.0" y="819.0" width="61.3" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="832.0" font-size="11" fill="oklch(0.76 0.012 277)">postgres</text>
     <line x1="838.0" y1="980.0" x2="1018.0" y2="980.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="838.0" y="996.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="838.0" y="996.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="1080.0" y="444.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -123,12 +123,12 @@
     <rect x="1090.0" y="454.0" width="20" height="20" rx="4" fill="oklch(0.75 0.15 330 / 0.15)" />
     <g transform="translate(1093.0, 457.0) scale(0.5833)" fill="none" stroke="oklch(0.75 0.15 330)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></g>
     <text x="1120.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Job queue</text>
-    <text x="1090.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">MESSAGING</text>
-    <text x="1090.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">QUEUE</text>
+    <text x="1090.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">MESSAGING</text>
+    <text x="1090.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">QUEUE</text>
     <rect x="1090.0" y="511.0" width="36.6" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="1096.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">fifo</text>
     <line x1="1090.0" y1="672.0" x2="1270.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="1090.0" y="688.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="1090.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
   <g>
     <rect x="576.0" y="444.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
@@ -136,12 +136,12 @@
     <rect x="586.0" y="454.0" width="20" height="20" rx="4" fill="oklch(0.74 0.15 290 / 0.15)" />
     <g transform="translate(589.0, 457.0) scale(0.5833)" fill="none" stroke="oklch(0.74 0.15 290)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14.1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></g>
     <text x="616.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Background worker</text>
-    <text x="586.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">COMPUTE</text>
-    <text x="586.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.63 0.012 277)">WORKER</text>
+    <text x="586.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">COMPUTE</text>
+    <text x="586.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">WORKER</text>
     <rect x="586.0" y="511.0" width="49.0" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="592.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">conc 4</text>
     <line x1="586.0" y1="672.0" x2="766.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
-    <text x="586.0" y="688.0" font-size="11" fill="oklch(0.63 0.012 277)">No run: a run is not part of a document.</text>
+    <text x="586.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
-  <text x="32" y="1180" font-size="11" fill="oklch(0.63 0.012 277)">Drawn from the contract document. Layout is view state and is not exported in the JSON.</text>
+  <text x="32" y="1180" font-size="11" fill="oklch(0.68 0.012 277)">Drawn from the contract document. Layout is view state and is not exported in the JSON.</text>
 </svg>

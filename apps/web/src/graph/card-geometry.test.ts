@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -33,7 +33,6 @@ const TSX_DIRS = [join(REPO_ROOT, "apps", "web", "src"), join(REPO_ROOT, "packag
 
 /** Every `.tsx` file under a directory. */
 function sourceFiles(dir: string): string[] {
-  const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
   const found: string[] = [];
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);

@@ -170,6 +170,92 @@ test.describe("the canvas at 1440x900", () => {
     expect(defects.scale).toBeGreaterThan(0.5);
   });
 
+  test("keeps every text colour above AA in both themes", async ({ page }) => {
+    // Measured, not eyeballed, and measured through the browser's own colour conversion so a token authored
+    // in oklch is resolved the way the screen resolves it. 0.63 and 0.58 as `--color-text-faint` failed this
+    // at 4.91:1 and 4.28:1; the tokens are 0.68 and 0.5 now.
+    const audit = async (): Promise<{ name: string; ratio: number; size: string }[]> => {
+      return await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext("2d");
+        const resolve = (value: string): { r: number; g: number; b: number; a: number } => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = "#000000";
+          context.fillStyle = value;
+          context.fillRect(0, 0, 1, 1);
+          const [r = 0, g = 0, b = 0, a = 255] = context.getImageData(0, 0, 1, 1).data;
+          return { r, g, b, a: a / 255 };
+        };
+        const luminance = ({ r, g, b }: { r: number; g: number; b: number }): number => {
+          const channel = (value: number): number => {
+            const x = value / 255;
+            return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+          };
+          return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        };
+        const backgroundOf = (element: Element): { r: number; g: number; b: number; a: number } => {
+          let node: Element | null = element;
+          while (node !== null) {
+            const colour = resolve(getComputedStyle(node).backgroundColor);
+            if (colour.a === 1) return colour;
+            node = node.parentElement;
+          }
+          return { r: 255, g: 255, b: 255, a: 1 };
+        };
+        const rows: { name: string; ratio: number; size: string }[] = [];
+        for (const [selector, name] of [
+          [".graph-node__label", "card label"],
+          [".graph-node__family", "card family caption"],
+          [".graph-node__kind", "card kind caption"],
+          [".interior__figure dt", "interior figure label"],
+          [".interior__figure dd", "interior figure value"],
+          [".interior__missing", "not-modelled line"],
+          [".palette__caption", "palette item"],
+          [".tree__label", "tree label"],
+          [".tree__meta", "tree meta"],
+          [".statusbar__figure", "status figure"],
+        ] as [string, string][]) {
+          const element = document.querySelector(selector);
+          if (element === null) continue;
+          const style = getComputedStyle(element);
+          const background = backgroundOf(element);
+          const raw = resolve(style.color);
+          const foreground = {
+            r: raw.r * raw.a + background.r * (1 - raw.a),
+            g: raw.g * raw.a + background.g * (1 - raw.a),
+            b: raw.b * raw.a + background.b * (1 - raw.a),
+          };
+          const a = luminance(foreground);
+          const b = luminance(background);
+          const [hi, lo] = a > b ? [a, b] : [b, a];
+          rows.push({ name, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100, size: style.fontSize });
+        }
+        return rows;
+      });
+    };
+
+    await page.goto("/");
+    const readings: Record<string, { name: string; ratio: number }[]> = {};
+    for (const theme of ["dark", "light"]) {
+      await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
+      await page.reload();
+      await loadExample(page);
+      readings[theme] = await audit();
+    }
+    console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
+
+    expect(readings.dark?.length).toBeGreaterThan(8);
+    expect(readings.light?.length).toBeGreaterThan(8);
+    for (const theme of ["dark", "light"]) {
+      for (const row of readings[theme] ?? []) {
+        // AA for text below 18.66px, which is all of it here.
+        expect(row.ratio, `${theme} — ${row.name} at ${row.size}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   test("keeps every metric in tabular figures", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
