@@ -61,6 +61,30 @@
       "heartbeat_at": "2026-09-20T12:45:00Z",
       "status": "unreviewed_not_integrated",
       "blocked_on": "Codex post-code review of candidate f1bc74605b4c2d3f75cfa67f7f82472c5777e357; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+    },
+    {
+      "task_id": "UI-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "plan_revision": "eccddc760387062d0fd213ae68df9a6d6fbaa51d",
+      "candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "branch": "deepseek/ui-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/ui-001",
+      "reserved_paths": [
+        "apps/web/",
+        "tests/e2e/",
+        "tests/benchmark/",
+        "playwright.benchmark.config.ts"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "GRAPH-001 candidate f1bc746 (unreviewed, unintegrated)",
+        "New web dependencies approved by the M0.2-M0.5 override: @xyflow/react 12.11.6, ajv 8.20.0"
+      ],
+      "started_at": "2026-09-20T12:55:00Z",
+      "heartbeat_at": "2026-09-20T13:10:00Z",
+      "status": "unreviewed_not_integrated",
+      "blocked_on": "Codex post-code review of candidate 7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
     }
   ],
   "mode": "manual_serialized_assignments",
