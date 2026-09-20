@@ -137,11 +137,20 @@ describe("a run on the example graph", () => {
     expect(screen.getByTestId("transport-window").textContent).toContain("covered 1000 ms · 1851 events");
     // The canvas overlay is one drawing surface, not a node per event.
     expect(screen.getByTestId("traffic-canvas")).toBeInTheDocument();
-    // Node cards carry the live gauge as numbers as well as colour.
+    // Node cards carry the interior as numbers as well as colour: the same reported station state the
+    // drill-down reports, read from the frame and the report rather than from the node list.
     fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
-    const primary = canvasNode("Primary database");
-    expect(primary.textContent).toContain("queue 4");
-    expect(primary.textContent).toContain("1/1");
+    const primary = canvasNode("Primary database") as HTMLElement;
+    expect(within(primary).getByTestId("interior-family").textContent).toBe("Durable state");
+    expect(within(primary).getByTestId("interior-figure-waiting").textContent).toBe("4");
+    expect(within(primary).getByTestId("interior-figure-in_service").textContent).toBe("1");
+    expect(within(primary).getByTestId("interior-figure-utilisation").textContent).toBe("969 ‰");
+    // And the quantities the engine does not report say so, rather than drawing a gauge.
+    expect(within(primary).getByTestId("interior-not-modelled").textContent).toContain("not modelled");
+    expect(within(primary).getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
+      "title",
+      "database internals and replication lag are not modelled",
+    );
   });
 
   it("shows the requests the trace reports inside a station, opened from the canvas", async () => {

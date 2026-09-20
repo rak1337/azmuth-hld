@@ -16,6 +16,22 @@ test("scratch full page", async ({ page }) => {
   await loadExampleAndRun(page);
   await page.getByTestId("transport-scrubber").fill("500");
   await page.screenshot({ path: ".scratch/ui004-full-dark.png" });
+  await page.locator(".react-flow").screenshot({ path: ".scratch/ui004-canvas-dark.png" });
+
+  // Zoom in so a single card's interior can be read at its own size.
+  const zoomIn = page.locator(".react-flow__controls-zoomin");
+  await zoomIn.click();
+  await zoomIn.click();
+  await page.locator(".react-flow__node", { hasText: "Primary database" }).first().screenshot({
+    path: ".scratch/ui004-card-database.png",
+  });
+  await page.locator(".react-flow__node", { hasText: "Job queue" }).first().screenshot({
+    path: ".scratch/ui004-card-queue.png",
+  });
+  await page.locator(".react-flow__node", { hasText: "Application tier" }).first().screenshot({
+    path: ".scratch/ui004-card-service.png",
+  });
+
   await page.getByTestId("theme-toggle").click();
   await page.screenshot({ path: ".scratch/ui004-full-light.png" });
 });

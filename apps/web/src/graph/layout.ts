@@ -26,9 +26,9 @@ import { familyOf, NODE_FAMILIES } from "./families";
 import type { Point } from "./model";
 
 /** Node card width, matching the CSS. */
-export const NODE_WIDTH = 196;
+export const NODE_WIDTH = 200;
 /** Node card height, matching the CSS. */
-export const NODE_HEIGHT = 132;
+export const NODE_HEIGHT = 220;
 
 /** Horizontal gap between one tier's cards and the next tier's. */
 export const COLUMN_GAP = 52;

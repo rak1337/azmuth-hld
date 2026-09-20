@@ -17,7 +17,9 @@ import type { NodeKind } from "@azmuth-hld/contracts";
 import { Badge, Icon } from "@azmuth-hld/ui";
 
 import { NODE_KIND_CAPTIONS } from "../graph/model";
-import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
+import { familyOf, FAMILY_LABELS, kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
+import { stationMetrics, stationSeries } from "../sim/frame";
+import { ComponentInterior } from "../sim/ComponentInterior";
 import { useSimulation } from "../sim/SimulationProvider";
 import type { FrameStation } from "../sim/frame";
 
@@ -76,8 +78,18 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * keeps the canvas node list stable and the figures live.
  */
 export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
-  const { frame, state: simulationState } = useSimulation();
+  const { frame, report, state: simulationState } = useSimulation();
   const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
+  /*
+   * The interior's run-wide figures.
+   *
+   * These are read from the report rather than passed through the React Flow node list, for the reason
+   * UI-003 recorded: a node object rebuilt on every animation frame is re-adopted and rendered hidden
+   * until it is measured again. The card reads its own figures, so the node list depends only on the
+   * document, the layout and the selection.
+   */
+  const metrics = report === null ? null : stationMetrics(report, id);
+  const series = report === null ? null : stationSeries(report, id);
   const live: NodeStateSummary | undefined =
     station === null
       ? undefined
@@ -108,7 +120,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
         </span>
       </div>
       <div className="graph-node__meta">
-        <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
+        <span className="graph-node__kind">{`${FAMILY_LABELS[familyOf(data.kind)]} · ${NODE_KIND_CAPTIONS[data.kind]}`}</span>
         {data.badge === null ? null : <Badge>{data.badge}</Badge>}
         {bottleneck ? (
           <Badge tone="warn" dot title="The engine reports this station as the most utilised">
@@ -117,7 +129,9 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
         ) : null}
       </div>
       <div className="graph-node__state" data-state-area={live === undefined ? "reserved" : "filled"}>
-        {live === undefined ? null : (
+        {live === undefined ? (
+          <span className="graph-node__reserved">No run yet, so nothing inside is reported.</span>
+        ) : (
           <>
             <Badge
               tone={live.band === "saturated" ? "error" : live.band === "busy" ? "warn" : "ok"}
@@ -126,8 +140,13 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
             >
               {live.band}
             </Badge>
-            <span className="ui-tabular graph-node__figure">{`${live.lowerBound ? "≥" : ""}queue ${String(live.queueDepth)}`}</span>
-            <span className="ui-tabular graph-node__figure">{`${String(live.busyServers)}/${String(live.servers)}`}</span>
+            <ComponentInterior
+              kind={data.kind}
+              station={station}
+              metrics={metrics}
+              series={series}
+              positionMs={frame?.position ?? 0}
+            />
           </>
         )}
       </div>
