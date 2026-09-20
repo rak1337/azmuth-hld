@@ -15,7 +15,11 @@ describe("layeredLayout", () => {
     const graph = exampleGraph();
     const layout = layeredLayout(graph.nodes, graph.edges);
     for (const edge of graph.edges) {
-      expect(layout[edge.source].x).toBeLessThan(layout[edge.target].x);
+      const from = layout[edge.source];
+      const to = layout[edge.target];
+      expect(from).toBeDefined();
+      expect(to).toBeDefined();
+      expect(from!.x).toBeLessThan(to!.x);
     }
   });
 
@@ -24,7 +28,8 @@ describe("layeredLayout", () => {
     const layout = layeredLayout(graph.nodes, graph.edges);
     const columns = [...new Set(Object.values(layout).map((point) => point.x))].sort((a, b) => a - b);
     for (let index = 1; index < columns.length; index += 1) {
-      expect(columns[index] - columns[index - 1]).toBeGreaterThan(NODE_WIDTH);
+      const gap = (columns[index] ?? 0) - (columns[index - 1] ?? 0);
+      expect(gap).toBeGreaterThan(NODE_WIDTH);
     }
   });
 

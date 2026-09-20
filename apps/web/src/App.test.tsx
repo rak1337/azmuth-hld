@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
@@ -87,7 +87,7 @@ describe("workbench", () => {
     await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
 
     // Select the queue from the tree, which is the accessible path to the document.
-    fireEvent.click(screen.getByRole("button", { name: /Job queue/ }));
+    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Job queue/ }));
     const target = screen.getByLabelText("Relationship to");
     fireEvent.change(target, { target: { value: "replica" } });
 
@@ -102,7 +102,7 @@ describe("workbench", () => {
     await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
 
     // The example already has api -> cache, so this pair is reachable and refused as a duplicate.
-    fireEvent.click(screen.getByRole("button", { name: /Application tier/ }));
+    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Application tier/ }));
     fireEvent.change(screen.getByLabelText("Relationship to"), { target: { value: "cache" } });
 
     const refusal = await screen.findByText(/already relates to/);
@@ -118,7 +118,7 @@ describe("workbench", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Apply unverified" }));
     await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: /Job queue/ }));
+    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Job queue/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete component" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete component" }));
 

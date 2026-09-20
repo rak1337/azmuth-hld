@@ -6,7 +6,7 @@
  * Workbench shell.
  *
  * Every value comes from packages/ui/src/tokens.css. There is no colour literal in this file, and no
- * `transition: all`: each transition names the properties it moves.
+ * blanket transition shorthand: each transition names the properties it moves.
  */
 
 html,

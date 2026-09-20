@@ -550,7 +550,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           const allowed = allowedRelationships(sourceKind, targetKind);
           return refuse(
             state,
-            `\`${relationshipLabel(relationship)}\` from ${kindLabel(sourceKind)} to ${kindLabel(targetKind)} is not permitted by the relationship matrix. Permitted here: ${
+            `\`${relationshipLabel(relationship)}\` from \`${kindLabel(sourceKind)}\` to \`${kindLabel(targetKind)}\` is not permitted by the relationship matrix. Permitted here: ${
               allowed.length === 0 ? "none" : allowed.map((item) => `\`${relationshipLabel(item)}\``).join(", ")
             }.`,
           );

@@ -62,7 +62,9 @@ describe("exampleGraph", () => {
 
   it("returns a fresh document each call so a caller cannot mutate the module", () => {
     const first = exampleGraph();
-    first.nodes[0].label = "changed";
+    const head = first.nodes[0];
+    expect(head).toBeDefined();
+    head!.label = "changed";
     expect(exampleGraph().nodes[0].label).not.toBe("changed");
   });
 });
