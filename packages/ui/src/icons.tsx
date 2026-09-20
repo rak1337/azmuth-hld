@@ -50,6 +50,34 @@ export const ICON_NAMES = [
   "cursor",
   "keyboard",
   "list",
+  // UI-004 component vocabulary. One glyph per kind, so a WAF, a vector store and a training job are
+  // not the same card with a different caption. Every one is a 24x24 outline on the same 1.5 stroke.
+  "tag",
+  "cloud",
+  "shield",
+  "split",
+  "shuffle",
+  "gateway",
+  "proxy",
+  "function",
+  "cluster",
+  "vm",
+  "search",
+  "bucket",
+  "warehouse",
+  "timeseries",
+  "vector",
+  "stream",
+  "broadcast",
+  "model",
+  "embedding",
+  "training",
+  "browser",
+  "mobile",
+  "identity",
+  "globe",
+  "zone",
+  "network",
 ] as const;
 
 /** An icon name. */
@@ -138,6 +166,59 @@ const PATHS: Record<IconName, readonly string[]> = {
   cursor: ["M3 3l7.1 18 2.4-7.5L20 11.1z"],
   keyboard: ["M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M7 10h.01", "M11 10h.01", "M15 10h.01", "M8 14h8"],
   list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
+  // --- UI-004 kind glyphs ------------------------------------------------------------------------
+  // `tag`: a name attached to a record, which is what DNS resolves.
+  tag: ["M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z", "M7.5 7.5h.01"],
+  // `cloud`: a delivery edge with points of presence.
+  cloud: ["M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6 1.6A3.7 3.7 0 0 0 7 19z"],
+  // `shield`: a control that blocks or detects.
+  shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M9 12l2 2 4-4"],
+  // `split`: one stream into two, the layer-4 view.
+  split: ["M4 12h6", "M10 12l6-6h4", "M10 12l6 6h4", "M14 4h6v4", "M14 20h6v-4"],
+  // `shuffle`: two streams crossing, the layer-7 view.
+  shuffle: ["M3 7h4l10 10h4", "M3 17h4l10-10h4", "M18 4l3 3-3 3", "M18 14l3 3-3 3"],
+  // `gateway`: the one door into a system.
+  gateway: ["M3 21V9l9-6 9 6v12", "M3 21h18", "M9 21v-7h6v7"],
+  // `proxy`: forwarding in both directions.
+  proxy: ["M4 8h13l-3-3", "M20 16H7l3 3", "M17 5l3 3", "M7 19l-3-3"],
+  // `function`: invoked on demand.
+  function: ["M15 4h-2a4 4 0 0 0-4 4v12", "M5 13h9", "M17 10l4 4-4 4"],
+  // `cluster`: an orchestrator holding pods.
+  cluster: ["M12 2l4 2.3v4.5L12 11 8 8.8V4.3z", "M6 12l4 2.3v4.5L6 21l-4-2.2v-4.5z", "M18 12l4 2.3v4.5L18 21l-4-2.2v-4.5z"],
+  // `vm`: a machine inside a machine.
+  vm: ["M3 4h18v12H3z", "M8 20h8", "M12 16v4", "M8 8h4v4H8z"],
+  // `search`: an inverted index queried by term.
+  search: ["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M21 21l-4.3-4.3", "M8 11h6"],
+  // `bucket`: flat object storage.
+  bucket: ["M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3v12c0 1.7-3.6 3-8 3s-8-1.3-8-3z", "M4 6c0 1.7 3.6 3 8 3s8-1.3 8-3", "M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"],
+  // `warehouse`: a columnar analytical store.
+  warehouse: ["M3 21V9l9-6 9 6v12z", "M3 21h18", "M8 21v-7h8v7", "M8 17h8"],
+  // `timeseries`: a measured series over time.
+  timeseries: ["M3 3v18h18", "M6 15l4-5 3 3 5-7"],
+  // `vector`: points in a metric space.
+  vector: ["M4 20 20 4", "M6 6a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M18 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M14 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"],
+  // `stream`: an append-only log.
+  stream: ["M3 8c3 0 3 3 6 3s3-3 6-3 3 3 6 3", "M3 16c3 0 3 3 6 3s3-3 6-3 3 3 6 3"],
+  // `broadcast`: one message to many subscribers.
+  broadcast: ["M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M7.8 7.8a6 6 0 0 0 0 8.4", "M16.2 16.2a6 6 0 0 0 0-8.4", "M4.9 4.9a10 10 0 0 0 0 14.2", "M19.1 19.1a10 10 0 0 0 0-14.2"],
+  // `model`: a layered network answering inference.
+  model: ["M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", "M4 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "M20 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "M7.4 9.6 5.6 15.4", "M10.6 9.6l7.8 5.8", "M4 15V9h5"],
+  // `embedding`: a dense vector of learned features.
+  embedding: ["M6 6h.01", "M12 6h.01", "M18 6h.01", "M6 12h.01", "M12 12h.01", "M18 12h.01", "M6 18h.01", "M12 18h.01", "M18 18h.01"],
+  // `training`: a job that iterates to fit parameters.
+  training: ["M12 3v3", "M12 18v3", "M3 12h3", "M18 12h3", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M18.4 5.6l-2.1 2.1", "M7.7 16.3l-2.1 2.1", "M5.6 5.6l2.1 2.1", "M16.3 16.3l2.1 2.1"],
+  // `browser`: a client that renders pages.
+  browser: ["M3 4h18v16H3z", "M3 9h18", "M6 6.5h.01", "M9 6.5h.01"],
+  // `mobile`: a client in a pocket.
+  mobile: ["M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z", "M11 18h2"],
+  // `identity`: the token an identity provider issues.
+  identity: ["M12 3l7 3v5c0 4.4-3 8.2-7 10-4-1.8-7-5.6-7-10V6z", "M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M9 16a3 3 0 0 1 6 0"],
+  // `globe`: a geographic region.
+  globe: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M2 12h20", "M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"],
+  // `zone`: an availability zone inside a region.
+  zone: ["M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 8h8v8H8z"],
+  // `network`: a virtual network boundary.
+  network: ["M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M19 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M12 5v6", "M5 17v-3h14v3"],
 };
 
 /** Props for an icon. */

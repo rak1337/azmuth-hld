@@ -51,3 +51,31 @@ export function allowedRelationships(source: NodeKind, target: NodeKind): readon
   }
   return seen;
 }
+
+/**
+ * How many distinct target kinds this relationship is permitted to, from `source`.
+ *
+ * The palette uses this to say whether a relationship is reachable from the selected component. `0`
+ * means the matrix forbids it there, which the palette renders as a disabled entry with the reason
+ * stated rather than hiding it: a relationship the contract defines must stay visible.
+ */
+export function permittedTargetsFor(source: NodeKind, relationship: Relationship): number {
+  const targets = new Set<NodeKind>();
+  for (const triple of TRIPLES) {
+    if (triple.source === source && triple.relationship === relationship) {
+      targets.add(triple.target);
+    }
+  }
+  return targets.size;
+}
+
+/** How many distinct ordered kind pairs the whole matrix permits for this relationship. */
+export function permittedPairCount(relationship: Relationship): number {
+  const pairs = new Set<string>();
+  for (const triple of TRIPLES) {
+    if (triple.relationship === relationship) {
+      pairs.add(`${triple.source}->${triple.target}`);
+    }
+  }
+  return pairs.size;
+}

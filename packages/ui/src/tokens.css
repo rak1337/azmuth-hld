@@ -64,6 +64,28 @@
   --color-kind-external: oklch(0.73 0.02 277);
   --color-kind-external-soft: oklch(0.73 0.02 277 / 0.15);
 
+  /*
+   * Component families. A family is the tier a component sits in and the interior it draws, so the hue
+   * has to separate a WAF from a vector store from a training job at a glance. Always paired with the
+   * family glyph and the kind name as text, so hue is never the only cue.
+   */
+  --color-family-clients: oklch(0.78 0.09 250);
+  --color-family-clients-soft: oklch(0.78 0.09 250 / 0.15);
+  --color-family-edge: oklch(0.8 0.12 195);
+  --color-family-edge-soft: oklch(0.8 0.12 195 / 0.15);
+  --color-family-routing: oklch(0.79 0.14 55);
+  --color-family-routing-soft: oklch(0.79 0.14 55 / 0.15);
+  --color-family-compute: oklch(0.74 0.15 290);
+  --color-family-compute-soft: oklch(0.74 0.15 290 / 0.15);
+  --color-family-data: oklch(0.79 0.13 155);
+  --color-family-data-soft: oklch(0.79 0.13 155 / 0.15);
+  --color-family-messaging: oklch(0.75 0.15 330);
+  --color-family-messaging-soft: oklch(0.75 0.15 330 / 0.15);
+  --color-family-machine_learning: oklch(0.78 0.14 20);
+  --color-family-machine_learning-soft: oklch(0.78 0.14 20 / 0.15);
+  --color-family-containers: oklch(0.74 0.03 277);
+  --color-family-containers-soft: oklch(0.74 0.03 277 / 0.15);
+
   /* Elevation. Dark mode is one white ring: layered depth shadows are invisible on dark. */
   --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
   --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
@@ -175,6 +197,23 @@
   --color-kind-load_balancer-soft: oklch(0.55 0.15 40 / 0.12);
   --color-kind-external: oklch(0.48 0.02 277);
   --color-kind-external-soft: oklch(0.48 0.02 277 / 0.12);
+
+  --color-family-clients: oklch(0.5 0.11 250);
+  --color-family-clients-soft: oklch(0.5 0.11 250 / 0.12);
+  --color-family-edge: oklch(0.5 0.11 195);
+  --color-family-edge-soft: oklch(0.5 0.11 195 / 0.12);
+  --color-family-routing: oklch(0.52 0.14 55);
+  --color-family-routing-soft: oklch(0.52 0.14 55 / 0.14);
+  --color-family-compute: oklch(0.5 0.18 290);
+  --color-family-compute-soft: oklch(0.5 0.18 290 / 0.12);
+  --color-family-data: oklch(0.52 0.13 155);
+  --color-family-data-soft: oklch(0.52 0.13 155 / 0.12);
+  --color-family-messaging: oklch(0.5 0.16 330);
+  --color-family-messaging-soft: oklch(0.5 0.16 330 / 0.12);
+  --color-family-machine_learning: oklch(0.52 0.16 20);
+  --color-family-machine_learning-soft: oklch(0.52 0.16 20 / 0.12);
+  --color-family-containers: oklch(0.5 0.03 277);
+  --color-family-containers-soft: oklch(0.5 0.03 277 / 0.12);
 
   /* Light mode keeps the three-layer recipe: a 1px ring, a lift, then ambient depth. */
   --shadow-border:

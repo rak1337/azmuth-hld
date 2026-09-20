@@ -16,7 +16,8 @@ import type { CSSProperties } from "react";
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { NODE_KIND_CAPTIONS, NODE_KIND_COLOR_VAR, NODE_KIND_ICONS, NODE_KIND_SOFT_VAR } from "../graph/model";
+import { NODE_KIND_CAPTIONS } from "../graph/model";
+import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
 import { useSimulation } from "../sim/SimulationProvider";
 import type { FrameStation } from "../sim/frame";
 
@@ -91,8 +92,8 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   const bottleneck = simulationState.bottleneckStationId === data.id;
 
   const style = {
-    "--node-accent": `var(${NODE_KIND_COLOR_VAR[data.kind]})`,
-    "--node-accent-soft": `var(${NODE_KIND_SOFT_VAR[data.kind]})`,
+    "--node-accent": `var(${kindColorVar(data.kind)})`,
+    "--node-accent-soft": `var(${kindSoftVar(data.kind)})`,
   } as CSSProperties;
 
   return (

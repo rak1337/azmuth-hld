@@ -54,6 +54,7 @@ import {
 } from "./graph/model";
 import { loadStoredGraph, saveGraph } from "./graph/persistence";
 import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
+import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { CausalTimeline } from "./sim/CausalTimeline";
 import { RunPanel } from "./sim/RunPanel";
@@ -123,6 +124,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
   const [railOpen, setRailOpen] = useState(true);
+  /**
+   * The relationship the next drawn connection uses, or `null` to infer one from the matrix.
+   *
+   * Pure view state: it is never written into a document, is not undoable, and is ignored when the
+   * matrix does not permit it for the pair actually drawn.
+   */
+  const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
   const [secondaryWidth, setSecondaryWidth] = useState(288);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
@@ -208,7 +216,20 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
-      // The relationship is inferred from the generated matrix so a drawn edge is always legal.
+      // A relationship the user picked in the palette wins, but only where the matrix permits it. The
+      // reducer refuses the rest, so the choice can never author an edge the validator would reject.
+      const sourceKind = findNode(editor.document, source)?.kind;
+      const targetKind = findNode(editor.document, target)?.kind;
+      if (
+        pendingRelationship !== null &&
+        sourceKind !== undefined &&
+        targetKind !== undefined &&
+        isRelationshipAllowed(sourceKind, pendingRelationship, targetKind)
+      ) {
+        dispatch({ type: "edge/add", source, target, relationship: pendingRelationship });
+        return;
+      }
+      // Otherwise the relationship is inferred from the generated matrix so a drawn edge is always legal.
       const relationship = relationshipForPair(editor.document, source, target);
       if (relationship === null) {
         dispatch({ type: "edge/add", source, target, relationship: "calls" });
@@ -216,7 +237,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       dispatch({ type: "edge/add", source, target, relationship });
     },
-    [editor.document],
+    [editor.document, pendingRelationship],
   );
 
   const handleDeleteSelection = useCallback(() => {
@@ -470,6 +491,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       handleSelect,
       handleTidy,
       handleSave,
+      pendingRelationship,
+      selectedNode?.kind,
       traffic,
     ],
   );
@@ -502,7 +525,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           <aside className="app__rail" aria-label="Components and relationships">
             <section className="app__rail-block">
               <h2 className="app__rail-title">Add component</h2>
-              <Palette onAdd={handleAddNode} />
+              <Palette
+                onAdd={handleAddNode}
+                selectedKind={selectedNode?.kind ?? null}
+                pendingRelationship={pendingRelationship}
+                onPickRelationship={setPendingRelationship}
+              />
             </section>
             <section className="app__rail-block app__rail-block--grow">
               <h2 className="app__rail-title">System tree</h2>
