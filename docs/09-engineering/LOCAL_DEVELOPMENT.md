@@ -16,15 +16,15 @@ pnpm is not bundled with this Node installation and `corepack` is absent here. P
 ## First run
 
     pnpm install
-    cargo run -p azmuth-api           # binds 127.0.0.1:8080
-    pnpm --filter @azmuth/web dev     # binds 127.0.0.1:5173, proxies /api to the API
+    cargo run -p azmuth-hld-api           # binds 127.0.0.1:8080
+    pnpm --filter @azmuth-hld/web dev     # binds 127.0.0.1:5173, proxies /api to the API
 
 Ports 8080 and 5173 were checked free when BOOT-001 was prepared. Re-check ownership before assuming any port is free or taken; an occupied port alone proves nothing about ownership. `3080` belongs to the local DSH Web GUI and must not be reused.
 
 ## Semantic validation
 
 Loading or saving a graph asks `POST /graphs/validate` on the API through the dev-server proxy. The route
-is part of `cargo run -p azmuth-api`, so start the API before using Load or Save in the editor; if it is
+is part of `cargo run -p azmuth-hld-api`, so start the API before using Load or Save in the editor; if it is
 not reachable the editor refuses to apply the document and says which rules were not verified, rather
 than accepting it. Validation can be exercised directly:
 
@@ -36,8 +36,8 @@ than accepting it. Validation can be exercised directly:
 
 | Variable | Owner | Default | Sensitivity |
 |---|---|---|---|
-| `AZMUTH_API_ADDR` | API | `127.0.0.1:8080` | none — bind address |
-| `AZMUTH_LOG` | API | `info` | none — log filter |
+| `AZMUTH_HLD_API_ADDR` | API | `127.0.0.1:8080` | none — bind address |
+| `AZMUTH_HLD_LOG` | API | `info` | none — log filter |
 
 No secret may be placed in a `VITE_*` variable or any browser-visible value.
 

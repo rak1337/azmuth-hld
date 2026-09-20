@@ -31,7 +31,7 @@ function stubApi(validator: () => unknown) {
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: async () => ({ status: "ok", service: "azmuth-api", version: "0.0.0" }),
+        json: async () => ({ status: "ok", service: "azmuth-hld-api", version: "0.0.0" }),
       });
     }),
   );
@@ -80,7 +80,7 @@ describe("App shell", () => {
 
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Azmuth" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Azmuth HLD" })).toBeInTheDocument();
 
     for (const region of ["System tree", "Canvas", "Inspector", "Causal timeline", "Status"]) {
       expect(screen.getByRole("heading", { name: region })).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("App shell", () => {
     stubFetchReachable();
     render(<App />);
 
-    expect(await screen.findByText(/API reached: azmuth-api v0\.0\.0/)).toBeInTheDocument();
+    expect(await screen.findByText(/API reached: azmuth-hld-api v0\.0\.0/)).toBeInTheDocument();
   });
 });
 

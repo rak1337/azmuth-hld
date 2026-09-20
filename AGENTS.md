@@ -1,10 +1,10 @@
-# Azmuth agent contract
+# Azmuth HLD agent contract
 
 ## Read at every session start
 
 Read `PROJECT_STATE.yaml`, `docs/10-project/milestones/M0.1.md` (or the current milestone recorded in state), `docs/09-engineering/REVIEW_POLICY.md`, the task record and reviews referenced by it, then relevant accepted ADRs. Inspect Git status and the actual worktree before touching files. Load only relevant skills from `skills/INDEX.md`.
 
-Azmuth helps engineers learn, design, simulate and review systems using a shared System Graph. Full vision: `docs/00-product/BLUEPRINT.md`.
+Azmuth HLD helps engineers learn, design, simulate and review systems using a shared System Graph. Full vision: `docs/00-product/BLUEPRINT.md`.
 
 ## Current scope gate
 

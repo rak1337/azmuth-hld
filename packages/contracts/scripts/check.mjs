@@ -20,7 +20,7 @@ for (const artifact of await generateAll()) {
 
   if (actual !== artifact.contents) {
     console.error(
-      `Generated contract types at ${target} are stale. Run: pnpm --filter @azmuth/contracts gen`,
+      `Generated contract types at ${target} are stale. Run: pnpm --filter @azmuth-hld/contracts gen`,
     );
     stale = true;
   }

@@ -3,7 +3,7 @@
 //! The schema is generated, so a silently dropped injection would otherwise leave the browser-side
 //! checks weaker than the Rust validator without any test failing.
 
-use azmuth_domain::{
+use azmuth_hld_domain::{
     MAX_BACKOFF_MS, MAX_CONCURRENCY, MAX_EDGES, MAX_LABEL_BYTES, MAX_NODES, MAX_REFERENCE_BYTES,
     MAX_REPLICAS, MAX_RETRIES, MAX_TIMEOUT_MS, NodeKind, json_schema,
 };

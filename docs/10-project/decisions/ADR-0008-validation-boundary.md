@@ -18,7 +18,7 @@ the divergent second model ADR-0003 forbids, and it would drift.
 
 ## Decision
 
-Add one stateless route, `POST /graphs/validate`, to `apps/api`. It runs `azmuth_domain::validate` and
+Add one stateless route, `POST /graphs/validate`, to `apps/api`. It runs `azmuth_hld_domain::validate` and
 answers with a `ValidationReport` owned by `crates/domain` and emitted through the same generator chain
 as the graph contract, so the browser type is generated rather than written.
 

@@ -1,4 +1,4 @@
-//! Azmuth deterministic discrete-event simulation.
+//! Azmuth HLD deterministic discrete-event simulation.
 //!
 //! This crate owns simulation semantics (ADR-0004): a seeded, integer-time event scheduler, a
 //! service/queue model, event-derived metrics, hard budgets, cancellation and snapshot/replay.
@@ -27,7 +27,7 @@ pub use scenario::{
 
 /// Reports the domain contract version this crate was compiled against.
 pub fn domain_contract_version() -> &'static str {
-    azmuth_domain::CONTRACT_VERSION
+    azmuth_hld_domain::CONTRACT_VERSION
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-//! Azmuth API process entry point.
+//! Azmuth HLD API process entry point.
 //!
 //! BOOT-001 provides only the process boundary and a liveness endpoint.
 
@@ -7,13 +7,13 @@ use std::net::SocketAddr;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use azmuth_api::{DEFAULT_ADDR, ENV_ADDR, SERVICE_NAME, router};
+use azmuth_hld_api::{DEFAULT_ADDR, ENV_ADDR, SERVICE_NAME, router};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_env("AZMUTH_LOG").unwrap_or_else(|_| EnvFilter::new("info")),
+            EnvFilter::try_from_env("AZMUTH_HLD_LOG").unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
 
@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!(
         service = SERVICE_NAME,
         address = %listener.local_addr()?,
-        "Azmuth API listening"
+        "Azmuth HLD API listening"
     );
 
     axum::serve(listener, router())

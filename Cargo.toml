@@ -18,7 +18,7 @@ tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-azmuth-domain = { path = "crates/domain" }
+azmuth-hld-domain = { path = "crates/domain" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

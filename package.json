@@ -13,10 +13,10 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "dev:api": "cargo run -p azmuth-api",
-    "dev:web": "pnpm --filter @azmuth/web dev",
-    "contracts:gen": "pnpm --filter @azmuth/contracts gen",
-    "contracts:check": "pnpm --filter @azmuth/contracts check",
+    "dev:api": "cargo run -p azmuth-hld-api",
+    "dev:web": "pnpm --filter @azmuth-hld/web dev",
+    "contracts:gen": "pnpm --filter @azmuth-hld/contracts gen",
+    "contracts:check": "pnpm --filter @azmuth-hld/contracts check",
     "e2e": "playwright test"
   },
   "devDependencies": {

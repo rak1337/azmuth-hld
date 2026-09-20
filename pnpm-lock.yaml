@@ -181,10 +181,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@azmuth/contracts':
+      '@azmuth-hld/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@azmuth/ui':
+      '@azmuth-hld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@xyflow/react':

@@ -7,8 +7,8 @@
  * about what the contract permits.
  */
 
-import type { NodeKind, Relationship } from "@azmuth/contracts";
-import matrix from "@azmuth/contracts/schema/relationship-matrix.json";
+import type { NodeKind, Relationship } from "@azmuth-hld/contracts";
+import matrix from "@azmuth-hld/contracts/schema/relationship-matrix.json";
 
 /** One permitted source-kind/relationship/target-kind triple. */
 export interface RelationshipTriple {

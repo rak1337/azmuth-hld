@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import type { Graph, NodeId, NodeKind } from "@azmuth/contracts";
-import { Button } from "@azmuth/ui";
+import type { Graph, NodeId, NodeKind } from "@azmuth-hld/contracts";
+import { Button } from "@azmuth-hld/ui";
 
 import { Canvas } from "./components/Canvas";
 import { Inspector } from "./components/Inspector";
@@ -306,7 +306,7 @@ export function App() {
   return (
     <>
       <header className="app-header">
-        <h1>Azmuth</h1>
+        <h1>Azmuth HLD</h1>
         <p className="app-subtitle">
           System Graph workbench spike. The editor holds {String(editor.document.nodes.length)} nodes
           and {String(editor.document.edges.length)} edges. No simulation has run.

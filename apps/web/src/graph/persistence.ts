@@ -21,12 +21,12 @@
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import type { Graph } from "@azmuth/contracts";
-import limits from "@azmuth/contracts/schema/contract-limits.json";
-import schema from "@azmuth/contracts/schema/system-graph-0.1.0.schema.json";
+import type { Graph } from "@azmuth-hld/contracts";
+import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
+import schema from "@azmuth-hld/contracts/schema/system-graph-0.1.0.schema.json";
 
 /** `localStorage` key for the saved document. */
-export const STORAGE_KEY = "azmuth.system-graph.0.1.0";
+export const STORAGE_KEY = "azmuth-hld.system-graph.0.1.0";
 
 /**
  * Contract rules the committed schema cannot express and this module therefore does not check.

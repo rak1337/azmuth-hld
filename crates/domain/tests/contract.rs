@@ -8,7 +8,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use azmuth_domain::{ErrorCode, Graph, json_schema, validate};
+use azmuth_hld_domain::{ErrorCode, Graph, json_schema, validate};
 
 fn contracts_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -58,7 +58,7 @@ fn code_from_name(name: &str) -> ErrorCode {
     }
 }
 
-fn expected_order(errors: &[azmuth_domain::GraphError]) -> Vec<azmuth_domain::GraphError> {
+fn expected_order(errors: &[azmuth_hld_domain::GraphError]) -> Vec<azmuth_hld_domain::GraphError> {
     let mut sorted = errors.to_vec();
     sorted.sort_by(|left, right| {
         (left.path.as_str(), left.code, left.offending_id.as_deref()).cmp(&(
@@ -147,7 +147,7 @@ fn committed_schema_matches_the_rust_source() {
     expected.push('\n');
     assert_eq!(
         committed, expected,
-        "regenerate with: cargo run -p azmuth-domain --example export_schema"
+        "regenerate with: cargo run -p azmuth-hld-domain --example export_schema"
     );
 }
 

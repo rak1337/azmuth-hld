@@ -24,7 +24,7 @@ test("workbench shell renders the real regions with explicit empty states and no
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Azmuth" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Azmuth HLD" })).toBeVisible();
   for (const heading of ["System tree", "Canvas", "Inspector", "Causal timeline", "Status"]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
@@ -36,7 +36,7 @@ test("workbench shell renders the real regions with explicit empty states and no
   await expect(page.getByText(/^Empty\. No simulation has run/)).toBeVisible();
 
   await expect(page.getByRole("status", { name: "API health" })).toContainText(
-    "API reached: azmuth-api",
+    "API reached: azmuth-hld-api",
     { timeout: 20_000 },
   );
 
@@ -68,7 +68,7 @@ test("the toolbar and the primary control are reachable and operable by keyboard
 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status", { name: "API health" })).toContainText(
-    "API reached: azmuth-api",
+    "API reached: azmuth-hld-api",
     { timeout: 20_000 },
   );
 });

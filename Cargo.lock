@@ -70,11 +70,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "azmuth-api"
+name = "azmuth-hld-api"
 version = "0.0.0"
 dependencies = [
  "axum",
- "azmuth-domain",
+ "azmuth-hld-domain",
  "serde",
  "serde_json",
  "tokio",
@@ -85,7 +85,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "azmuth-domain"
+name = "azmuth-hld-domain"
 version = "0.0.0"
 dependencies = [
  "schemars",
@@ -94,10 +94,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "azmuth-simulation"
+name = "azmuth-hld-simulation"
 version = "0.0.0"
 dependencies = [
- "azmuth-domain",
+ "azmuth-hld-domain",
 ]
 
 [[package]]

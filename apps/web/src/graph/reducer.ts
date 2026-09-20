@@ -21,7 +21,7 @@
  * domain validation.
  */
 
-import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth/contracts";
+import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth-hld/contracts";
 
 import { isRelationshipAllowed } from "./matrix";
 import {

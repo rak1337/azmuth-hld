@@ -12,8 +12,8 @@
 
 import { useState, type FormEvent } from "react";
 
-import type { Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth/contracts";
-import { Button } from "@azmuth/ui";
+import type { Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth-hld/contracts";
+import { Button } from "@azmuth-hld/ui";
 
 import {
   CONFIG_ENUM_OPTIONS,

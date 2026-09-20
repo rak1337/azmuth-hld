@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": {
-    "name": "Azmuth",
+    "name": "Azmuth HLD",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
     "current_milestone": "M0.1",

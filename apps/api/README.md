@@ -6,7 +6,7 @@ Rust HTTP composition root. Axum 0.8 serves two routes; domain semantics stay in
 | Route | Purpose |
 | --- | --- |
 | `GET /health` | Liveness. Not a readiness or dependency check. |
-| `POST /graphs/validate` | Runs the authoritative `azmuth_domain::validate` over one submitted System Graph document and returns a versioned `ValidationReport`. |
+| `POST /graphs/validate` | Runs the authoritative `azmuth_hld_domain::validate` over one submitted System Graph document and returns a versioned `ValidationReport`. |
 
 ## The validation route
 
@@ -21,8 +21,8 @@ Rust HTTP composition root. Axum 0.8 serves two routes; domain semantics stay in
 - **Unauthenticated.** It must not be exposed publicly before authentication and rate limiting are
   designed and reviewed. See `docs/10-project/decisions/ADR-0008-validation-boundary.md`.
 
-The report type is owned by `crates/domain` and generated into `@azmuth/contracts`, so the browser
+The report type is owned by `crates/domain` and generated into `@azmuth-hld/contracts`, so the browser
 cannot drift from the shape this route returns.
 
-Commands: `cargo run -p azmuth-api` (binds `127.0.0.1:8080`, override with `AZMUTH_API_ADDR`),
-`cargo test -p azmuth-api`.
+Commands: `cargo run -p azmuth-hld-api` (binds `127.0.0.1:8080`, override with `AZMUTH_HLD_API_ADDR`),
+`cargo test -p azmuth-hld-api`.

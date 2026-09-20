@@ -27,8 +27,8 @@ const banner = `/**
  * GENERATED FILE - DO NOT EDIT BY HAND.
  *
  * Source of truth: crates/domain (Rust). Regenerate with:
- *   cargo run -p azmuth-domain --example export_schema
- *   pnpm --filter @azmuth/contracts gen
+ *   cargo run -p azmuth-hld-domain --example export_schema
+ *   pnpm --filter @azmuth-hld/contracts gen
  */`;
 
 /** Compiled TypeScript for every artifact, with the path each file must be written to. */

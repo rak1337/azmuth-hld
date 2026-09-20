@@ -7,7 +7,7 @@
 ## How to reproduce
 
 ```sh
-cargo run --release -p azmuth-domain --example measure_worst_case [edge-count]
+cargo run --release -p azmuth-hld-domain --example measure_worst_case [edge-count]
 ```
 
 The fixture has the maximum node count (5 000) with every node a `service` and every edge a `calls`

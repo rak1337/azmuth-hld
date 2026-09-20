@@ -1,6 +1,6 @@
 //! Writes the committed contract artifacts derived from the Rust rules.
 //!
-//! Regenerate with `cargo run -p azmuth-domain --example export_schema`.
+//! Regenerate with `cargo run -p azmuth-hld-domain --example export_schema`.
 //!
 //! Three artifacts are written, all derived from the Rust source rather than transcribed:
 //!
@@ -12,7 +12,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use azmuth_domain::{
+use azmuth_hld_domain::{
     MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_ID_BYTES, MAX_LABEL_BYTES, MAX_NESTING_DEPTH, MAX_NODES,
     MAX_REFERENCE_BYTES, NodeKind, Relationship, SCHEMA_VERSION, is_allowed,
 };
@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &contracts
             .join("schema")
             .join("system-graph-0.1.0.schema.json"),
-        &azmuth_domain::json_schema(),
+        &azmuth_hld_domain::json_schema(),
     )?;
     write_json(
         &contracts.join("schema").join("relationship-matrix.json"),
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &contracts
             .join("schema")
             .join("validation-report-0.1.0.schema.json"),
-        &azmuth_domain::validation_report_schema(),
+        &azmuth_hld_domain::validation_report_schema(),
     )?;
     Ok(())
 }

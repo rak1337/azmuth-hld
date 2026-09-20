@@ -9,11 +9,11 @@
  * - `invalid` — the authoritative rules rejected it, with the reasons;
  * - `unreachable` — the answer is unknown. This is not a rejection and **never** a validity claim.
  *
- * The report type is generated from Rust (`@azmuth/contracts`), so the client cannot drift from the
+ * The report type is generated from Rust (`@azmuth-hld/contracts`), so the client cannot drift from the
  * shape the boundary returns.
  */
 
-import type { Graph, GraphError, ValidationReport } from "@azmuth/contracts";
+import type { Graph, GraphError, ValidationReport } from "@azmuth-hld/contracts";
 
 /** Path of the validation route, reached through the dev-server proxy as `/api/...`. */
 export const VALIDATE_ENDPOINT = "/api/graphs/validate";

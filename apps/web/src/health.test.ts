@@ -8,9 +8,9 @@ afterEach(() => {
 
 describe("parseHealth", () => {
   it("accepts the documented bootstrap shape", () => {
-    expect(parseHealth({ status: "ok", service: "azmuth-api", version: "0.0.0" })).toEqual({
+    expect(parseHealth({ status: "ok", service: "azmuth-hld-api", version: "0.0.0" })).toEqual({
       kind: "ok",
-      service: "azmuth-api",
+      service: "azmuth-hld-api",
       version: "0.0.0",
     });
   });
@@ -31,13 +31,13 @@ describe("fetchHealth", () => {
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: async () => ({ status: "ok", service: "azmuth-api", version: "0.0.0" }),
+        json: async () => ({ status: "ok", service: "azmuth-hld-api", version: "0.0.0" }),
       }),
     );
 
     await expect(fetchHealth()).resolves.toEqual({
       kind: "ok",
-      service: "azmuth-api",
+      service: "azmuth-hld-api",
       version: "0.0.0",
     });
   });

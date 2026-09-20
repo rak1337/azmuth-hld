@@ -8,8 +8,8 @@
 
 import { useState } from "react";
 
-import type { NodeKind } from "@azmuth/contracts";
-import { Button } from "@azmuth/ui";
+import type { NodeKind } from "@azmuth-hld/contracts";
+import { Button } from "@azmuth-hld/ui";
 
 import { NODE_KINDS, kindLabel } from "../graph/model";
 

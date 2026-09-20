@@ -9,7 +9,7 @@ Repository integrity check: python3 scripts/check_repo.py. It checks project-sta
 | Rust format | cargo fmt --all -- --check | whole workspace | PASSED |
 | Rust lint | cargo clippy --workspace --all-targets -- -D warnings | all targets | PASSED, no warnings |
 | Rust tests | cargo test --workspace | domain and simulation units, API router integration | PASSED, 4 tests |
-| API boundary | cargo run -p azmuth-api with curl | real process, typed JSON, unknown route | PASSED |
+| API boundary | cargo run -p azmuth-hld-api with curl | real process, typed JSON, unknown route | PASSED |
 | Types | pnpm typecheck | web and ui | PASSED |
 | Lint | pnpm lint | web and ui | PASSED |
 | Unit tests | pnpm test | Vitest 5 + Testing Library | PASSED, 10 tests |
@@ -22,7 +22,7 @@ Exact commands, revisions and limitations for these results are recorded in the 
 
 ## GRAPH-002 validation boundary
 
-`cargo test -p azmuth-api` sends every committed fixture through the real `POST /graphs/validate` route
+`cargo test -p azmuth-hld-api` sends every committed fixture through the real `POST /graphs/validate` route
 and asserts the verdict, including the six fixtures the JSON Schema accepts and only Rust can reject. It
 also covers an oversized body (413, refused before parsing), a non-JSON content type (415), an unreadable
 body, a canary that proves field values are never echoed, and determinism across identical requests.

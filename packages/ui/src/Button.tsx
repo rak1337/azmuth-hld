@@ -13,7 +13,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  */
 export function Button({ children, type = "button", ...rest }: ButtonProps) {
   return (
-    <button type={type} className="azmuth-button" {...rest}>
+    <button type={type} className="azmuth-hld-button" {...rest}>
       {children}
     </button>
   );

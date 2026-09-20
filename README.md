@@ -1,4 +1,4 @@
-# Azmuth
+# Azmuth HLD
 
 A software-system intelligence platform connecting engineering knowledge, architecture design, behavioral simulation and evidence-based review through one System Graph.
 
@@ -22,8 +22,8 @@ Run `python3 scripts/check_repo.py` for repository integrity (state references, 
 Pinned to Rust 1.94.0, Node 26.8.2 and pnpm 12.5.1.
 
     pnpm install
-    cargo run -p azmuth-api           # 127.0.0.1:8080
-    pnpm --filter @azmuth/web dev     # 127.0.0.1:5173, proxies /api to the API
+    cargo run -p azmuth-hld-api           # 127.0.0.1:8080
+    pnpm --filter @azmuth-hld/web dev     # 127.0.0.1:5173, proxies /api to the API
 
 Checks: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`. The browser journey starts both servers itself. Nothing here is integrated into `main` yet; see [local development](docs/09-engineering/LOCAL_DEVELOPMENT.md) and [verification policy](docs/09-engineering/TESTING.md).
 

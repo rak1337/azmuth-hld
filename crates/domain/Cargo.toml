@@ -1,10 +1,10 @@
 [package]
-name = "azmuth-domain"
+name = "azmuth-hld-domain"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Azmuth System Graph contract v0 and validation semantics."
+description = "Azmuth HLD System Graph contract v0 and validation semantics."
 
 [dependencies]
 schemars = { workspace = true }

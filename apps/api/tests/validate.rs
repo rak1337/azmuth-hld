@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use azmuth_api::{VALIDATE_PATH, router};
-use azmuth_domain::{MAX_DOCUMENT_BYTES, REPORT_VERSION};
+use azmuth_hld_api::{VALIDATE_PATH, router};
+use azmuth_hld_domain::{MAX_DOCUMENT_BYTES, REPORT_VERSION};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 

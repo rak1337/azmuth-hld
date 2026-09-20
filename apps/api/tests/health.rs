@@ -2,7 +2,7 @@
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use azmuth_api::{SERVICE_NAME, router};
+use azmuth_hld_api::{SERVICE_NAME, router};
 use tower::ServiceExt;
 
 #[tokio::test]

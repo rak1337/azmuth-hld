@@ -1,5 +1,5 @@
 {
-  "name": "@azmuth/web",
+  "name": "@azmuth-hld/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,8 +13,8 @@
     "benchmark": "playwright test --config ../../playwright.benchmark.config.ts"
   },
   "dependencies": {
-    "@azmuth/contracts": "workspace:*",
-    "@azmuth/ui": "workspace:*",
+    "@azmuth-hld/contracts": "workspace:*",
+    "@azmuth-hld/ui": "workspace:*",
     "@xyflow/react": "12.11.6",
     "ajv": "8.20.0",
     "react": "19.3.0",

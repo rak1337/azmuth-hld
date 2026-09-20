@@ -1,5 +1,5 @@
 /*
- * Azmuth design tokens (BOOT-001 bootstrap set).
+ * Azmuth HLD design tokens (BOOT-001 bootstrap set).
  *
  * Color carries defined meaning and is never the only signal: every status also ships text.
  * Light and dark themes both rely on the same token names. Contrast is not yet audited — the UI-001
@@ -47,7 +47,7 @@
   }
 }
 
-.azmuth-button {
+.azmuth-hld-button {
   font: inherit;
   color: var(--color-accent-contrast);
   background: var(--color-accent);
@@ -57,11 +57,11 @@
   transition: opacity var(--motion-fast) ease-out;
 }
 
-.azmuth-button:hover {
+.azmuth-hld-button:hover {
   opacity: 0.9;
 }
 
-.azmuth-button:focus-visible {
+.azmuth-hld-button:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }

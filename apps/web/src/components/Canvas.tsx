@@ -22,7 +22,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
-import type { Edge, Node, NodeId, NodeKind } from "@azmuth/contracts";
+import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 
 import { NODE_KIND_LABELS, positionForIndex, type Point } from "../graph/model";
 

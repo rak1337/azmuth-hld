@@ -1,6 +1,6 @@
-//! Azmuth API: transport and composition root.
+//! Azmuth HLD API: transport and composition root.
 //!
-//! Domain semantics stay in `azmuth-domain`; this crate owns transport, bounds and composition only
+//! Domain semantics stay in `azmuth-hld-domain`; this crate owns transport, bounds and composition only
 //! (ADR-0003), and must not grow domain rules. Beyond the liveness endpoint it exposes one stateless
 //! route, `POST /graphs/validate`, which runs the authoritative validator so a browser never has to
 //! approximate the contract with a schema-shaped substitute.
@@ -11,17 +11,17 @@ use axum::http::{HeaderMap, StatusCode, header::CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use azmuth_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
+use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
 use serde::Serialize;
 
 /// Service identifier reported by the liveness endpoint.
-pub const SERVICE_NAME: &str = "azmuth-api";
+pub const SERVICE_NAME: &str = "azmuth-hld-api";
 
 /// Default bind address for local development.
 pub const DEFAULT_ADDR: &str = "127.0.0.1:8080";
 
 /// Environment variable that overrides [`DEFAULT_ADDR`].
-pub const ENV_ADDR: &str = "AZMUTH_API_ADDR";
+pub const ENV_ADDR: &str = "AZMUTH_HLD_API_ADDR";
 
 /// Path of the semantic validation route.
 pub const VALIDATE_PATH: &str = "/graphs/validate";

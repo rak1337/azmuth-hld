@@ -1,14 +1,14 @@
 //! Measures parsing and validation of a worst-case document inside the declared limits.
 //!
 //! Run with:
-//! `cargo run --release -p azmuth-domain --example measure_worst_case [edge-count]`
+//! `cargo run --release -p azmuth-hld-domain --example measure_worst_case [edge-count]`
 //!
 //! This produces **one local measurement** to record alongside the task. It is not a budget, a target
 //! or a promise, and nothing enforces a threshold from it.
 
 use std::time::Instant;
 
-use azmuth_domain::{Graph, MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_NODES, validate};
+use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_NODES, validate};
 use serde_json::json;
 
 /// A document with `edge_count` edges and the maximum node count.
