@@ -17,7 +17,7 @@
 | UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
 | GRAPH-003 Component and relationship vocabulary | P0 | IMPLEMENTED, unreviewed | `39c3e75` on `deepseek/graph-003`; contract 0.2.0 with 34 kinds and 15 relationships; ADR-0013; SIM-003 unblocked |
 | SIM-003 Load scales, capacity and scaling guidance | P0 | AUTHORIZED, not started | Disjoint from the UI workstream; answers "what should I scale and how" |
-| UI-004 Per-component interiors and tiered layout | P0 | AUTHORIZED, blocked | Needs GRAPH-003 and SIM-003; fixes the tangled layout the user rejected |
+| UI-004 Per-component interiors, tiered layout and palette | P0 | AUTHORIZED, blocked on UI-003 and SIM-003 | GRAPH-003 landed the 34-kind contract, but the palette still offers 7 because the list is hand-written; UI-004 derives it and adds a drift gate |
 | KNOW-002 Reference architecture library | P0 | AUTHORIZED, blocked | Needs GRAPH-003; YouTube, Netflix, AWS, GitHub, ChatGPT and Claude-style examples |
 | KNOW-001 Three-entry knowledge spike | P1 | INTEGRATED, unreviewed | `41b9778` merged as `22a61e0`; validator green |
 
