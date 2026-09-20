@@ -78,13 +78,30 @@ export const ICON_NAMES = [
   "globe",
   "zone",
   "network",
+  // UI-006. `outbound` and `plug` exist because UI-004 gave `external` and `external_system` the same
+  // globe, so two of the thirty-four kinds were the same glyph with different captions. The rest are
+  // the export, share and presentation controls.
+  "outbound",
+  "plug",
+  "download",
+  "image",
+  "bezier",
+  "code",
+  "share",
+  "copy",
+  "present",
 ] as const;
 
 /** An icon name. */
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** Path data per icon, in a 24x24 viewBox. */
-const PATHS: Record<IconName, readonly string[]> = {
+/**
+ * Path data per icon, in a 24x24 viewBox.
+ *
+ * Exported because the export of a document draws the same glyphs the surface does: an SVG or PNG that
+ * leaves the application with different pictures in it would be a second icon library in a file.
+ */
+export const ICON_PATHS: Record<IconName, readonly string[]> = {
   service: [
     "M4 4h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
     "M4 13h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
@@ -165,7 +182,10 @@ const PATHS: Record<IconName, readonly string[]> = {
   sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
   cursor: ["M3 3l7.1 18 2.4-7.5L20 11.1z"],
   keyboard: ["M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M7 10h.01", "M11 10h.01", "M15 10h.01", "M8 14h8"],
-  list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
+  // `list` is a plain list of rows. It deliberately no longer shares `queue`'s path: the toolbar draws
+  // it for "load the stored document" and `queue` is a component kind, so one picture for both made a
+  // queue and a document the same glyph.
+  list: ["M4 6h16", "M4 12h16", "M4 18h10"],
   // --- UI-004 kind glyphs ------------------------------------------------------------------------
   // `tag`: a name attached to a record, which is what DNS resolves.
   tag: ["M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z", "M7.5 7.5h.01"],
@@ -219,6 +239,55 @@ const PATHS: Record<IconName, readonly string[]> = {
   zone: ["M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 8h8v8H8z"],
   // `network`: a virtual network boundary.
   network: ["M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M19 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M12 5v6", "M5 17v-3h14v3"],
+  // --- UI-006 glyphs ------------------------------------------------------------------------------
+  // `outbound`: a request that leaves the modelled boundary. Distinct from `external_system`.
+  outbound: ["M14 4h5a1 1 0 0 1 1 1v5", "M20.5 3.5 12 12", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
+  // `plug`: an integration point on a system someone else runs, which is what `external_system` is.
+  plug: ["M9 3v5", "M15 3v5", "M7 8h10v3a5 5 0 0 1-10 0z", "M12 16v5"],
+  // `download`: the export actions.
+  download: ["M12 3v12", "M7 11l5 5 5-5", "M4 20h16"],
+  // `image`: a raster export.
+  image: [
+    "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+    "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+    "M3 17l5-5 4 4 3-3 6 6",
+  ],
+  // `bezier`: a vector export, which is a curve rather than a raster.
+  bezier: ["M5 19C5 9 9 5 19 5", "M3 19h4", "M17 5h4"],
+  // `code`: interchange source, which is what Mermaid is.
+  code: ["M9 18l-6-6 6-6", "M15 6l6 6-6 6"],
+  // `share`: a link to this document carried by its address.
+  share: [
+    "M18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+    "M6 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+    "M18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+    "M8.2 11.2l7.6-4.4",
+    "M8.2 12.8l7.6 4.4",
+  ],
+  // `copy`: the address is copied to the clipboard.
+  copy: [
+    "M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z",
+    "M15 6V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1",
+  ],
+  // `present`: one component at a time, which is a frame carrying a play triangle. The triangle is the
+  // one path in this set drawn filled; the frame stays an outline.
+  present: ["M3 4h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M10 8.5l6 4-6 4z"],
+};
+
+/**
+ * Paths drawn filled rather than stroked, by index.
+ *
+ * Outline is the default and fill marks a control's active affordance. `play`, `skipBack`,
+ * `skipForward` and `stop` fill every path because a stroked triangle or square reads as a shape
+ * rather than as a control; `present` fills only its triangle, because filling its frame as well would
+ * produce a solid block.
+ */
+const FILLED_PATHS: Partial<Record<IconName, readonly number[]>> = {
+  play: [0],
+  skipBack: [0],
+  skipForward: [0],
+  stop: [0],
+  present: [1],
 };
 
 /** Props for an icon. */
@@ -234,17 +303,18 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 
 /** Draws one icon from the workbench set. */
 export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
-  const paths = PATHS[name];
+  const paths = ICON_PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
   // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
   // than as a control; `stop` is filled for the same reason.
-  const filled = name === "play" || name === "skipBack" || name === "skipForward" || name === "stop";
+  const filled = FILLED_PATHS[name] ?? [];
+  const nudge = name === "play";
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={filled ? "currentColor" : "none"}
+      fill="none"
       stroke="currentColor"
       strokeWidth={strokeWidth}
       strokeLinecap="round"
@@ -253,11 +323,11 @@ export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: Ico
       aria-label={label}
       aria-hidden={label === undefined ? true : undefined}
       focusable="false"
-      style={filled ? { transform: "translateX(2px)" } : undefined}
+      style={nudge ? { transform: "translateX(2px)" } : undefined}
       {...rest}
     >
-      {paths.map((d) => (
-        <path key={d} d={d} />
+      {paths.map((d, index) => (
+        <path key={d} d={d} fill={filled.includes(index) ? "currentColor" : "none"} />
       ))}
     </svg>
   );

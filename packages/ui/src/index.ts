@@ -1,4 +1,4 @@
-export { Icon, ICON_NAMES, type IconName, type IconProps } from "./icons";
+export { Icon, ICON_NAMES, ICON_PATHS, type IconName, type IconProps } from "./icons";
 export {
   Button,
   IconButton,

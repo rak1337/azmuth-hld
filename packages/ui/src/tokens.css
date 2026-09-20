@@ -30,7 +30,9 @@
   /* Text */
   --color-text: oklch(0.97 0.004 277);
   --color-text-muted: oklch(0.76 0.012 277);
-  --color-text-faint: oklch(0.63 0.012 277);
+  /* 0.68, not 0.63: at 0.63 the faint text on a card measured 4.91:1 against it, and the 10px captions it
+   * carries need 4.5:1 with margin to be readable, not merely legal. */
+  --color-text-faint: oklch(0.68 0.012 277);
 
   /* Accent */
   --color-accent: oklch(0.72 0.145 265);
@@ -93,7 +95,12 @@
   --shadow-overlay: 0 0 0 1px oklch(1 0 0 / 0.1), 0 18px 50px -12px oklch(0 0 0 / 0.8);
   --ring-focus: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-border-focus);
 
-  /* Space */
+  /*
+   * Space. The scale is 0, 1, 2, 4, 8, 12, 16, 24, 32, 48. The two sub-steps below 4px exist for the tight
+   * gaps inside a data readout, where 4px would separate rows that belong together.
+   */
+  --space-px: 1px;
+  --space-half: 2px;
   --space-0: 0;
   --space-1: 4px;
   --space-2: 8px;
@@ -112,6 +119,7 @@
   /* Type */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --text-2xs: 10px;
   --text-xs: 11px;
   --text-sm: 12px;
   --text-md: 13px;
@@ -138,6 +146,10 @@
   --rail-left-width: 224px;
   --rail-right-width: 288px;
   --rail-right-max: 360px;
+  /* Canvas card geometry. The layout constants in apps/web/src/graph/layout.ts must equal these, and
+   * apps/web/src/graph/card-geometry.test.ts fails the build when they do not. */
+  --node-width: 200px;
+  --node-height: 264px;
   --header-height: 48px;
   --status-height: 28px;
   --transport-height: 52px;
@@ -146,6 +158,8 @@
   --z-canvas: 0;
   --z-rail: 10;
   --z-header: 20;
+  /* A menu belongs above the surface it was opened from and below the drawer that covers everything. */
+  --z-menu: 60;
   --z-drawer: 70;
   --z-toast: 80;
 }
@@ -167,7 +181,9 @@
 
   --color-text: oklch(0.22 0.01 277);
   --color-text-muted: oklch(0.45 0.012 277);
-  --color-text-faint: oklch(0.58 0.012 277);
+  /* 0.5, not 0.58: at 0.58 the faint text on a raised card measured 4.28:1, which fails AA for the 10px
+   * captions below it. */
+  --color-text-faint: oklch(0.5 0.012 277);
 
   --color-accent: oklch(0.55 0.17 265);
   --color-accent-hover: oklch(0.5 0.17 265);

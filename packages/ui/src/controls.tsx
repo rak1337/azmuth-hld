@@ -1,12 +1,23 @@
-import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes, InputHTMLAttributes } from "react";
+import type {
+  ButtonHTMLAttributes,
+  ComponentPropsWithRef,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+} from "react";
 
 import { Icon, type IconName } from "./icons";
 
 /** Visual weight of a button. */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
-/** Props for the button primitive. */
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/**
+ * Props for the button primitive.
+ *
+ * `ComponentPropsWithRef` rather than `ButtonHTMLAttributes`, so a caller can hold the element — a menu
+ * trigger that has to take focus back when its menu closes needs exactly that.
+ */
+export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   readonly variant?: ButtonVariant;
   readonly size?: "md" | "sm";
   /** Leading icon. Kept decorative unless it is the only content. */

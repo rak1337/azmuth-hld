@@ -39,7 +39,7 @@ export function Panel({ title, icon, action, children, className, headingId }: P
     >
       <header className="ui-panel__header">
         <h2 className="ui-panel__title" id={headingId}>
-          {icon === undefined ? null : <Icon name={icon} size={14} />}
+          {icon === undefined ? null : <Icon name={icon} size={14} strokeWidth={2} />}
           {title}
         </h2>
         {action}
@@ -102,18 +102,36 @@ export interface EmptyStateProps {
   readonly icon: IconName;
   readonly title: string;
   readonly body?: string;
+  /**
+   * What happens next, in order.
+   *
+   * A first-run state is the one screen with nothing to look at, so it carries the product's own promise in
+   * words rather than a decorative illustration: what the reader gets that a drawing tool does not.
+   */
+  readonly steps?: readonly string[];
   readonly actions?: ReactNode;
 }
 
 /** The one way this product says "there is nothing here yet", with a way out of it. */
-export function EmptyState({ icon, title, body, actions }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, steps, actions }: EmptyStateProps) {
   return (
     <div className="ui-empty">
       <div className="ui-empty__icon">
-        <Icon name={icon} size={22} strokeWidth={1.5} />
+        {/* 2 beside the semibold title, per DESIGN_STANDARD's stroke-matches-text rule. */}
+        <Icon name={icon} size={22} strokeWidth={2} />
       </div>
       <p className="ui-empty__title">{title}</p>
       {body === undefined ? null : <p className="ui-empty__body">{body}</p>}
+      {steps === undefined ? null : (
+        <ol className="ui-empty__steps">
+          {steps.map((step, index) => (
+            <li key={step}>
+              <span className="ui-empty__step-number ui-tabular">{String(index + 1)}</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      )}
       {actions === undefined ? null : <div className="ui-empty__actions">{actions}</div>}
     </div>
   );

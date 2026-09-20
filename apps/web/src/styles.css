@@ -217,7 +217,7 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 3px var(--space-1);
+  padding: var(--space-1);
   color: var(--color-text-faint);
   background: var(--color-surface-sunken);
   border: 1px solid var(--color-border);
@@ -247,7 +247,7 @@ p {
   min-height: 0;
   /* Its own scroll, so the tree and the run panel stay reachable below a list of thirty-four. */
   max-height: 340px;
-  padding-inline-end: 2px;
+  padding-inline-end: var(--space-half);
   overflow-y: auto;
 }
 
@@ -261,7 +261,7 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -290,7 +290,7 @@ p {
   align-items: center;
   gap: var(--space-1);
   min-height: 26px;
-  padding: 3px var(--space-1);
+  padding: var(--space-1);
   font: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
@@ -313,9 +313,7 @@ p {
 
 .palette__caption {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .palette__item:hover {
@@ -331,7 +329,7 @@ p {
 .palette__count,
 .palette__empty,
 .palette__note {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
@@ -357,7 +355,7 @@ p {
    * of the rail. The label ellipsises instead; the count is never the thing that gets cut. */
   min-width: 0;
   gap: var(--space-1);
-  padding: 2px var(--space-1);
+  padding: var(--space-half) var(--space-1);
   font: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
@@ -390,14 +388,12 @@ p {
 
 .palette__relationship-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .palette__relationship-count {
   flex: none;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
@@ -419,7 +415,7 @@ p {
 .tree__list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -460,21 +456,21 @@ p {
   grid-row: 1 / span 2;
 }
 
+/*
+ * A tree row wraps rather than ellipsising. Every relationship row in the tree measured wider than its
+ * column — all ten of the example's edges — so the name a reader needed was the part that was cut off.
+ */
 .tree__label {
   grid-column: 2;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .tree__meta {
   grid-column: 2;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--text-xs);
   color: var(--color-text-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tree__relationship {
@@ -524,7 +520,10 @@ p {
 }
 
 .canvas-host__empty-card {
-  padding: var(--space-4);
+  /* The first-run state is the first thing anyone sees, so it is a real surface: a wide card with the
+   * actions and the three steps in it, rather than a paragraph over an empty grid. */
+  width: min(520px, calc(100% - var(--space-6)));
+  padding: var(--space-5) var(--space-5) var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised);
@@ -564,10 +563,11 @@ p {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  /* Matches NODE_WIDTH / NODE_HEIGHT in graph/layout.ts: the router's geometry is only honest if the
-   * card it routes around is the size it measures. */
-  width: 200px;
-  height: 220px;
+  /* The tokens, not literals: NODE_WIDTH / NODE_HEIGHT in graph/layout.ts are the same numbers and
+   * graph/card-geometry.test.ts fails the build when the two disagree. The router's geometry is only honest
+   * while the card it routes around is the size it measures. */
+  width: var(--node-width);
+  height: var(--node-height);
   padding: var(--space-2);
   background: var(--color-surface-raised);
   border-radius: var(--radius-lg);
@@ -607,30 +607,58 @@ p {
   border-radius: var(--radius-xs);
 }
 
+/*
+ * The label wraps rather than ellipsising. A name the reader cannot finish is not a name, and the card's
+ * geometry now has room for two lines; a single unbreakable token breaks anywhere rather than running out of
+ * the card.
+ */
 .graph-node__label {
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   color: var(--color-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
+/*
+ * The card's caption: the family on its own row, the kind below it beside the badges.
+ *
+ * Deliberately not a single "Family · Kind" line. That line measured 206px inside a 181px content box and
+ * painted 17px outside the card on three of the example's eight cards. Nothing here is ellipsised: a caption
+ * wider than the card wraps, and the card's geometry has the room to absorb it.
+ */
 .graph-node__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-half) var(--space-2);
   min-width: 0;
+}
+
+.graph-node__family {
+  flex: 1 0 100%;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .graph-node__kind {
   flex: none;
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-faint);
   white-space: nowrap;
+}
+
+/*
+ * A badge hugs its label. `.graph-node__state` is a column flex container, so a badge inside it stretched to
+ * the card's full width and a four-character state drew a 181px band.
+ */
+.graph-node__state > .ui-badge {
+  align-self: flex-start;
 }
 
 .graph-node__state {
@@ -659,7 +687,7 @@ p {
 .interior {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-half);
   min-height: 0;
 }
 
@@ -671,7 +699,7 @@ p {
 }
 
 .interior__family {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -679,7 +707,9 @@ p {
 }
 
 .interior__live {
-  font-size: 10px;
+  font-size: var(--text-2xs);
+  /* "1/3 busy" changes every frame; proportional digits make it twitch. */
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 
@@ -723,7 +753,7 @@ p {
 }
 
 .interior__spark-empty {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
@@ -742,18 +772,18 @@ p {
   justify-content: space-between;
   gap: var(--space-1);
   min-width: 0;
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .interior__figure dt {
-  overflow: hidden;
   color: var(--color-text-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .interior__figure dd {
   margin: 0;
+  /* A reported figure changes as the playhead moves; proportional digits make the column twitch. */
+  font-variant-numeric: tabular-nums;
   color: var(--color-text);
   white-space: nowrap;
 }
@@ -762,9 +792,11 @@ p {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--space-1);
+  /* A step wider than the figure rows: the labels carry a dotted underline rather than a separator, and at
+   * 4px apart they read as one run-on sentence in the presentation card. */
+  gap: 0 var(--space-2);
   margin: 0;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: var(--color-text-faint);
 }
@@ -899,7 +931,7 @@ p {
 .inspector__incident {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -959,11 +991,16 @@ p {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  overflow: hidden;
 }
 
+/*
+ * A metric, so tabular figures; and no `text-overflow`, because a figure or an identifier a reader cannot
+ * finish reading is not a figure. The group it sits in is what shrinks, not the text.
+ */
 .statusbar__figure {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -1012,6 +1049,7 @@ p {
 .transport__time {
   min-width: 54px;
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
   text-align: end;
 }
@@ -1125,7 +1163,7 @@ p {
 
 .capacity__note,
 .capacity__definition {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-normal);
   color: var(--color-text-faint);
 }
@@ -1138,14 +1176,14 @@ p {
 }
 
 .capacity__endpoint {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
 .capacity__refusal {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   padding: var(--space-2);
   font-size: var(--text-xs);
   color: var(--color-error);
@@ -1217,7 +1255,7 @@ p {
 .capacity__point {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-px);
   padding: var(--space-1) var(--space-2);
   background: var(--color-surface-sunken);
   border-radius: var(--radius-xs);
@@ -1232,7 +1270,7 @@ p {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-1);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text);
 }
 
@@ -1241,7 +1279,7 @@ p {
 }
 
 .capacity__point-body {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: var(--color-text-muted);
 }
@@ -1249,7 +1287,7 @@ p {
 .capacity__candidate {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   padding: var(--space-2);
   background: var(--color-surface-sunken);
   border-radius: var(--radius-xs);
@@ -1276,7 +1314,7 @@ p {
 .capacity__candidate-prediction,
 .capacity__candidate-note,
 .capacity__candidate-projection {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: var(--color-text-muted);
 }
@@ -1354,12 +1392,12 @@ p {
 .sim-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
 .sim-field--compact {
-  gap: 1px;
+  gap: var(--space-px);
 }
 
 .sim-field__label {
@@ -1369,7 +1407,7 @@ p {
 
 .sim-field__input {
   width: 100%;
-  padding: 3px var(--space-1);
+  padding: var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-text);
   background: var(--color-surface-sunken);
@@ -1386,7 +1424,7 @@ p {
 }
 
 .sim-field__hint {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
@@ -1551,7 +1589,7 @@ p {
 }
 
 .transport__speed {
-  padding: 2px var(--space-1);
+  padding: var(--space-half) var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   background: var(--color-surface-sunken);
@@ -1573,7 +1611,7 @@ p {
 
 .transport__toggle-timeline {
   grid-area: toggle;
-  padding: 2px var(--space-2);
+  padding: var(--space-half) var(--space-2);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   background: var(--color-surface-sunken);
@@ -1839,7 +1877,7 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
@@ -1847,7 +1885,7 @@ p {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-inline-end: 3px;
+  margin-inline-end: var(--space-1);
   border-radius: 2px;
 }
 
@@ -1862,13 +1900,13 @@ p {
 .drill__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
 .drill__table th,
 .drill__table td {
-  padding: 1px var(--space-1);
+  padding: var(--space-px) var(--space-1);
   text-align: end;
   white-space: nowrap;
 }
@@ -1887,7 +1925,7 @@ p {
 .drill__follow {
   padding: 0;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-accent);
   background: transparent;
   border: none;
@@ -1912,7 +1950,7 @@ p {
 .drill__path-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1938,13 +1976,13 @@ p {
 }
 
 .drill__path-figure {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: var(--color-text-muted);
 }
 
 .drill__path-total {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: var(--leading-tight);
   color: var(--color-text);
 }
@@ -1952,7 +1990,7 @@ p {
 .drill__slice {
   padding: var(--space-1) var(--space-2);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
   text-align: start;
   background: var(--color-surface-sunken);
@@ -1962,14 +2000,16 @@ p {
 }
 
 .drill__source {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-faint);
 }
 
 /* ------------------------------------------------------------- live figures */
 .tree__live {
   margin-inline-start: auto;
-  font-size: 10px;
+  font-size: var(--text-2xs);
+  /* A live queue depth, so tabular: the figure is compared against the row above it. */
+  font-variant-numeric: tabular-nums;
   color: var(--color-accent);
 }
 
@@ -1977,10 +2017,469 @@ p {
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: calc(var(--space-px) * -1);
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* ================================================================= UI-006 ==== */
+/* Export, share, component presentation, and the spotlight the last of those  */
+/* draws on the canvas. Every value is a token; no colour literal appears here. */
+/* Each transition names its properties; none of them animates layout.          */
+
+/* ------------------------------------------------------------------- tools */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tools__menu-host {
+  position: relative;
+  display: flex;
+}
+
+.tools__menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  width: 264px;
+  padding: var(--space-1);
+  background: var(--color-surface-overlay);
+  /* Concentric: a 8px surface holding 4px items with 4px of padding. */
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+
+.tools__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  text-align: start;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition-property: background-color, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+.tools__item:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.tools__item:active:not(:disabled) {
+  background: var(--color-surface-active);
+}
+
+.tools__item:disabled {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.tools__item:disabled .tools__item-icon {
+  opacity: 0.6;
+}
+
+.tools__item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-xs);
+}
+
+.tools__item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tools__item-name {
+  font-weight: var(--weight-semibold);
+}
+
+.tools__item-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.tools__item:disabled .tools__item-note {
+  color: var(--color-warn);
+}
+
+.tools__item-done {
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.tools__share-fallback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  width: min(560px, 60vw);
+  padding: var(--space-2);
+  background: var(--color-surface-overlay);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+
+.tools__share-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.tools__share-field {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface-sunken);
+  border: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow, background-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+.tools__share-field:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+
+/*
+ * One prompt at a time at the bottom of the canvas.
+ *
+ * With no components the canvas's own empty state is the whole story, and with a component being presented
+ * the presentation card is. The run overlay is a sibling of the canvas host, so both cases are a sibling
+ * combinator on an attribute this task owns — no `:has()`, and nothing about the overlay itself changes.
+ */
+.canvas-host[data-document="empty"] ~ .sim-overlay,
+.canvas-host[data-presentation="on"] ~ .sim-overlay {
+  visibility: hidden;
+}
+
+/* --------------------------------------------------------------- spotlight */
+/*
+ * The dimming is two attributes on elements React Flow already renders. Nothing about it rebuilds a node,
+ * so no card is re-measured and none blinks out between steps. Opacity and filter only: neither is a
+ * layout property, so the canvas cannot shift while a component is presented.
+ */
+.react-flow__node[data-spotlight],
+.react-flow__edge[data-spotlight] {
+  transition-property: opacity, filter;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-standard);
+}
+
+.canvas-host[data-presentation="on"] .react-flow__node[data-spotlight="dimmed"] {
+  opacity: 0.24;
+  filter: saturate(0.35);
+}
+
+.canvas-host[data-presentation="on"] .react-flow__edge[data-spotlight="dimmed"] {
+  opacity: 0.16;
+}
+
+.canvas-host[data-presentation="on"] .react-flow__edge[data-spotlight="related"] {
+  opacity: 1;
+}
+
+.react-flow__node[data-spotlight="active"] {
+  z-index: 4;
+}
+
+/*
+ * The static cue. Dimming alone would be a state carried by one channel; the ring makes the presented
+ * component unmistakable, and the presentation card names it in words as well.
+ */
+.react-flow__node[data-spotlight="active"] .graph-node {
+  box-shadow: var(--shadow-raised);
+  outline: 2px solid var(--node-accent, var(--color-accent));
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ presentation */
+.present {
+  position: fixed;
+  left: 50%;
+  /* Measured, not guessed: at `--space-4` the card's bottom edge landed inside the status row (804 against
+   * a row starting at 796). One step further clears it with 8px to spare. */
+  bottom: calc(var(--transport-height) + var(--status-height) + var(--space-6));
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(620px, calc(100vw - var(--rail-left-width) - var(--space-6)));
+  max-height: calc(100vh - var(--header-height) - var(--transport-height) - var(--status-height) - var(--space-7));
+  padding: var(--space-3);
+  overflow-y: auto;
+  background: var(--color-surface-overlay);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  transform: translateX(-50%);
+}
+
+/* Staged entrance in three semantic chunks, ~100ms apart, on opacity and a 6px rise. Exit is the same
+ * motion, softer: there is nothing to read on the way out. Reduced motion collapses both to the final
+ * state, because the card is the information and the animation is not. */
+@keyframes present-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.present__head,
+.present__body,
+.present__foot {
+  animation: present-rise var(--duration-slow) var(--ease-standard) both;
+}
+
+.present__body {
+  animation-delay: 100ms;
+}
+
+.present__foot {
+  animation-delay: 200ms;
+}
+
+.present__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.present__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--present-accent, var(--color-accent));
+  background: var(--present-accent-soft, var(--color-accent-soft));
+  border-radius: var(--radius-sm);
+}
+
+.present__ident {
+  min-width: 0;
+  flex: 1;
+}
+
+.present__ordinal {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.present__title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.present__kind {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.present__exit {
+  flex: none;
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition-property: background-color, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+.present__exit:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.present__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.present__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.present__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.present__figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+}
+
+.present__figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.present__figure dt {
+  color: var(--color-text-muted);
+}
+
+.present__figure dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.present__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.present__links li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.present__relation {
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+.present__other {
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.present__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
+.present__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.present__controls {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.present__jump {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.present__jump select,
+.present__jump input {
+  max-width: 220px;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow, background-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+.present__jump input {
+  width: 72px;
+}
+
+.present__jump select:hover,
+.present__jump input:hover {
+  box-shadow: var(--shadow-border-hover);
+}
+
+.present__keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.present__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.present__empty-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }

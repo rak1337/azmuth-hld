@@ -20,6 +20,7 @@ import {
   type Connection,
   type Edge as FlowEdge,
   type ReactFlowInstance,
+  type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
@@ -28,12 +29,22 @@ import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
+import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, tieredLayout } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
+
+/**
+ * Where the presented component sits vertically in the canvas: the upper third.
+ *
+ * Measured rather than guessed. The presentation card is anchored to the bottom of the canvas and is about a
+ * third of its height; at 0.34 a card of the example's size clears it at every step, and a graph taller than
+ * the canvas still shows the component above the panel rather than under it.
+ */
+const PRESENTED_VIEWPORT_SHARE = 0.34;
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
@@ -67,6 +78,14 @@ export interface CanvasProps {
   readonly traffic?: CanvasTraffic | null;
   /** Station the engine reports as the bottleneck, marked on its card. */
   readonly bottleneckStationId?: string | null;
+  /**
+   * Component being presented, or `null` when presentation mode is off.
+   *
+   * The spotlight is applied to the elements React Flow has already rendered rather than through the node
+   * list, because a rebuilt node object is re-measured and a card that is being measured is not painted.
+   * `presentation/useNodeSpotlight.ts` states the whole reason.
+   */
+  readonly presentedNodeId?: string | null;
 }
 
 /** The canvas region. */
@@ -84,6 +103,7 @@ export function Canvas({
   fitViewRef,
   traffic = null,
   bottleneckStationId = null,
+  presentedNodeId = null,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
@@ -138,6 +158,80 @@ export function Canvas({
   const routes = useMemo(() => routeEdges(edges, tiers), [nodes, edges, tiers]);
 
   /**
+   * The relationships touching the presented component, so the spotlight can keep them lit.
+   *
+   * Held in a `Set` that only changes when the document or the presented component does, so the spotlight
+   * effect does not re-run on a render that changed nothing.
+   */
+  const spotlightEdges = useMemo(() => {
+    if (presentedNodeId === null) {
+      return new Set<string>();
+    }
+    return new Set(
+      edges
+        .filter((edge) => edge.source === presentedNodeId || edge.target === presentedNodeId)
+        .map((edge) => edge.id),
+    );
+  }, [edges, presentedNodeId]);
+
+  useNodeSpotlight(hostRef, presentedNodeId, spotlightEdges);
+
+  /**
+   * Where a presented component is brought into view.
+   *
+   * The presentation card is a panel over the bottom of the canvas, and a first version of this left five of
+   * the example's eight components partly behind it — one of them entirely. So the viewport pans to bring the
+   * presented component into the upper third as the walk advances, and pans back to where the user was when
+   * the walk ends. The zoom is not touched: the graph stays the same size, so stepping does not rescale the
+   * architecture under the reader.
+   *
+   * A pan is a viewport change, not a document change, and it never re-enters the node list, so no card is
+   * re-measured for it.
+   */
+  const savedViewportRef = useRef<Viewport | null>(null);
+  useEffect(() => {
+    const instance = instanceRef.current;
+    if (instance === null) {
+      return;
+    }
+    // Snapping rather than animating is what reduced motion asks for, and it is read here rather than passed
+    // in so the effect has no dependency that changes per frame.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = reduced ? 0 : 200;
+
+    if (presentedNodeId === null) {
+      const saved = savedViewportRef.current;
+      savedViewportRef.current = null;
+      if (saved !== null) {
+        void instance.setViewport(saved, { duration });
+      }
+      return;
+    }
+
+    const rect = hostRef.current?.getBoundingClientRect();
+    const node = instance.getNode(presentedNodeId);
+    if (rect === undefined || node === undefined) {
+      return;
+    }
+    if (savedViewportRef.current === null) {
+      savedViewportRef.current = instance.getViewport();
+    }
+    const viewport = instance.getViewport();
+    const width = node.measured?.width ?? NODE_WIDTH;
+    const height = node.measured?.height ?? NODE_HEIGHT;
+    const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
+    void instance.setViewport(
+      {
+        x: rect.width / 2 - centre.x * viewport.zoom,
+        // The upper third: below the header, clear of the presentation card at the bottom.
+        y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * viewport.zoom,
+        zoom: viewport.zoom,
+      },
+      { duration },
+    );
+  }, [presentedNodeId]);
+
+  /**
    * The drawn polyline for every hop, keyed by `source->target`.
    *
    * The traffic overlay draws requests on the edge they actually took, so it needs the same geometry the
@@ -184,7 +278,17 @@ export function Canvas({
   );
 
   return (
-    <div className="canvas-host" data-testid="canvas-host" ref={hostRef}>
+    <div
+      className="canvas-host"
+      data-testid="canvas-host"
+      /*
+       * Lets the canvas's own empty state or the presentation spotlight take precedence over the run
+       * overlay, which is a sibling: two prompts over the bottom of the canvas is one too many, and a
+       * "run simulation" button on a document with no components is an affordance that cannot work.
+       */
+      data-document={nodes.length === 0 ? "empty" : "loaded"}
+      ref={hostRef}
+    >
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
       <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
         <defs>
@@ -262,7 +366,12 @@ export function Canvas({
             <EmptyState
               icon="grid"
               title="Start a system"
-              body="Add your first component, or open the worked example."
+              body="Add your first component, or open the worked example. Everything you draw is submitted to the engine's validator before it is applied."
+              steps={[
+                "Add components, and name them the way your team names them",
+                "Draw a relationship between two of them; the permitted kind is inferred from the contract",
+                "Run the model: every figure the surface then shows comes from the run's own trace",
+              ]}
               actions={
                 <>
                   <Button variant="primary" icon="plus" onClick={onAddNode}>
