@@ -58,7 +58,11 @@ mod tests {
 
     #[test]
     fn simulation_builds_against_the_domain_contract() {
-        assert_eq!(domain_contract_version(), "0.1.0");
+        // Anchored to the domain constant so a contract bump cannot leave this assertion stale.
+        assert_eq!(
+            domain_contract_version(),
+            azmuth_hld_domain::CONTRACT_VERSION
+        );
     }
 
     #[test]

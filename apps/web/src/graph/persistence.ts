@@ -23,7 +23,9 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import type { Graph } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
-import schema from "@azmuth-hld/contracts/schema/system-graph-0.1.0.schema.json";
+// The contract schema file is named for its version; GRAPH-003 raised it to 0.2.0. This path change is
+// forced by the regenerated artifact and is the only edit this task makes to persistence.
+import schema from "@azmuth-hld/contracts/schema/system-graph-0.2.0.schema.json";
 
 /** `localStorage` key for the saved document. */
 export const STORAGE_KEY = "azmuth-hld.system-graph.0.1.0";

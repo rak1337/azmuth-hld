@@ -69,6 +69,35 @@ export const NODE_KIND_LABELS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Load balancer",
   external: "External",
+  // GRAPH-003 regenerated NodeKind with the 0.2.0 vocabulary; these entries exist so this exhaustive
+  // map stays total. Presentation for the new kinds belongs to UI-004.
+  dns: "DNS",
+  cdn: "CDN",
+  waf: "WAF",
+  network_load_balancer: "Network load balancer",
+  application_load_balancer: "Application load balancer",
+  api_gateway: "API gateway",
+  reverse_proxy: "Reverse proxy",
+  serverless_function: "Serverless function",
+  container_platform: "Container platform",
+  virtual_machine: "Virtual machine",
+  search_index: "Search index",
+  object_storage: "Object storage",
+  data_warehouse: "Data warehouse",
+  time_series_store: "Time-series store",
+  vector_store: "Vector store",
+  event_stream: "Event stream",
+  pub_sub_topic: "Pub/sub topic",
+  model_inference: "Model inference",
+  embedding_service: "Embedding service",
+  training_job: "Training job",
+  web_client: "Web client",
+  mobile_client: "Mobile client",
+  external_system: "External system",
+  identity_provider: "Identity provider",
+  region: "Region",
+  availability_zone: "Availability zone",
+  virtual_network: "Virtual network",
 };
 
 /** Every configuration key in contract v0. */
@@ -120,6 +149,36 @@ export const PERMITTED_CONFIG_KEYS: Record<NodeKind, readonly ConfigKey[]> = {
   queue: ["ordering"],
   load_balancer: ["algorithm"],
   external: [],
+  // GRAPH-003 made this map total again. Only the 0.1.0 keys this editor already understands are
+  // listed for the new kinds; the 0.2.0 keys (`role`, `shards`, `record_type`, ...) are not in
+  // `ConfigKey`, so offering them is UI-004's work. Rust remains authoritative either way.
+  dns: [],
+  cdn: [],
+  waf: [],
+  network_load_balancer: ["algorithm"],
+  application_load_balancer: ["algorithm"],
+  api_gateway: [],
+  reverse_proxy: [],
+  serverless_function: [],
+  container_platform: [],
+  virtual_machine: [],
+  search_index: [],
+  object_storage: [],
+  data_warehouse: ["engine"],
+  time_series_store: ["replicas"],
+  vector_store: [],
+  event_stream: [],
+  pub_sub_topic: [],
+  model_inference: [],
+  embedding_service: [],
+  training_job: [],
+  web_client: [],
+  mobile_client: [],
+  external_system: [],
+  identity_provider: [],
+  region: [],
+  availability_zone: [],
+  virtual_network: [],
 };
 
 /**
@@ -404,6 +463,34 @@ export const NODE_KIND_CAPTIONS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Balancer",
   external: "External",
+  // GRAPH-003 additions; see the note on NODE_KIND_LABELS.
+  dns: "DNS",
+  cdn: "CDN",
+  waf: "WAF",
+  network_load_balancer: "L4 balancer",
+  application_load_balancer: "L7 balancer",
+  api_gateway: "Gateway",
+  reverse_proxy: "Proxy",
+  serverless_function: "Function",
+  container_platform: "Cluster",
+  virtual_machine: "VM",
+  search_index: "Search",
+  object_storage: "Objects",
+  data_warehouse: "Warehouse",
+  time_series_store: "Time series",
+  vector_store: "Vectors",
+  event_stream: "Stream",
+  pub_sub_topic: "Topic",
+  model_inference: "Inference",
+  embedding_service: "Embeddings",
+  training_job: "Training",
+  web_client: "Web",
+  mobile_client: "Mobile",
+  external_system: "External",
+  identity_provider: "Identity",
+  region: "Region",
+  availability_zone: "Zone",
+  virtual_network: "Network",
 };
 
 /** Icon per node kind. One icon set, one concept per icon; the kind name is always rendered as text too. */
@@ -415,13 +502,42 @@ export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
   queue: "queue",
   load_balancer: "load_balancer",
   external: "external",
+  // GRAPH-003 additions reuse the existing icon set; no icon is invented in packages/ui here.
+  dns: "link",
+  cdn: "grid",
+  waf: "alert",
+  network_load_balancer: "load_balancer",
+  application_load_balancer: "load_balancer",
+  api_gateway: "link",
+  reverse_proxy: "link",
+  serverless_function: "service",
+  container_platform: "grid",
+  virtual_machine: "service",
+  search_index: "list",
+  object_storage: "folder",
+  data_warehouse: "database",
+  time_series_store: "database",
+  vector_store: "database",
+  event_stream: "queue",
+  pub_sub_topic: "queue",
+  model_inference: "sliders",
+  embedding_service: "sliders",
+  training_job: "sliders",
+  web_client: "external",
+  mobile_client: "external",
+  external_system: "external",
+  identity_provider: "check",
+  region: "grid",
+  availability_zone: "grid",
+  virtual_network: "grid",
 };
 
 /**
  * Colour token per node kind.
  *
  * The value is a custom-property name, not a colour: the palette lives in `packages/ui/src/tokens.css`,
- * which is the only file allowed to hold a colour literal.
+ * which is the only file allowed to hold a colour literal. GRAPH-003 kinds reuse the 0.1.0 tokens until
+ * UI-004 defines per-kind ones, so no undefined custom property is referenced.
  */
 export const NODE_KIND_COLOR_VAR: Record<NodeKind, string> = {
   service: "--color-kind-service",
@@ -431,6 +547,33 @@ export const NODE_KIND_COLOR_VAR: Record<NodeKind, string> = {
   queue: "--color-kind-queue",
   load_balancer: "--color-kind-load_balancer",
   external: "--color-kind-external",
+  dns: "--color-kind-load_balancer",
+  cdn: "--color-kind-load_balancer",
+  waf: "--color-kind-load_balancer",
+  network_load_balancer: "--color-kind-load_balancer",
+  application_load_balancer: "--color-kind-load_balancer",
+  api_gateway: "--color-kind-load_balancer",
+  reverse_proxy: "--color-kind-load_balancer",
+  serverless_function: "--color-kind-service",
+  container_platform: "--color-kind-worker",
+  virtual_machine: "--color-kind-service",
+  search_index: "--color-kind-database",
+  object_storage: "--color-kind-database",
+  data_warehouse: "--color-kind-database",
+  time_series_store: "--color-kind-database",
+  vector_store: "--color-kind-database",
+  event_stream: "--color-kind-queue",
+  pub_sub_topic: "--color-kind-queue",
+  model_inference: "--color-kind-service",
+  embedding_service: "--color-kind-service",
+  training_job: "--color-kind-service",
+  web_client: "--color-kind-external",
+  mobile_client: "--color-kind-external",
+  external_system: "--color-kind-external",
+  identity_provider: "--color-kind-external",
+  region: "--color-kind-worker",
+  availability_zone: "--color-kind-worker",
+  virtual_network: "--color-kind-worker",
 };
 
 /** Colour token carrying the soft background for a kind. */
@@ -442,6 +585,33 @@ export const NODE_KIND_SOFT_VAR: Record<NodeKind, string> = {
   queue: "--color-kind-queue-soft",
   load_balancer: "--color-kind-load_balancer-soft",
   external: "--color-kind-external-soft",
+  dns: "--color-kind-load_balancer-soft",
+  cdn: "--color-kind-load_balancer-soft",
+  waf: "--color-kind-load_balancer-soft",
+  network_load_balancer: "--color-kind-load_balancer-soft",
+  application_load_balancer: "--color-kind-load_balancer-soft",
+  api_gateway: "--color-kind-load_balancer-soft",
+  reverse_proxy: "--color-kind-load_balancer-soft",
+  serverless_function: "--color-kind-service-soft",
+  container_platform: "--color-kind-worker-soft",
+  virtual_machine: "--color-kind-service-soft",
+  search_index: "--color-kind-database-soft",
+  object_storage: "--color-kind-database-soft",
+  data_warehouse: "--color-kind-database-soft",
+  time_series_store: "--color-kind-database-soft",
+  vector_store: "--color-kind-database-soft",
+  event_stream: "--color-kind-queue-soft",
+  pub_sub_topic: "--color-kind-queue-soft",
+  model_inference: "--color-kind-service-soft",
+  embedding_service: "--color-kind-service-soft",
+  training_job: "--color-kind-service-soft",
+  web_client: "--color-kind-external-soft",
+  mobile_client: "--color-kind-external-soft",
+  external_system: "--color-kind-external-soft",
+  identity_provider: "--color-kind-external-soft",
+  region: "--color-kind-worker-soft",
+  availability_zone: "--color-kind-worker-soft",
+  virtual_network: "--color-kind-worker-soft",
 };
 
 /** Every relationship in contract v0, in wire order. */
@@ -462,9 +632,26 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   publishes_to: "publishes to",
   consumes_from: "consumes from",
   routes_to: "routes to",
+  // GRAPH-003 regenerated Relationship with the 0.2.0 vocabulary; these entries exist so this
+  // exhaustive map stays total. Presentation for the new relationships belongs to UI-004.
+  resolves_to: "resolves to",
+  replicates_to: "replicates to",
+  shards_to: "shards to",
+  streams_to: "streams to",
+  indexes: "indexes",
+  authenticates_with: "authenticates with",
+  observes: "observes",
+  serves_from: "serves from",
+  embeds_into: "embeds into",
 };
 
-/** Order attempted when a connection is drawn without the user naming a relationship. */
+/**
+ * Order attempted when a connection is drawn without the user naming a relationship.
+ *
+ * The 0.1.0 order comes first so inference for a 0.1.0-shaped pair is unchanged; the 0.2.0
+ * relationships are appended because GRAPH-003 can permit one of them where 0.1.0 permitted none, and
+ * an unnamed connection must still resolve to a relationship the matrix allows.
+ */
 export const RELATIONSHIP_PREFERENCE = [
   "routes_to",
   "calls",
@@ -472,6 +659,15 @@ export const RELATIONSHIP_PREFERENCE = [
   "writes_to",
   "publishes_to",
   "consumes_from",
+  "resolves_to",
+  "replicates_to",
+  "shards_to",
+  "streams_to",
+  "indexes",
+  "authenticates_with",
+  "observes",
+  "serves_from",
+  "embeds_into",
 ] as const satisfies readonly Relationship[];
 
 /** Display label for a relationship. */

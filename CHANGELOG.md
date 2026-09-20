@@ -32,3 +32,19 @@ merged tree: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D 
 
 No product capability is released. Nothing is deployed. No task is DONE, and the integration carries no
 Codex verdict: reviews remain deferred by the user.
+
+## Unreleased — GRAPH-003 (on `deepseek/graph-003`, not integrated)
+
+Raised the System Graph document contract from 0.1.0 to 0.2.0 with the component and relationship
+vocabulary a real system needs (ADR-0013). Node kinds grew from 7 to 34 and relationships from 6 to 15.
+The permitted-triple matrix is now derived from declared per-kind capabilities in one Rust function
+rather than hand-listed pairs, and expanded from 42 to 1032 triples. Configuration gained 23 keys with
+units in the field name and explicit bounds, still permitted per kind so a wrong-kind key is rejected
+with `CONFIG_KIND_MISMATCH`. `region`, `availability_zone`, `virtual_network` and `container_platform`
+make `parent_id` containment usable without changing its cycle or depth rules.
+
+The change is additive: every 0.1.0 kind, relationship and permitted triple still works, and every
+committed 0.1.0 fixture still validates unchanged. The committed schema is renamed
+`system-graph-0.2.0.schema.json` and the browser types are regenerated. Simulation mapping for the new
+kinds is explicitly SIM-003.
+

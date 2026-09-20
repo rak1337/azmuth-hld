@@ -5,7 +5,8 @@ Generated browser transport types for the versioned System Graph contract. **Rus
 
 ## Contents
 
-- `schema/system-graph-0.1.0.schema.json` — committed JSON Schema emitted from `crates/domain`.
+- `schema/system-graph-0.2.0.schema.json` — committed JSON Schema emitted from `crates/domain`. The
+  file name follows the Rust `SCHEMA_VERSION`, so a contract bump renames it.
 - `src/system-graph.ts` — committed TypeScript generated from that schema. Do not edit by hand.
 - `schema/relationship-matrix.json` — the permitted source-kind/relationship/target-kind triples, built by
   calling Rust `is_allowed`, so no browser re-implements the matrix.

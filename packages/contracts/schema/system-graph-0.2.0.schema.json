@@ -1,0 +1,4737 @@
+{
+  "$defs": {
+    "Accelerator": {
+      "description": "Compute accelerator a model workload is declared to run on.",
+      "oneOf": [
+        {
+          "const": "cpu",
+          "description": "General-purpose CPU.",
+          "type": "string"
+        },
+        {
+          "const": "gpu",
+          "description": "Graphics processor.",
+          "type": "string"
+        },
+        {
+          "const": "tpu",
+          "description": "Tensor processor.",
+          "type": "string"
+        },
+        {
+          "const": "npu",
+          "description": "Neural processor.",
+          "type": "string"
+        }
+      ]
+    },
+    "DatabaseEngine": {
+      "description": "Database engine family. A hint for review, not a benchmark claim.",
+      "oneOf": [
+        {
+          "const": "postgres",
+          "description": "PostgreSQL.",
+          "type": "string"
+        },
+        {
+          "const": "mysql",
+          "description": "MySQL or a compatible engine.",
+          "type": "string"
+        },
+        {
+          "const": "sqlite",
+          "description": "SQLite.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any engine not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "DatabaseRole": {
+      "description": "Role a database node plays in a replicated topology.",
+      "oneOf": [
+        {
+          "const": "primary",
+          "description": "Accepts writes.",
+          "type": "string"
+        },
+        {
+          "const": "replica",
+          "description": "Read-only copy of a primary.",
+          "type": "string"
+        }
+      ]
+    },
+    "DnsRecordType": {
+      "description": "DNS record type a name resolves to.",
+      "oneOf": [
+        {
+          "const": "a",
+          "description": "IPv4 address.",
+          "type": "string"
+        },
+        {
+          "const": "aaaa",
+          "description": "IPv6 address.",
+          "type": "string"
+        },
+        {
+          "const": "cname",
+          "description": "Canonical name.",
+          "type": "string"
+        },
+        {
+          "const": "mx",
+          "description": "Mail exchange.",
+          "type": "string"
+        },
+        {
+          "const": "txt",
+          "description": "Text record.",
+          "type": "string"
+        }
+      ]
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "An edge in the System Graph.",
+      "properties": {
+        "behavior": {
+          "$ref": "#/$defs/EdgeBehavior",
+          "description": "Declared behaviour with explicit units."
+        },
+        "id": {
+          "$ref": "#/$defs/EdgeId",
+          "description": "Opaque edge identifier, unique among edges."
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship",
+          "description": "Expressed relationship."
+        },
+        "source": {
+          "$ref": "#/$defs/NodeId",
+          "description": "Source node identifier."
+        },
+        "target": {
+          "$ref": "#/$defs/NodeId",
+          "description": "Target node identifier."
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "relationship"
+      ],
+      "type": "object"
+    },
+    "EdgeBehavior": {
+      "additionalProperties": false,
+      "description": "Declared edge behaviour. Units live in the field names; every bound is explicit.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Base backoff in whole milliseconds.",
+          "format": "uint32",
+          "maximum": 60000,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "concurrency": {
+          "description": "Maximum in-flight requests.",
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "payload_bytes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsSafeU64"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Payload size in bytes, as a decimal string."
+        },
+        "retries": {
+          "description": "Retry attempts after the first try.",
+          "format": "uint16",
+          "maximum": 100,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timeout_ms": {
+          "description": "Request timeout in whole milliseconds.",
+          "format": "uint32",
+          "maximum": 3600000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "EdgeId": {
+      "description": "Opaque, caller-supplied identifier for a edge.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[!-~]{1,128}$",
+      "type": "string"
+    },
+    "EvictionPolicy": {
+      "description": "Cache eviction policy.",
+      "oneOf": [
+        {
+          "const": "lru",
+          "description": "Least recently used.",
+          "type": "string"
+        },
+        {
+          "const": "lfu",
+          "description": "Least frequently used.",
+          "type": "string"
+        },
+        {
+          "const": "ttl",
+          "description": "Time to live.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No eviction.",
+          "type": "string"
+        }
+      ]
+    },
+    "GraphId": {
+      "description": "Opaque, caller-supplied identifier for a graph.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[!-~]{1,128}$",
+      "type": "string"
+    },
+    "IdentityProtocol": {
+      "description": "Authentication protocol an identity provider speaks.",
+      "oneOf": [
+        {
+          "const": "oidc",
+          "description": "OpenID Connect.",
+          "type": "string"
+        },
+        {
+          "const": "saml",
+          "description": "SAML.",
+          "type": "string"
+        },
+        {
+          "const": "oauth2",
+          "description": "OAuth 2.0.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any protocol not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "JsSafeU64": {
+      "description": "Unsigned 64-bit value encoded as a decimal string so it stays exact in JavaScript.",
+      "pattern": "^[0-9]+$",
+      "type": "string"
+    },
+    "LoadBalancerAlgorithm": {
+      "description": "Load-balancer distribution algorithm.",
+      "oneOf": [
+        {
+          "const": "round_robin",
+          "description": "Rotate through targets.",
+          "type": "string"
+        },
+        {
+          "const": "least_connections",
+          "description": "Prefer the target with fewest connections.",
+          "type": "string"
+        },
+        {
+          "const": "random",
+          "description": "Choose a random target.",
+          "type": "string"
+        }
+      ]
+    },
+    "Node": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "service"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "worker"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "database"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cache"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "queue"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "load_balancer"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "external"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "dns"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cdn"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "waf"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "network_load_balancer"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "application_load_balancer"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "api_gateway"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "reverse_proxy"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "serverless_function"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "container_platform"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "virtual_machine"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "search_index"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "object_storage"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "data_warehouse"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "time_series_store"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "vector_store"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "event_stream"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "pub_sub_topic"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "model_inference"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "embedding_service"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "training_job"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "web_client"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mobile_client"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "external_system"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "identity_provider"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "region"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "availability_zone"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "virtual_network"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "configuration": {
+                "properties": {
+                  "accelerator": {
+                    "type": "null"
+                  },
+                  "algorithm": {
+                    "type": "null"
+                  },
+                  "concurrency": {
+                    "type": "null"
+                  },
+                  "dimensions": {
+                    "type": "null"
+                  },
+                  "engine": {
+                    "type": "null"
+                  },
+                  "epochs": {
+                    "type": "null"
+                  },
+                  "eviction": {
+                    "type": "null"
+                  },
+                  "identity_protocol": {
+                    "type": "null"
+                  },
+                  "max_batch_size": {
+                    "type": "null"
+                  },
+                  "memory_mb": {
+                    "type": "null"
+                  },
+                  "node_count": {
+                    "type": "null"
+                  },
+                  "orchestrator": {
+                    "type": "null"
+                  },
+                  "ordering": {
+                    "type": "null"
+                  },
+                  "os_family": {
+                    "type": "null"
+                  },
+                  "partitions": {
+                    "type": "null"
+                  },
+                  "record_type": {
+                    "type": "null"
+                  },
+                  "replicas": {
+                    "type": "null"
+                  },
+                  "retention_days": {
+                    "type": "null"
+                  },
+                  "role": {
+                    "type": "null"
+                  },
+                  "runtime": {
+                    "type": "null"
+                  },
+                  "search_engine": {
+                    "type": "null"
+                  },
+                  "shards": {
+                    "type": "null"
+                  },
+                  "sticky_sessions": {
+                    "type": "null"
+                  },
+                  "storage_class": {
+                    "type": "null"
+                  },
+                  "tls_termination": {
+                    "type": "null"
+                  },
+                  "tokens_per_second_limit": {
+                    "type": "null"
+                  },
+                  "ttl_seconds": {
+                    "type": "null"
+                  },
+                  "vector_metric": {
+                    "type": "null"
+                  },
+                  "waf_mode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "A node in the System Graph.",
+      "properties": {
+        "configuration": {
+          "$ref": "#/$defs/NodeConfiguration",
+          "description": "Kind-specific configuration."
+        },
+        "id": {
+          "$ref": "#/$defs/NodeId",
+          "description": "Opaque node identifier, unique among nodes."
+        },
+        "kind": {
+          "$ref": "#/$defs/NodeKind",
+          "description": "Node kind."
+        },
+        "label": {
+          "description": "Display label. Never used as a key.",
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional containing node. Generic containment only in v0."
+        },
+        "source_refs": {
+          "description": "Sources backing this node.",
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "type": "array"
+        },
+        "technology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TechnologyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional technology catalog reference."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "configuration"
+      ],
+      "type": "object"
+    },
+    "NodeConfiguration": {
+      "additionalProperties": false,
+      "description": "Kind-specific node configuration.\n\nThe contract keeps one struct with a permitted-key set per kind rather than a tagged union: it keeps\nthe wire form flat and lets `deny_unknown_fields` reject genuinely unknown keys. A field whose key is\nnot permitted for the node's kind is rejected with [`ErrorCode::ConfigKindMismatch`], so the\nmismatch is detected rather than silently ignored. Making it unrepresentable would require a\ntagged union whose serde/schema interaction is more fragile than this check; the alternatives are\nrecorded in ADR-0007 and ADR-0013.\n\nEvery optional field is omitted when unset. The contract declares **no non-empty defaults**: a\ndefault here would be a claim the document did not make.",
+      "properties": {
+        "accelerator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accelerator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Compute accelerator for an ML workload."
+        },
+        "algorithm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoadBalancerAlgorithm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distribution algorithm for the load-balancer kinds."
+        },
+        "concurrency": {
+          "description": "Worker or executor concurrency for `worker`.",
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "dimensions": {
+          "description": "Declared embedding dimension count for `vector_store` and `embedding_service`.",
+          "format": "uint32",
+          "maximum": 65536,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DatabaseEngine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Engine family for `database` and `data_warehouse`."
+        },
+        "epochs": {
+          "description": "Declared training epoch count for `training_job`.",
+          "format": "uint32",
+          "maximum": 100000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "eviction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvictionPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Eviction policy for `cache`."
+        },
+        "identity_protocol": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityProtocol"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Authentication protocol for `identity_provider`."
+        },
+        "max_batch_size": {
+          "description": "Declared maximum inference batch size for `model_inference`.",
+          "format": "uint32",
+          "maximum": 4096,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "memory_mb": {
+          "description": "Declared memory in whole mebibytes for `serverless_function`.",
+          "format": "uint32",
+          "maximum": 1048576,
+          "minimum": 128,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "node_count": {
+          "description": "Declared node count for `container_platform`.",
+          "format": "uint32",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "orchestrator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Orchestrator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Orchestrator family for `container_platform`."
+        },
+        "ordering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QueueOrdering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ordering guarantee for `queue`."
+        },
+        "os_family": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OsFamily"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Operating-system family for `virtual_machine`."
+        },
+        "partitions": {
+          "description": "Declared partition count for a channel.",
+          "format": "uint16",
+          "maximum": 1024,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "record_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DnsRecordType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Record type for `dns`."
+        },
+        "replicas": {
+          "description": "Desired replica count for `service`, and for stores that support read replicas.",
+          "format": "uint32",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "retention_days": {
+          "description": "Declared retention in whole days for `time_series_store`.",
+          "format": "uint32",
+          "maximum": 36500,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DatabaseRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Primary or replica role for `database`."
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Runtime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Runtime family for `serverless_function`."
+        },
+        "search_engine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SearchEngine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search engine family for `search_index`."
+        },
+        "shards": {
+          "description": "Declared shard count for a shardable store.",
+          "format": "uint16",
+          "maximum": 1024,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sticky_sessions": {
+          "description": "Whether a distributor is declared to pin a client to a target.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "storage_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StorageClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Access class for `object_storage`."
+        },
+        "tls_termination": {
+          "description": "Whether an edge component is declared to terminate TLS.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "tokens_per_second_limit": {
+          "description": "Declared tokens-per-second ceiling for `model_inference`. A declaration, not a measurement.",
+          "format": "uint32",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "ttl_seconds": {
+          "description": "Declared time-to-live in whole seconds for `dns` and `cdn`.",
+          "format": "uint32",
+          "maximum": 604800,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "vector_metric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VectorMetric"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distance metric for `vector_store`."
+        },
+        "waf_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WafMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether `waf` blocks or only reports."
+        }
+      },
+      "type": "object"
+    },
+    "NodeId": {
+      "description": "Opaque, caller-supplied identifier for a node.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[!-~]{1,128}$",
+      "type": "string"
+    },
+    "NodeKind": {
+      "description": "Kind of a System Graph node.\n\nGrouped by role. The first seven variants are the 0.1.0 vocabulary, retained unchanged so a 0.1.0\ndocument keeps parsing; `load_balancer` is the v0 generic distributor and `external` is the v0 name\nfor a system outside the boundary (see `external_system`). Both are documented as legacy in\nADR-0013 and are scheduled for removal only at 1.0.0.",
+      "oneOf": [
+        {
+          "const": "service",
+          "description": "Request-serving application component.",
+          "type": "string"
+        },
+        {
+          "const": "worker",
+          "description": "Background or asynchronous processor.",
+          "type": "string"
+        },
+        {
+          "const": "database",
+          "description": "Durable data store.",
+          "type": "string"
+        },
+        {
+          "const": "cache",
+          "description": "In-memory cache.",
+          "type": "string"
+        },
+        {
+          "const": "queue",
+          "description": "Message queue.",
+          "type": "string"
+        },
+        {
+          "const": "load_balancer",
+          "description": "Generic traffic distributor (0.1.0 name; prefer the L4/L7 kinds in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "System outside the modelled boundary (0.1.0 name; prefer `external_system` in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "dns",
+          "description": "Name resolution service.",
+          "type": "string"
+        },
+        {
+          "const": "cdn",
+          "description": "Content delivery network.",
+          "type": "string"
+        },
+        {
+          "const": "waf",
+          "description": "Web application firewall.",
+          "type": "string"
+        },
+        {
+          "const": "network_load_balancer",
+          "description": "Layer-4 (transport) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "application_load_balancer",
+          "description": "Layer-7 (application) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "api_gateway",
+          "description": "API gateway.",
+          "type": "string"
+        },
+        {
+          "const": "reverse_proxy",
+          "description": "Reverse proxy.",
+          "type": "string"
+        },
+        {
+          "const": "serverless_function",
+          "description": "Function executed on demand by a managed runtime.",
+          "type": "string"
+        },
+        {
+          "const": "container_platform",
+          "description": "Container orchestrator or cluster.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_machine",
+          "description": "Virtual machine.",
+          "type": "string"
+        },
+        {
+          "const": "search_index",
+          "description": "Full-text or faceted search index.",
+          "type": "string"
+        },
+        {
+          "const": "object_storage",
+          "description": "Object or blob storage.",
+          "type": "string"
+        },
+        {
+          "const": "data_warehouse",
+          "description": "Analytical data warehouse.",
+          "type": "string"
+        },
+        {
+          "const": "time_series_store",
+          "description": "Time-series store.",
+          "type": "string"
+        },
+        {
+          "const": "vector_store",
+          "description": "Vector store for embeddings.",
+          "type": "string"
+        },
+        {
+          "const": "event_stream",
+          "description": "Append-only event stream.",
+          "type": "string"
+        },
+        {
+          "const": "pub_sub_topic",
+          "description": "Publish/subscribe topic.",
+          "type": "string"
+        },
+        {
+          "const": "model_inference",
+          "description": "Model inference service.",
+          "type": "string"
+        },
+        {
+          "const": "embedding_service",
+          "description": "Embedding service.",
+          "type": "string"
+        },
+        {
+          "const": "training_job",
+          "description": "Model training job.",
+          "type": "string"
+        },
+        {
+          "const": "web_client",
+          "description": "Browser client.",
+          "type": "string"
+        },
+        {
+          "const": "mobile_client",
+          "description": "Mobile client.",
+          "type": "string"
+        },
+        {
+          "const": "external_system",
+          "description": "System outside the modelled boundary.",
+          "type": "string"
+        },
+        {
+          "const": "identity_provider",
+          "description": "Identity provider.",
+          "type": "string"
+        },
+        {
+          "const": "region",
+          "description": "Geographic region container.",
+          "type": "string"
+        },
+        {
+          "const": "availability_zone",
+          "description": "Availability-zone container.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_network",
+          "description": "Virtual-network container.",
+          "type": "string"
+        }
+      ]
+    },
+    "Orchestrator": {
+      "description": "Container orchestrator family.",
+      "oneOf": [
+        {
+          "const": "kubernetes",
+          "description": "Kubernetes.",
+          "type": "string"
+        },
+        {
+          "const": "ecs",
+          "description": "Amazon ECS.",
+          "type": "string"
+        },
+        {
+          "const": "nomad",
+          "description": "HashiCorp Nomad.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any orchestrator not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "OsFamily": {
+      "description": "Operating-system family of a virtual machine.",
+      "oneOf": [
+        {
+          "const": "linux",
+          "description": "Linux.",
+          "type": "string"
+        },
+        {
+          "const": "windows",
+          "description": "Windows.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any family not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "Provenance attached to a graph or a node.",
+      "properties": {
+        "note": {
+          "description": "Optional free-text note.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recorded_at": {
+          "description": "Optional recording date. Absent means unknown.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "description": "Source records backing this document.",
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "QueueOrdering": {
+      "description": "Queue ordering guarantee.",
+      "oneOf": [
+        {
+          "const": "fifo",
+          "description": "First in, first out.",
+          "type": "string"
+        },
+        {
+          "const": "priority",
+          "description": "Priority ordered.",
+          "type": "string"
+        }
+      ]
+    },
+    "Relationship": {
+      "description": "Kind of relationship an edge expresses.\n\nA label is not behaviour: behaviour lives in [`crate::EdgeBehavior`]. The first six variants are the\n0.1.0 vocabulary, retained unchanged.",
+      "oneOf": [
+        {
+          "const": "calls",
+          "description": "Synchronous or asynchronous request.",
+          "type": "string"
+        },
+        {
+          "const": "reads_from",
+          "description": "Reads state from a store.",
+          "type": "string"
+        },
+        {
+          "const": "writes_to",
+          "description": "Writes state to a store or queue.",
+          "type": "string"
+        },
+        {
+          "const": "publishes_to",
+          "description": "Publishes messages.",
+          "type": "string"
+        },
+        {
+          "const": "consumes_from",
+          "description": "Consumes messages.",
+          "type": "string"
+        },
+        {
+          "const": "routes_to",
+          "description": "Routes traffic to a target.",
+          "type": "string"
+        },
+        {
+          "const": "resolves_to",
+          "description": "Resolves a name to the component that answers it.",
+          "type": "string"
+        },
+        {
+          "const": "replicates_to",
+          "description": "Replicates state to another store.",
+          "type": "string"
+        },
+        {
+          "const": "shards_to",
+          "description": "Places a shard of a store on a host.",
+          "type": "string"
+        },
+        {
+          "const": "streams_to",
+          "description": "Streams records into a channel.",
+          "type": "string"
+        },
+        {
+          "const": "indexes",
+          "description": "Writes indexed content into an index.",
+          "type": "string"
+        },
+        {
+          "const": "authenticates_with",
+          "description": "Authenticates against an identity provider.",
+          "type": "string"
+        },
+        {
+          "const": "observes",
+          "description": "Consumes telemetry about another component.",
+          "type": "string"
+        },
+        {
+          "const": "serves_from",
+          "description": "Serves content from an origin.",
+          "type": "string"
+        },
+        {
+          "const": "embeds_into",
+          "description": "Writes embeddings into a vector store.",
+          "type": "string"
+        }
+      ]
+    },
+    "Runtime": {
+      "description": "Runtime family for a serverless function.",
+      "oneOf": [
+        {
+          "const": "node",
+          "description": "Node.js.",
+          "type": "string"
+        },
+        {
+          "const": "python",
+          "description": "Python.",
+          "type": "string"
+        },
+        {
+          "const": "go",
+          "description": "Go.",
+          "type": "string"
+        },
+        {
+          "const": "java",
+          "description": "JVM.",
+          "type": "string"
+        },
+        {
+          "const": "dotnet",
+          "description": ".NET.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any runtime not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "SearchEngine": {
+      "description": "Search engine family for a search index.",
+      "oneOf": [
+        {
+          "const": "elasticsearch",
+          "description": "Elasticsearch.",
+          "type": "string"
+        },
+        {
+          "const": "opensearch",
+          "description": "OpenSearch.",
+          "type": "string"
+        },
+        {
+          "const": "solr",
+          "description": "Apache Solr.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Any engine not listed above.",
+          "type": "string"
+        }
+      ]
+    },
+    "SourceKind": {
+      "description": "How a source record was obtained.",
+      "oneOf": [
+        {
+          "const": "human",
+          "description": "Stated by a person.",
+          "type": "string"
+        },
+        {
+          "const": "document",
+          "description": "Taken from a document.",
+          "type": "string"
+        },
+        {
+          "const": "import",
+          "description": "Imported from a file or system.",
+          "type": "string"
+        },
+        {
+          "const": "simulation",
+          "description": "Produced by a simulation run.",
+          "type": "string"
+        },
+        {
+          "const": "measured",
+          "description": "Observed from a running system.",
+          "type": "string"
+        }
+      ]
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "Pointer to one source record.",
+      "properties": {
+        "accessed": {
+          "description": "Optional access date. Absent means unknown, not today.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind",
+          "description": "How the source was obtained."
+        },
+        "reference": {
+          "description": "URL, path or identifier. Never contains secrets.",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "title": {
+          "description": "Optional human title.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "reference"
+      ],
+      "type": "object"
+    },
+    "StorageClass": {
+      "description": "Object-storage access class.",
+      "oneOf": [
+        {
+          "const": "standard",
+          "description": "Frequently accessed.",
+          "type": "string"
+        },
+        {
+          "const": "infrequent_access",
+          "description": "Infrequently accessed.",
+          "type": "string"
+        },
+        {
+          "const": "archive",
+          "description": "Archival.",
+          "type": "string"
+        }
+      ]
+    },
+    "TechnologyRef": {
+      "additionalProperties": false,
+      "description": "Reference to a technology catalog entry.\n\nCatalog metadata is referenced, never copied into the graph.",
+      "properties": {
+        "catalog_id": {
+          "description": "Stable catalog identifier.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Catalog entry version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "VectorMetric": {
+      "description": "Distance metric a vector store is declared to use.",
+      "oneOf": [
+        {
+          "const": "cosine",
+          "description": "Cosine similarity.",
+          "type": "string"
+        },
+        {
+          "const": "euclidean",
+          "description": "Euclidean distance.",
+          "type": "string"
+        },
+        {
+          "const": "dot_product",
+          "description": "Dot-product similarity.",
+          "type": "string"
+        }
+      ]
+    },
+    "WafMode": {
+      "description": "Whether a web application firewall blocks or only reports.",
+      "oneOf": [
+        {
+          "const": "block",
+          "description": "Reject matching requests.",
+          "type": "string"
+        },
+        {
+          "const": "detect",
+          "description": "Report matching requests without rejecting them.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Versioned System Graph document.",
+  "properties": {
+    "edges": {
+      "description": "Edges in this graph.",
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "maxItems": 20000,
+      "type": "array"
+    },
+    "graph_id": {
+      "$ref": "#/$defs/GraphId",
+      "description": "Opaque graph identifier."
+    },
+    "nodes": {
+      "description": "Nodes in this graph.",
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "maxItems": 5000,
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "description": "Provenance for the document as a whole."
+    },
+    "revision": {
+      "description": "Caller-supplied change marker. v0 publishes no digest.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[!-~]{1,128}$",
+      "type": "string"
+    },
+    "schema_version": {
+      "description": "Contract version of this document, `major.minor.patch`.",
+      "pattern": "^0\\.[0-9]+\\.[0-9]+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "graph_id",
+    "revision",
+    "nodes",
+    "edges",
+    "provenance"
+  ],
+  "title": "Graph",
+  "type": "object"
+}

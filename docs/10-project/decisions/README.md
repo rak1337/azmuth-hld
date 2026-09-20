@@ -19,6 +19,7 @@ the product blueprint. Superseded decisions stay in place and say what replaced 
 | [ADR-0010](ADR-0010-corrected-name.md) | Corrected name: Azmuth HLD | Accepted, implemented |
 | [ADR-0011](ADR-0011-graph-to-simulation-model.md) | Deriving a simulation model from a System Graph | Accepted, not implemented |
 | [ADR-0012](ADR-0012-simulation-traces-and-replay.md) | Simulation traces and client-side replay | Accepted, not implemented |
+| [ADR-0013](ADR-0013-component-vocabulary.md) | Component and relationship vocabulary 0.2.0 | Proposed, implemented at GRAPH-003 |
 
 ADR-0007 and ADR-0008 were written at GRAPH-001 and GRAPH-002 and have always existed on the candidate
 branches; they were missing from `main` only because `main` never received that stack. They were copied

@@ -1,0 +1,208 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-ml-and-identity",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "client-web",
+      "kind": "web_client",
+      "label": "Chat web client",
+      "configuration": {}
+    },
+    {
+      "id": "client-mobile",
+      "kind": "mobile_client",
+      "label": "Chat mobile client",
+      "configuration": {}
+    },
+    {
+      "id": "idp-corp",
+      "kind": "identity_provider",
+      "label": "Corporate identity provider",
+      "configuration": { "identity_protocol": "oidc" }
+    },
+    {
+      "id": "gw-chat",
+      "kind": "api_gateway",
+      "label": "Chat gateway",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "svc-chat",
+      "kind": "service",
+      "label": "Chat service",
+      "configuration": { "replicas": 2 }
+    },
+    {
+      "id": "sfn-embed",
+      "kind": "serverless_function",
+      "label": "Embedding function",
+      "configuration": { "runtime": "python", "memory_mb": 512 }
+    },
+    {
+      "id": "platform-ml",
+      "kind": "container_platform",
+      "label": "ML cluster",
+      "configuration": { "orchestrator": "kubernetes", "node_count": 12 }
+    },
+    {
+      "id": "infer-llm",
+      "kind": "model_inference",
+      "label": "Chat model",
+      "configuration": {
+        "accelerator": "gpu",
+        "max_batch_size": 32,
+        "tokens_per_second_limit": 50000
+      }
+    },
+    {
+      "id": "embed-text",
+      "kind": "embedding_service",
+      "label": "Text embeddings",
+      "configuration": { "accelerator": "gpu", "dimensions": 1536 }
+    },
+    {
+      "id": "job-train",
+      "kind": "training_job",
+      "label": "Nightly fine-tune",
+      "configuration": { "accelerator": "gpu", "epochs": 10 }
+    },
+    {
+      "id": "vec-store",
+      "kind": "vector_store",
+      "label": "Chat embeddings",
+      "configuration": { "vector_metric": "cosine", "dimensions": 1536 }
+    },
+    {
+      "id": "ext-crm",
+      "kind": "external_system",
+      "label": "CRM",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-web-authenticates",
+      "source": "client-web",
+      "target": "idp-corp",
+      "relationship": "authenticates_with"
+    },
+    {
+      "id": "e-mobile-authenticates",
+      "source": "client-mobile",
+      "target": "idp-corp",
+      "relationship": "authenticates_with"
+    },
+    {
+      "id": "e-chat-authenticates",
+      "source": "svc-chat",
+      "target": "idp-corp",
+      "relationship": "authenticates_with"
+    },
+    {
+      "id": "e-platform-authenticates",
+      "source": "platform-ml",
+      "target": "idp-corp",
+      "relationship": "authenticates_with"
+    },
+    {
+      "id": "e-web-calls-gateway",
+      "source": "client-web",
+      "target": "gw-chat",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-mobile-calls-chat",
+      "source": "client-mobile",
+      "target": "svc-chat",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-gateway-routes-chat",
+      "source": "gw-chat",
+      "target": "svc-chat",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-chat-calls-model",
+      "source": "svc-chat",
+      "target": "infer-llm",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-chat-calls-embed",
+      "source": "svc-chat",
+      "target": "embed-text",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-chat-calls-sfn",
+      "source": "svc-chat",
+      "target": "sfn-embed",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-chat-calls-platform",
+      "source": "svc-chat",
+      "target": "platform-ml",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-chat-calls-crm",
+      "source": "svc-chat",
+      "target": "ext-crm",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-crm-calls-chat",
+      "source": "ext-crm",
+      "target": "svc-chat",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-embed-embeds-store",
+      "source": "embed-text",
+      "target": "vec-store",
+      "relationship": "embeds_into"
+    },
+    {
+      "id": "e-model-embeds-store",
+      "source": "infer-llm",
+      "target": "vec-store",
+      "relationship": "embeds_into"
+    },
+    {
+      "id": "e-train-embeds-store",
+      "source": "job-train",
+      "target": "vec-store",
+      "relationship": "embeds_into"
+    },
+    {
+      "id": "e-chat-reads-store",
+      "source": "svc-chat",
+      "target": "vec-store",
+      "relationship": "reads_from"
+    },
+    {
+      "id": "e-sfn-reads-store",
+      "source": "sfn-embed",
+      "target": "vec-store",
+      "relationship": "reads_from"
+    },
+    {
+      "id": "e-train-writes-store",
+      "source": "job-train",
+      "target": "vec-store",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-chat-observes-platform",
+      "source": "svc-chat",
+      "target": "platform-ml",
+      "relationship": "observes"
+    }
+  ],
+  "provenance": {
+    "note": "Machine-learning and identity vocabulary added by GRAPH-003. tokens_per_second_limit is a declared ceiling, not a measurement."
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-data-and-messaging",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Orders API",
+      "configuration": { "replicas": 3 }
+    },
+    {
+      "id": "worker-indexer",
+      "kind": "worker",
+      "label": "Indexer",
+      "configuration": { "concurrency": 8 }
+    },
+    {
+      "id": "db-orders",
+      "kind": "database",
+      "label": "Orders primary",
+      "configuration": { "engine": "postgres", "role": "primary", "shards": 8 }
+    },
+    {
+      "id": "db-orders-replica",
+      "kind": "database",
+      "label": "Orders replica",
+      "configuration": { "engine": "postgres", "role": "replica", "shards": 8 }
+    },
+    {
+      "id": "vm-db-1",
+      "kind": "virtual_machine",
+      "label": "Database host 1",
+      "configuration": { "os_family": "linux" }
+    },
+    {
+      "id": "cache-sessions",
+      "kind": "cache",
+      "label": "Session cache",
+      "configuration": { "eviction": "lru" }
+    },
+    {
+      "id": "idx-search",
+      "kind": "search_index",
+      "label": "Order search",
+      "configuration": { "search_engine": "opensearch", "shards": 4 }
+    },
+    {
+      "id": "bucket-uploads",
+      "kind": "object_storage",
+      "label": "Uploads",
+      "configuration": { "storage_class": "infrequent_access" }
+    },
+    {
+      "id": "stream-events",
+      "kind": "event_stream",
+      "label": "Order events",
+      "configuration": { "partitions": 12 }
+    },
+    {
+      "id": "topic-fanout",
+      "kind": "pub_sub_topic",
+      "label": "Order fan-out",
+      "configuration": { "partitions": 6 }
+    },
+    {
+      "id": "queue-jobs",
+      "kind": "queue",
+      "label": "Background jobs",
+      "configuration": { "ordering": "fifo", "partitions": 2 }
+    },
+    {
+      "id": "ts-metrics",
+      "kind": "time_series_store",
+      "label": "Service metrics",
+      "configuration": { "retention_days": 90, "replicas": 2 }
+    },
+    {
+      "id": "vec-embeddings",
+      "kind": "vector_store",
+      "label": "Order embeddings",
+      "configuration": { "vector_metric": "cosine", "dimensions": 1536, "shards": 4 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-api-writes-orders",
+      "source": "svc-api",
+      "target": "db-orders",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-api-reads-replica",
+      "source": "svc-api",
+      "target": "db-orders-replica",
+      "relationship": "reads_from"
+    },
+    {
+      "id": "e-orders-replicates",
+      "source": "db-orders",
+      "target": "db-orders-replica",
+      "relationship": "replicates_to"
+    },
+    {
+      "id": "e-orders-shards-vm",
+      "source": "db-orders",
+      "target": "vm-db-1",
+      "relationship": "shards_to"
+    },
+    {
+      "id": "e-api-reads-cache",
+      "source": "svc-api",
+      "target": "cache-sessions",
+      "relationship": "reads_from"
+    },
+    {
+      "id": "e-worker-writes-search",
+      "source": "worker-indexer",
+      "target": "idx-search",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-worker-indexes-search",
+      "source": "worker-indexer",
+      "target": "idx-search",
+      "relationship": "indexes"
+    },
+    {
+      "id": "e-api-writes-uploads",
+      "source": "svc-api",
+      "target": "bucket-uploads",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-worker-streams-events",
+      "source": "worker-indexer",
+      "target": "stream-events",
+      "relationship": "streams_to"
+    },
+    {
+      "id": "e-api-publishes-fanout",
+      "source": "svc-api",
+      "target": "topic-fanout",
+      "relationship": "publishes_to"
+    },
+    {
+      "id": "e-worker-consumes-jobs",
+      "source": "worker-indexer",
+      "target": "queue-jobs",
+      "relationship": "consumes_from"
+    },
+    {
+      "id": "e-api-writes-metrics",
+      "source": "svc-api",
+      "target": "ts-metrics",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-api-reads-embeddings",
+      "source": "svc-api",
+      "target": "vec-embeddings",
+      "relationship": "reads_from"
+    },
+    {
+      "id": "e-worker-writes-embeddings",
+      "source": "worker-indexer",
+      "target": "vec-embeddings",
+      "relationship": "writes_to"
+    },
+    {
+      "id": "e-metrics-observes-orders",
+      "source": "ts-metrics",
+      "target": "db-orders",
+      "relationship": "observes"
+    }
+  ],
+  "provenance": {
+    "note": "Data and messaging vocabulary added by GRAPH-003. Declared configuration only; no value is measured."
+  }
+}
