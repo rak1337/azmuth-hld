@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+
+// Registered explicitly: without vitest globals, Testing Library cannot auto-register its cleanup.
+afterEach(cleanup);
 
 /*
  * jsdom does not implement the two browser APIs React Flow probes while rendering a canvas.

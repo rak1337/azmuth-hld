@@ -1,115 +1,187 @@
 /**
- * React Flow canvas for the UI-001 spike.
+ * The canvas.
  *
- * The canvas is a pointer-oriented editing surface: nodes are dragged here and clicking one selects
- * it. It is deliberately not the accessible path to the graph — `SystemTree` is — so every action
- * available here is also reachable from the tree and the inspector.
+ * It mounts at zero nodes. That is the whole point of this rebuild: the previous surface replaced the
+ * canvas with a paragraph when the document was empty, so the primary surface of a visualizing tool did
+ * not exist on first load. Here the flow surface is always present and the empty state is an overlay
+ * inside it.
  *
- * Dragging only changes the view position held in editor state; it never changes the contract
- * document. React Flow keeps the in-progress drag in its own store and reports the final position on
- * drag stop, so one drag produces exactly one undoable mutation.
+ * The canvas is a pointer convenience, not the only path: every action here is also reachable from the
+ * system tree and the inspector.
  */
 
 import {
-  Background,
   Controls,
-  Handle,
-  Position,
   ReactFlow,
+  type Connection,
   type Edge as FlowEdge,
-  type Node as FlowNode,
-  type NodeProps,
+  type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { useEffect, useRef, type MutableRefObject } from "react";
 
-import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
+import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
+import { Button, EmptyState } from "@azmuth-hld/ui";
 
-import { NODE_KIND_LABELS, positionForIndex, type Point } from "../graph/model";
+import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
+import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import { GraphEdge } from "./GraphEdge";
+import { GraphNode, type CanvasFlowNode, type GraphNodeData } from "./GraphNode";
 
-interface CanvasNodeData extends Record<string, unknown> {
-  readonly label: string;
-  readonly kind: NodeKind;
-}
-
-type CanvasFlowNode = FlowNode<CanvasNodeData, "workbench">;
-
-function WorkbenchNodeView({ data, selected }: NodeProps<CanvasFlowNode>) {
-  return (
-    <div className={selected ? "graph-node graph-node-selected" : "graph-node"}>
-      <Handle type="target" position={Position.Top} />
-      <span className="graph-node-label">{data.label}</span>
-      <span className="graph-node-kind">{NODE_KIND_LABELS[data.kind]}</span>
-      <Handle type="source" position={Position.Bottom} />
-    </div>
-  );
-}
-
-/** Defined once: a new object every render makes React Flow remount every node. */
-const nodeTypes = { workbench: WorkbenchNodeView };
+/** Defined once: a new object every render would remount every node. */
+const nodeTypes = { workbench: GraphNode };
+const edgeTypes = { workbench: GraphEdge };
 
 /** Props for the canvas region. */
 export interface CanvasProps {
-  /** Contract nodes. Positions come from `layout`, never from the document. */
   readonly nodes: readonly Node[];
   readonly edges: readonly Edge[];
   readonly layout: Readonly<Record<NodeId, Point>>;
-  readonly selectedNodeId: NodeId | null;
-  readonly onSelectNode: (id: NodeId | null) => void;
-  /** Called once per completed drag with the final view position. */
+  readonly selection: Selection | null;
+  readonly onSelect: (selection: Selection | null) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
+  /** Called with the chosen relationship, or with `null` when the pair permits none. */
+  readonly onConnect: (source: NodeId, target: NodeId) => void;
+  readonly onAddNode: () => void;
+  readonly onLoadExample: () => void;
+  /** Filled in on init so the palette can place a node where the user is actually looking. */
+  readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
+  /** Filled in on init so layout actions can re-fit the view. */
+  readonly fitViewRef: MutableRefObject<(() => void) | null>;
 }
 
-/** The canvas region. Renders an explicit empty state when there is nothing to draw. */
+/** The canvas region. */
 export function Canvas({
   nodes,
   edges,
   layout,
-  selectedNodeId,
-  onSelectNode,
+  selection,
+  onSelect,
   onMoveNode,
+  onConnect,
+  onAddNode,
+  onLoadExample,
+  viewportCentreRef,
+  fitViewRef,
 }: CanvasProps) {
-  if (nodes.length === 0) {
-    return (
-      <p className="empty-state">
-        Empty. No nodes to draw. Use “Add node” in the toolbar; the new node appears here and in the
-        system tree.
-      </p>
-    );
-  }
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
 
-  const flowNodes: CanvasFlowNode[] = nodes.map((node, index) => ({
-    id: node.id,
-    type: "workbench",
-    position: layout[node.id] ?? positionForIndex(index),
-    data: { label: node.label, kind: node.kind },
-    selected: node.id === selectedNodeId,
-    ariaLabel: `${node.label}, kind ${NODE_KIND_LABELS[node.kind]}`,
-  }));
+  useEffect(() => {
+    // Both refs are cleared on unmount so a stale instance can never be called after teardown.
+    return () => {
+      viewportCentreRef.current = null;
+      fitViewRef.current = null;
+    };
+  }, [viewportCentreRef, fitViewRef]);
+
+  const flowNodes: CanvasFlowNode[] = nodes.map((node, index) => {
+    const data: GraphNodeData = {
+      label: node.label,
+      kind: node.kind,
+      badge: configurationBadge(node),
+    };
+    return {
+      id: node.id,
+      type: "workbench",
+      position: layout[node.id] ?? { x: index * 40, y: index * 40 },
+      data,
+      selected: selection?.kind === "node" && selection.id === node.id,
+    };
+  });
 
   const flowEdges: FlowEdge[] = edges.map((edge) => ({
     id: edge.id,
     source: edge.source,
     target: edge.target,
-    label: edge.relationship,
+    type: "workbench",
+    label: relationshipLabel(edge.relationship),
+    selected: selection?.kind === "edge" && selection.id === edge.id,
+    ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
   }));
 
   return (
-    <div className="canvas-flow" data-testid="graph-canvas">
+    <div className="canvas-host" data-testid="canvas-host" ref={hostRef}>
+      {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
+      <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
+        <defs>
+          <marker
+            id="azmuth-hld-arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="context-stroke" />
+          </marker>
+        </defs>
+      </svg>
+
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
         nodeTypes={nodeTypes}
-        onNodeClick={(_event, node) => onSelectNode(node.id)}
-        onPaneClick={() => onSelectNode(null)}
-        onNodeDragStop={(_event, node) =>
-          onMoveNode(node.id, { x: node.position.x, y: node.position.y })
-        }
-        nodesConnectable={false}
+        edgeTypes={edgeTypes}
+        minZoom={0.15}
+        maxZoom={2.5}
         fitView
+        fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
+        nodesConnectable
+        deleteKeyCode={null}
+        onInit={(instance) => {
+          instanceRef.current = instance;
+          viewportCentreRef.current = () => {
+            const rect = hostRef.current?.getBoundingClientRect();
+            if (rect === undefined) {
+              return { x: 0, y: 0 };
+            }
+            const centre = instance.screenToFlowPosition({
+              x: rect.x + rect.width / 2,
+              y: rect.y + rect.height / 2,
+            });
+            return {
+              x: Math.round(centre.x - NODE_WIDTH / 2),
+              y: Math.round(centre.y - NODE_HEIGHT / 2),
+            };
+          };
+          fitViewRef.current = () => {
+            void instance.fitView({ padding: 0.25, maxZoom: 1 });
+          };
+        }}
+        onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
+        onEdgeClick={(_event, edge) => onSelect({ kind: "edge", id: edge.id })}
+        onPaneClick={() => onSelect(null)}
+        onNodeDragStop={(_event, node) => onMoveNode(node.id, { x: node.position.x, y: node.position.y })}
+        onConnect={(connection: Connection) => {
+          if (connection.source !== null && connection.target !== null) {
+            onConnect(connection.source, connection.target);
+          }
+        }}
       >
-        <Background />
-        <Controls showInteractive={false} />
+        <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
+
+      {nodes.length === 0 ? (
+        <div className="canvas-host__empty">
+          <EmptyState
+            icon="grid"
+            title="Start a system"
+            body="Add your first component, or open the worked example: a web service with a CDN, a load balancer, an application tier, a cache, a primary database, a read replica, a job queue and a worker."
+            actions={
+              <>
+                <Button variant="primary" icon="plus" onClick={onAddNode}>
+                  Add first node
+                </Button>
+                <Button icon="folder" onClick={onLoadExample}>
+                  Load example
+                </Button>
+              </>
+            }
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

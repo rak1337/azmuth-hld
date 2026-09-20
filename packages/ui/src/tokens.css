@@ -1,67 +1,203 @@
 /*
- * Azmuth HLD design tokens (BOOT-001 bootstrap set).
+ * Azmuth HLD design tokens. Dark is the default theme; light is a token swap and nothing else.
  *
- * Color carries defined meaning and is never the only signal: every status also ships text.
- * Light and dark themes both rely on the same token names. Contrast is not yet audited — the UI-001
- * spike owns measured contrast, motion and density checks.
+ * Rules this file exists to enforce (docs/02-ui/DESIGN_STANDARD.md):
+ * - This is the only file in packages/ui or apps/web that may contain a colour literal. A test fails
+ *   the build if another file does.
+ * - Every colour is authored in oklch so lightness steps stay perceptually even between themes.
+ * - Radius is concentric: 16 (surface) -> 8 (inset 8) -> 4 (inset 4). outerRadius = innerRadius + padding.
+ * - Motion values are exact, not approximate: cubic-bezier(0.2, 0, 0, 1) and scale 0.96.
  */
-:root {
-  --color-surface: #f6f6f3;
-  --color-surface-raised: #ffffff;
-  --color-border: #d5d5cd;
-  --color-text: #1b1b19;
-  --color-text-muted: #5a5a53;
-  --color-accent: #1f5fbf;
-  --color-accent-contrast: #ffffff;
-  --color-status-ok: #1c6b3c;
-  --color-status-attention: #8a4b00;
-  --color-status-error: #a32118;
 
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces, from the canvas behind everything up to overlays */
+  --color-canvas: oklch(0.145 0.014 277);
+  --color-surface: oklch(0.185 0.015 277);
+  --color-surface-raised: oklch(0.225 0.016 277);
+  --color-surface-overlay: oklch(0.26 0.018 277);
+  --color-surface-sunken: oklch(0.12 0.013 277);
+  --color-surface-hover: oklch(0.25 0.017 277);
+  --color-surface-active: oklch(0.29 0.019 277);
+
+  /* Borders carry structure and state; depth comes from shadow */
+  --color-border: oklch(1 0 0 / 0.09);
+  --color-border-strong: oklch(1 0 0 / 0.16);
+  --color-border-focus: oklch(0.8 0.14 265);
+
+  /* Text */
+  --color-text: oklch(0.97 0.004 277);
+  --color-text-muted: oklch(0.76 0.012 277);
+  --color-text-faint: oklch(0.63 0.012 277);
+
+  /* Accent */
+  --color-accent: oklch(0.72 0.145 265);
+  --color-accent-hover: oklch(0.79 0.15 265);
+  --color-accent-contrast: oklch(0.16 0.02 277);
+  --color-accent-soft: oklch(0.72 0.145 265 / 0.16);
+
+  /* Status. Never the only cue: every use also carries text or an icon. */
+  --color-ok: oklch(0.79 0.14 155);
+  --color-ok-soft: oklch(0.79 0.14 155 / 0.15);
+  --color-warn: oklch(0.83 0.14 85);
+  --color-warn-soft: oklch(0.83 0.14 85 / 0.15);
+  --color-error: oklch(0.73 0.17 25);
+  --color-error-soft: oklch(0.73 0.17 25 / 0.16);
+  --color-info: oklch(0.79 0.11 240);
+  --color-info-soft: oklch(0.79 0.11 240 / 0.15);
+
+  /* Node kind identity. Distinguishable by hue and always paired with an icon and a text kind name. */
+  --color-kind-service: oklch(0.74 0.14 265);
+  --color-kind-service-soft: oklch(0.74 0.14 265 / 0.15);
+  --color-kind-worker: oklch(0.77 0.13 195);
+  --color-kind-worker-soft: oklch(0.77 0.13 195 / 0.15);
+  --color-kind-database: oklch(0.79 0.13 155);
+  --color-kind-database-soft: oklch(0.79 0.13 155 / 0.15);
+  --color-kind-cache: oklch(0.83 0.13 95);
+  --color-kind-cache-soft: oklch(0.83 0.13 95 / 0.15);
+  --color-kind-queue: oklch(0.75 0.14 320);
+  --color-kind-queue-soft: oklch(0.75 0.14 320 / 0.15);
+  --color-kind-load_balancer: oklch(0.77 0.14 40);
+  --color-kind-load_balancer-soft: oklch(0.77 0.14 40 / 0.15);
+  --color-kind-external: oklch(0.73 0.02 277);
+  --color-kind-external-soft: oklch(0.73 0.02 277 / 0.15);
+
+  /* Elevation. Dark mode is one white ring: layered depth shadows are invisible on dark. */
+  --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  --shadow-raised: 0 0 0 1px oklch(1 0 0 / 0.08), 0 6px 20px -8px oklch(0 0 0 / 0.7);
+  --shadow-overlay: 0 0 0 1px oklch(1 0 0 / 0.1), 0 18px 50px -12px oklch(0 0 0 / 0.8);
+  --ring-focus: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-border-focus);
+
+  /* Space */
+  --space-0: 0;
   --space-1: 4px;
   --space-2: 8px;
-  --space-3: 16px;
-  --space-4: 24px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  /* Radius. Concentric: surface 16 with 8 padding holds an 8; 8 with 4 padding holds a 4. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
 
-  --motion-fast: 120ms;
+  /* Type */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-2xl: 21px;
+  --leading-tight: 1.25;
+  --leading-normal: 1.45;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-caps: 0.06em;
+
+  /* Motion. Exact values from skills/better-ui. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 100ms;
+  --duration-base: 160ms;
+  --duration-slow: 240ms;
+  --press-scale: 0.96;
+  --enter-shift: 4px;
+  --icon-blur: 4px;
+
+  /* Shell geometry. The canvas keeps at least 60% of a 1440x900 viewport. */
+  --rail-left-width: 224px;
+  --rail-right-width: 288px;
+  --rail-right-max: 360px;
+  --header-height: 48px;
+  --status-height: 28px;
+  --transport-height: 52px;
+  --divider-width: 1px;
+
+  --z-canvas: 0;
+  --z-rail: 10;
+  --z-header: 20;
+  --z-drawer: 70;
+  --z-toast: 80;
 }
 
-[data-theme="dark"] {
-  --color-surface: #16161a;
-  --color-surface-raised: #1f1f24;
-  --color-border: #3a3a42;
-  --color-text: #f2f2ee;
-  --color-text-muted: #b4b4ac;
-  --color-accent: #7aa7f0;
-  --color-accent-contrast: #101014;
-  --color-status-ok: #7fd39b;
-  --color-status-attention: #e0ac63;
-  --color-status-error: #f08b83;
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: oklch(0.965 0.004 277);
+  --color-surface: oklch(0.995 0.001 277);
+  --color-surface-raised: oklch(1 0 0);
+  --color-surface-overlay: oklch(1 0 0);
+  --color-surface-sunken: oklch(0.945 0.005 277);
+  --color-surface-hover: oklch(0.96 0.004 277);
+  --color-surface-active: oklch(0.93 0.006 277);
+
+  --color-border: oklch(0 0 0 / 0.1);
+  --color-border-strong: oklch(0 0 0 / 0.18);
+  --color-border-focus: oklch(0.55 0.17 265);
+
+  --color-text: oklch(0.22 0.01 277);
+  --color-text-muted: oklch(0.45 0.012 277);
+  --color-text-faint: oklch(0.58 0.012 277);
+
+  --color-accent: oklch(0.55 0.17 265);
+  --color-accent-hover: oklch(0.5 0.17 265);
+  --color-accent-contrast: oklch(0.99 0 0);
+  --color-accent-soft: oklch(0.55 0.17 265 / 0.12);
+
+  --color-ok: oklch(0.53 0.14 155);
+  --color-ok-soft: oklch(0.53 0.14 155 / 0.12);
+  --color-warn: oklch(0.6 0.13 75);
+  --color-warn-soft: oklch(0.6 0.13 75 / 0.14);
+  --color-error: oklch(0.53 0.19 25);
+  --color-error-soft: oklch(0.53 0.19 25 / 0.12);
+  --color-info: oklch(0.53 0.13 240);
+  --color-info-soft: oklch(0.53 0.13 240 / 0.12);
+
+  --color-kind-service: oklch(0.55 0.17 265);
+  --color-kind-service-soft: oklch(0.55 0.17 265 / 0.12);
+  --color-kind-worker: oklch(0.53 0.13 195);
+  --color-kind-worker-soft: oklch(0.53 0.13 195 / 0.12);
+  --color-kind-database: oklch(0.52 0.13 155);
+  --color-kind-database-soft: oklch(0.52 0.13 155 / 0.12);
+  --color-kind-cache: oklch(0.55 0.12 85);
+  --color-kind-cache-soft: oklch(0.55 0.12 85 / 0.14);
+  --color-kind-queue: oklch(0.53 0.16 320);
+  --color-kind-queue-soft: oklch(0.53 0.16 320 / 0.12);
+  --color-kind-load_balancer: oklch(0.55 0.15 40);
+  --color-kind-load_balancer-soft: oklch(0.55 0.15 40 / 0.12);
+  --color-kind-external: oklch(0.48 0.02 277);
+  --color-kind-external-soft: oklch(0.48 0.02 277 / 0.12);
+
+  /* Light mode keeps the three-layer recipe: a 1px ring, a lift, then ambient depth. */
+  --shadow-border:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06),
+    0 2px 4px 0 oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08),
+    0 2px 4px 0 oklch(0 0 0 / 0.06);
+  --shadow-raised:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 8px 24px -10px oklch(0 0 0 / 0.18);
+  --shadow-overlay:
+    0 0 0 1px oklch(0 0 0 / 0.08), 0 20px 50px -12px oklch(0 0 0 / 0.24);
 }
 
+/*
+ * Reduced motion replaces motion with state rather than removing feedback: durations collapse and the
+ * press transform is dropped, while every state keeps its static cue (colour, icon or label).
+ */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-fast: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --press-scale: 1;
   }
-}
-
-.azmuth-hld-button {
-  font: inherit;
-  color: var(--color-accent-contrast);
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
-  transition: opacity var(--motion-fast) ease-out;
-}
-
-.azmuth-hld-button:hover {
-  opacity: 0.9;
-}
-
-.azmuth-hld-button:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
 }

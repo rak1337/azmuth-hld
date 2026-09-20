@@ -16,7 +16,17 @@
  * a deterministic grid, so the same action sequence always produces the same editor state.
  */
 
-import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind, Relationship } from "@azmuth-hld/contracts";
+import type {
+  Edge,
+  EdgeBehavior,
+  Graph,
+  Node,
+  NodeConfiguration,
+  NodeId,
+  NodeKind,
+  Relationship,
+} from "@azmuth-hld/contracts";
+import type { IconName } from "@azmuth-hld/ui";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
 
 /** Contract version this editor speaks. Must match `packages/contracts/schema`. */
@@ -29,6 +39,9 @@ export const SCHEMA_VERSION = "0.1.0";
  * the browser enforcing a stale number.
  */
 export const CONTRACT_LIMITS = limits;
+
+/** An edge identifier, derived from the contract type so this module needs no extra import. */
+export type EdgeId = Edge["id"];
 
 /** Identifier used for a document that the editor created rather than loaded. */
 export const UNTITLED_GRAPH_ID = "graph-untitled";
@@ -139,6 +152,14 @@ export const CANVAS_COLUMN_WIDTH = 220;
 export const CANVAS_ROW_HEIGHT = 120;
 const CANVAS_ORIGIN = 48;
 
+/**
+ * What is selected. A union rather than a nullable node id, because an edge is a first-class thing to
+ * select now: the inspector edits whichever kind is selected.
+ */
+export type Selection =
+  | { readonly kind: "node"; readonly id: NodeId }
+  | { readonly kind: "edge"; readonly id: EdgeId };
+
 /** The single state slice that undo/redo restores. */
 export interface EditorSnapshot {
   readonly document: Graph;
@@ -150,7 +171,8 @@ export interface EditorSnapshot {
 export interface EditorState {
   readonly document: Graph;
   readonly layout: Readonly<Record<NodeId, Point>>;
-  readonly selectedNodeId: NodeId | null;
+  /** Selected node or edge. View state: never part of the document and never undoable. */
+  readonly selection: Selection | null;
   readonly past: readonly EditorSnapshot[];
   readonly future: readonly EditorSnapshot[];
   readonly counter: number;
@@ -299,7 +321,7 @@ export function createEditorState(graph: Graph): EditorState {
   return {
     document: graph,
     layout: layoutForNodes(graph.nodes),
-    selectedNodeId: null,
+    selection: null,
     past: [],
     future: [],
     counter: counterFromDocument(graph),
@@ -366,4 +388,156 @@ export function createSeededGraph(nodeCount: number): Graph {
     edges,
     provenance: { note: "Generated benchmark seed. Deterministic; not measured data." },
   };
+}
+
+/** Icon per node kind. One icon set, one concept per icon; the kind name is always rendered as text too. */
+export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
+  service: "service",
+  worker: "worker",
+  database: "database",
+  cache: "cache",
+  queue: "queue",
+  load_balancer: "load_balancer",
+  external: "external",
+};
+
+/**
+ * Colour token per node kind.
+ *
+ * The value is a custom-property name, not a colour: the palette lives in `packages/ui/src/tokens.css`,
+ * which is the only file allowed to hold a colour literal.
+ */
+export const NODE_KIND_COLOR_VAR: Record<NodeKind, string> = {
+  service: "--color-kind-service",
+  worker: "--color-kind-worker",
+  database: "--color-kind-database",
+  cache: "--color-kind-cache",
+  queue: "--color-kind-queue",
+  load_balancer: "--color-kind-load_balancer",
+  external: "--color-kind-external",
+};
+
+/** Colour token carrying the soft background for a kind. */
+export const NODE_KIND_SOFT_VAR: Record<NodeKind, string> = {
+  service: "--color-kind-service-soft",
+  worker: "--color-kind-worker-soft",
+  database: "--color-kind-database-soft",
+  cache: "--color-kind-cache-soft",
+  queue: "--color-kind-queue-soft",
+  load_balancer: "--color-kind-load_balancer-soft",
+  external: "--color-kind-external-soft",
+};
+
+/** Every relationship in contract v0, in wire order. */
+export const RELATIONSHIPS = [
+  "calls",
+  "reads_from",
+  "writes_to",
+  "publishes_to",
+  "consumes_from",
+  "routes_to",
+] as const satisfies readonly Relationship[];
+
+/** Human-readable relationship names, for the canvas, the tree and the inspector. */
+export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
+  calls: "calls",
+  reads_from: "reads from",
+  writes_to: "writes to",
+  publishes_to: "publishes to",
+  consumes_from: "consumes from",
+  routes_to: "routes to",
+};
+
+/** Order attempted when a connection is drawn without the user naming a relationship. */
+export const RELATIONSHIP_PREFERENCE = [
+  "routes_to",
+  "calls",
+  "reads_from",
+  "writes_to",
+  "publishes_to",
+  "consumes_from",
+] as const satisfies readonly Relationship[];
+
+/** Display label for a relationship. */
+export function relationshipLabel(relationship: Relationship): string {
+  return RELATIONSHIP_LABELS[relationship];
+}
+
+/** Every behaviour key in contract v0. */
+export const BEHAVIOR_KEYS = ["timeout_ms", "retries", "backoff_ms", "concurrency", "payload_bytes"] as const;
+
+/** A behaviour key of the v0 contract. */
+export type BehaviorKey = (typeof BEHAVIOR_KEYS)[number];
+
+/**
+ * Inclusive bounds for behaviour keys, mirroring crates/domain/src/config.rs.
+ *
+ * `payload_bytes` is a decimal string on the wire because it may exceed JavaScript's safe integer
+ * range, so it is bounded in digits rather than compared as a number here.
+ */
+export const BEHAVIOR_BOUNDS = {
+  timeout_ms: { min: 1, max: 3_600_000 },
+  retries: { min: 0, max: 100 },
+  backoff_ms: { min: 0, max: 60_000 },
+  concurrency: { min: 1, max: 1_000_000 },
+} as const satisfies Record<string, { readonly min: number; readonly max: number }>;
+
+/** Values the inspector may propose for edge behaviour. `null` clears the key. */
+export type EdgeBehaviorInput = Partial<Record<BehaviorKey, string | number | null>>;
+
+/** Human-readable behaviour key names. */
+export const BEHAVIOR_LABELS: Record<BehaviorKey, string> = {
+  timeout_ms: "Timeout (ms)",
+  retries: "Retries",
+  backoff_ms: "Backoff (ms)",
+  concurrency: "Max in flight",
+  payload_bytes: "Payload (bytes)",
+};
+
+/** The kind of a node, or `undefined` when it is not in the document. */
+export function kindOf(document: Graph, id: NodeId): NodeKind | undefined {
+  return document.nodes.find((node) => node.id === id)?.kind;
+}
+
+/** Display label for an edge, naming both ends by node label. */
+export function edgeLabel(document: Graph, edge: Edge): string {
+  const source = findNode(document, edge.source)?.label ?? edge.source;
+  const target = findNode(document, edge.target)?.label ?? edge.target;
+  return `${source} ${relationshipLabel(edge.relationship)} ${target}`;
+}
+
+/** Looks up an edge by id. */
+export function findEdge(document: Graph, id: EdgeId): Edge | undefined {
+  return document.edges.find((edge) => edge.id === id);
+}
+
+/** Renders the configured badge for a node, or `null` when it declares nothing. */
+export function configurationBadge(node: Node): string | null {
+  const configuration = node.configuration;
+  // Contract v0 serializes an unset optional as absent or null depending on the producer, so both are
+  // treated as "not declared" rather than rendering the word null.
+  if (configuration.replicas != null) {
+    return configuration.replicas === 1 ? "1 replica" : `${String(configuration.replicas)} replicas`;
+  }
+  if (configuration.concurrency != null) {
+    return `conc ${String(configuration.concurrency)}`;
+  }
+  if (configuration.engine != null) {
+    return configuration.engine;
+  }
+  if (configuration.eviction != null) {
+    return `evict ${configuration.eviction}`;
+  }
+  if (configuration.ordering != null) {
+    return configuration.ordering;
+  }
+  if (configuration.algorithm != null) {
+    return configuration.algorithm.replace(/_/g, " ");
+  }
+  return null;
+}
+
+/** Contract behaviour of an edge, defaulted so callers never handle `undefined`. */
+export function behaviorOf(edge: Edge): EdgeBehavior {
+  return edge.behavior ?? {};
 }

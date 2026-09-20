@@ -1,198 +1,84 @@
 /**
- * Semantic system tree: the accessible path to the graph.
+ * The accessible path to the graph.
  *
- * It lists the same nodes as the canvas, reports containment with `aria-level`, and is operable from
- * the keyboard alone: Up/Down move focus, Home/End jump to the ends, Enter or Space selects. Focus and
- * selection are separate: arrowing through the tree does not change what the inspector shows until
- * the user selects.
- *
- * Selection is exposed as `aria-selected` and, for sighted users, also as a visible marker glyph, so
- * it is never conveyed by colour alone.
+ * The canvas is a pointer convenience, so everything it can do is reachable here: select a node or a
+ * relationship, and read the whole document as a list. Selection here drives the same reducer action the
+ * canvas uses.
  */
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
+import { Icon } from "@azmuth-hld/ui";
 
-import type { Node, NodeId } from "@azmuth-hld/contracts";
-
-import { NODE_KIND_LABELS } from "../graph/model";
-
-interface TreeRow {
-  readonly node: Node;
-  readonly level: number;
-}
-
-/**
- * Orders nodes for display: roots first, then each node's children.
- *
- * A node whose `parent_id` is unknown, absent or part of a containment cycle is treated as a root so
- * a malformed document still renders instead of disappearing.
- */
-function buildRows(nodes: readonly Node[]): readonly TreeRow[] {
-  const known = new Set(nodes.map((node) => node.id));
-  const childrenOf = new Map<string | null, Node[]>();
-  for (const node of nodes) {
-    const parent =
-      node.parent_id !== undefined && node.parent_id !== null && known.has(node.parent_id)
-        ? node.parent_id
-        : null;
-    const bucket = childrenOf.get(parent);
-    if (bucket === undefined) {
-      childrenOf.set(parent, [node]);
-    } else {
-      bucket.push(node);
-    }
-  }
-
-  const rows: TreeRow[] = [];
-  const seen = new Set<string>();
-  const visit = (parent: string | null, level: number): void => {
-    for (const child of childrenOf.get(parent) ?? []) {
-      if (seen.has(child.id)) {
-        continue;
-      }
-      seen.add(child.id);
-      rows.push({ node: child, level });
-      visit(child.id, level + 1);
-    }
-  };
-  visit(null, 1);
-
-  for (const node of nodes) {
-    if (!seen.has(node.id)) {
-      seen.add(node.id);
-      rows.push({ node, level: 1 });
-    }
-  }
-
-  return rows;
-}
+import {
+  configurationBadge,
+  NODE_KIND_ICONS,
+  NODE_KIND_LABELS,
+  relationshipLabel,
+  type Selection,
+} from "../graph/model";
 
 /** Props for the system tree. */
 export interface SystemTreeProps {
   readonly nodes: readonly Node[];
-  readonly selectedNodeId: NodeId | null;
-  readonly onSelect: (id: NodeId) => void;
-  /** Attached to the `role="tree"` element so a caller can restore focus after a deletion. */
-  readonly containerRef?: RefObject<HTMLUListElement | null>;
+  readonly edges: readonly Edge[];
+  readonly selection: Selection | null;
+  readonly onSelect: (selection: Selection | null) => void;
+  readonly containerRef?: React.RefObject<HTMLUListElement | null>;
 }
 
-/** The accessible tree region. */
-export function SystemTree({ nodes, selectedNodeId, onSelect, containerRef }: SystemTreeProps) {
-  const rows = buildRows(nodes);
-  const firstId = rows[0]?.node.id ?? null;
-  const [focusedId, setFocusedId] = useState<NodeId | null>(selectedNodeId ?? firstId);
-  const itemRefs = useRef(new Map<NodeId, HTMLLIElement>());
+/** The document as two focusable lists: components, then relationships. */
+export function SystemTree({ nodes, edges, selection, onSelect, containerRef }: SystemTreeProps) {
+  const labelOf = (id: NodeId): string => nodes.find((node) => node.id === id)?.label ?? id;
 
-  // Keep the roving tabindex near the selection without stealing DOM focus.
-  useEffect(() => {
-    if (selectedNodeId !== null) {
-      setFocusedId(selectedNodeId);
-    }
-  }, [selectedNodeId]);
-
-  // A deleted node must not stay as the roving tabindex target.
-  useEffect(() => {
-    if (focusedId !== null && !nodes.some((node) => node.id === focusedId)) {
-      setFocusedId(firstId);
-    }
-  }, [nodes, focusedId, firstId]);
-
-  const focusRow = useCallback((id: NodeId): void => {
-    setFocusedId(id);
-    itemRefs.current.get(id)?.focus();
-  }, []);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
-    if (rows.length === 0) {
-      return;
-    }
-    const currentIndex = focusedId === null ? -1 : rows.findIndex((row) => row.node.id === focusedId);
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      const next = rows[Math.min(rows.length - 1, currentIndex + 1)];
-      if (next !== undefined) {
-        focusRow(next.node.id);
-      }
-      return;
-    }
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      const next = rows[Math.max(0, currentIndex - 1)];
-      if (next !== undefined) {
-        focusRow(next.node.id);
-      }
-      return;
-    }
-    if (event.key === "Home") {
-      event.preventDefault();
-      const next = rows[0];
-      if (next !== undefined) {
-        focusRow(next.node.id);
-      }
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      const next = rows[rows.length - 1];
-      if (next !== undefined) {
-        focusRow(next.node.id);
-      }
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      if (focusedId !== null) {
-        onSelect(focusedId);
-      }
-    }
-  };
-
-  const tabbableId = focusedId ?? firstId;
-
-  // The `role="tree"` element is always rendered, even when it has no items: it is the stable focus
-  // target that focus returns to after a deletion, and an empty tree is valid ARIA.
   return (
-    <div className="tree-region">
-      {rows.length === 0 ? (
-        <p className="empty-state">
-          Empty. No nodes in the graph yet. Use “Add node” in the toolbar to create one.
-        </p>
-      ) : null}
-      <ul
-        className="system-tree"
-        role="tree"
-        aria-label="System tree"
-        tabIndex={-1}
-        ref={containerRef}
-        onKeyDown={handleKeyDown}
-      >
-        {rows.map((row) => {
-          const selected = row.node.id === selectedNodeId;
+    <div className="tree">
+      <p className="tree__group-label" id="tree-nodes-label">
+        {`Components · ${String(nodes.length)}`}
+      </p>
+      <ul className="tree__list" aria-labelledby="tree-nodes-label" ref={containerRef}>
+        {nodes.map((node) => {
+          const badge = configurationBadge(node);
+          const isSelected = selection?.kind === "node" && selection.id === node.id;
           return (
-            <li
-              key={row.node.id}
-              role="treeitem"
-              aria-level={row.level}
-              aria-selected={selected}
-              tabIndex={row.node.id === tabbableId ? 0 : -1}
-              className={selected ? "tree-item tree-item-selected" : "tree-item"}
-              ref={(element) => {
-                if (element === null) {
-                  itemRefs.current.delete(row.node.id);
-                } else {
-                  itemRefs.current.set(row.node.id, element);
-                }
-              }}
-              onFocus={() => setFocusedId(row.node.id)}
-              onClick={() => onSelect(row.node.id)}
-            >
-              <span className="tree-marker" aria-hidden="true">
-                {selected ? "▶" : "·"}
-              </span>
-              <span className="tree-label">{row.node.label}</span>
-              <span className="tree-kind">{NODE_KIND_LABELS[row.node.kind]}</span>
-              {selected ? <span className="tree-selected-text">selected</span> : null}
+            <li key={node.id}>
+              <button
+                type="button"
+                className="tree__row"
+                aria-current={isSelected ? "true" : undefined}
+                onClick={() => onSelect({ kind: "node", id: node.id })}
+              >
+                <Icon name={NODE_KIND_ICONS[node.kind]} size={14} />
+                <span className="tree__label">{node.label}</span>
+                <span className="tree__meta">
+                  {badge === null ? NODE_KIND_LABELS[node.kind] : `${NODE_KIND_LABELS[node.kind]} · ${badge}`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="tree__group-label" id="tree-edges-label">
+        {`Relationships · ${String(edges.length)}`}
+      </p>
+      <ul className="tree__list" aria-labelledby="tree-edges-label">
+        {edges.map((edge) => {
+          const isSelected = selection?.kind === "edge" && selection.id === edge.id;
+          return (
+            <li key={edge.id}>
+              <button
+                type="button"
+                className="tree__row"
+                aria-current={isSelected ? "true" : undefined}
+                onClick={() => onSelect({ kind: "edge", id: edge.id })}
+              >
+                <Icon name="link" size={14} />
+                <span className="tree__label">
+                  {labelOf(edge.source)}
+                  <span className="tree__relationship">{` ${relationshipLabel(edge.relationship)} `}</span>
+                  {labelOf(edge.target)}
+                </span>
+              </button>
             </li>
           );
         })}

@@ -21,3 +21,7 @@ __pycache__/
 
 # Scratch directory used by the contract drift-gate test
 .drift-check/
+
+# Local Rust registry cache used when the shared CARGO_HOME is not writable.
+.cargo-home/
+.pnpm-store/

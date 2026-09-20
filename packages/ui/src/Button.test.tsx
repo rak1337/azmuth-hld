@@ -1,25 +1,35 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { Button } from "./Button";
+import { Button } from "./controls";
 
+/** The shared button owns its visual weight and its press feedback, and nothing else. */
 describe("Button", () => {
-  it("renders its label and defaults to a non-submitting button", () => {
-    render(<Button>Add node</Button>);
-
-    const button = screen.getByRole("button", { name: "Add node" });
-    expect(button).toHaveAttribute("type", "button");
+  it("defaults to the secondary weight and a button type", () => {
+    render(<Button>Save</Button>);
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button.className).toContain("ui-button--secondary");
+    expect(button.getAttribute("type")).toBe("button");
   });
 
-  it("forwards its accessible name and click handler", () => {
-    const onClick = vi.fn();
+  it("gives the icon side 2px less padding than the text side", () => {
     render(
-      <Button aria-label="Delete selected node" onClick={onClick}>
-        Delete
+      <Button icon="plus" trailingIcon="chevronDown">
+        Node
       </Button>,
     );
+    const button = screen.getByRole("button", { name: "Node" });
+    expect(button.className).toContain("ui-button--icon-leading");
+    expect(button.className).toContain("ui-button--icon-trailing");
+  });
 
-    screen.getByRole("button", { name: "Delete selected node" }).click();
-    expect(onClick).toHaveBeenCalledTimes(1);
+  it("marks the primary weight", () => {
+    render(<Button variant="primary">Load example</Button>);
+    expect(screen.getByRole("button", { name: "Load example" }).className).toContain("ui-button--primary");
+  });
+
+  it("keeps the disabled state reachable and announced", () => {
+    render(<Button disabled>Simulate</Button>);
+    expect(screen.getByRole("button", { name: "Simulate" })).toBeDisabled();
   });
 });

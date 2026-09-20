@@ -1,57 +1,87 @@
 /**
- * Pure editor reducer for the UI-001 canvas spike.
+ * Pure editor reducer.
  *
  * Every action is a deterministic function of the previous state and the action: no randomness, no
  * clocks, no I/O and no mutation of the input. History snapshots cover every mutation of contract
- * semantics or layout (add, rename, change kind, configure, move, delete, load, reset). Selection,
- * notices and undo/redo are view operations and are not themselves recorded.
+ * semantics or layout. Selection, notices and undo/redo are view operations and are not recorded.
  *
  * Rust remains the authority for graph validity. The guards here exist because an ordinary editing
  * action must not be able to build a document the contract rejects:
  *
- * - ids are allocated by a bounded, collision-safe generator that never treats a loaded opaque id as a
- *   number to increment;
- * - a node that contains other nodes cannot be deleted, because that would leave dangling `parent_id`
+ * - ids come from a bounded, collision-safe generator that never treats a loaded opaque id as a number;
+ * - a node that contains others cannot be deleted, because that would leave dangling `parent_id`
  *   references (`MissingParent` in the validator);
- * - a kind change is refused when it would leave an incident relationship outside the permitted matrix,
- *   and the relationship is never silently reinterpreted.
+ * - a kind change is refused when it would leave an incident relationship outside the permitted matrix;
+ * - an edge is refused when it would be a self-loop, a duplicate, or outside the permitted matrix.
  *
  * These guards read rules generated from Rust (`relationship-matrix.json`, `contract-limits.json`)
  * rather than restating them, and they narrow what the editor will build without pretending to replace
  * domain validation.
  */
 
-import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth-hld/contracts";
+import type {
+  Edge,
+  EdgeBehavior,
+  EdgeId,
+  Graph,
+  Node,
+  NodeConfiguration,
+  NodeId,
+  NodeKind,
+  Relationship,
+} from "@azmuth-hld/contracts";
 
-import { isRelationshipAllowed } from "./matrix";
+import { allowedRelationships, isRelationshipAllowed } from "./matrix";
 import {
+  BEHAVIOR_BOUNDS,
   CONFIG_ENUM_OPTIONS,
   CONFIG_KEYS,
   CONFIG_NUMERIC_BOUNDS,
   CONTRACT_LIMITS,
   PERMITTED_CONFIG_KEYS,
+  RELATIONSHIP_PREFERENCE,
   createEditorState,
   createEmptyEditorState,
   defaultConfiguration,
+  findEdge,
   findNode,
   kindLabel,
   nextGeneratedId,
   positionForIndex,
+  relationshipLabel,
+  type BehaviorKey,
+  type EdgeBehaviorInput,
   type EditorSnapshot,
   type EditorState,
   type NodeConfigurationInput,
   type Point,
+  type Selection,
 } from "./model";
 
 /** Everything the reducer accepts. */
 export type EditorAction =
-  | { readonly type: "node/add"; readonly kind: NodeKind }
+  | { readonly type: "node/add"; readonly kind: NodeKind; readonly position?: Point }
   | { readonly type: "node/rename"; readonly id: NodeId; readonly label: string }
   | { readonly type: "node/changeKind"; readonly id: NodeId; readonly kind: NodeKind }
   | { readonly type: "node/configure"; readonly id: NodeId; readonly configuration: NodeConfigurationInput }
   | { readonly type: "node/move"; readonly id: NodeId; readonly position: Point }
   | { readonly type: "node/delete"; readonly id: NodeId }
   | { readonly type: "node/select"; readonly id: NodeId | null }
+  | {
+      readonly type: "edge/add";
+      readonly source: NodeId;
+      readonly target: NodeId;
+      readonly relationship: Relationship;
+    }
+  | {
+      readonly type: "edge/update";
+      readonly id: EdgeId;
+      readonly relationship?: Relationship;
+      readonly behavior?: EdgeBehaviorInput;
+    }
+  | { readonly type: "edge/delete"; readonly id: EdgeId }
+  | { readonly type: "edge/select"; readonly id: EdgeId | null }
+  | { readonly type: "layout/apply"; readonly layout: Readonly<Record<NodeId, Point>> }
   | { readonly type: "document/load"; readonly graph: Graph }
   | { readonly type: "document/reset" }
   | { readonly type: "notice/dismiss" }
@@ -62,7 +92,7 @@ interface EditorCore {
   readonly document: Graph;
   readonly layout: Readonly<Record<NodeId, Point>>;
   readonly counter: number;
-  readonly selectedNodeId: NodeId | null;
+  readonly selection: Selection | null;
 }
 
 function coreOf(state: EditorState): EditorCore {
@@ -70,7 +100,7 @@ function coreOf(state: EditorState): EditorCore {
     document: state.document,
     layout: state.layout,
     counter: state.counter,
-    selectedNodeId: state.selectedNodeId,
+    selection: state.selection,
   };
 }
 
@@ -89,16 +119,15 @@ function refuse(state: EditorState, notice: string): EditorState {
 }
 
 function hasId(document: Graph, id: string): boolean {
-  return (
-    document.nodes.some((node) => node.id === id) || document.edges.some((edge) => edge.id === id)
-  );
+  return document.nodes.some((node) => node.id === id) || document.edges.some((edge) => edge.id === id);
 }
 
 function replaceNode(document: Graph, node: Node): Graph {
-  return {
-    ...document,
-    nodes: document.nodes.map((candidate) => (candidate.id === node.id ? node : candidate)),
-  };
+  return { ...document, nodes: document.nodes.map((candidate) => (candidate.id === node.id ? node : candidate)) };
+}
+
+function replaceEdge(document: Graph, edge: Edge): Graph {
+  return { ...document, edges: document.edges.map((candidate) => (candidate.id === edge.id ? edge : candidate)) };
 }
 
 function parseBoundedInteger(
@@ -115,10 +144,7 @@ function parseBoundedInteger(
   return value;
 }
 
-function parseEnumValue<T extends string>(
-  raw: string | number | null | undefined,
-  options: readonly T[],
-): T | null {
+function parseEnumValue<T extends string>(raw: string | number | null | undefined, options: readonly T[]): T | null {
   if (typeof raw !== "string") {
     return null;
   }
@@ -128,13 +154,10 @@ function parseEnumValue<T extends string>(
 /**
  * Keeps only keys the node's kind permits and only values the contract accepts.
  *
- * A key that is not permitted for the kind is dropped rather than stored, and an unset value clears
- * the key. Out-of-range numbers and unknown enum members are rejected (the key stays unset).
+ * A key that is not permitted for the kind is dropped rather than stored, and an unset value clears the
+ * key. Out-of-range numbers and unknown enum members are rejected (the key stays unset).
  */
-export function sanitizeConfiguration(
-  kind: NodeKind,
-  input: NodeConfigurationInput,
-): NodeConfiguration {
+export function sanitizeConfiguration(kind: NodeKind, input: NodeConfigurationInput): NodeConfiguration {
   const permitted = PERMITTED_CONFIG_KEYS[kind];
   const result: NodeConfiguration = {};
 
@@ -178,15 +201,62 @@ export function sanitizeConfiguration(
   return result;
 }
 
+/** A decimal string carrying an unsigned integer, as the contract encodes wide numbers. */
+const DECIMAL_DIGITS = /^\d{1,20}$/;
+
+/**
+ * Keeps only the behaviour values the contract accepts.
+ *
+ * `payload_bytes` is a decimal string on the wire, so it is validated as digits rather than converted
+ * through a JavaScript number, which would silently lose precision above 2^53.
+ */
+export function sanitizeBehavior(input: EdgeBehaviorInput): EdgeBehavior {
+  const result: EdgeBehavior = {};
+  const timeout = parseBoundedInteger(input.timeout_ms, BEHAVIOR_BOUNDS.timeout_ms);
+  if (timeout !== null) {
+    result.timeout_ms = timeout;
+  }
+  const retries = parseBoundedInteger(input.retries, BEHAVIOR_BOUNDS.retries);
+  if (retries !== null) {
+    result.retries = retries;
+  }
+  const backoff = parseBoundedInteger(input.backoff_ms, BEHAVIOR_BOUNDS.backoff_ms);
+  if (backoff !== null) {
+    result.backoff_ms = backoff;
+  }
+  const concurrency = parseBoundedInteger(input.concurrency, BEHAVIOR_BOUNDS.concurrency);
+  if (concurrency !== null) {
+    result.concurrency = concurrency;
+  }
+  const payload = input.payload_bytes;
+  if (typeof payload === "string" && DECIMAL_DIGITS.test(payload.trim())) {
+    result.payload_bytes = payload.trim();
+  }
+  return result;
+}
+
 function configurationsEqual(a: NodeConfiguration, b: NodeConfiguration): boolean {
   return CONFIG_KEYS.every((key) => a[key] === b[key]);
 }
 
-function selectionAfter(document: Graph, selectedNodeId: NodeId | null): NodeId | null {
-  if (selectedNodeId === null || findNode(document, selectedNodeId) === undefined) {
+function behaviorsEqual(a: EdgeBehavior, b: EdgeBehavior): boolean {
+  return (
+    a.timeout_ms === b.timeout_ms &&
+    a.retries === b.retries &&
+    a.backoff_ms === b.backoff_ms &&
+    a.concurrency === b.concurrency &&
+    a.payload_bytes === b.payload_bytes
+  );
+}
+
+function selectionAfter(document: Graph, selection: Selection | null): Selection | null {
+  if (selection === null) {
     return null;
   }
-  return selectedNodeId;
+  if (selection.kind === "node") {
+    return findNode(document, selection.id) === undefined ? null : selection;
+  }
+  return findEdge(document, selection.id) === undefined ? null : selection;
 }
 
 /**
@@ -195,12 +265,7 @@ function selectionAfter(document: Graph, selectedNodeId: NodeId | null): NodeId 
  * A dangling endpoint is treated as unaffected here: it is a separate defect that the authoritative
  * validator reports as `DanglingEdge`, not something a kind change introduces.
  */
-function relationshipStaysValid(
-  document: Graph,
-  edge: Edge,
-  changedId: NodeId,
-  changedKind: NodeKind,
-): boolean {
+function relationshipStaysValid(document: Graph, edge: Edge, changedId: NodeId, changedKind: NodeKind): boolean {
   const sourceKind = edge.source === changedId ? changedKind : findNode(document, edge.source)?.kind;
   const targetKind = edge.target === changedId ? changedKind : findNode(document, edge.target)?.kind;
   if (sourceKind === undefined || targetKind === undefined) {
@@ -212,9 +277,8 @@ function relationshipStaysValid(
 /**
  * Reports why a node may not be deleted, or `null` when it may.
  *
- * Deleting a node that contains others would leave `parent_id` references pointing at nothing, which
- * the contract rejects as `MissingParent`. The rule is "refuse until the children are moved or
- * deleted"; silently reparenting or cascading would both change meaning the user did not ask for.
+ * Deleting a node that contains others would leave `parent_id` references pointing at nothing, which the
+ * contract rejects as `MissingParent`.
  */
 export function deleteRefusal(document: Graph, id: NodeId): string | null {
   const node = findNode(document, id);
@@ -225,7 +289,7 @@ export function deleteRefusal(document: Graph, id: NodeId): string | null {
   if (children.length === 0) {
     return null;
   }
-  return `${node.label} contains ${children.length} node(s). Deleting it would leave dangling parent references, which the contract rejects (MissingParent). Delete or move the contained nodes first.`;
+  return `${node.label} contains ${String(children.length)} node(s). Deleting it would leave dangling parent references, which the contract rejects (MissingParent). Delete or move the contained nodes first.`;
 }
 
 /**
@@ -234,11 +298,7 @@ export function deleteRefusal(document: Graph, id: NodeId): string | null {
  * A kind change that would leave an incident relationship outside the generated matrix is refused
  * rather than silently reinterpreted.
  */
-export function kindChangeRefusal(
-  document: Graph,
-  id: NodeId,
-  kind: NodeKind,
-): string | null {
+export function kindChangeRefusal(document: Graph, id: NodeId, kind: NodeKind): string | null {
   const node = findNode(document, id);
   if (node === undefined) {
     return "That node is no longer in the document.";
@@ -252,9 +312,73 @@ export function kindChangeRefusal(
   }
   const relationships = [...new Set(invalid.map((edge) => edge.relationship))].join(", ");
   return (
-    `Changing ${node.label} to ${kindLabel(kind)} would leave ${invalid.length} relationship(s) outside the permitted matrix (${relationships}). ` +
+    `Changing ${node.label} to ${kindLabel(kind)} would leave ${String(invalid.length)} relationship(s) outside the permitted matrix (${relationships}). ` +
     "Remove or change those relationships first: the editor will not reinterpret a relationship silently."
   );
+}
+
+/**
+ * Reports why an edge may not be added, or `null` when it may.
+ *
+ * Every refusal names the source kind, the relationship and the target kind, so the reason is
+ * actionable without opening the contract.
+ */
+export function edgeAddRefusal(
+  document: Graph,
+  source: NodeId,
+  target: NodeId,
+  relationship: Relationship,
+): string | null {
+  const sourceNode = findNode(document, source);
+  const targetNode = findNode(document, target);
+  if (sourceNode === undefined || targetNode === undefined) {
+    return "One of those nodes is no longer in the document.";
+  }
+  // Human names, not wire identifiers: this string is shown to a person, not to the validator.
+  const pair = `\`${relationshipLabel(relationship)}\` from \`${kindLabel(sourceNode.kind)}\` to \`${kindLabel(targetNode.kind)}\``;
+
+  if (document.edges.length >= CONTRACT_LIMITS.max_edges) {
+    return `The contract allows at most ${String(CONTRACT_LIMITS.max_edges)} relationships, so no edge was added.`;
+  }
+  if (source === target) {
+    return `${sourceNode.label} cannot relate to itself: ${pair} was not added. The contract has no self-loops.`;
+  }
+
+  const allowed = allowedRelationships(sourceNode.kind, targetNode.kind);
+  if (!allowed.includes(relationship)) {
+    const hint =
+      allowed.length === 0
+        ? `No relationship is permitted from ${kindLabel(sourceNode.kind)} to ${kindLabel(targetNode.kind)}.`
+        : `Permitted from ${kindLabel(sourceNode.kind)} to ${kindLabel(targetNode.kind)}: ${allowed.map((item) => `\`${relationshipLabel(item)}\``).join(", ")}.`;
+    return `${pair} is not permitted by the relationship matrix. ${hint}`;
+  }
+
+  const duplicate = document.edges.find((edge) => edge.source === source && edge.target === target);
+  if (duplicate !== undefined) {
+    return `${sourceNode.label} already relates to ${targetNode.label} with \`${relationshipLabel(duplicate.relationship)}\`. ${pair} was not added: two relationships between the same pair are ambiguous. Change the existing relationship instead.`;
+  }
+
+  return null;
+}
+
+/**
+ * The relationship a drawn connection should carry.
+ *
+ * Preference order comes from `RELATIONSHIP_PREFERENCE`, filtered by what the matrix permits, so a
+ * connection always starts legal and the inspector can change it afterwards.
+ */
+export function relationshipForPair(
+  document: Graph,
+  source: NodeId,
+  target: NodeId,
+): Relationship | null {
+  const sourceKind = findNode(document, source)?.kind;
+  const targetKind = findNode(document, target)?.kind;
+  if (sourceKind === undefined || targetKind === undefined) {
+    return null;
+  }
+  const allowed = allowedRelationships(sourceKind, targetKind);
+  return RELATIONSHIP_PREFERENCE.find((relationship) => allowed.includes(relationship)) ?? null;
 }
 
 /** True when there is a recorded mutation to undo. */
@@ -267,33 +391,35 @@ export function canRedo(state: EditorState): boolean {
   return state.future.length > 0;
 }
 
+/** Every behaviour key of the contract, for exhaustiveness in tests. */
+export const BEHAVIOR_KEY_LIST: readonly BehaviorKey[] = [
+  "timeout_ms",
+  "retries",
+  "backoff_ms",
+  "concurrency",
+  "payload_bytes",
+];
+
 /** The editor reducer. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "node/add": {
       if (state.document.nodes.length >= CONTRACT_LIMITS.max_nodes) {
-        return refuse(
-          state,
-          `The contract allows at most ${CONTRACT_LIMITS.max_nodes} nodes, so no node was added.`,
-        );
+        return refuse(state, `The contract allows at most ${String(CONTRACT_LIMITS.max_nodes)} nodes, so no node was added.`);
       }
-      const { id, counter } = nextGeneratedId(
-        "node",
-        (candidate) => hasId(state.document, candidate),
-        state.counter,
-      );
+      const { id, counter } = nextGeneratedId("node", (candidate) => hasId(state.document, candidate), state.counter);
       const node: Node = {
         id,
         kind: action.kind,
-        label: `${kindLabel(action.kind)} ${counter}`,
+        label: `${kindLabel(action.kind)} ${String(counter)}`,
         configuration: defaultConfiguration(),
       };
       const nodes = [...state.document.nodes, node];
       return commit(state, {
         document: { ...state.document, nodes },
-        layout: { ...state.layout, [id]: positionForIndex(nodes.length - 1) },
+        layout: { ...state.layout, [id]: action.position ?? positionForIndex(nodes.length - 1) },
         counter,
-        selectedNodeId: id,
+        selection: { kind: "node", id },
       });
     }
 
@@ -303,10 +429,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (node === undefined || label.length === 0 || label === node.label) {
         return state;
       }
-      return commit(state, {
-        ...coreOf(state),
-        document: replaceNode(state.document, { ...node, label }),
-      });
+      return commit(state, { ...coreOf(state), document: replaceNode(state.document, { ...node, label }) });
     }
 
     case "node/changeKind": {
@@ -315,17 +438,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (node === undefined || node.kind === action.kind) {
         return state;
       }
-
       const refusal = kindChangeRefusal(state.document, action.id, action.kind);
       if (refusal !== null) {
         return refuse(state, refusal);
       }
-
-      const changed: Node = {
-        ...node,
-        kind: action.kind,
-        configuration: defaultConfiguration(),
-      };
+      const changed: Node = { ...node, kind: action.kind, configuration: defaultConfiguration() };
       return commit(state, { ...coreOf(state), document: replaceNode(state.document, changed) });
     }
 
@@ -338,10 +455,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (configurationsEqual(node.configuration, configuration)) {
         return state;
       }
-      return commit(state, {
-        ...coreOf(state),
-        document: replaceNode(state.document, { ...node, configuration }),
-      });
+      return commit(state, { ...coreOf(state), document: replaceNode(state.document, { ...node, configuration }) });
     }
 
     case "node/move": {
@@ -367,37 +481,148 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (node === undefined) {
         return state;
       }
-
       const refusal = deleteRefusal(state.document, action.id);
       if (refusal !== null) {
         return refuse(state, refusal);
       }
-
       const layout: Record<NodeId, Point> = { ...state.layout };
       delete layout[action.id];
+      const document: Graph = {
+        ...state.document,
+        // Deleting a node also deletes every edge that touched it: a dangling edge is invalid.
+        nodes: state.document.nodes.filter((candidate) => candidate.id !== action.id),
+        edges: state.document.edges.filter((edge) => edge.source !== action.id && edge.target !== action.id),
+      };
       return commit(state, {
-        document: {
-          ...state.document,
-          // Deleting a node also deletes every edge that touched it: a dangling edge is invalid.
-          nodes: state.document.nodes.filter((candidate) => candidate.id !== action.id),
-          edges: state.document.edges.filter(
-            (edge) => edge.source !== action.id && edge.target !== action.id,
-          ),
-        },
+        document,
         layout,
         counter: state.counter,
-        selectedNodeId: state.selectedNodeId === action.id ? null : state.selectedNodeId,
+        selection: selectionAfter(document, state.selection),
       });
     }
 
     case "node/select": {
-      if (action.id !== null && findNode(state.document, action.id) === undefined) {
+      if (action.id === null) {
+        return state.selection === null ? state : { ...state, selection: null };
+      }
+      if (findNode(state.document, action.id) === undefined) {
         return state;
       }
-      if (state.selectedNodeId === action.id) {
+      if (state.selection?.kind === "node" && state.selection.id === action.id) {
         return state;
       }
-      return { ...state, selectedNodeId: action.id };
+      return { ...state, selection: { kind: "node", id: action.id } };
+    }
+
+    case "edge/add": {
+      const refusal = edgeAddRefusal(state.document, action.source, action.target, action.relationship);
+      if (refusal !== null) {
+        return refuse(state, refusal);
+      }
+      const { id, counter } = nextGeneratedId("edge", (candidate) => hasId(state.document, candidate), state.counter);
+      const edge: Edge = {
+        id,
+        source: action.source,
+        target: action.target,
+        relationship: action.relationship,
+      };
+      return commit(state, {
+        ...coreOf(state),
+        document: { ...state.document, edges: [...state.document.edges, edge] },
+        counter,
+        selection: { kind: "edge", id },
+      });
+    }
+
+    case "edge/update": {
+      const edge = findEdge(state.document, action.id);
+      if (edge === undefined) {
+        return state;
+      }
+      const relationship = action.relationship ?? edge.relationship;
+      if (action.relationship !== undefined && action.relationship !== edge.relationship) {
+        const sourceKind = findNode(state.document, edge.source)?.kind;
+        const targetKind = findNode(state.document, edge.target)?.kind;
+        if (sourceKind === undefined || targetKind === undefined) {
+          return refuse(state, "One of the endpoints is no longer in the document.");
+        }
+        if (!isRelationshipAllowed(sourceKind, relationship, targetKind)) {
+          const allowed = allowedRelationships(sourceKind, targetKind);
+          return refuse(
+            state,
+            `\`${relationshipLabel(relationship)}\` from \`${kindLabel(sourceKind)}\` to \`${kindLabel(targetKind)}\` is not permitted by the relationship matrix. Permitted here: ${
+              allowed.length === 0 ? "none" : allowed.map((item) => `\`${relationshipLabel(item)}\``).join(", ")
+            }.`,
+          );
+        }
+        const duplicate = state.document.edges.find(
+          (candidate) =>
+            candidate.id !== edge.id &&
+            candidate.source === edge.source &&
+            candidate.target === edge.target &&
+            candidate.relationship === relationship,
+        );
+        if (duplicate !== undefined) {
+          return refuse(
+            state,
+            `That pair already carries \`${relationshipLabel(relationship)}\`. Two identical relationships between the same pair are ambiguous.`,
+          );
+        }
+      }
+
+      const behavior =
+        action.behavior === undefined ? edge.behavior : sanitizeBehavior(action.behavior);
+      const next: Edge = { ...edge, relationship };
+      if (behavior !== undefined && Object.keys(behavior).length > 0) {
+        next.behavior = behavior;
+      } else {
+        delete next.behavior;
+      }
+      if (
+        next.relationship === edge.relationship &&
+        behaviorsEqual(edge.behavior ?? {}, next.behavior ?? {})
+      ) {
+        return state;
+      }
+      return commit(state, { ...coreOf(state), document: replaceEdge(state.document, next) });
+    }
+
+    case "edge/delete": {
+      if (findEdge(state.document, action.id) === undefined) {
+        return state;
+      }
+      const document: Graph = {
+        ...state.document,
+        edges: state.document.edges.filter((edge) => edge.id !== action.id),
+      };
+      return commit(state, { ...coreOf(state), document, selection: selectionAfter(document, state.selection) });
+    }
+
+    case "edge/select": {
+      if (action.id === null) {
+        return state.selection === null ? state : { ...state, selection: null };
+      }
+      if (findEdge(state.document, action.id) === undefined) {
+        return state;
+      }
+      if (state.selection?.kind === "edge" && state.selection.id === action.id) {
+        return state;
+      }
+      return { ...state, selection: { kind: "edge", id: action.id } };
+    }
+
+    case "layout/apply": {
+      const ids = new Set(state.document.nodes.map((node) => node.id));
+      const next: Record<NodeId, Point> = {};
+      for (const [id, position] of Object.entries(action.layout)) {
+        if (ids.has(id)) {
+          next[id] = position;
+        }
+      }
+      for (const [index, node] of state.document.nodes.entries()) {
+        next[node.id] ??= state.layout[node.id] ?? positionForIndex(index);
+      }
+      return commit(state, { ...coreOf(state), layout: next });
     }
 
     case "document/load": {
@@ -406,7 +631,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         document: loaded.document,
         layout: loaded.layout,
         counter: loaded.counter,
-        selectedNodeId: null,
+        selection: null,
       });
     }
 
@@ -419,7 +644,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         document: empty.document,
         layout: empty.layout,
         counter: empty.counter,
-        selectedNodeId: null,
+        selection: null,
       });
     }
 
@@ -436,7 +661,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         document: previous.document,
         layout: previous.layout,
         counter: previous.counter,
-        selectedNodeId: selectionAfter(previous.document, state.selectedNodeId),
+        selection: selectionAfter(previous.document, state.selection),
         past: state.past.slice(0, -1),
         future: [...state.future, snapshotOf(state)],
         notice: null,
@@ -452,7 +677,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         document: next.document,
         layout: next.layout,
         counter: next.counter,
-        selectedNodeId: selectionAfter(next.document, state.selectedNodeId),
+        selection: selectionAfter(next.document, state.selection),
         past: [...state.past, snapshotOf(state)],
         future: state.future.slice(0, -1),
         notice: null,
