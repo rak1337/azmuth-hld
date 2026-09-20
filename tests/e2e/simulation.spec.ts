@@ -65,6 +65,9 @@ test.describe("a run becomes something watchable", () => {
     await expect(page.getByTestId("transport-window")).toContainText("1851 events");
     await expect(page.getByTestId("run-ingress")).toHaveText("cdn, lb, worker");
     await expect(page.getByTestId("run-stop")).toHaveText("duration_reached");
+    // The run panel is a modal drawer: close it before driving the transport underneath.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("run-panel")).toHaveCount(0);
 
     // Traffic is animating: one drawing surface, and particles the trace reports.
     await expect(page.getByTestId("traffic-canvas")).toBeVisible();
@@ -104,7 +107,10 @@ test.describe("a run becomes something watchable", () => {
     await expect(page.getByTestId("timeline-complete")).toContainText("all 1851 events retained");
     await expect(page.getByTestId("timeline-host").locator("canvas")).toBeVisible();
 
-    // Change a parameter: one debounced re-run, and the delta between the two reports.
+    // Change a parameter: one debounced re-run, and the delta between the two reports. The timeline's
+    // drawer is modal, so it closes before the run panel's opens.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("timeline")).toHaveCount(0);
     await openRunPanel(page);
     await page.getByTestId("run-arrival-interval").fill("40");
     await expect(page.getByTestId("bottleneck-delta")).toContainText("previous run", { timeout: 30_000 });

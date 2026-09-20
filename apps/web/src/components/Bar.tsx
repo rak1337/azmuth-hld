@@ -85,7 +85,8 @@ export function Bar({
         <span className="bar__mark" aria-hidden="true">
           <Icon name="grid" size={15} />
         </span>
-        <span className="bar__title">Azmuth HLD</span>
+        {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
+        <h1 className="bar__title">Azmuth HLD</h1>
       </div>
 
       <fieldset className="bar__lenses" data-testid="lens-switch">

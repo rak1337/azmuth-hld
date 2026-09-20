@@ -17,9 +17,20 @@ import { expect, test, type Page } from "@playwright/test";
 /** Where the captures this task inspected are written. */
 const EVIDENCE = "docs/10-project/evidence/ui-005";
 
+/**
+ * Opens the workbench and waits for the surface to exist.
+ *
+ * A key pressed before React has mounted is a key nobody is listening for, so every journey that uses the
+ * keyboard waits for the canvas first. (`page.goto` resolves on load, which is before the first effect.)
+ */
+async function open(page: Page): Promise<void> {
+  await page.goto("/");
+  await expect(page.getByTestId("canvas-host")).toBeVisible();
+}
+
 /** Opens a reference architecture from the empty state, through the validator. */
 async function openTemplate(page: Page, id: string): Promise<void> {
-  await page.goto("/");
+  await open(page);
   await page.getByTestId(`template-${id}`).click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
@@ -31,7 +42,7 @@ async function openTemplate(page: Page, id: string): Promise<void> {
 
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
-  await page.goto("/");
+  await open(page);
   await page.getByTestId("load-example").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
@@ -68,7 +79,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
   });
 
   test("keeps the whole contract vocabulary one search box away", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     // Criterion 5: no permanent palette rail.
     await expect(page.locator(".app__rail")).toHaveCount(0);
     await expect(page.getByTestId("palette-filter")).toHaveCount(0);
@@ -87,7 +98,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
   });
 
   test("documents every key it listens for", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts")).toBeVisible();
     await expect(page.getByTestId("shortcuts")).toContainText("follow the slowest request");
@@ -97,7 +108,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
   });
 
   test("lints the document as it is drawn, naming the rule", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.keyboard.press("/");
     await page.getByTestId("palette-kind-service").click();
     // A component nothing routes into or out of fails two named checks, inline on its own card.
@@ -137,8 +148,9 @@ test.describe("one request, from arrival to completion", () => {
       const cards = [...document.querySelectorAll<HTMLElement>(".graph-node")];
       return cards.map((card) => Number.parseFloat(getComputedStyle(card).opacity));
     });
+    // Some cards are on the followed path and stay at full weight; the rest are drawn at 4%.
     expect(faded.some((opacity) => opacity < 0.1)).toBe(true);
-    expect(faded.some((opacity) => opacity > 0.9)).toBe(false);
+    expect(faded.some((opacity) => opacity > 0.9)).toBe(true);
   });
 
   test("lists what the request was queued behind, by request id, when a segment is clicked", async ({ page }) => {
@@ -479,7 +491,7 @@ test.describe("the surface is captured at 1440x900", () => {
     await page.screenshot({ path: `${EVIDENCE}/08-shortcuts-dark-1440x900.png` });
     await page.keyboard.press("Escape");
 
-    await page.goto("/");
+    await open(page);
     await page.screenshot({ path: `${EVIDENCE}/09-empty-templates-dark-1440x900.png` });
     await useTheme(page, "light");
     await page.screenshot({ path: `${EVIDENCE}/10-empty-templates-light-1440x900.png` });

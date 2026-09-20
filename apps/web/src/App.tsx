@@ -485,6 +485,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           setPaletteOpen(false);
         } else if (simulationState.shortcutsOpen) {
           setShortcutsOpen(false);
+        } else if (runOpen) {
+          // The drawers are closable from the surface that opened them. A drawer's own Escape listener is
+          // not enough on its own: this handler runs first and its state update can re-render the drawer,
+          // tearing that listener down before the event reaches it.
+          setRunOpen(false);
+        } else if (simulationState.timelineOpen) {
+          simulation.toggleTimeline();
         } else if (!typing) {
           clearSelection();
         }
@@ -590,6 +597,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     followLongestWaiting,
     followSlowest,
     handleDeleteSelection,
+    runOpen,
     selectRequest,
     setLens,
     setPaletteOpen,
