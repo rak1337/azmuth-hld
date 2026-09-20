@@ -15,7 +15,7 @@
 | UI-002 Workbench rebuild | P0 | INTEGRATED, unreviewed | `b988e5e` merged as `8743c25`; see the packet's Evidence |
 | SIM-002 Multi-station model, trace and route | P0 | INTEGRATED, unreviewed | `aee06b8` merged as `8f32d84`; model `sim-0.3.0`; `tasks/SIM-002.md` |
 | UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
-| GRAPH-003 Component and relationship vocabulary | P0 | AUTHORIZED, not started | Blocked on UI-003 finishing (generated types collide with the workbench); adds the kinds real systems need |
+| GRAPH-003 Component and relationship vocabulary | P0 | IMPLEMENTED, unreviewed | `39c3e75` on `deepseek/graph-003`; contract 0.2.0 with 34 kinds and 15 relationships; ADR-0013; SIM-003 unblocked |
 | SIM-003 Load scales, capacity and scaling guidance | P0 | AUTHORIZED, not started | Disjoint from the UI workstream; answers "what should I scale and how" |
 | UI-004 Per-component interiors and tiered layout | P0 | AUTHORIZED, blocked | Needs GRAPH-003 and SIM-003; fixes the tangled layout the user rejected |
 | KNOW-002 Reference architecture library | P0 | AUTHORIZED, blocked | Needs GRAPH-003; YouTube, Netflix, AWS, GitHub, ChatGPT and Claude-style examples |

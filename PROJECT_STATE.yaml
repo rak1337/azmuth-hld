@@ -154,6 +154,15 @@
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
       "note": "Multi-station queueing network per ADR-0011, bounded trace per ADR-0012, POST /graphs/simulate, model sim-0.3.0. Merged as 8f32d84; one handoffs-index conflict resolved by keeping both rows. Five of the eleven earlier test failures were real engine bugs."
+    },
+    "GRAPH-003": {
+      "branch": "deepseek/graph-003",
+      "worktree": ".worktrees/graph-003",
+      "base_sha": "51e55c2",
+      "candidate_sha": "39c3e7541208c40e1d6d286317eeb15f8895caf0",
+      "status": "implemented_unreviewed_not_integrated",
+      "integrated": false,
+      "note": "Contract 0.2.0: 34 node kinds, 15 relationships, capability-derived matrix (1032 triples), 23 new configuration keys, container kinds, ADR-0013. All six acceptance criteria met; cargo and pnpm suites green; no Codex verdict exists."
     }
   },
   "completed": [
@@ -248,8 +257,12 @@
     },
     "GRAPH-003": {
       "packet": "docs/10-project/tasks/GRAPH-003.md",
-      "status": "authorized_not_started",
-      "note": "Sequenced after UI-003 because regenerating the contract types would collide with the workbench agent."
+      "branch": "deepseek/graph-003",
+      "worktree": ".worktrees/graph-003",
+      "base_sha": "51e55c2",
+      "candidate_sha": "39c3e7541208c40e1d6d286317eeb15f8895caf0",
+      "status": "implemented_unreviewed_not_integrated",
+      "note": "Contract 0.2.0 vocabulary implemented with ADR-0013; awaiting post-code review and integration. SIM-003 and UI-004 are unblocked."
     },
     "SIM-003": {
       "packet": "docs/10-project/tasks/SIM-003.md",
