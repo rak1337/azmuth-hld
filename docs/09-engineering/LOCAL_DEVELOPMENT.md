@@ -1,5 +1,7 @@
 # Local development
 
+**Status:** living policy.
+
 Repository integrity check: `python3 scripts/check_repo.py` (Python 3 only, no dependencies).
 
 ## Pinned toolchain (BOOT-001 candidate)

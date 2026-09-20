@@ -1,5 +1,7 @@
 # Verification policy
 
+**Status:** living policy.
+
 Repository integrity check: python3 scripts/check_repo.py. It checks project-state references, local documentation links, skill adapters and assignment shape; it cannot prove harness obedience. It replaced the preparation-only guard at BOOT-001 and is not an application test.
 
 ## BOOT-001 candidate checks

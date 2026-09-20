@@ -1,0 +1,18 @@
+# Review and authorization records
+
+**Status:** living index. **Every file below is an immutable record: never edit one, add a new one.**
+
+| Record | What it is |
+|---|---|
+| [PREP-001-self-check.md](PREP-001-self-check.md) | Preparation-stage self-check |
+| [BOOT-001-pre-code-override.md](BOOT-001-pre-code-override.md) | Recorded user override of the BOOT-001 pre-code review |
+| [BOOT-001-post-code-review-request.md](BOOT-001-post-code-review-request.md) | Post-code review request for BOOT-001 |
+| [M0.2-M0.5-override-and-review-deferral.md](M0.2-M0.5-override-and-review-deferral.md) | Scope override and review deferral for the M0.2–M0.5 chain |
+| [GRAPH-002-authorization.md](GRAPH-002-authorization.md) | User authorization for the GRAPH-002 boundary |
+| [2026-09-20-codex-stacked-review.md](2026-09-20-codex-stacked-review.md) | Codex stacked review, verdict CHANGES_REQUESTED, findings R01–R09 |
+| [2026-09-20-deepseek-review-response.md](2026-09-20-deepseek-review-response.md) | Response and remediation plan for R01–R09 |
+| [2026-09-20-codex-rereview-request.md](2026-09-20-codex-rereview-request.md) | Re-review request for the corrected candidates |
+| [2026-09-20-UI-001-failure-record.md](2026-09-20-UI-001-failure-record.md) | Measured record of why the UI-001 surface was rejected |
+
+The standing verdict is CHANGES_REQUESTED against the superseded SHAs of the earlier stack. No
+candidate in this repository has been re-reviewed, integrated or marked DONE.

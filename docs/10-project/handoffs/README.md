@@ -1,0 +1,21 @@
+# Handoffs
+
+**Status:** living index. **Every handoff below is an immutable record: never edit one, add a new one.**
+
+The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
+
+| Handoff | Task | State at handoff |
+|---|---|---|
+| [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |
+| [RENAME-002-handoff.md](RENAME-002-handoff.md) | RENAME-002 | Name corrected to Azmuth HLD; directory renamed by the user |
+| [RENAME-001-handoff.md](RENAME-001-handoff.md) | RENAME-001 | First rename pass, superseded by RENAME-002 |
+| [remediation-handoff.md](remediation-handoff.md) | R01–R09 | Remediation of the stacked review findings |
+| [GRAPH-002-handoff.md](GRAPH-002-handoff.md) | GRAPH-002 | Semantic validation boundary implemented |
+| [GRAPH-002-measurement.md](GRAPH-002-measurement.md) | GRAPH-002 | Document byte limit versus declared collection maxima measurement |
+| [SIM-001-handoff.md](SIM-001-handoff.md) | SIM-001 | Deterministic engine implemented |
+| [UI-001-handoff.md](UI-001-handoff.md) | UI-001 | Canvas spike implemented, later rejected by the user |
+| [UI-001-benchmark.md](UI-001-benchmark.md) | UI-001 | 500-node rendering benchmark measurement |
+| [GRAPH-001-handoff.md](GRAPH-001-handoff.md) | GRAPH-001 | System Graph contract v0 implemented |
+| [BOOT-001-handoff.md](BOOT-001-handoff.md) | BOOT-001 | Executable workspaces bootstrapped |
+
+New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).

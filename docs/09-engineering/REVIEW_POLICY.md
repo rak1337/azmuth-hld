@@ -1,5 +1,7 @@
 # Codex review contract
 
+**Status:** living policy.
+
 This policy comes from the user's explicit request that other models refer to Codex input before and after coding. It applies to Cursor, Claude Code, DeepSeek and Codex implementation sessions. The initial documentation preparation is self-checked and is not an approval to implement.
 
 ## Before coding

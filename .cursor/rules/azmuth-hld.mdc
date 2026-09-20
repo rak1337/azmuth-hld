@@ -3,4 +3,4 @@ description: Azmuth HLD project state, review gates and shared skills
 alwaysApply: true
 ---
 
-Read AGENTS.md and PROJECT_STATE.yaml, then the current milestone, task reviews and relevant ADRs before editing. Follow docs/09-engineering/REVIEW_POLICY.md and use skills/INDEX.md to load relevant SKILL.md files. Application implementation is paused. This adapter does not duplicate or override canonical policy.
+Read AGENTS.md and PROJECT_STATE.yaml, then the current milestone, task reviews and relevant ADRs before editing. Follow docs/09-engineering/REVIEW_POLICY.md and use skills/INDEX.md to load relevant SKILL.md files. Implementation is authorized only within the scope recorded in PROJECT_STATE.yaml; Codex post-code review is required before integration. This adapter does not duplicate or override canonical policy.

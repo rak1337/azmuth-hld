@@ -1,5 +1,7 @@
 # Release roadmap
 
+**Status:** living index.
+
 The full acceptance scope is in blueprint sections 48–61. Sequential labels are release IDs, not claims that all work must be serial.
 
 | Release | Outcome | Status |

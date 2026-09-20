@@ -1,5 +1,7 @@
 # UI stack assessment
 
+**Status:** canonical stack. Polish is governed by `DESIGN_STANDARD.md`, which is binding.
+
 Recommendation, pending implementation-plan review: React + TypeScript + Vite, Tailwind, selected shadcn/ui primitives and React Flow. Rust remains the backend and simulation authority. This is an architectural judgment, not a completed benchmark.
 
 | Option | Fit | Cost / revisit condition |

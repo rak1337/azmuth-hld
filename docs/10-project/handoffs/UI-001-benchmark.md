@@ -1,5 +1,7 @@
 # UI-001 benchmark: deterministic 500-node graph
 
+**Status:** record, immutable history. Never edit; add a new one.
+
 This file is written by `tests/benchmark/benchmark.spec.ts`.
 
 > **This is a single local measurement on one machine. It is NOT a release budget, a

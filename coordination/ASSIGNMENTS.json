@@ -6,9 +6,11 @@
       "task_id": "BOOT-001",
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
       "base_sha": "add2cfd78c4abd39b5364ed39a5a8e53365e05a3",
+      "merge_base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
       "plan_revision": "6c650f9b2505d9211855bff14061dfa34b1a832e",
+      "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
       "branch": "deepseek/boot-001",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/boot-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/boot-001",
       "reserved_paths": [
         "Cargo.toml",
         "Cargo.lock",
@@ -29,8 +31,186 @@
         "pnpm 12.5.1 provisioning via npm global install (user-approved)"
       ],
       "started_at": "2026-09-20T11:40:00Z",
-      "heartbeat_at": "2026-09-20T11:40:00Z",
-      "status": "in_progress"
+      "heartbeat_at": "2026-09-20T18:47:00Z",
+      "status": "approved_by_codex_for_the_bootstrap_only_not_integrated",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "note": "Review remediation did not modify this candidate, so its bootstrap approval is undisturbed. Integration still requires the stack review."
+    },
+    {
+      "task_id": "GRAPH-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+      "plan_revision": "3d66f320e7f88258f684177247cc7c1fd8e7b969",
+      "candidate_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "superseded_candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "branch": "deepseek/graph-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/graph-001",
+      "reserved_paths": [
+        "crates/domain/",
+        "packages/contracts/",
+        "docs/01-architecture/SYSTEM_GRAPH.md",
+        "docs/10-project/decisions/ADR-0007"
+      ],
+      "reserved_contracts": [
+        "System Graph v0 transport contract"
+      ],
+      "dependencies": [
+        "BOOT-001 candidate d20fb27 (Codex-approved for the bootstrap, unintegrated)",
+        "Codex review requested changes R07a and R09, now remediated"
+      ],
+      "started_at": "2026-09-20T12:10:00Z",
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R07a_R09_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
+    },
+    {
+      "task_id": "UI-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "plan_revision": "eccddc760387062d0fd213ae68df9a6d6fbaa51d",
+      "candidate_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "branch": "deepseek/ui-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/ui-001",
+      "reserved_paths": [
+        "apps/web/",
+        "tests/e2e/",
+        "tests/benchmark/",
+        "playwright.benchmark.config.ts"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "GRAPH-001 candidate 35e3a53 (remediated, awaiting re-review)",
+        "New web dependencies approved by the M0.2-M0.5 override: @xyflow/react 12.11.6, ajv 8.20.0",
+        "Codex review requested changes R02, R04-R07, now remediated"
+      ],
+      "started_at": "2026-09-20T12:55:00Z",
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
+    },
+    {
+      "task_id": "SIM-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "plan_revision": "957232a48107c4a23a7b602a80b2928be0595fa1",
+      "candidate_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "branch": "deepseek/sim-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/sim-001",
+      "reserved_paths": [
+        "crates/simulation/",
+        "docs/04-simulation/CONTRACT.md"
+      ],
+      "reserved_contracts": [
+        "Simulation model semantics, sim-0.2.0"
+      ],
+      "dependencies": [
+        "UI-001 candidate 9a8fc230 (remediated, awaiting re-review)",
+        "No new dependencies: the engine uses only the standard library",
+        "Codex review requested changes R01, R03, R08, now remediated"
+      ],
+      "started_at": "2026-09-20T13:20:00Z",
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R01_R03_R08_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+      "note": "Tip of the authorized stack; the combined candidate under re-review is this SHA."
+    },
+    {
+      "task_id": "GRAPH-002",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "plan_revision": "6ef96f0",
+      "candidate_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "branch": "deepseek/graph-002",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/graph-002",
+      "reserved_paths": [
+        "crates/domain/src/report.rs",
+        "apps/api/src/",
+        "packages/contracts/",
+        "apps/web/src/graph/validation.ts",
+        "tests/e2e/validation-boundary.spec.ts",
+        "docs/10-project/decisions/ADR-0008-validation-boundary.md"
+      ],
+      "reserved_contracts": [
+        "Validation report contract 0.1.0"
+      ],
+      "dependencies": [
+        "Remediated stack tip 2e272b4d (unreviewed, unintegrated)",
+        "User direction 2026-09-20 to implement GRAPH-002 with review deferred to later",
+        "No new dependencies: axum DefaultBodyLimit and the existing serde/tower stack"
+      ],
+      "started_at": "2026-09-20T19:15:00Z",
+      "heartbeat_at": "2026-09-20T20:05:00Z",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "note": "Closes R07b. Adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed. The measured collection maxima exceed the declared document limit; reconciliation is returned to review."
+    },
+    {
+      "task_id": "RENAME-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "plan_revision": "df91ccf",
+      "candidate_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "branch": "deepseek/rename-azmuth",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/rename-azmuth",
+      "reserved_paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "pnpm-lock.yaml",
+        "crates/",
+        "apps/",
+        "packages/",
+        "skills/",
+        ".agents/skills",
+        ".claude/skills",
+        ".cursor/rules/azmuth-hld.mdc",
+        "docs/10-project/decisions/ADR-0009-project-rename.md"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "GRAPH-002 tip 321cf040 (unreviewed, unintegrated)",
+        "User direction 2026-09-20 to rename the project to Azmuth, corrected to Azmuth HLD by RENAME-002",
+        "No new dependencies: identifiers renamed only"
+      ],
+      "started_at": "2026-09-20T20:20:00Z",
+      "heartbeat_at": "2026-09-20T20:50:00Z",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "note": "ADR-0009. Applied on main (df91ccf) and on this stacked branch so recorded candidate SHAs are not rewritten. This candidate SHA is the first step; the branch tip has advanced to RENAME-002. The on-disk directory is NOT renamed: Git does not track the directory name, and the absolute worktree paths in this file therefore still read VisuLog deliberately. Renaming the directory is a user action and must be paired with updating these paths. Superseded by RENAME-002/ADR-0010."
+    },
+    {
+      "task_id": "RENAME-002",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "plan_revision": "ADR-0010",
+      "candidate_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "branch": "deepseek/rename-azmuth",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/rename-azmuth",
+      "reserved_paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "pnpm-lock.yaml",
+        "crates/",
+        "apps/",
+        "packages/",
+        "skills/",
+        ".agents/skills",
+        ".claude/skills",
+        ".cursor/rules/azmuth-hld.mdc",
+        "docs/10-project/decisions/ADR-0010-corrected-name.md"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "RENAME-001 candidate 8fd487c0 (unreviewed, unintegrated)",
+        "User direction 2026-09-20: the name is azmuth-hld",
+        "No new dependencies: identifiers renamed only"
+      ],
+      "started_at": "2026-09-20T21:05:00Z",
+      "heartbeat_at": "2026-09-20T21:35:00Z",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "note": "ADR-0010 supersedes ADR-0009 without rewriting it. Shares the rename branch with RENAME-001; the branch name is kept because it is a real ref. Lockfiles and generated artifacts regenerated. The on-disk directory is still not renamed."
     }
   ],
   "mode": "manual_serialized_assignments",

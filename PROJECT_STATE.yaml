@@ -4,43 +4,147 @@
     "name": "Azmuth HLD",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
-    "current_milestone": "M0.1",
-    "milestone_file": "docs/10-project/milestones/M0.1.md"
+    "current_milestone": "M0.5",
+    "milestone_file": "docs/10-project/milestones/M0.1.md",
+    "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "application_implementation": "AUTHORIZED_SCOPE_BOOT-001",
-    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, with scope confirmed as BOOT-001 and a user-granted pre-code review override.",
-    "scope": "BOOT-001 executable foundation only; non-goals in docs/10-project/tasks/BOOT-001.md",
+    "application_implementation": "AUTHORIZED_SCOPE_M0.2-M0.5",
+    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, then 'yeah do it and continue rest of the implementation' extending scope to GRAPH-001, UI-001 and SIM-001 with reviews deferred. Revamp: on 2026-09-20 the user rejected the UI-001 surface as unusable and as not a visualizing tool, and authorized a full workbench rebuild with the simulation engine wired to the UI. UI direction: on 2026-09-20 the user required the better-ui skill family as the UI standard, dark mode as the default, a playable workbench, live simulation, animated traffic and per-component drill-down.",
+    "scope": "BOOT-001, GRAPH-001, UI-001, SIM-001, GRAPH-002 and RENAME-001/RENAME-002 (built, unreviewed, unintegrated), plus UI-002, SIM-002 and UI-003 authorized 2026-09-20 and not started, including dark-first design, live playback and traffic animation. KNOW-001 and every deferred area remain excluded.",
     "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
-    "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_ONLY",
-    "post_code_review": "REQUIRED_BEFORE_INTEGRATION_AND_DONE",
-    "resume_requires": "No further resumption needed for BOOT-001 scope; any scope change, new task, integration or DONE requires its own authorization and a Codex post-code review"
+    "scope_override_record": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
+    "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_AND_M0.2-M0.5_TASKS",
+    "post_code_review": "DEFERRED_BY_USER; integration and DONE remain blocked",
+    "resume_requires": "Any further scope, any deferred area, and every integration or DONE claim require a new explicit user instruction; when reviews resume, each candidate must be reviewed at its recorded SHA before integration"
   },
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "implementation_bootstrap"
+    "health": "docs_and_skills_consolidated_over_authorized_revamp"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "BOOT-001",
+  "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
+  "review_status": {
+    "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+    "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
+    "findings": "R01-R09",
+    "response_and_plan": "docs/10-project/reviews/2026-09-20-deepseek-review-response.md",
+    "rereview_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+    "disposition": {
+      "fixed_pending_re_review": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R08",
+        "R09"
+      ],
+      "partly_fixed_returned_to_review": [
+        "R07 (R07a fixed; R07b implemented at GRAPH-002 under user authorization, awaiting review)"
+      ],
+      "combined_candidate": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef"
+    },
+    "open": [
+      "Codex re-review of the corrected candidates and of GRAPH-002; no verdict exists yet",
+      "The declared collection maxima exceed the declared document limit; reconciling them is returned to review (docs/10-project/handoffs/GRAPH-002-measurement.md)",
+      "GRAPH-002 adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed"
+    ]
+  },
+  "candidates": {
+    "BOOT-001": {
+      "branch": "deepseek/boot-001",
+      "worktree": ".worktrees/boot-001",
+      "base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
+      "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+      "status": "approved_by_codex_for_the_bootstrap_only_not_integrated",
+      "integrated": false
+    },
+    "GRAPH-001": {
+      "branch": "deepseek/graph-001",
+      "worktree": ".worktrees/graph-001",
+      "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+      "candidate_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "superseded_candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "status": "remediated_R07a_R09_awaiting_re_review",
+      "integrated": false
+    },
+    "UI-001": {
+      "branch": "deepseek/ui-001",
+      "worktree": ".worktrees/ui-001",
+      "base_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "candidate_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
+      "integrated": false
+    },
+    "SIM-001": {
+      "branch": "deepseek/sim-001",
+      "worktree": ".worktrees/sim-001",
+      "base_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "candidate_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "status": "remediated_R01_R03_R08_awaiting_re_review",
+      "integrated": false
+    },
+    "GRAPH-002": {
+      "branch": "deepseek/graph-002",
+      "worktree": ".worktrees/graph-002",
+      "base_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "candidate_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Closes R07b under recorded user direction; review deferred by the user to later."
+    },
+    "RENAME-001": {
+      "branch": "deepseek/rename-azmuth",
+      "worktree": ".worktrees/rename-azmuth",
+      "base_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "candidate_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Renamed the project to Azmuth per ADR-0009. Superseded by RENAME-002/ADR-0010, which corrected the name to Azmuth HLD. main also carries the main-owned half in df91ccf. The candidate SHA is the first step on the shared rename branch, whose tip has since advanced to RENAME-002. The on-disk directory is not renamed; that is a user action."
+    },
+    "RENAME-002": {
+      "branch": "deepseek/rename-azmuth",
+      "worktree": ".worktrees/rename-azmuth",
+      "base_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "candidate_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Corrected the name to Azmuth HLD per ADR-0010, which supersedes ADR-0009. Shares the rename branch with RENAME-001. The double-applied npm scope from the first pass is collapsed. The on-disk directory is still not renamed."
+    }
+  },
   "completed": [
     "Repository documentation and directory preparation",
     "Cross-harness instruction adapters and portable skills",
     "Review and handoff policy",
     "PREP-001 preparation self-check",
-    "BOOT-001 task plan and pre-code packet"
+    "BOOT-001 task plan and pre-code packet",
+    "BOOT-001 candidate built on deepseek/boot-001 with executed evidence",
+    "GRAPH-001 System Graph contract decision packet prepared",
+    "M0.2-M0.5 scope override and review deferral recorded",
+    "GRAPH-001 System Graph contract v0 implemented on deepseek/graph-001 with executed evidence",
+    "UI-001 canvas and design spike implemented on deepseek/ui-001 with executed evidence",
+    "SIM-001 deterministic simulation engine implemented on deepseek/sim-001 with executed evidence",
+    "GRAPH-002 semantic validation boundary implemented on deepseek/graph-002 with executed evidence",
+    "RENAME-001 renamed the project to Azmuth on main df91ccf and branch 8fd487c0",
+    "RENAME-002 corrected the name to Azmuth HLD on main and branch 31595976",
+    "Vendored the better-ui interface skill family (pinned at 267330e) and adopted docs/02-ui/DESIGN_STANDARD.md as binding for browser surfaces, under recorded user direction",
+    "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction"
   ],
   "in_progress": [
-    "BOOT-001 executable foundation on branch deepseek/boot-001 (worktree .worktrees/boot-001)"
+    "UI-002 and SIM-002: authorized by the user on 2026-09-20 and not started; the older stack is built and still awaiting review."
   ],
   "blocked": [
-    "BOOT-001 integration and DONE: no Codex post-code review of the exact candidate is recorded, and no Codex provider is configured in the active harness"
+    "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"
   ],
   "next": [
-    "Complete BOOT-001 candidate with executed evidence for every claimed check",
-    "Obtain a recorded Codex post-code review of the candidate SHA",
-    "Integrate the reviewed candidate and reconcile this state as integrator",
-    "Prepare GRAPH-001 System Graph contract packet after BOOT-001 is integrated"
+    "Create the UI-002 and SIM-002 worktrees from 3159597631 and follow docs/10-project/handoffs/UI-002-handoff.md",
+    "Codex re-review of the corrected candidates and of GRAPH-002 and the rename; integrate in dependency order only after a verdict",
+    "Rename the on-disk checkout directory if desired, paired with updating the absolute worktree paths in coordination/ASSIGNMENTS.json"
   ],
   "deferred": [
     "repository_ingestion",
@@ -56,17 +160,50 @@
     "ADR-0003",
     "ADR-0004",
     "ADR-0005",
-    "ADR-0006"
+    "ADR-0006",
+    "ADR-0007",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0010",
+    "ADR-0011",
+    "ADR-0012"
   ],
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
     "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
+    "boot_001_post_code_review_request": "docs/10-project/reviews/BOOT-001-post-code-review-request.md",
+    "m0_2_m0_5_override_and_review_deferral": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
     "implementation_pre_review": null,
-    "implementation_post_review": null
+    "implementation_post_review": null,
+    "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md"
   },
+  "handoff": "docs/10-project/handoffs/UI-002-handoff.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
-    "reason": "No misleading total-project percentage; BOOT-001 is not done until its candidate is reviewed and integrated"
+    "reason": "No misleading total-project percentage; nothing is reviewed or integrated, so no task is DONE"
+  },
+  "authorized_not_started": {
+    "UI-002": {
+      "packet": "docs/10-project/tasks/UI-002.md",
+      "branch": "deepseek/ui-002",
+      "worktree": ".worktrees/ui-002",
+      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "status": "authorized_by_user_2026-09-20_not_started"
+    },
+    "SIM-002": {
+      "packet": "docs/10-project/tasks/SIM-002.md",
+      "branch": "deepseek/sim-002",
+      "worktree": ".worktrees/sim-002",
+      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "status": "authorized_by_user_2026-09-20_not_started"
+    },
+    "UI-003": {
+      "packet": "docs/10-project/tasks/UI-003.md",
+      "branch": "deepseek/ui-003",
+      "worktree": ".worktrees/ui-003",
+      "base_sha": "SIM-002_candidate_when_it_exists",
+      "status": "authorized_by_user_2026-09-20_blocked_on_UI-002_and_SIM-002"
+    }
   }
 }

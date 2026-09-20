@@ -1,5 +1,7 @@
 # GRAPH-002 measurement: worst-case validation
 
+**Status:** record, immutable history. Never edit; add a new one.
+
 > **This is a single local measurement on one machine. It is NOT a release budget, a performance target
 > or a promise.** Nothing enforces a threshold from it, and no comparison across machines or revisions is
 > implied.

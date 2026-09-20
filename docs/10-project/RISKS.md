@@ -1,5 +1,7 @@
 # Risk register
 
+**Status:** living index.
+
 | Risk | Mitigation / gate |
 |---|---|
 | Scope explosion | Bounded release/task and explicit deferrals |

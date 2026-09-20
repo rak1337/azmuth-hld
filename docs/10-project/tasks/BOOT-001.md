@@ -4,6 +4,8 @@ Status: IN_PROGRESS on branch `deepseek/boot-001` (worktree `.worktrees/boot-001
 Release: R0; milestone M0.1; priority P0.
 Owner: DeepSeek session `session-aa07373d-fb85-413b-b445-5ce57a3b4930`. Integrator: the same session (recorded in `coordination/ASSIGNMENTS.json`).
 Base SHA: `add2cfd78c4abd39b5364ed39a5a8e53365e05a3` (branch `main`, clean worktree at packet time).
+Merge base with `main` for the candidate: `ec2993e739ececaf4a4de0e8827442c7f7e7d5bd`.
+Candidate SHA: `d20fb270a683e5b8838b0b9dc57f691824cb7d18` on branch `deepseek/boot-001` — built and verified, **not reviewed and not integrated**. Evidence and deviations: `docs/10-project/reviews/BOOT-001-post-code-review-request.md`; session handoff: `docs/10-project/handoffs/BOOT-001-handoff.md`.
 Plan revision: the commit that adds this file; resolve with
 `git log -1 --format=%H -- docs/10-project/tasks/BOOT-001.md`.
 
