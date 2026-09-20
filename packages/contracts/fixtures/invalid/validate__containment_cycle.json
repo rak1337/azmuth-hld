@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-containment-cycle",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "node-a",
+      "kind": "service",
+      "label": "A",
+      "parent_id": "node-b",
+      "configuration": {}
+    },
+    {
+      "id": "node-b",
+      "kind": "service",
+      "label": "B",
+      "parent_id": "node-a",
+      "configuration": {}
+    }
+  ],
+  "edges": [],
+  "provenance": {}
+}

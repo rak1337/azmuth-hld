@@ -1,0 +1,19 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-invalid-range",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "svc-api", "kind": "service", "label": "Public API", "configuration": {} },
+    { "id": "db-users", "kind": "database", "label": "Users", "configuration": {} }
+  ],
+  "edges": [
+    {
+      "id": "e-api-reads-users",
+      "source": "svc-api",
+      "target": "db-users",
+      "relationship": "reads_from",
+      "behavior": { "timeout_ms": 0, "concurrency": 0 }
+    }
+  ],
+  "provenance": {}
+}

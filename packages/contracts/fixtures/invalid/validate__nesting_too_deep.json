@@ -1,0 +1,19 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-nesting-too-deep",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "n0", "kind": "service", "label": "n0", "parent_id": "n1", "configuration": {} },
+    { "id": "n1", "kind": "service", "label": "n1", "parent_id": "n2", "configuration": {} },
+    { "id": "n2", "kind": "service", "label": "n2", "parent_id": "n3", "configuration": {} },
+    { "id": "n3", "kind": "service", "label": "n3", "parent_id": "n4", "configuration": {} },
+    { "id": "n4", "kind": "service", "label": "n4", "parent_id": "n5", "configuration": {} },
+    { "id": "n5", "kind": "service", "label": "n5", "parent_id": "n6", "configuration": {} },
+    { "id": "n6", "kind": "service", "label": "n6", "parent_id": "n7", "configuration": {} },
+    { "id": "n7", "kind": "service", "label": "n7", "parent_id": "n8", "configuration": {} },
+    { "id": "n8", "kind": "service", "label": "n8", "parent_id": "n9", "configuration": {} },
+    { "id": "n9", "kind": "service", "label": "n9", "configuration": {} }
+  ],
+  "edges": [],
+  "provenance": {}
+}

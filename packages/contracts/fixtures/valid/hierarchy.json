@@ -1,0 +1,38 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-hierarchy",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": {}
+    },
+    {
+      "id": "worker-indexer",
+      "kind": "worker",
+      "label": "Indexer",
+      "parent_id": "svc-api",
+      "configuration": { "concurrency": 8 },
+      "source_refs": [{ "kind": "document", "reference": "docs/hierarchy-fixture" }]
+    },
+    {
+      "id": "cache-sessions",
+      "kind": "cache",
+      "label": "Session cache",
+      "parent_id": "svc-api",
+      "configuration": { "eviction": "lru" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-api-reads-cache",
+      "source": "svc-api",
+      "target": "cache-sessions",
+      "relationship": "reads_from",
+      "behavior": {}
+    }
+  ],
+  "provenance": { "note": "Generic containment: parent_id only, no container kinds in v0." }
+}

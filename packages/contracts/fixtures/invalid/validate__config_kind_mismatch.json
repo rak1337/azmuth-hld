@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-config-mismatch",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": { "engine": "postgres" }
+    }
+  ],
+  "edges": [],
+  "provenance": {}
+}

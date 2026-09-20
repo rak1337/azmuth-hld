@@ -1,19 +1,109 @@
-# System Graph v0 — draft for M0.2 review
+# System Graph v0 contract
 
-Status: design proposal, no schema/code implemented. Do not mistake this draft for an approved wire contract. Rust is the planned semantic source; generator selection is unresolved.
+Status: **implemented, UNREVIEWED.** GRAPH-001 implemented this contract in `crates/domain` and
+generated the browser types from it. The user deferred Codex reviews on 2026-09-20, so there is no
+review verdict: this document describes what the code does, not what an independent reviewer approved.
+Canonical source: Rust types in `crates/domain`. Generated artifacts:
+`packages/contracts/schema/system-graph-0.1.0.schema.json` and `packages/contracts/src/system-graph.ts`.
 
-Graph envelope: schema_version, graph_id, revision, nodes, edges and provenance. IDs are opaque stable strings scoped to a graph; renaming labels must not change identity. Node and edge IDs must be unique within their respective collections. A separate ViewState document stores positions, viewport, expanded containers and selection keyed by graph revision/node IDs.
+## Version policy
 
-Node: id, kind, label, optional parent_id, optional technology reference (catalog ID + version), typed configuration and source references. Initial kinds proposed: service, worker, database, cache, queue, load_balancer and external. Hierarchical container kinds require explicit review before schema freeze. Technology catalog metadata is referenced rather than copied into every graph.
+`schema_version` is `major.minor.patch`; v0 is `0.1.0`. A document whose **major** is not `0` fails with
+`UNKNOWN_MAJOR_VERSION`. Unknown keys anywhere in the document fail deserialization
+(`deny_unknown_fields`), so unknown semantic fields are never silently dropped. v0 publishes **no**
+digest and no canonical hash: `revision` is a caller-supplied opaque marker, and comparisons must not
+assume key order. Migration fixtures are required only when a second version exists.
 
-Edge: id, source, target, relationship and typed behavior. Relationships initially calls, reads_from, writes_to, publishes_to, consumes_from and routes_to. Define an allowed source-kind/relationship/target-kind matrix before implementation. A label is not behavior. Timeout, retries, backoff, concurrency and payload size require explicit units and bounds.
+## Envelope
 
-Validation: no dangling references, duplicate IDs, missing parents or containment cycles; configuration must match kind. Dependency cycles are potentially legitimate and must not be rejected as containment cycles. Reject nonfinite/negative durations and capacities. Bound import bytes, node/edge counts and nesting. Unknown major versions fail with actionable errors; never silently drop unknown semantic fields. Extension and minor-version policy requires M0.2 decision.
+`schema_version`, `graph_id`, `revision`, `nodes`, `edges`, `provenance`. `nodes` and `edges` are
+required (an empty graph states `[]` explicitly).
 
-Error shape proposal: code, document path, human message and offending identifier where safe. No source content or secrets in errors/logs. Import is transactional: invalid documents do not partly replace the current graph.
+## Identifiers
 
-Cross-language numbers: encode values exceeding JavaScript's safe integer range as decimal strings, or constrain their bounds explicitly. Units live in field names or a typed unit schema. Decide canonical ordering/hash behavior before using graph digests for comparisons. Do not use UI labels as keys.
+`graph_id`, node ids and edge ids are opaque, caller-supplied, stable strings: 1–128 printable ASCII
+bytes with no whitespace or control characters. The domain never generates an id, so validation stays
+deterministic; id generation belongs to the API or UI layer. Renaming a label never changes identity.
+Node ids are unique among nodes and edge ids among edges; the collections are separate namespaces.
 
-Acceptance fixtures: minimal service→database graph, hierarchy, invalid dangling edge, duplicate ID, containment cycle, legitimate dependency cycle, invalid unit/range, unknown version and a Rust→JSON→browser→JSON→Rust semantic round-trip. Migration fixtures are required when a second version exists; do not invent a migration from a nonexistent version.
+## Node
 
-Open decisions: ID generation, final enum/matrix, field defaults, optional versus null, provenance schema, generator and format version strategy. Resolve via the pre-code review before publishing executable contracts.
+`id`, `kind`, `label` (non-empty, ≤ 256 bytes), optional `parent_id`, optional `technology`
+(`catalog_id` + `version`, referenced rather than copied), `configuration` and optional `source_refs`.
+
+Kinds: `service`, `worker`, `database`, `cache`, `queue`, `load_balancer`, `external`.
+
+`parent_id` expresses generic containment only. Container kinds (region, cluster, system) are **not**
+part of v0; they need their own semantics and review.
+
+Configuration is a flat struct with a permitted key set per kind: `service` → `replicas` (1–10 000),
+`worker` → `concurrency` (1–1 000 000), `database` → `engine`, `cache` → `eviction`, `queue` →
+`ordering`, `load_balancer` → `algorithm`, `external` → none. A key present for the wrong kind is
+rejected with `CONFIG_KIND_MISMATCH`. The mismatch is detected rather than made unrepresentable,
+because a tagged union interacts badly with strict unknown-field rejection; that tradeoff is recorded
+in ADR-0007's scope notes and should be the first thing a reviewer revisits.
+
+## Edge
+
+`id`, `source`, `target`, `relationship` and optional `behavior`. A label is not behaviour.
+
+Relationships: `calls`, `reads_from`, `writes_to`, `publishes_to`, `consumes_from`, `routes_to`.
+`replicates_to`, `authenticates_with`, `depends_on` and `stores_in` from the blueprint are deferred to
+v0.1 with their semantics.
+
+Permitted matrix; any other triple yields `INVALID_RELATIONSHIP_MATRIX`:
+
+| Relationship | Source kinds | Target kinds |
+|---|---|---|
+| `calls` | service, worker, external | service, external |
+| `reads_from` | service, worker | database, cache |
+| `writes_to` | service, worker | database, cache, queue |
+| `publishes_to` | service, worker | queue |
+| `consumes_from` | service, worker | queue |
+| `routes_to` | load_balancer | service, external |
+
+Behaviour carries explicit units in the field names and explicit bounds: `timeout_ms` (1–3 600 000),
+`retries` (≤ 100), `backoff_ms` (≤ 60 000), `concurrency` (1–1 000 000) and `payload_bytes`.
+
+## Cross-language numbers
+
+32-bit-bounded fields travel as JSON numbers. `payload_bytes` travels as a **decimal string**, because
+its range can exceed 2^53 − 1 and JavaScript would lose precision. A JSON number for that field is
+rejected rather than rounded. A fixture pins `"9007199254740993"` (2^53 + 1) surviving exactly.
+
+## Provenance
+
+`provenance` holds `sources`, optional `note` and optional `recorded_at`. Each `SourceRef` has `kind`
+(`human`, `document`, `import`, `simulation`, `measured`), `reference` (non-empty, ≤ 2048 bytes) and
+optional `title` and `accessed`. An absent date means **unknown**, not today. DESIGN, SIMULATED and LIVE
+sources stay distinguishable, as required before any telemetry or twin claim.
+
+## Validation
+
+No dangling edge endpoints; no duplicate ids; no missing parents; no containment cycles; nesting depth
+≤ 8; configuration matching kind; declared ranges; node count ≤ 5 000; edge count ≤ 20 000; document size
+≤ 2 MiB (enforced where parsing happens). **Dependency cycles are legitimate** and are not rejected —
+only `parent_id` cycles are. Validation returns every failure in deterministic order and never partially
+accepts a document: `validate` yields a `ValidGraph` or a list of errors, so an invalid document cannot
+partly replace the current graph.
+
+## Error shape
+
+`code`, `path` (for example `/nodes/3/parent_id`), `message` and optional `offending_id`. The code set is
+closed — adding one is a contract change because browsers may switch on it. Messages name the rule and
+the location and never contain source content, imported text or secrets.
+
+## Deliberately excluded from v0
+
+Simulation semantics, events and metrics (SIM-001); view state, positions, selection and viewport
+(UI-001, outside semantic identity per ADR-0003); persistence and migrations; capacity, cost, runtime,
+deployment and telemetry metadata; container kinds; graph digests; the Engineering Knowledge Graph;
+repository ingestion; 3D.
+
+## Verification
+
+`cargo test -p visulog-domain` covers the fixture set and the Rust → JSON → Rust round-trip;
+`pnpm --filter @visulog/contracts test` validates the same fixtures against the generated types and
+schema; `pnpm contracts:check` fails when the generated artifacts are stale. Regenerate with
+`cargo run -p visulog-domain --example export_schema` and `pnpm contracts:gen`. None of this is
+review-approved.

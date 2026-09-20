@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-duplicate-id",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "svc-api", "kind": "service", "label": "Public API", "configuration": {} },
+    { "id": "svc-api", "kind": "service", "label": "Duplicate API", "configuration": {} }
+  ],
+  "edges": [],
+  "provenance": {}
+}

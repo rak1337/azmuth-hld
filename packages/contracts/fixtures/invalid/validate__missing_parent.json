@@ -1,0 +1,16 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-missing-parent",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "parent_id": "cluster-missing",
+      "configuration": {}
+    }
+  ],
+  "edges": [],
+  "provenance": {}
+}

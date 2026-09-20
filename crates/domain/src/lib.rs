@@ -1,26 +1,49 @@
-//! VisuLog domain semantics: System Graph types, validation and simulation-independent rules.
+//! VisuLog System Graph contract v0 (`schema_version` 0.1.0).
 //!
-//! BOOT-001 creates the crate skeleton only. The versioned System Graph contract, its validation
-//! rules and serialization are owned by GRAPH-001 / M0.2 and must be reviewed before implementation.
-//! Do not add graph types, wire formats or validation rules here without that review.
+//! This crate is the canonical semantic source for the System Graph (ADR-0003). It owns the graph
+//! types, validation rules, serialization behaviour and the JSON Schema used to generate browser
+//! types. It must stay free of framework, transport, storage and clock dependencies.
 //!
-//! This crate must stay free of framework, transport and storage dependencies (ADR-0003).
+//! Deliberately excluded from v0: simulation semantics, view state, persistence and migrations,
+//! container node kinds, capacity/cost/runtime metadata, graph digests and the Engineering Knowledge
+//! Graph. See `docs/01-architecture/SYSTEM_GRAPH.md`.
 
-/// Bootstrap marker for the semantic contract this crate is prepared to implement.
-///
-/// This is **not** an approved wire-contract version. It identifies that no graph contract exists
-/// yet and must remain `-draft` until GRAPH-001 is reviewed and accepted.
-pub const CONTRACT_VERSION: &str = "0.0.0-draft";
+mod config;
+mod error;
+mod graph;
+mod ids;
+mod kinds;
+mod numbers;
+mod provenance;
+mod schema;
+mod validate;
+
+pub use config::{
+    DatabaseEngine, EdgeBehavior, EvictionPolicy, LoadBalancerAlgorithm, MAX_BACKOFF_MS,
+    MAX_CONCURRENCY, MAX_REPLICAS, MAX_RETRIES, MAX_TIMEOUT_MS, NodeConfiguration, QueueOrdering,
+};
+pub use error::{ErrorCode, GraphError, IdError};
+pub use graph::{
+    Edge, Graph, MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_LABEL_BYTES, MAX_NESTING_DEPTH, MAX_NODES,
+    Node, SCHEMA_VERSION, SUPPORTED_MAJOR, TechnologyRef,
+};
+pub use ids::{EdgeId, GraphId, MAX_ID_BYTES, NodeId};
+pub use kinds::{NodeKind, Relationship, is_allowed};
+pub use numbers::{JS_MAX_SAFE_INTEGER, JsSafeU64};
+pub use provenance::{MAX_REFERENCE_BYTES, Provenance, SourceKind, SourceRef};
+pub use schema::json_schema;
+pub use validate::{ValidGraph, validate};
+
+/// Semantic contract version implemented by this crate.
+pub const CONTRACT_VERSION: &str = SCHEMA_VERSION;
 
 #[cfg(test)]
 mod tests {
-    use super::CONTRACT_VERSION;
+    use super::{CONTRACT_VERSION, SUPPORTED_MAJOR};
 
     #[test]
-    fn no_approved_graph_contract_exists_yet() {
-        assert_eq!(
-            CONTRACT_VERSION, "0.0.0-draft",
-            "a real contract version requires the reviewed GRAPH-001 decision"
-        );
+    fn contract_version_identifies_v0() {
+        assert_eq!(CONTRACT_VERSION, "0.1.0");
+        assert_eq!(SUPPORTED_MAJOR, 0);
     }
 }

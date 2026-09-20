@@ -10,10 +10,20 @@ export default tseslint.config(
       "**/playwright-report/**",
       "**/test-results/**",
       "**/.worktrees/**",
+      "packages/contracts/src/system-graph.ts",
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ["**/*.{js,mjs}"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+      },
+    },
+  },
   {
     files: ["**/*.{ts,tsx}"],
     rules: {

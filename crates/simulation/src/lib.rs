@@ -1,7 +1,7 @@
 //! VisuLog deterministic discrete-event simulation semantics.
 //!
-//! BOOT-001 creates the crate skeleton only. The event scheduler, model definitions and metrics are
-//! owned by SIM-001 / M0.5 and must be reviewed before implementation (ADR-0004).
+//! GRAPH-001 provides the System Graph contract in `visulog-domain`. The event scheduler, model
+//! definitions and metrics are owned by SIM-001 / M0.5 (ADR-0004) and do not exist yet.
 //!
 //! This crate must stay pure: no wall clock, network, storage or UI dependency.
 
@@ -17,6 +17,6 @@ pub fn domain_contract_version() -> &'static str {
 mod tests {
     #[test]
     fn simulation_builds_against_the_domain_contract() {
-        assert_eq!(super::domain_contract_version(), "0.0.0-draft");
+        assert_eq!(super::domain_contract_version(), "0.1.0");
     }
 }

@@ -2,5 +2,27 @@
   "name": "@visulog/contracts",
   "private": true,
   "version": "0.0.0",
-  "description": "Placeholder for generated transport types. The generator is unresolved (ADR-0003)."
+  "type": "module",
+  "description": "Generated transport types for the versioned System Graph contract. Rust is canonical (ADR-0003).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema/system-graph-0.1.0.schema.json": "./schema/system-graph-0.1.0.schema.json"
+  },
+  "scripts": {
+    "gen": "node scripts/generate.mjs",
+    "check": "node scripts/check.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.2",
+    "ajv": "8.20.0",
+    "eslint": "10.11.0",
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.0",
+    "vitest": "5.0.1"
+  }
 }

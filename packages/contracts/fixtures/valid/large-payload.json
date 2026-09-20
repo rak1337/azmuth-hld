@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-large-payload",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-ingest",
+      "kind": "service",
+      "label": "Ingest",
+      "configuration": { "replicas": 1 }
+    },
+    {
+      "id": "queue-raw",
+      "kind": "queue",
+      "label": "Raw events",
+      "configuration": { "ordering": "fifo" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-ingest-publishes",
+      "source": "svc-ingest",
+      "target": "queue-raw",
+      "relationship": "publishes_to",
+      "behavior": { "payload_bytes": "9007199254740993", "concurrency": 4 }
+    }
+  ],
+  "provenance": { "note": "payload_bytes is 2^53 + 1 and must survive as an exact decimal string." }
+}

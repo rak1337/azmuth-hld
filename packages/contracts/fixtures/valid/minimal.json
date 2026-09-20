@@ -1,0 +1,40 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-minimal",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": { "replicas": 3 }
+    },
+    {
+      "id": "db-users",
+      "kind": "database",
+      "label": "Users database",
+      "configuration": { "engine": "postgres" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-api-reads-users",
+      "source": "svc-api",
+      "target": "db-users",
+      "relationship": "reads_from",
+      "behavior": { "timeout_ms": 250, "retries": 2 }
+    }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "human",
+        "reference": "review session 2026-09-20",
+        "title": "Platform team walkthrough",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "Minimal service to database graph.",
+    "recorded_at": "2026-09-20"
+  }
+}

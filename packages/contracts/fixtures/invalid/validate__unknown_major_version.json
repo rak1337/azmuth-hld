@@ -1,0 +1,10 @@
+{
+  "schema_version": "9.0.0",
+  "graph_id": "graph-unknown-major",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "svc-api", "kind": "service", "label": "Public API", "configuration": {} }
+  ],
+  "edges": [],
+  "provenance": {}
+}

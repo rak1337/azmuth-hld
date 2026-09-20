@@ -2,6 +2,20 @@
 
 ## Unreleased — 2026-09-20
 
+### GRAPH-001 System Graph contract v0 (candidate, not integrated)
+
+- Implemented the versioned contract in `crates/domain`: envelope, nodes, edges, kind-specific
+  configuration, edge behaviour with explicit units and bounds, provenance and a closed error-code set.
+- Validation: dangling endpoints, duplicate ids, missing parents, containment cycles, nesting depth,
+  relationship matrix, configuration/kind mismatch, declared ranges and document limits. Dependency
+  cycles are accepted; errors are deterministic and never partial.
+- Cross-language numbers: `payload_bytes` travels as a decimal string so values above 2^53 - 1 stay exact.
+- Generator decision (ADR-0007): Rust is canonical, `schemars` emits a committed JSON Schema, and
+  `json-schema-to-typescript` generates committed browser types, each with a drift check.
+- Added 5 valid and 10 invalid shared fixtures under `packages/contracts/fixtures`, exercised from both
+  Rust and TypeScript; `docs/01-architecture/SYSTEM_GRAPH.md` now describes the implemented v0.
+- Unreviewed: the user deferred Codex reviews, so this contract has no approval and is not integrated.
+
 ### BOOT-001 executable foundation (candidate, not integrated)
 
 - Pinned Rust 1.94.0 (rustfmt, Clippy), Node 26.8.2 and pnpm 12.5.1; committed `Cargo.lock` and `pnpm-lock.yaml`.

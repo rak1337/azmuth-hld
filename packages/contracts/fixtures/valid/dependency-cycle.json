@@ -1,0 +1,36 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-dependency-cycle",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-orders",
+      "kind": "service",
+      "label": "Orders",
+      "configuration": { "replicas": 2 }
+    },
+    {
+      "id": "svc-billing",
+      "kind": "service",
+      "label": "Billing",
+      "configuration": { "replicas": 2 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-orders-billing",
+      "source": "svc-orders",
+      "target": "svc-billing",
+      "relationship": "calls",
+      "behavior": { "timeout_ms": 500 }
+    },
+    {
+      "id": "e-billing-orders",
+      "source": "svc-billing",
+      "target": "svc-orders",
+      "relationship": "calls",
+      "behavior": { "timeout_ms": 500 }
+    }
+  ],
+  "provenance": { "note": "A dependency cycle is legitimate and must validate." }
+}

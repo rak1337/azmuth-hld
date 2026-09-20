@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-null-optional",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "lb-edge",
+      "kind": "load_balancer",
+      "label": "Edge balancer",
+      "parent_id": null,
+      "technology": null,
+      "configuration": { "algorithm": "round_robin" }
+    },
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-lb-routes",
+      "source": "lb-edge",
+      "target": "svc-api",
+      "relationship": "routes_to"
+    }
+  ],
+  "provenance": {
+    "note": "Documents that an explicit null is accepted for an optional field and means absent."
+  }
+}

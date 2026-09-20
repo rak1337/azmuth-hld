@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.1.0",
+  "graph_id": "graph-matrix-violation",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "svc-api", "kind": "service", "label": "Public API", "configuration": {} },
+    { "id": "db-users", "kind": "database", "label": "Users", "configuration": { "engine": "postgres" } }
+  ],
+  "edges": [
+    {
+      "id": "e-db-calls-api",
+      "source": "db-users",
+      "target": "svc-api",
+      "relationship": "calls"
+    }
+  ],
+  "provenance": {}
+}
