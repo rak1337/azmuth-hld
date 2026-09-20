@@ -24,30 +24,44 @@
     "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "NONE_AWAITING_USER_DIRECTION",
+  "current_task": "SIM-001_REMEDIATION",
+  "review_status": {
+    "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+    "verdict": "CHANGES_REQUESTED",
+    "findings": "R01-R09",
+    "response_and_plan": "docs/10-project/reviews/2026-09-20-deepseek-review-response.md",
+    "resolved": "none yet; no fix is claimed until verified and re-reviewed",
+    "open": [
+      "R01, R03, R08 in deepseek/sim-001",
+      "R07b semantic validation bridge returned to pre-review",
+      "disposition table and Codex re-review request not yet written"
+    ]
+  },
   "candidates": {
     "BOOT-001": {
       "branch": "deepseek/boot-001",
       "worktree": ".worktrees/boot-001",
       "base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
       "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
-      "status": "unreviewed_not_integrated",
+      "status": "approved_by_codex_for_the_bootstrap_only_not_integrated",
       "integrated": false
     },
     "GRAPH-001": {
       "branch": "deepseek/graph-001",
       "worktree": ".worktrees/graph-001",
       "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
-      "candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
-      "status": "unreviewed_not_integrated",
+      "candidate_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "superseded_candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "status": "remediated_R07a_R09_awaiting_re_review",
       "integrated": false
     },
     "UI-001": {
       "branch": "deepseek/ui-001",
       "worktree": ".worktrees/ui-001",
-      "base_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
-      "candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
-      "status": "unreviewed_not_integrated",
+      "base_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "candidate_sha": "2414d2a1c0a77063100db27484826bdbe0f1a04c",
+      "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
       "integrated": false
     },
     "SIM-001": {
