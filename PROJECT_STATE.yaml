@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "eight_integrated_ui005_and_ui006_in_flight_verification_harness_ready"
+    "health": "ui006_integrated_ui005_verified_merge_blocked_on_two_files"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -302,8 +302,10 @@
     },
     "UI-005": {
       "packet": "docs/10-project/tasks/UI-005.md",
-      "status": "authorized_not_started",
-      "note": "The user rejected the UI-004 surface as clunky, over-full and unable to show a single request or a bottleneck's cause. Design direction recorded in docs/02-ui/WORKBENCH_REDESIGN.md."
+      "branch": "deepseek/ui-005",
+      "worktree": ".worktrees/ui-005",
+      "status": "verified_awaiting_merge_resolution",
+      "note": "Candidate 5bc757e (tip e8418d3). All 11 gates pass stand-alone via scripts/verify_candidate.sh. The merge into main is BLOCKED on a two-file code conflict - apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx - because UI-006 restructured the same shell and canvas. Both agents' work must be combined by hand: an --ours or --theirs pick would silently destroy one side. The merge was attempted and aborted, so main is unchanged."
     }
   },
   "integration_plan": {
@@ -319,6 +321,16 @@
       "apps/web/src/App.tsx and packages/ui/src/index.ts \u2014 shared touchpoints; resolve by hand, then re-run the harness"
     ],
     "per_merge": "run the harness on the candidate, merge, then run it again on the merged tree before recording integration",
-    "not_claimed": "No review verdict exists, so integration is recorded as integrated_into_main_unreviewed_no_verdict and no task is DONE."
+    "not_claimed": "No review verdict exists, so integration is recorded as integrated_into_main_unreviewed_no_verdict and no task is DONE.",
+    "blocked_on": {
+      "task": "UI-005",
+      "candidate": "5bc757e72739a149cc9b02ac57495ae38a18d0f6",
+      "files": [
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/Canvas.tsx"
+      ],
+      "why": "Both UI-005 and UI-006 rewrote the shell and canvas. Resolution needs a session with context to combine them; the doctrine is that the merged tree must pass scripts/verify_candidate.sh before integration is recorded.",
+      "also_conflicting_but_easy": "docs/10-project/handoffs/README.md - both add an index row; keep both."
+    }
   }
 }
