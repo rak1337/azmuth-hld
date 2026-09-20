@@ -137,8 +137,12 @@ test("a refusal is explained rather than silently ignored", async ({ page }) => 
 });
 
 test("the transport region states why it is inert instead of pretending", async ({ page }) => {
+  // UI-003 filled this seam: before a run the transport still says what is missing and its controls are
+  // inert, and neither the play control nor the scrubber pretends to have a trace to move over.
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Simulation playback" })).toBeVisible();
-  await expect(page.getByText(/No run yet/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Play \(no run available\)/ })).toBeDisabled();
+  await expect(page.getByTestId("transport-note")).toContainText("No run yet");
+  await expect(page.getByTestId("transport-play")).toBeDisabled();
+  await expect(page.getByTestId("transport-scrubber")).toBeDisabled();
+  await expect(page.getByTestId("transport-next-rejection")).toBeDisabled();
 });

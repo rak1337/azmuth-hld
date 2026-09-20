@@ -4,6 +4,9 @@
  * The canvas is a pointer convenience, so everything it can do is reachable here: select a node or a
  * relationship, and read the whole document as a list. Selection here drives the same reducer action the
  * canvas uses.
+ *
+ * UI-003 adds the run's live queue depth per component, as a number, so the animated surface is never the
+ * only place a figure exists.
  */
 
 import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
@@ -24,10 +27,12 @@ export interface SystemTreeProps {
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
   readonly containerRef?: React.RefObject<HTMLUListElement | null>;
+  /** Queue depth at the playback position per component, or `null` before a run. */
+  readonly liveQueues?: Readonly<Record<NodeId, number>> | null;
 }
 
 /** The document as two focusable lists: components, then relationships. */
-export function SystemTree({ nodes, edges, selection, onSelect, containerRef }: SystemTreeProps) {
+export function SystemTree({ nodes, edges, selection, onSelect, containerRef, liveQueues = null }: SystemTreeProps) {
   const labelOf = (id: NodeId): string => nodes.find((node) => node.id === id)?.label ?? id;
 
   return (
@@ -52,6 +57,11 @@ export function SystemTree({ nodes, edges, selection, onSelect, containerRef }: 
                 <span className="tree__meta">
                   {badge === null ? NODE_KIND_LABELS[node.kind] : `${NODE_KIND_LABELS[node.kind]} · ${badge}`}
                 </span>
+                {liveQueues === null || liveQueues[node.id] === undefined ? null : (
+                  <span className="tree__live ui-tabular" data-testid={`tree-queue-${node.id}`}>
+                    {`queue ${String(liveQueues[node.id])}`}
+                  </span>
+                )}
               </button>
             </li>
           );

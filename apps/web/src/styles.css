@@ -771,3 +771,667 @@ p {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ================================================================= UI-003 ==== */
+/* Simulation playback: run controls, traffic, drill-down, timeline.            */
+/* Every value is a token; no colour literal appears in this file.              */
+
+/*
+ * The shell has one more row than UI-002's: the causal timeline, when the user opens it, is a real row
+ * rather than an overlay, so it never covers the canvas or the drill-down.
+ */
+.app {
+  grid-template-rows: var(--header-height) minmax(0, 1fr) auto var(--status-height) auto;
+}
+
+.app__transport {
+  grid-row: 5;
+}
+
+.app__timeline {
+  grid-row: 3;
+  min-height: 0;
+  overflow: auto;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.app__rail-block--run {
+  flex: 0 1 auto;
+  max-height: 46vh;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------- run panel */
+.sim-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.sim-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.sim-panel__head .ui-button {
+  flex: none;
+}
+
+.sim-panel__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sim-panel__subtitle {
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.sim-panel__stale {
+  padding: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-warn);
+  background: var(--color-warn-soft);
+  border-radius: var(--radius-sm);
+}
+
+.sim-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.sim-panel__budgets summary {
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.sim-panel__budgets[open] summary {
+  margin-block-end: var(--space-2);
+}
+
+.sim-panel__bounds {
+  margin-block-start: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sim-field--compact {
+  gap: 1px;
+}
+
+.sim-field__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sim-field__input {
+  width: 100%;
+  padding: 3px var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+}
+
+.sim-field__input:focus-visible {
+  border-color: var(--color-border-focus);
+}
+
+.sim-field__input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.sim-field__hint {
+  font-size: 10px;
+  color: var(--color-text-faint);
+}
+
+.sim-panel__kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-2);
+}
+
+.sim-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.sim-panel__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.sim-panel__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.sim-panel__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sim-panel__facts dt {
+  color: var(--color-text-faint);
+}
+
+.sim-panel__facts dd {
+  margin: 0;
+  color: var(--color-text);
+  text-align: end;
+}
+
+.sim-panel__hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.sim-panel__provenance,
+.sim-panel__service,
+.sim-panel__summary,
+.sim-panel__assumptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* -------------------------------------------------------- bottleneck callout */
+.sim-callout {
+  padding: var(--space-2);
+  background: var(--color-warn-soft);
+  border-radius: var(--radius-sm);
+}
+
+.sim-callout__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-warn);
+}
+
+.sim-callout__title {
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.sim-callout__station {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.sim-callout__metric,
+.sim-callout__delta,
+.sim-callout__none {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* --------------------------------------------------------------- transport */
+.transport {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "controls scrub time window"
+    "speeds speeds toggle note";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  height: var(--transport-height);
+  padding-block: var(--space-1);
+}
+
+.transport__controls {
+  grid-area: controls;
+}
+
+.transport__scrub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-area: scrub;
+  min-width: 0;
+}
+
+.transport__scrub-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
+.transport__range {
+  width: 100%;
+  height: 4px;
+  min-width: 0;
+  accent-color: var(--color-accent);
+}
+
+.transport__time {
+  grid-area: time;
+}
+
+.transport__window {
+  grid-area: window;
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
+.transport__speeds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  grid-area: speeds;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.transport__legend {
+  float: left;
+  margin-inline-end: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.transport__speed {
+  padding: 2px var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.transport__speed[aria-pressed="true"] {
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.transport__speed:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.transport__toggle-timeline {
+  grid-area: toggle;
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.transport__toggle-timeline[aria-pressed="true"] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.transport__note {
+  grid-area: note;
+}
+
+/* ------------------------------------------------------- simulation overlay */
+/*
+ * The overlay never covers the canvas toolbar, which is the only way into the document on a fresh page:
+ * it is centred at the bottom of the canvas, and it takes pointer events only on its own card.
+ */
+.sim-overlay {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline: 0;
+  z-index: var(--z-canvas);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sim-overlay__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 440px;
+  padding: var(--space-3);
+  pointer-events: auto;
+  background: var(--color-surface-overlay);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.sim-overlay__card--failure {
+  border-inline-start: 3px solid var(--color-error);
+}
+
+.sim-overlay__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.sim-overlay__body,
+.sim-overlay__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.sim-overlay__meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.sim-overlay__list {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sim-overlay__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sim-overlay--live {
+  inset-block-end: var(--space-3);
+}
+
+.sim-overlay__strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-overlay);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* ------------------------------------------------------------ traffic canvas */
+.traffic-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+/* ----------------------------------------------------------------- timeline */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+.timeline__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.timeline__facts {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.timeline__host {
+  position: relative;
+  width: 100%;
+}
+
+.timeline__canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.timeline__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.timeline__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.timeline__controls .ui-select {
+  max-width: 420px;
+}
+
+.timeline__note,
+.timeline__empty {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+/* ---------------------------------------------------------------- drill-down */
+.drill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The drill-down shares the inspector's scroll with the editor, so one never hides the other. */
+.app__inspector-drill {
+  padding-block-end: var(--space-2);
+  margin-block-end: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.drill__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.drill__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.drill__subtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.drill__live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.drill__lower {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-warn);
+  background: var(--color-warn-soft);
+  border-radius: var(--radius-sm);
+}
+
+.drill__section {
+  margin-block-start: var(--space-1);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.drill__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.drill__facts--wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.drill__figure {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.drill__figure dt {
+  color: var(--color-text-faint);
+}
+
+.drill__figure dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.drill__unavailable,
+.drill__note {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.drill__chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.drill__bar {
+  fill: var(--color-accent);
+}
+
+.drill__bar--queue {
+  fill: var(--color-warn);
+}
+
+.drill__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 10px;
+  color: var(--color-text-faint);
+}
+
+.drill__swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 3px;
+  border-radius: 2px;
+}
+
+.drill__swatch--occupancy {
+  background: var(--color-accent);
+}
+
+.drill__swatch--queue {
+  background: var(--color-warn);
+}
+
+.drill__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+.drill__table th,
+.drill__table td {
+  padding: 1px var(--space-1);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.drill__table th[scope="row"],
+.drill__table thead th:first-child {
+  text-align: start;
+  color: var(--color-text-faint);
+}
+
+.drill__table--requests td:nth-child(2) {
+  text-align: start;
+}
+
+.drill__slice {
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-text-muted);
+  text-align: start;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.drill__source {
+  font-size: 10px;
+  color: var(--color-text-faint);
+}
+
+/* ------------------------------------------------------------- live figures */
+.tree__live {
+  margin-inline-start: auto;
+  font-size: 10px;
+  color: var(--color-accent);
+}
+
+.ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

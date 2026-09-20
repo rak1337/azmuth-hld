@@ -8,6 +8,10 @@
  *
  * The canvas is a pointer convenience, not the only path: every action here is also reachable from the
  * system tree and the inspector.
+ *
+ * UI-003 adds two things to it and neither is a second source of truth: the node cards' live state area
+ * is filled from the frame's own trace-derived fields, and the traffic overlay is a single drawing
+ * surface mounted inside React Flow so it shares the viewport rather than guessing at it.
  */
 
 import {
@@ -18,19 +22,29 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 
 import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import type { SimulationFrame } from "../sim/frame";
+import { TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
-import { GraphNode, type CanvasFlowNode, type GraphNodeData } from "./GraphNode";
+import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
 const edgeTypes = { workbench: GraphEdge };
+
+/** The live simulation state the canvas overlays, or `null` before a run. */
+export interface CanvasTraffic {
+  readonly frame: SimulationFrame;
+  /** Station whose inside is open, so the overlay can dim everything else. */
+  readonly selectedStationId: string | null;
+  readonly reducedMotion: boolean;
+}
 
 /** Props for the canvas region. */
 export interface CanvasProps {
@@ -48,6 +62,10 @@ export interface CanvasProps {
   readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
+  /** The run's traffic, or `null` when no run is loaded. */
+  readonly traffic?: CanvasTraffic | null;
+  /** Station the engine reports as the bottleneck, marked on its card. */
+  readonly bottleneckStationId?: string | null;
 }
 
 /** The canvas region. */
@@ -63,6 +81,8 @@ export function Canvas({
   onLoadExample,
   viewportCentreRef,
   fitViewRef,
+  traffic = null,
+  bottleneckStationId = null,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
@@ -75,30 +95,50 @@ export function Canvas({
     };
   }, [viewportCentreRef, fitViewRef]);
 
-  const flowNodes: CanvasFlowNode[] = nodes.map((node, index) => {
-    const data: GraphNodeData = {
-      label: node.label,
-      kind: node.kind,
-      badge: configurationBadge(node),
-    };
-    return {
-      id: node.id,
-      type: "workbench",
-      position: layout[node.id] ?? { x: index * 40, y: index * 40 },
-      data,
-      selected: selection?.kind === "node" && selection.id === node.id,
-    };
-  });
+  /**
+   * The canvas nodes.
+   *
+   * **Identity matters here, expensively.** React Flow reuses a node's internal state — including the
+   * measurements it took with a resize observer — only when the node object it is handed is the same
+   * object it handed out last time. A fresh object is adopted as a new node, and the adopted node's
+   * `measured` is rebuilt from the *user* node, which has never carried measurements; React Flow then
+   * renders the card with `visibility: hidden` until it measures again.
+   *
+   * A playback position changes every animation frame, so anything derived from it must not reach this
+   * list. The live gauges therefore do not travel through React Flow at all: `GraphNode` reads them from
+   * the simulation context itself, and this list depends only on the document, the layout and the
+   * selection. That is what keeps every card measured and painted while a run is playing.
+   */
+  const flowNodes = useMemo<CanvasFlowNode[]>(
+    () =>
+      nodes.map((node, index) => ({
+        id: node.id,
+        type: "workbench",
+        position: layout[node.id] ?? { x: index * 40, y: index * 40 },
+        data: {
+          label: node.label,
+          kind: node.kind,
+          badge: configurationBadge(node),
+          bottleneck: bottleneckStationId === node.id,
+        },
+        selected: selection?.kind === "node" && selection.id === node.id,
+      })),
+    [nodes, layout, selection, bottleneckStationId],
+  );
 
-  const flowEdges: FlowEdge[] = edges.map((edge) => ({
-    id: edge.id,
-    source: edge.source,
-    target: edge.target,
-    type: "workbench",
-    label: relationshipLabel(edge.relationship),
-    selected: selection?.kind === "edge" && selection.id === edge.id,
-    ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
-  }));
+  const flowEdges = useMemo<FlowEdge[]>(
+    () =>
+      edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        type: "workbench",
+        label: relationshipLabel(edge.relationship),
+        selected: selection?.kind === "edge" && selection.id === edge.id,
+        ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
+      })),
+    [edges, selection],
+  );
 
   return (
     <div className="canvas-host" data-testid="canvas-host" ref={hostRef}>
@@ -161,24 +201,33 @@ export function Canvas({
         }}
       >
         <Controls showInteractive={false} position="bottom-left" />
+        {traffic === null ? null : (
+          <TrafficCanvas
+            frame={traffic.frame}
+            layout={layout}
+            hostRef={hostRef}
+            reducedMotion={traffic.reducedMotion}
+            selectedStationId={traffic.selectedStationId}
+          />
+        )}
       </ReactFlow>
 
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <div className="canvas-host__empty-card">
             <EmptyState
-            icon="grid"
-            title="Start a system"
-            body="Add your first component, or open the worked example."
-            actions={
-              <>
-                <Button variant="primary" icon="plus" onClick={onAddNode}>
-                  Add first node
-                </Button>
-                <Button icon="folder" onClick={onLoadExample}>
-                  Load example
-                </Button>
-              </>
+              icon="grid"
+              title="Start a system"
+              body="Add your first component, or open the worked example."
+              actions={
+                <>
+                  <Button variant="primary" icon="plus" onClick={onAddNode}>
+                    Add first node
+                  </Button>
+                  <Button icon="folder" onClick={onLoadExample}>
+                    Load example
+                  </Button>
+                </>
               }
             />
           </div>

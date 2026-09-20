@@ -12,6 +12,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 | [SIM-002-handoff.md](SIM-002-handoff.md) | SIM-002 | Multi-station model, bounded trace and `POST /graphs/simulate` implemented; unreviewed |
 | [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |
 | [UI-002-implementation-handoff.md](UI-002-implementation-handoff.md) | UI-002 | Rebuild implemented and integrated; see the packet's Evidence section |
+| [UI-003-handoff.md](UI-003-handoff.md) | UI-003 | Live playback, traffic overlay, drill-down and timeline implemented; unreviewed |
 | [RENAME-002-handoff.md](RENAME-002-handoff.md) | RENAME-002 | Name corrected to Azmuth HLD; directory renamed by the user |
 | [RENAME-001-handoff.md](RENAME-001-handoff.md) | RENAME-001 | First rename pass, superseded by RENAME-002 |
 | [remediation-handoff.md](remediation-handoff.md) | R01–R09 | Remediation of the stacked review findings |
