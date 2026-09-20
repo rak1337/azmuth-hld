@@ -215,32 +215,41 @@
     {
       "task_id": "UI-002",
       "owner": "session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
       "branch": "deepseek/ui-002",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/ui-002",
-      "status": "authorized_not_started",
+      "status": "in_progress",
       "reserved_paths": [
         "apps/web/src/**",
         "packages/ui/src/**",
         "apps/web/e2e/**"
       ],
       "depends_on": [],
-      "notes": "Workbench rebuild. Dark-first, design standard binding."
+      "notes": "Workbench rebuild; building in a clone, delivers a bundle"
     },
     {
       "task_id": "SIM-002",
       "owner": "session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
       "branch": "deepseek/sim-002",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/sim-002",
-      "status": "authorized_not_started",
+      "status": "in_progress",
       "reserved_paths": [
         "crates/simulation/src/**",
         "apps/api/src/**",
         "apps/api/tests/**"
       ],
       "depends_on": [],
-      "notes": "Multi-station model, bounded trace, POST /graphs/simulate."
+      "notes": "Multi-station model, trace and simulate route; writes directly"
+    },
+    {
+      "task_id": "KNOW-001",
+      "owner": "session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
+      "branch": "deepseek/know-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/know-001",
+      "status": "in_progress",
+      "notes": "Knowledge spike; writes its own packet first"
     }
   ],
   "mode": "manual_serialized_assignments",
