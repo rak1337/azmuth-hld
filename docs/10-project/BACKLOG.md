@@ -17,8 +17,9 @@
 | UI-003 Live playback, traffic animation, drill-down | P0 | INTEGRATED, unreviewed | `58f64f6` merged as `f1bd818` |
 | GRAPH-003 Component and relationship vocabulary | P0 | IMPLEMENTED, unreviewed | `39c3e75` on `deepseek/graph-003`; contract 0.2.0 with 34 kinds and 15 relationships; ADR-0013; SIM-003 unblocked |
 | SIM-003 Load scales, capacity and scaling guidance | P0 | INTEGRATED, unreviewed | `2370134` merged as `52220e7`; `POST /graphs/capacity` |
+| GRAPH-004 Vocabulary gaps from real systems | P0 | AUTHORIZED, not started | WAF attachment, columnar warehouse engine, client-to-CDN |
 | UI-004 Per-component interiors, tiered layout and palette | P0 | AUTHORIZED, blocked on UI-003 and SIM-003 | GRAPH-003 landed the 34-kind contract, but the palette still offers 7 because the list is hand-written; UI-004 derives it and adds a drift gate |
-| KNOW-002 Reference architecture library | P0 | AUTHORIZED, blocked | Needs GRAPH-003; YouTube, Netflix, AWS, GitHub, ChatGPT and Claude-style examples |
+| KNOW-002 Reference architecture library | P0 | INTEGRATED, unreviewed | `4446cf2` merged as `ad48f04`; six architectures, all valid |
 | KNOW-001 Three-entry knowledge spike | P1 | INTEGRATED, unreviewed | `41b9778` merged as `22a61e0`; validator green |
 
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are

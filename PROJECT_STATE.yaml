@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "all_but_ui004_and_know002_integrated"
+    "health": "seven_workstreams_integrated_only_ui004_in_flight"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -183,6 +183,15 @@
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
       "note": "Playback, traffic overlay, drill-down, timeline. Merged as f1bd818. Frame rate measured 60.3-64.9 fps at every speed. Merging against the 34-kind contract broke typecheck in runInputs.ts; fixed by making service times Partial rather than inventing 27 values, and a false 'mirrors the engine' comment was corrected."
+    },
+    "KNOW-002": {
+      "branch": "deepseek/know-002",
+      "worktree": ".worktrees/know-002",
+      "base_sha": "8e0cbaf",
+      "candidate_sha": "4446cf2f348d0f95bf028cf702800b45199eba6f",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Six informed reference architectures, 149 nodes and 269 edges, 31 of 34 kinds and all 15 relationships. Merged as ad48f04; the integrator re-validated all six against the live API, each returning valid with zero errors. No numeric configuration value appears in any document."
     }
   },
   "completed": [
@@ -209,7 +218,8 @@
     "SIM-002 merged into main (8f32d84): the engine models a graph as a queueing network and returns a bounded event trace, exposed by POST /graphs/simulate with typed refusals and transport caps at model version sim-0.3.0. Verified: 107 Rust tests, fmt and clippy clean, and an end-to-end call confirming conservation, the primary bottleneck at 969 per-mille, pass-through utilisation None, honest truncation counts and byte-identical responses across separate HTTP calls",
     "GRAPH-003 merged (d8ac2bb): contract 0.2.0 with 34 node kinds, 15 relationships and a capability-derived matrix of 1032 permitted triples",
     "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation",
-    "UI-003 merged (f1bd818): live playback, traffic animation along real edges, per-station drill-down and a scrubbable causal timeline, with frame rate measured at every speed"
+    "UI-003 merged (f1bd818): live playback, traffic animation along real edges, per-station drill-down and a scrubbable causal timeline, with frame rate measured at every speed",
+    "KNOW-002 merged (ad48f04): six validated reference architectures with sourced rationale and disclosed simplifications, and three vocabulary gaps recorded as GRAPH-004"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -275,9 +285,10 @@
       "status": "authorized_unblocked",
       "note": "UI-003, GRAPH-003 and SIM-003 are all integrated, so the palette fix, per-component interiors and tiered layout are startable."
     },
-    "KNOW-002": {
-      "packet": "docs/10-project/tasks/KNOW-002.md",
-      "status": "authorized_not_started"
+    "GRAPH-004": {
+      "packet": "docs/10-project/tasks/GRAPH-004.md",
+      "status": "authorized_not_started",
+      "note": "Three vocabulary gaps found by KNOW-002 drawing real systems: a WAF cannot be attached to what it protects, a columnar warehouse must say engine 'other', and client-to-CDN is inexpressible."
     }
   }
 }

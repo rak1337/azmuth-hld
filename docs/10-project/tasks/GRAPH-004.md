@@ -1,0 +1,52 @@
+# GRAPH-004 — Vocabulary gaps found by drawing real systems
+
+**Status:** authorized by the user's direction to make the vocabulary able to express real systems; not started.
+**Owner:** DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930
+**Branch:** `deepseek/graph-004` **Worktree:** `.worktrees/graph-004`
+
+## Why this exists
+
+KNOW-002 drew six real architectures against contract 0.2.0 and could not express three things. These
+are findings from use, not speculation, and each one is a place where the vocabulary stops a user from
+describing a system they actually run.
+
+## The gaps
+
+1. **A WAF cannot be attached to what it protects.** `waf` is only reachable as an `observes` target, so
+   it cannot route, serve, or be routed to. Every real definition of a web application firewall is
+   relational — it protects a distribution, a load balancer or an origin — and that relation is not
+   drawable today.
+2. **A columnar warehouse cannot declare itself.** `data_warehouse` permits only `engine` and `replicas`,
+   and the engine enumeration is `postgres | mysql | sqlite | other`, so an analytics warehouse has to
+   say `other`. The enumeration and the kind disagree about what a warehouse is.
+3. **Client to CDN is inexpressible.** No permitted triple connects a client kind to `cdn`, so every
+   architecture that uses a CDN has to leave its most important first hop out of the graph.
+
+## Scope
+
+Fix these three in the contract, through the canonical chain (ADR-0007): Rust, the committed JSON
+Schema, the generated browser types, and the drift gates. Add fixtures for each, and extend the
+capability derivation rather than hand-listing rows, as GRAPH-003 did.
+
+While in there, review the rest of the matrix for the same class of defect: a kind with no incoming
+route, a kind with no outgoing route, and a kind whose declared configuration contradicts what the kind
+means. Report what you find rather than fixing silently.
+
+## Non-goals
+
+Redrawing the KNOW-002 architectures (a follow-on once the gaps close). Simulation mapping for new
+edges. Any change to validation semantics beyond what these triples need.
+
+## Acceptance criteria
+
+1. A WAF can be attached to the resource it protects, by at least one permitted triple, with a fixture.
+2. A columnar or analytical warehouse is expressible with a declared engine value that is not `other`.
+3. A client kind can reach a `cdn`, with a fixture.
+4. The six KNOW-002 documents still validate, and the ones that were blocked by these gaps can now
+   express the missing hop — demonstrated by updating at least one and showing the diff.
+5. `cargo test --workspace`, the generator drift gates, `pnpm contracts:check`, `pnpm build` and
+   `python3 scripts/check_repo.py` all pass.
+
+## Authorization and review gates
+
+Authorized by the user's direction. No integration or DONE without review at the recorded SHA.
