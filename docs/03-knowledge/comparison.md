@@ -3,8 +3,8 @@
 **Status:** living document. Compares the three M0.4 entries on the axes [ENTRY_SCHEMA.md](ENTRY_SCHEMA.md)
 captures. Numbers here are counted from the entry files by the authoring session, not estimated.
 
-Compared entries: [postgresql](../content/database/postgresql.md) (database),
-[redis](../content/cache/redis.md) (cache), [apache-kafka](../content/queue/apache-kafka.md) (queue).
+Compared entries: [postgresql](../../content/database/postgresql.md) (database),
+[redis](../../content/cache/redis.md) (cache), [apache-kafka](../../content/queue/apache-kafka.md) (queue).
 The three map to the built-in example topology's `primary`, `cache` and `queue` nodes
 (`docs/10-project/tasks/UI-002.md`), which is why they are the first three.
 

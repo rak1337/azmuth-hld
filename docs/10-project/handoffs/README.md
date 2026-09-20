@@ -8,6 +8,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 |---|---|---|
 | [KNOW-001-handoff.md](KNOW-001-handoff.md) | KNOW-001 | Knowledge spike implemented and verified locally, unreviewed; not integrated |
 | [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |
+| [UI-002-implementation-handoff.md](UI-002-implementation-handoff.md) | UI-002 | Rebuild implemented and integrated; see the packet's Evidence section |
 | [RENAME-002-handoff.md](RENAME-002-handoff.md) | RENAME-002 | Name corrected to Azmuth HLD; directory renamed by the user |
 | [RENAME-001-handoff.md](RENAME-001-handoff.md) | RENAME-001 | First rename pass, superseded by RENAME-002 |
 | [remediation-handoff.md](remediation-handoff.md) | R01–R09 | Remediation of the stacked review findings |
