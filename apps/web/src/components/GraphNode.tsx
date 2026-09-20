@@ -98,7 +98,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
 
   return (
     <div className="graph-node" data-selected={selected ? "true" : undefined} style={style}>
-      <Handle type="target" position={Position.Top} />
+      <Handle type="target" position={Position.Left} />
       <div className="graph-node__head">
         <span className="graph-node__icon">
           <Icon name={NODE_KIND_ICONS[data.kind]} size={14} />
@@ -131,7 +131,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
           </>
         )}
       </div>
-      <Handle type="source" position={Position.Bottom} />
+      <Handle type="source" position={Position.Right} />
     </div>
   );
 }

@@ -511,7 +511,8 @@ p {
 }
 
 .react-flow__edge-path {
-  stroke: var(--color-border-strong);
+  /* A relationship is structure, not a hairline: it has to stay visible under the traffic overlay. */
+  stroke: var(--color-text-faint);
   stroke-width: 1.5;
 }
 
@@ -523,7 +524,7 @@ p {
 .graph-edge__label {
   position: absolute;
   padding: 0 var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   pointer-events: all;
   background: var(--color-surface-overlay);
@@ -543,8 +544,10 @@ p {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: 176px;
-  min-height: 64px;
+  /* Matches NODE_WIDTH / NODE_HEIGHT in graph/layout.ts: the router's geometry is only honest if the
+   * card it routes around is the size it measures. */
+  width: 196px;
+  height: 132px;
   padding: var(--space-2);
   background: var(--color-surface-raised);
   border-radius: var(--radius-lg);

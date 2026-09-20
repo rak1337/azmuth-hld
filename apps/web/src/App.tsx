@@ -151,6 +151,27 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     applyTheme(theme);
   }, [theme]);
 
+  /**
+   * Fits the view when the document's *shape* changes — a load, or a component or relationship added or
+   * removed — so a freshly loaded graph fills the canvas instead of sitting in one corner of it.
+   *
+   * Deliberately not keyed on the document object: a rename produces a new document and must not move
+   * the viewport under the user, and a manual drag moves cards without a document change and is never
+   * re-fitted.
+   */
+  const fittedShapeRef = useRef<string>("");
+  useEffect(() => {
+    const shape = `${document.graph_id}:${String(document.nodes.length)}:${String(document.edges.length)}`;
+    if (fittedShapeRef.current === shape) {
+      return;
+    }
+    fittedShapeRef.current = shape;
+    if (document.nodes.length === 0) {
+      return;
+    }
+    window.requestAnimationFrame(() => fitViewRef.current?.());
+  }, [document]);
+
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
   useEffect(() => {
     if (editor.notice !== null) {

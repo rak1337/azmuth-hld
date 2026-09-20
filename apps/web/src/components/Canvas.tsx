@@ -28,7 +28,8 @@ import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
-import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, tieredLayout } from "../graph/layout";
+import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
@@ -126,6 +127,43 @@ export function Canvas({
     [nodes, layout, selection, bottleneckStationId],
   );
 
+  /**
+   * The tier each node belongs to.
+   *
+   * A tier is a property of the document (the node's kind), not of where a card happens to sit, so this
+   * is derived from the document rather than read from the dragged positions. The positions themselves
+   * stay the editor's, which is what makes a manual drag win.
+   */
+  const tiers = useMemo(() => tieredLayout(nodes, edges), [nodes, edges]);
+  const routes = useMemo(() => routeEdges(edges, tiers), [nodes, edges, tiers]);
+
+  /**
+   * The drawn polyline for every hop, keyed by `source->target`.
+   *
+   * The traffic overlay draws requests on the edge they actually took, so it needs the same geometry the
+   * relationship edge is drawn with. Passing the polylines keeps one source of truth: the overlay cannot
+   * drift into drawing a straight diagonal while the graph underneath is orthogonal.
+   */
+  const hopRoutes = useMemo(() => {
+    const drawn = new Map<string, readonly { x: number; y: number }[]>();
+    for (const edge of edges) {
+      const from = layout[edge.source];
+      const to = layout[edge.target];
+      if (from === undefined || to === undefined) {
+        continue;
+      }
+      drawn.set(
+        `${edge.source}->${edge.target}`,
+        orthogonalPoints(
+          { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
+          { x: to.x, y: to.y + NODE_HEIGHT / 2 },
+          routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
+        ),
+      );
+    }
+    return drawn;
+  }, [edges, layout, routes]);
+
   const flowEdges = useMemo<FlowEdge[]>(
     () =>
       edges.map((edge) => ({
@@ -133,11 +171,16 @@ export function Canvas({
         source: edge.source,
         target: edge.target,
         type: "workbench",
-        label: relationshipLabel(edge.relationship),
+        // React Flow draws the label itself unless the edge carries one; the route geometry owns the
+        // label, so the label is left to `GraphEdge`.
         selected: selection?.kind === "edge" && selection.id === edge.id,
         ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
+        data: {
+          route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
+          label: relationshipLabel(edge.relationship),
+        } satisfies GraphEdgeRoute,
       })),
-    [edges, selection],
+    [edges, routes, selection],
   );
 
   return (
@@ -167,7 +210,7 @@ export function Canvas({
         minZoom={0.15}
         maxZoom={2.5}
         fitView
-        fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
+        fitViewOptions={{ padding: 0.06, maxZoom: 1 }}
         nodesConnectable
         deleteKeyCode={null}
         onInit={(instance) => {
@@ -187,7 +230,7 @@ export function Canvas({
             };
           };
           fitViewRef.current = () => {
-            void instance.fitView({ padding: 0.25, maxZoom: 1 });
+            void instance.fitView({ padding: 0.06, maxZoom: 1 });
           };
         }}
         onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
@@ -205,6 +248,7 @@ export function Canvas({
           <TrafficCanvas
             frame={traffic.frame}
             layout={layout}
+            hopRoutes={hopRoutes}
             hostRef={hostRef}
             reducedMotion={traffic.reducedMotion}
             selectedStationId={traffic.selectedStationId}
