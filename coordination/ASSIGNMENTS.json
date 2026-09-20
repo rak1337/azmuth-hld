@@ -218,14 +218,15 @@
       "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
       "branch": "deepseek/ui-002",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/ui-002",
-      "status": "in_progress",
+      "status": "integrated_unreviewed",
       "reserved_paths": [
         "apps/web/src/**",
         "packages/ui/src/**",
         "apps/web/e2e/**"
       ],
       "depends_on": [],
-      "notes": "Workbench rebuild; building in a clone, delivers a bundle"
+      "notes": "Workbench rebuild; building in a clone, delivers a bundle",
+      "candidate_sha": "55080a77de09e39011393627e5aef6c4fff3807d"
     },
     {
       "task_id": "SIM-002",

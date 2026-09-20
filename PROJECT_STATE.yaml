@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "stack_integrated_on_main_revamp_and_knowledge_in_progress"
+    "health": "ui002_integrated_sim002_and_know001_in_progress"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -125,6 +125,15 @@
       "integrated": true,
       "note": "Merge of the implemented stack (3159597) with main. main was fast-forwarded to this commit. The base_sha was corrected on 2026-09-20: an abbreviated-then-invented full SHA had been written, which is a fabrication and must never appear in this file.",
       "integrated_sha": "279268109fa2aa1234bcaa02802ef9c3b4b00f2b"
+    },
+    "UI-002": {
+      "branch": "deepseek/ui-002",
+      "worktree": ".worktrees/ui-002",
+      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "candidate_sha": "55080a77de09e39011393627e5aef6c4fff3807d",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Workbench rebuild. Merged into main as 899b059 after the agent worked in a clone because its permission scope predated the policy change. Verified at the candidate and again on the merged tree."
     }
   },
   "completed": [
@@ -145,7 +154,8 @@
     "Vendored the better-ui interface skill family (pinned at 267330e) and adopted docs/02-ui/DESIGN_STANDARD.md as binding for browser surfaces, under recorded user direction",
     "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction",
     "Integrated the M0.2-M0.5 stack, GRAPH-002 and the rename into main as merge 2792681, after discovering main carried zero implementation code; 35 conflicts, all documentation and skills. Verified on the merged tree: cargo fmt, clippy -D warnings, cargo test --workspace, pnpm typecheck, lint, 85 unit tests, contracts:check and build",
-    "main fast-forwarded to the integrated tree on 2026-09-20 (merge 2792681, integrator commits 98567c3 and ca705c1): 141 files and 15880 insertions of previously stranded implementation, verified with 77 Rust tests, 85 unit tests, clippy, fmt, the contracts drift gate and a production build"
+    "main fast-forwarded to the integrated tree on 2026-09-20 (merge 2792681, integrator commits 98567c3 and ca705c1): 141 files and 15880 insertions of previously stranded implementation, verified with 77 Rust tests, 85 unit tests, clippy, fmt, the contracts drift gate and a production build",
+    "UI-002 workbench rebuild merged into main (899b059) on 2026-09-20: dark-first, canvas mounted at zero nodes, edge authoring by pointer and by keyboard, layered auto-layout, component palette, example web topology accepted by the Rust validator, toasts and a diagnostics drawer. Verified: typecheck, lint, 106 unit tests, 77 Rust tests, contracts drift gate, production build and 15 browser journeys including R04/R05/R06 and a regression asserting the canvas is dominant, the theme dark by default and developer prose absent from the surface"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -205,14 +215,6 @@
     }
   },
   "in_progress_tasks": {
-    "UI-002": {
-      "packet": "docs/10-project/tasks/UI-002.md",
-      "branch": "deepseek/ui-002",
-      "worktree": ".worktrees/ui-002",
-      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
-      "status": "in_progress",
-      "note": "Agent is building in a clone at ../VisuLog/ui-002-work because its permission scope predates the policy change; it will deliver a git bundle. 30 files changed so far, including GraphNode, GraphEdge, Palette, StatusBar, ThemeToggle and DiagnosticsDrawer."
-    },
     "SIM-002": {
       "packet": "docs/10-project/tasks/SIM-002.md",
       "branch": "deepseek/sim-002",
