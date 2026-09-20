@@ -2,11 +2,26 @@
  * The relationship edge.
  *
  * The relationship is always rendered as text on the edge, because a system graph whose relationships
- * are only implied by a line is not readable. The arrow head is drawn with `context-stroke`, so it takes
- * the path's token colour instead of a colour literal in TSX.
+ * are only implied by a line is not readable.
+ *
+ * The path is orthogonal and is built by `graph/layout.ts`, the same function the layout's no-crossing
+ * test asserts against: it leaves the source's right side, enters the target's left side, and crosses
+ * any tier it spans inside a channel between two card rows. The arrow head is drawn with
+ * `context-stroke`, so it takes the path's token colour instead of a colour literal in TSX.
+ *
+ * The label sits on the longest segment of that path, offset a few pixels clear of the line, so it can
+ * never float unattached in the canvas.
  */
 
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
+
+import { orthogonalPath, orthogonalPoints, routeLabelPoint, type EdgeRoute } from "../graph/layout";
+
+/** What a workbench edge carries: the geometry the route needs, and the relationship as text. */
+export interface GraphEdgeRoute extends Record<string, unknown> {
+  readonly route: EdgeRoute;
+  readonly label: string;
+}
 
 /** One relationship edge. */
 export function GraphEdge({
@@ -15,20 +30,13 @@ export function GraphEdge({
   sourceY,
   targetX,
   targetY,
-  sourcePosition,
-  targetPosition,
-  label,
+  data,
   selected,
-}: EdgeProps) {
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    sourcePosition,
-    targetX,
-    targetY,
-    targetPosition,
-    borderRadius: 12,
-  });
+}: EdgeProps<Edge<GraphEdgeRoute>>) {
+  const route: EdgeRoute = data?.route ?? { usesChannel: false, channelY: sourceY, stub: 0 };
+  const points = orthogonalPoints({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
+  const path = orthogonalPath(points);
+  const label = routeLabelPoint(points);
 
   return (
     <>
@@ -43,9 +51,10 @@ export function GraphEdge({
         <div
           className="graph-edge__label"
           data-selected={selected ? "true" : undefined}
-          style={{ transform: `translate(-50%, -50%) translate(${String(labelX)}px, ${String(labelY)}px)` }}
+          data-relationship={data?.label ?? ""}
+          style={{ transform: `translate(-50%, -50%) translate(${String(label.x)}px, ${String(label.y)}px)` }}
         >
-          {label}
+          {data?.label ?? ""}
         </div>
       </EdgeLabelRenderer>
     </>

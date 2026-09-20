@@ -26,7 +26,8 @@ import type {
   NodeKind,
   Relationship,
 } from "@azmuth-hld/contracts";
-import type { IconName } from "@azmuth-hld/ui";
+// The contract's runtime enumerations. Imported as values, not restated: see `NODE_KINDS` below.
+import { NODE_KINDS, RELATIONSHIPS } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
 
 /** Contract version this editor speaks. Must match `packages/contracts/schema`. */
@@ -49,16 +50,18 @@ export const UNTITLED_GRAPH_ID = "graph-untitled";
 /** Initial revision marker for a document the editor created. */
 export const INITIAL_REVISION = "rev-0001";
 
-/** Every node kind in contract v0, in wire order. */
-export const NODE_KINDS = [
-  "service",
-  "worker",
-  "database",
-  "cache",
-  "queue",
-  "load_balancer",
-  "external",
-] as const satisfies readonly NodeKind[];
+/**
+ * Every node kind and relationship the contract declares, in wire order.
+ *
+ * Re-exported from the generated contracts package rather than written here. The previous
+ * hand-written list of seven kinds typechecked — `satisfies readonly NodeKind[]` proves each entry is
+ * valid, not that none is missing — and the palette silently drifted from the vocabulary. The list now
+ * has exactly one source: the schema the Rust types generate.
+ *
+ * `graph/kinds.drift.test.ts` holds this list, the contract's own enumeration and the palette's family
+ * partition to each other, so the drift cannot come back silently.
+ */
+export { NODE_KINDS, RELATIONSHIPS };
 
 /** Human-readable kind names. The canvas, tree and inspector always render kind as text. */
 export const NODE_KIND_LABELS: Record<NodeKind, string> = {
@@ -493,137 +496,6 @@ export const NODE_KIND_CAPTIONS: Record<NodeKind, string> = {
   virtual_network: "Network",
 };
 
-/** Icon per node kind. One icon set, one concept per icon; the kind name is always rendered as text too. */
-export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
-  service: "service",
-  worker: "worker",
-  database: "database",
-  cache: "cache",
-  queue: "queue",
-  load_balancer: "load_balancer",
-  external: "external",
-  // GRAPH-003 additions reuse the existing icon set; no icon is invented in packages/ui here.
-  dns: "link",
-  cdn: "grid",
-  waf: "alert",
-  network_load_balancer: "load_balancer",
-  application_load_balancer: "load_balancer",
-  api_gateway: "link",
-  reverse_proxy: "link",
-  serverless_function: "service",
-  container_platform: "grid",
-  virtual_machine: "service",
-  search_index: "list",
-  object_storage: "folder",
-  data_warehouse: "database",
-  time_series_store: "database",
-  vector_store: "database",
-  event_stream: "queue",
-  pub_sub_topic: "queue",
-  model_inference: "sliders",
-  embedding_service: "sliders",
-  training_job: "sliders",
-  web_client: "external",
-  mobile_client: "external",
-  external_system: "external",
-  identity_provider: "check",
-  region: "grid",
-  availability_zone: "grid",
-  virtual_network: "grid",
-};
-
-/**
- * Colour token per node kind.
- *
- * The value is a custom-property name, not a colour: the palette lives in `packages/ui/src/tokens.css`,
- * which is the only file allowed to hold a colour literal. GRAPH-003 kinds reuse the 0.1.0 tokens until
- * UI-004 defines per-kind ones, so no undefined custom property is referenced.
- */
-export const NODE_KIND_COLOR_VAR: Record<NodeKind, string> = {
-  service: "--color-kind-service",
-  worker: "--color-kind-worker",
-  database: "--color-kind-database",
-  cache: "--color-kind-cache",
-  queue: "--color-kind-queue",
-  load_balancer: "--color-kind-load_balancer",
-  external: "--color-kind-external",
-  dns: "--color-kind-load_balancer",
-  cdn: "--color-kind-load_balancer",
-  waf: "--color-kind-load_balancer",
-  network_load_balancer: "--color-kind-load_balancer",
-  application_load_balancer: "--color-kind-load_balancer",
-  api_gateway: "--color-kind-load_balancer",
-  reverse_proxy: "--color-kind-load_balancer",
-  serverless_function: "--color-kind-service",
-  container_platform: "--color-kind-worker",
-  virtual_machine: "--color-kind-service",
-  search_index: "--color-kind-database",
-  object_storage: "--color-kind-database",
-  data_warehouse: "--color-kind-database",
-  time_series_store: "--color-kind-database",
-  vector_store: "--color-kind-database",
-  event_stream: "--color-kind-queue",
-  pub_sub_topic: "--color-kind-queue",
-  model_inference: "--color-kind-service",
-  embedding_service: "--color-kind-service",
-  training_job: "--color-kind-service",
-  web_client: "--color-kind-external",
-  mobile_client: "--color-kind-external",
-  external_system: "--color-kind-external",
-  identity_provider: "--color-kind-external",
-  region: "--color-kind-worker",
-  availability_zone: "--color-kind-worker",
-  virtual_network: "--color-kind-worker",
-};
-
-/** Colour token carrying the soft background for a kind. */
-export const NODE_KIND_SOFT_VAR: Record<NodeKind, string> = {
-  service: "--color-kind-service-soft",
-  worker: "--color-kind-worker-soft",
-  database: "--color-kind-database-soft",
-  cache: "--color-kind-cache-soft",
-  queue: "--color-kind-queue-soft",
-  load_balancer: "--color-kind-load_balancer-soft",
-  external: "--color-kind-external-soft",
-  dns: "--color-kind-load_balancer-soft",
-  cdn: "--color-kind-load_balancer-soft",
-  waf: "--color-kind-load_balancer-soft",
-  network_load_balancer: "--color-kind-load_balancer-soft",
-  application_load_balancer: "--color-kind-load_balancer-soft",
-  api_gateway: "--color-kind-load_balancer-soft",
-  reverse_proxy: "--color-kind-load_balancer-soft",
-  serverless_function: "--color-kind-service-soft",
-  container_platform: "--color-kind-worker-soft",
-  virtual_machine: "--color-kind-service-soft",
-  search_index: "--color-kind-database-soft",
-  object_storage: "--color-kind-database-soft",
-  data_warehouse: "--color-kind-database-soft",
-  time_series_store: "--color-kind-database-soft",
-  vector_store: "--color-kind-database-soft",
-  event_stream: "--color-kind-queue-soft",
-  pub_sub_topic: "--color-kind-queue-soft",
-  model_inference: "--color-kind-service-soft",
-  embedding_service: "--color-kind-service-soft",
-  training_job: "--color-kind-service-soft",
-  web_client: "--color-kind-external-soft",
-  mobile_client: "--color-kind-external-soft",
-  external_system: "--color-kind-external-soft",
-  identity_provider: "--color-kind-external-soft",
-  region: "--color-kind-worker-soft",
-  availability_zone: "--color-kind-worker-soft",
-  virtual_network: "--color-kind-worker-soft",
-};
-
-/** Every relationship in contract v0, in wire order. */
-export const RELATIONSHIPS = [
-  "calls",
-  "reads_from",
-  "writes_to",
-  "publishes_to",
-  "consumes_from",
-  "routes_to",
-] as const satisfies readonly Relationship[];
-
 /** Human-readable relationship names, for the canvas, the tree and the inspector. */
 export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   calls: "calls",
@@ -648,27 +520,14 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
 /**
  * Order attempted when a connection is drawn without the user naming a relationship.
  *
- * The 0.1.0 order comes first so inference for a 0.1.0-shaped pair is unchanged; the 0.2.0
- * relationships are appended because GRAPH-003 can permit one of them where 0.1.0 permitted none, and
- * an unnamed connection must still resolve to a relationship the matrix allows.
+ * Only the *preference* is authored here; the membership is the contract's, so a relationship added by
+ * a future vocabulary change is attempted rather than silently unreachable. `routes_to` leads because
+ * a drawn line into a distributor is a route, and the 0.2.0 order is kept after it.
  */
-export const RELATIONSHIP_PREFERENCE = [
+export const RELATIONSHIP_PREFERENCE: readonly Relationship[] = [
   "routes_to",
-  "calls",
-  "reads_from",
-  "writes_to",
-  "publishes_to",
-  "consumes_from",
-  "resolves_to",
-  "replicates_to",
-  "shards_to",
-  "streams_to",
-  "indexes",
-  "authenticates_with",
-  "observes",
-  "serves_from",
-  "embeds_into",
-] as const satisfies readonly Relationship[];
+  ...RELATIONSHIPS.filter((relationship) => relationship !== "routes_to"),
+];
 
 /** Display label for a relationship. */
 export function relationshipLabel(relationship: Relationship): string {

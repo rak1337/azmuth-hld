@@ -31,20 +31,75 @@ const banner = `/**
  *   pnpm --filter @azmuth-hld/contracts gen
  */`;
 
+/**
+ * Definitions whose closed value set is also exported as a runtime list.
+ *
+ * A TypeScript union is erased at build time, so an application that needs "every kind" has to write
+ * the list out by hand — which is exactly how the workbench came to offer seven of the thirty-four
+ * kinds while still typechecking, because `satisfies readonly NodeKind[]` proves each entry is valid
+ * and says nothing about the ones that are missing. These lists are emitted from the same schema the
+ * types come from, so the runtime list and the union cannot disagree.
+ */
+const valueLists = [
+  { definition: "NodeKind", exportName: "NODE_KINDS" },
+  { definition: "Relationship", exportName: "RELATIONSHIPS" },
+];
+
+/**
+ * The values a definition declares, in schema order.
+ *
+ * schemars renders a unit-only enum as `oneOf` entries each carrying a `const`. Anything else is a
+ * schema this generator does not understand, and it throws rather than emitting a partial list: a
+ * short list that looks authoritative is the defect this exists to prevent.
+ */
+function declaredValues(schema, definition) {
+  const entry = schema.$defs?.[definition];
+  if (entry === undefined) {
+    throw new Error(`schema declares no ${definition} definition`);
+  }
+  const variants = entry.oneOf ?? entry.anyOf ?? entry.enum?.map((value) => ({ const: value }));
+  if (!Array.isArray(variants) || variants.length === 0) {
+    throw new Error(`${definition} declares no variants`);
+  }
+  return variants.map((variant, index) => {
+    if (typeof variant.const !== "string") {
+      throw new Error(`${definition} variant ${String(index)} is not a string constant`);
+    }
+    return variant.const;
+  });
+}
+
+/** The generated runtime-list block for one schema. */
+function valueListBlock(schema) {
+  const sections = valueLists.map(({ definition, exportName }) => {
+    const values = declaredValues(schema, definition);
+    const body = values.map((value) => `  ${JSON.stringify(value)},`).join("\n");
+    return [
+      `/** Every \`${definition}\` the contract declares, in schema order. Generated, never hand-written. */`,
+      `export const ${exportName} = [`,
+      body,
+      `] as const satisfies readonly ${definition}[];`,
+    ].join("\n");
+  });
+  return `\n${sections.join("\n\n")}\n`;
+}
+
 /** Compiled TypeScript for every artifact, with the path each file must be written to. */
 export async function generateAll() {
   const compiled = [];
   for (const artifact of artifacts) {
     const schema = JSON.parse(await readFile(join(schemaDir, artifact.schema), "utf8"));
-    compiled.push({
-      outputPath: join(sourceDir, artifact.output),
-      contents: await compile(schema, artifact.name, {
-        bannerComment: banner,
-        additionalProperties: false,
-        declareExternallyReferenced: true,
-        unreachableDefinitions: true,
-      }),
+    const types = await compile(schema, artifact.name, {
+      bannerComment: banner,
+      additionalProperties: false,
+      declareExternallyReferenced: true,
+      unreachableDefinitions: true,
     });
+    // The graph artifact is the only one with enums an application enumerates, so it is the only one
+    // that grows a runtime list. Keeping the addition here, in the generator, means `contracts:check`
+    // fails if the list is ever hand-edited.
+    const contents = artifact.name === "Graph" ? `${types}${valueListBlock(schema)}` : types;
+    compiled.push({ outputPath: join(sourceDir, artifact.output), contents });
   }
   return compiled;
 }

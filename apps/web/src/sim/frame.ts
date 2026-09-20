@@ -160,6 +160,44 @@ export interface SimulationFrame {
 }
 
 /** Everything the surface may draw from one report, precomputed once per report. */
+/**
+ * One station's visit inside one request's journey.
+ *
+ * The trace identifies a visit, not a journey: a request that passes through three stations is three
+ * `request` ids linked by the route events between them. A journey is that chain, reconstructed from the
+ * hops the trace itself reported, so `visits` is the request's full path and every elapsed time is the
+ * difference between two of the trace's own timestamps.
+ */
+export interface JourneyVisit {
+  readonly stationId: string;
+  readonly stationIndex: number;
+  /** When the request arrived at this station, from the trace. */
+  readonly arrivalMs: number;
+  /** When its service started, or `null` when the trace reports no start for this visit. */
+  readonly serviceStartMs: number | null;
+  /** When its service ended: the route out, or the journey end at the last station. */
+  readonly serviceEndMs: number;
+  /** Time spent waiting before service, or `null` when the trace reports no service start. */
+  readonly waitedMs: number | null;
+  /** Time in service, or `null` when the trace reports no service start. */
+  readonly servedMs: number | null;
+  /** Time at the station: arrival to service end. */
+  readonly dwellMs: number;
+}
+
+/** One request's path through the network, end to end. */
+export interface RequestJourney {
+  readonly visits: readonly JourneyVisit[];
+  /** The last visit's service end minus the first visit's arrival: the sum of every hop's cost. */
+  readonly totalMs: number;
+  /** The end-to-end latency the trace itself reported for this journey, when it reported one. */
+  readonly reportedEndToEndMs: number | null;
+  /** Whether `totalMs` and `reportedEndToEndMs` agree, or `null` when the trace reported neither. */
+  readonly matches: boolean | null;
+  /** Whether the journey reached a reported end rather than being cut off by the window. */
+  readonly complete: boolean;
+}
+
 export interface FrameIndex {
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
@@ -176,8 +214,24 @@ export interface FrameIndex {
   readonly stationIds: readonly string[];
   /** Station id to station index. */
   readonly stationIndexById: ReadonlyMap<string, number>;
+  /** Hop out of a visit, keyed by the visit's request id. */
+  readonly hopByVisit: ReadonlyMap<number, RequestHop>;
+  /** Hop into a visit, keyed by the arriving visit's request id. */
+  readonly hopByArrival: ReadonlyMap<number, RequestHop>;
+  /** The trace's own timestamps and reported latency for each visit id. */
+  readonly visitEvents: ReadonlyMap<number, VisitEvents>;
   readonly truncated: boolean;
   readonly coveredMs: number;
+}
+
+/** The trace's own timestamps for one visit id. */
+export interface VisitEvents {
+  readonly arrivalMs: number | null;
+  readonly serviceStartMs: number | null;
+  readonly serviceEndMs: number | null;
+  readonly journeyEndMs: number | null;
+  /** `end_to_end_latency_ms` as the trace reported it, or `null` when it reported none. */
+  readonly reportedEndToEndMs: number | null;
 }
 
 /** One reported hop: a `route` event joined to the `arrival` event it caused. */
@@ -435,6 +489,44 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     }
   }
 
+  const hopByVisit = new Map<number, RequestHop>();
+  const hopByArrival = new Map<number, RequestHop>();
+  for (const hop of hops) {
+    // A visit has one hop in and one hop out; a visit seen twice (a cycle) keeps the first of each.
+    if (!hopByVisit.has(hop.request)) {
+      hopByVisit.set(hop.request, hop);
+    }
+    if (!hopByArrival.has(hop.arrivalRequest)) {
+      hopByArrival.set(hop.arrivalRequest, hop);
+    }
+  }
+
+  const visitEvents = new Map<number, VisitEvents>();
+  const put = (request: number, change: Partial<VisitEvents>): void => {
+    const existing = visitEvents.get(request) ?? {
+      arrivalMs: null,
+      serviceStartMs: null,
+      serviceEndMs: null,
+      journeyEndMs: null,
+      reportedEndToEndMs: null,
+    };
+    visitEvents.set(request, { ...existing, ...change });
+  };
+  for (const event of trace) {
+    if (event.kind === "arrival") {
+      put(event.request, { arrivalMs: event.time_ms });
+    } else if (event.kind === "service_start") {
+      put(event.request, { serviceStartMs: event.time_ms });
+    } else if (event.kind === "service_end") {
+      put(event.request, { serviceEndMs: event.time_ms });
+    } else if (event.kind === "journey_end") {
+      put(event.request, { journeyEndMs: event.time_ms });
+    }
+    if (event.end_to_end_latency_ms !== null) {
+      put(event.request, { reportedEndToEndMs: event.end_to_end_latency_ms });
+    }
+  }
+
   return {
     report,
     trace,
@@ -444,10 +536,88 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     edges,
     stationIds,
     stationIndexById,
+    hopByVisit,
+    hopByArrival,
+    visitEvents,
     truncated: report.truncation.truncated,
     coveredMs: report.covered_ms,
   };
 }
+
+/**
+ * One request's path end to end, reconstructed from the hops the trace reported.
+ *
+ * The chain is followed in both directions from `visitId`: back through the hops that arrived at it to
+ * the ingress, then forward through the hop out of each visit. Every timestamp is the trace's own, so
+ * the per-visit waiting, service and dwell times are differences of reported events and the total is the
+ * last service end minus the first arrival. `reportedEndToEndMs` is what the trace said the journey
+ * cost, which is what makes the total checkable rather than asserted.
+ */
+export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | null {
+  if (!index.visitEvents.has(visitId) && !index.hopByArrival.has(visitId) && !index.hopByVisit.has(visitId)) {
+    return null;
+  }
+  const seen = new Set<number>();
+  let first = visitId;
+  while (true) {
+    const incoming = index.hopByArrival.get(first);
+    if (incoming === undefined || seen.has(incoming.request)) {
+      break;
+    }
+    seen.add(incoming.request);
+    first = incoming.request;
+  }
+
+  const visits: JourneyVisit[] = [];
+  let current: number | null = first;
+  let lastVisitId = first;
+  let complete = false;
+  const walked = new Set<number>();
+  while (current !== null && !walked.has(current)) {
+    walked.add(current);
+    lastVisitId = current;
+    const events = index.visitEvents.get(current);
+    const incoming = index.hopByArrival.get(current);
+    const outgoing = index.hopByVisit.get(current);
+    const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? "";
+    const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? -1;
+    const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? 0;
+    const serviceEndMs = outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? arrivalMs;
+    const serviceStartMs = events?.serviceStartMs ?? null;
+    visits.push({
+      stationId,
+      stationIndex,
+      arrivalMs,
+      serviceStartMs,
+      serviceEndMs,
+      waitedMs: serviceStartMs === null ? null : serviceStartMs - arrivalMs,
+      servedMs: serviceStartMs === null ? null : serviceEndMs - serviceStartMs,
+      dwellMs: serviceEndMs - arrivalMs,
+    });
+    if (outgoing === undefined) {
+      complete = events?.journeyEndMs !== null && events?.journeyEndMs !== undefined;
+      current = null;
+    } else {
+      current = outgoing.arrivalRequest;
+    }
+  }
+
+  if (visits.length === 0) {
+    return null;
+  }
+  const firstVisit = visits[0]!;
+  const lastVisit = visits[visits.length - 1]!;
+  const totalMs = lastVisit.serviceEndMs - firstVisit.arrivalMs;
+  const reported = index.visitEvents.get(lastVisitId)?.reportedEndToEndMs ?? null;
+  return {
+    visits,
+    totalMs,
+    reportedEndToEndMs: reported,
+    matches: reported === null ? null : totalMs === reported,
+    complete,
+  };
+}
+
 
 /** The last timeline item at or before a position and the first one after it. */
 function eventsAround(index: FrameIndex, position: number): { before: TimelineItem | null; after: TimelineItem | null } {

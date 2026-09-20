@@ -12,9 +12,9 @@
 import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
 
+import { NODE_KIND_ICONS } from "../graph/families";
 import {
   configurationBadge,
-  NODE_KIND_ICONS,
   NODE_KIND_LABELS,
   relationshipLabel,
   type Selection,

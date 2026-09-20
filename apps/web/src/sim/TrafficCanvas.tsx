@@ -27,7 +27,7 @@ import type { NodeId } from "@azmuth-hld/contracts";
 import { useViewport } from "@xyflow/react";
 
 import type { FrameParticle, SimulationFrame } from "../sim/frame";
-import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import { NODE_HEIGHT, NODE_WIDTH, pointAlongRoute } from "../graph/layout";
 import type { Point } from "../graph/model";
 
 /** The resolved design tokens the canvas draws with. Read from CSS so a theme stays a token swap. */
@@ -102,45 +102,65 @@ export function readPalette(element: HTMLElement | null): CanvasPalette | null {
 export interface TrafficCanvasProps {
   readonly frame: SimulationFrame | null;
   readonly layout: Readonly<Record<NodeId, Point>>;
+  /** The orthogonal polyline the canvas draws for each `source->target` hop. */
+  readonly hopRoutes: ReadonlyMap<string, readonly Point[]>;
   readonly hostRef: RefObject<HTMLElement | null>;
   readonly reducedMotion: boolean;
   readonly selectedStationId: string | null;
 }
 
-/** Where a particle sits, in flow coordinates. */
+/** The polyline a hop is drawn along, or a straight line when the route is unknown. */
+function hopPoints(
+  hopRoutes: ReadonlyMap<string, readonly Point[]>,
+  layout: Readonly<Record<NodeId, Point>>,
+  fromId: string,
+  toId: string,
+): readonly Point[] {
+  const routed = hopRoutes.get(`${fromId}->${toId}`);
+  if (routed !== undefined) {
+    return routed;
+  }
+  const from = layout[fromId];
+  const to = layout[toId];
+  if (from === undefined || to === undefined) {
+    return [];
+  }
+  return [
+    { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
+    { x: to.x, y: to.y + NODE_HEIGHT / 2 },
+  ];
+}
+
+/** Where a request sits while it is at a station: on the card's outgoing side, in the gap. */
+function stationAnchor(layout: Readonly<Record<NodeId, Point>>, id: string): Point | null {
+  const at = layout[id];
+  return at === undefined ? null : { x: at.x + NODE_WIDTH + 7, y: at.y + NODE_HEIGHT / 2 };
+}
+
+/**
+ * Where a particle sits, in flow coordinates.
+ *
+ * On an edge it is the point a fraction of the way along the hop's own orthogonal route, measured by
+ * length, so a request visibly follows the line the relationship is drawn with. At a station it sits on
+ * the card's outgoing side, which is where the figures that describe it are also reported.
+ *
+ * Reduced motion draws the request at the middle of its reported interval and interpolates nothing: the
+ * position is still a projection of the trace, so no information is available only while something moves.
+ */
 export function particlePoint(
   particle: FrameParticle,
   layout: Readonly<Record<NodeId, Point>>,
+  hopRoutes: ReadonlyMap<string, readonly Point[]>,
   reducedMotion: boolean,
 ): { x: number; y: number } | null {
-  const from = layout[particle.stationId];
-  if (from === undefined) {
-    return null;
+  if (!particle.onEdge || particle.toStationId === null) {
+    return stationAnchor(layout, particle.stationId);
   }
-  const source = { x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT };
-  const target =
-    particle.toStationId === null
-      ? source
-      : (() => {
-          const to = layout[particle.toStationId];
-          return to === undefined
-            ? source
-            : { x: to.x + NODE_WIDTH / 2, y: to.y };
-        })();
-
-  if (!particle.onEdge) {
-    // At a station: the request is drawn on the node's own lower edge, which is where a gauge also
-    // reports it as a number.
-    return { x: source.x, y: source.y - 4 };
+  const points = hopPoints(hopRoutes, layout, particle.stationId, particle.toStationId);
+  if (points.length === 0) {
+    return stationAnchor(layout, particle.stationId);
   }
-
-  // Reduced motion draws the request where the trace reports it at this instant and interpolates
-  // nothing; full motion animates along the same segment it would otherwise sit on.
-  const fraction = reducedMotion ? 0.5 : (particle.progress ?? 0);
-  return {
-    x: source.x + (target.x - source.x) * fraction,
-    y: source.y + (target.y - source.y) * fraction,
-  };
+  return pointAlongRoute(points, reducedMotion ? 0.5 : (particle.progress ?? 0));
 }
 
 /** Colour of a particle, by the stage the trace reports. */
@@ -163,7 +183,14 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
 }
 
 /** The overlay. Renders nothing at all when there is no run, rather than an empty drawing surface. */
-export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedStationId }: TrafficCanvasProps) {
+export function TrafficCanvas({
+  frame,
+  layout,
+  hopRoutes,
+  hostRef,
+  reducedMotion,
+  selectedStationId,
+}: TrafficCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewport = useViewport();
   const queueRef = useRef(0);
@@ -226,42 +253,50 @@ export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedS
         y: panY + point.y * zoom,
       });
 
-      // Edge bands: width and colour by the traffic the trace reports crossing them.
+      // Edge bands: width and colour by the traffic the trace reports crossing them, drawn along the
+      // same orthogonal route the relationship edge uses.
       for (const edge of frame.edges) {
-        const from = layout[edge.fromStationId];
-        const to = layout[edge.toStationId];
-        if (from === undefined || to === undefined) {
+        const points = hopPoints(hopRoutes, layout, edge.fromStationId, edge.toStationId);
+        if (points.length < 2) {
           continue;
         }
-        const start = screen({ x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT });
-        const end = screen({ x: to.x + NODE_WIDTH / 2, y: to.y });
         const share = maxCrossings === 0 ? 0 : edge.crossings / maxCrossings;
-        const incident = selectedStationId === null || edge.fromStationId === selectedStationId || edge.toStationId === selectedStationId;
+        const incident =
+          selectedStationId === null ||
+          edge.fromStationId === selectedStationId ||
+          edge.toStationId === selectedStationId;
         context.globalAlpha = incident ? 0.5 : 0.16;
         context.strokeStyle = edge.crossings === 0 ? current.borderStrong : current.ok;
         context.lineWidth = Math.max(1, 1 + share * 5);
         context.beginPath();
-        context.moveTo(start.x, start.y);
-        context.lineTo(end.x, end.y);
+        points.forEach((point, index) => {
+          const at = screen(point);
+          if (index === 0) {
+            context.moveTo(at.x, at.y);
+          } else {
+            context.lineTo(at.x, at.y);
+          }
+        });
         context.stroke();
 
-        // The edge's traffic also reads as a number, at the midpoint, so width is never the only cue.
+        // The edge's traffic also reads as a number, so width is never the only cue. It sits at the
+        // length midpoint of the route, which is never where the relationship's own label is placed.
+        const label = screen(pointAlongRoute(points, 0.5));
         context.globalAlpha = incident ? 0.95 : 0.4;
         context.fillStyle = current.textMuted;
         context.font = `${String(Math.round(10 * Math.min(1.4, Math.max(0.8, zoom))))}px ${current.fontFamily}`;
         context.textAlign = "center";
-        // Above the midpoint, because React Flow draws the relationship's own label there.
         context.fillText(
           `${String(edge.crossings)}${edge.inFlight > 0 ? ` · ${String(edge.inFlight)} flying` : ""}`,
-          (start.x + end.x) / 2,
-          (start.y + end.y) / 2 - 14,
+          label.x,
+          label.y + 13,
         );
       }
 
       // Particles, in the deterministic order the frame derived them.
       const drawn = frame.particles.slice(0, Math.max(0, frame.particles.length - frame.particlesNotDrawn));
       for (const particle of drawn) {
-        const point = particlePoint(particle, layout, reducedMotion);
+        const point = particlePoint(particle, layout, hopRoutes, reducedMotion);
         if (point === null) {
           continue;
         }
@@ -322,7 +357,7 @@ export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedS
         queueRef.current = 0;
       }
     };
-  }, [frame, hostRef, layout, maxCrossings, palette, reducedMotion, selectedStationId, viewport]);
+  }, [frame, hopRoutes, hostRef, layout, maxCrossings, palette, reducedMotion, selectedStationId, viewport]);
 
   if (frame === null) {
     return null;

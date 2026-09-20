@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Edge, Graph, Node, NodeId, NodeKind, Relationship } from "@azmuth-hld/contracts";
 import { Button, EmptyState, Icon, Select, TextField } from "@azmuth-hld/ui";
 
+import { NODE_KIND_ICONS } from "../graph/families";
 import { allowedRelationships } from "../graph/matrix";
 import {
   BEHAVIOR_BOUNDS,
@@ -20,7 +21,6 @@ import {
   CONFIG_NUMERIC_BOUNDS,
   CONFIG_KEYS,
   NODE_KINDS,
-  NODE_KIND_ICONS,
   NODE_KIND_LABELS,
   PERMITTED_CONFIG_KEYS,
   relationshipLabel,

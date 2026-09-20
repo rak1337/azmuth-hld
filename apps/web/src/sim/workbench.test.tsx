@@ -137,11 +137,20 @@ describe("a run on the example graph", () => {
     expect(screen.getByTestId("transport-window").textContent).toContain("covered 1000 ms · 1851 events");
     // The canvas overlay is one drawing surface, not a node per event.
     expect(screen.getByTestId("traffic-canvas")).toBeInTheDocument();
-    // Node cards carry the live gauge as numbers as well as colour.
+    // Node cards carry the interior as numbers as well as colour: the same reported station state the
+    // drill-down reports, read from the frame and the report rather than from the node list.
     fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
-    const primary = canvasNode("Primary database");
-    expect(primary.textContent).toContain("queue 4");
-    expect(primary.textContent).toContain("1/1");
+    const primary = canvasNode("Primary database") as HTMLElement;
+    expect(within(primary).getByTestId("interior-family").textContent).toBe("Durable state");
+    expect(within(primary).getByTestId("interior-figure-waiting").textContent).toBe("4");
+    expect(within(primary).getByTestId("interior-figure-in_service").textContent).toBe("1");
+    expect(within(primary).getByTestId("interior-figure-utilisation").textContent).toBe("969 ‰");
+    // And the quantities the engine does not report say so, rather than drawing a gauge.
+    expect(within(primary).getByTestId("interior-not-modelled").textContent).toContain("not modelled");
+    expect(within(primary).getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
+      "title",
+      "database internals and replication lag are not modelled",
+    );
   });
 
   it("shows the requests the trace reports inside a station, opened from the canvas", async () => {
@@ -161,6 +170,45 @@ describe("a run on the example graph", () => {
     const rows = screen.getByTestId("drill-inside").querySelectorAll("tbody tr");
     expect(rows.length).toBe(5);
     expect(screen.getByTestId("drill-live-queue").textContent).toContain("queue 4");
+  });
+
+  it("follows one request end to end and sums its hops against the reported latency", async () => {
+    await loadExample();
+    await waitForRun();
+    fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
+    fireEvent.click(canvasNode("Primary database"));
+    await waitFor(() => {
+      expect(screen.getByTestId("drill-panel")).toBeInTheDocument();
+    });
+
+    // Nothing is followed until a reader picks a request, and the panel says how to.
+    expect(screen.getByTestId("drill-path-hint")).toBeInTheDocument();
+
+    /*
+     * Follow a request that the trace reports to its end. The requests inside a station at one instant
+     * are a mix, so the test walks the buttons until it finds one whose journey the trace finished; the
+     * assertion is about the sum, not about which request happened to be picked.
+     */
+    const follows = screen.getByTestId("drill-inside").querySelectorAll("tbody tr th button");
+    expect(follows.length).toBeGreaterThan(0);
+    let matched = false;
+    for (const button of follows) {
+      fireEvent.click(button);
+      const total = screen.getByTestId("drill-path-total").textContent ?? "";
+      const visits = screen.getByTestId("drill-path").querySelectorAll('[data-testid^="drill-path-visit-"]');
+      expect(visits.length).toBeGreaterThan(0);
+      if (total.includes("reported end to end")) {
+        // The sum of the visits is the trace's own end-to-end latency, and the panel says so.
+        expect(total).toContain("the sum matches the reported latency");
+        const hops = /(\d+) hop\(s\) summing to (\d+) ms · reported end to end (\d+) ms/.exec(total);
+        expect(hops).not.toBeNull();
+        expect(hops?.[2]).toBe(hops?.[3]);
+        matched = true;
+        break;
+      }
+      expect(total).toContain("the trace reports no end-to-end latency for this request");
+    }
+    expect(matched, "the example must contain at least one request the trace carries to its end").toBe(true);
   });
 });
 
