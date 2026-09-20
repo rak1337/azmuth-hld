@@ -10,7 +10,7 @@
   },
   "authorization": {
     "application_implementation": "AUTHORIZED_SCOPE_M0.2-M0.5",
-    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, then 'yeah do it and continue rest of the implementation' extending scope to GRAPH-001, UI-001 and SIM-001 with reviews deferred. Revamp: on 2026-09-20 the user rejected the UI-001 surface as unusable and as not a visualizing tool, and authorized a full workbench rebuild with the simulation engine wired to the UI. UI direction: on 2026-09-20 the user required the better-ui skill family as the UI standard, dark mode as the default, a playable workbench, live simulation, animated traffic and per-component drill-down. Full-product direction: on 2026-09-20 the user authorized implementing the whole blueprint, every release R0-R13, as far as is achievable without external accounts or provisioning, and authorized integration into main and reuse of ports 5173/8080.",
+    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, then 'yeah do it and continue rest of the implementation' extending scope to GRAPH-001, UI-001 and SIM-001 with reviews deferred. Revamp: on 2026-09-20 the user rejected the UI-001 surface as unusable and as not a visualizing tool, and authorized a full workbench rebuild with the simulation engine wired to the UI. UI direction: on 2026-09-20 the user required the better-ui skill family as the UI standard, dark mode as the default, a playable workbench, live simulation, animated traffic and per-component drill-down. Full-product direction: on 2026-09-20 the user authorized implementing the whole blueprint, every release R0-R13, as far as is achievable without external accounts or provisioning, and authorized integration into main and reuse of ports 5173/8080. Scope expansion 2026-09-20: the user rejected the component vocabulary as far too small (a load balancer alone has L4 and L7 kinds), asked for load analysis at 100 and 10000 requests per second, minute and hour with scaling guidance, per-component interiors, and reference architectures for real products. Authorized GRAPH-003, SIM-003, UI-004 and KNOW-002.",
     "scope": "Every release R0-R13 of the blueprint, as far as it needs no external account or provisioning. Reviews remain deferred by the user; integration is authorized. KNOW-001 is therefore authorized.",
     "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "scope_override_record": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
@@ -244,6 +244,23 @@
       "base_sha": "8f32d84478550df77706e82ba359683eb55e5e36",
       "status": "authorized_unblocked",
       "note": "SIM-002's trace and route are integrated, so this is startable. UI-002 reserved the transport bar and a node state area for it."
+    },
+    "GRAPH-003": {
+      "packet": "docs/10-project/tasks/GRAPH-003.md",
+      "status": "authorized_not_started",
+      "note": "Sequenced after UI-003 because regenerating the contract types would collide with the workbench agent."
+    },
+    "SIM-003": {
+      "packet": "docs/10-project/tasks/SIM-003.md",
+      "status": "authorized_not_started"
+    },
+    "UI-004": {
+      "packet": "docs/10-project/tasks/UI-004.md",
+      "status": "authorized_not_started"
+    },
+    "KNOW-002": {
+      "packet": "docs/10-project/tasks/KNOW-002.md",
+      "status": "authorized_not_started"
     }
   }
 }
