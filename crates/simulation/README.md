@@ -17,4 +17,4 @@ Deriving a model from a System Graph is **not** implemented — no mapping is sp
 Unreviewed: the Codex review requested changes (R01, R03, R08) which are remediated here, and the fixes
 need re-review at the recorded candidate SHA.
 
-Commands: `cargo test -p visulog-simulation`.
+Commands: `cargo test -p azmuth-simulation`.

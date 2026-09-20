@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
+use azmuth_api::{VALIDATE_PATH, router};
+use azmuth_domain::{MAX_DOCUMENT_BYTES, REPORT_VERSION};
 use serde_json::{Value, json};
 use tower::ServiceExt;
-use visulog_api::{VALIDATE_PATH, router};
-use visulog_domain::{MAX_DOCUMENT_BYTES, REPORT_VERSION};
 
 /// The six fixtures the committed JSON Schema cannot reject, because they break referential rules.
 const SEMANTIC_ONLY: [&str; 6] = [

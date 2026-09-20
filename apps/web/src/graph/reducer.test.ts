@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Graph } from "@visulog/contracts";
+import type { Graph } from "@azmuth/contracts";
 
 import {
   createEditorState,

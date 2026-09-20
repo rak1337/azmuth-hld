@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "cargo run -p visulog-api",
+      command: "cargo run -p azmuth-api",
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: false,
       stdout: "pipe",
@@ -25,7 +25,7 @@ export default defineConfig({
       timeout: 240_000,
     },
     {
-      command: "pnpm --filter @visulog/web dev",
+      command: "pnpm --filter @azmuth/web dev",
       url: "http://127.0.0.1:5173",
       reuseExistingServer: false,
       stdout: "pipe",

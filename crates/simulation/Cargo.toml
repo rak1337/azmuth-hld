@@ -1,12 +1,12 @@
 [package]
-name = "visulog-simulation"
+name = "azmuth-simulation"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-visulog-domain = { workspace = true }
+azmuth-domain = { workspace = true }
 
 [lints]
 workspace = true

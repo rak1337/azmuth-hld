@@ -16,7 +16,7 @@ import { expect, test } from "@playwright/test";
 
 declare global {
   interface Window {
-    __visulogBenchmark?: {
+    __azmuthBenchmark?: {
       readonly startedAt: number;
       readonly nodeCountReachedAt: number | null;
     };
@@ -78,11 +78,11 @@ test.setTimeout(240_000);
 
 test("measures a deterministic 500-node graph", async ({ page, browser }) => {
   await page.addInitScript((expectedNodeCount: number) => {
-    window.__visulogBenchmark = { startedAt: performance.now(), nodeCountReachedAt: null };
+    window.__azmuthBenchmark = { startedAt: performance.now(), nodeCountReachedAt: null };
     const poll = (): void => {
       if (document.querySelectorAll(".react-flow__node").length >= expectedNodeCount) {
-        window.__visulogBenchmark = {
-          startedAt: window.__visulogBenchmark?.startedAt ?? performance.now(),
+        window.__azmuthBenchmark = {
+          startedAt: window.__azmuthBenchmark?.startedAt ?? performance.now(),
           nodeCountReachedAt: performance.now(),
         };
         return;
@@ -99,12 +99,12 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
     timeout: 60_000,
   });
 
-  await page.waitForFunction(() => window.__visulogBenchmark?.nodeCountReachedAt != null, undefined, {
+  await page.waitForFunction(() => window.__azmuthBenchmark?.nodeCountReachedAt != null, undefined, {
     timeout: 120_000,
   });
 
   const render = await page.evaluate(() => {
-    const bench = window.__visulogBenchmark;
+    const bench = window.__azmuthBenchmark;
     if (bench === undefined || bench.nodeCountReachedAt === null) {
       return null;
     }
@@ -187,7 +187,7 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
     "## How to reproduce",
     "",
     "```sh",
-    "pnpm --filter @visulog/web benchmark",
+    "pnpm --filter @azmuth/web benchmark",
     "```",
     "",
     `The journey opens \`/?benchmark=${String(NODE_COUNT)}\`, which seeds a deterministic graph built by`,
@@ -202,7 +202,7 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
     "| Item | Value |",
     "| --- | --- |",
     `| Date (UTC) | ${date} |`,
-    `| Command | pnpm --filter @visulog/web benchmark |`,
+    `| Command | pnpm --filter @azmuth/web benchmark |`,
     `| Node.js | ${process.version} |`,
     `| Browser | ${browser.browserType().name()} ${browser.version()} |`,
     `| Playwright | ${playwrightVersion()} |`,

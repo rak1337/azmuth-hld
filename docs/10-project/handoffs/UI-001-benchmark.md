@@ -9,7 +9,7 @@ This file is written by `tests/benchmark/benchmark.spec.ts`.
 ## How to reproduce
 
 ```sh
-pnpm --filter @visulog/web benchmark
+pnpm --filter @azmuth/web benchmark
 ```
 
 The journey opens `/?benchmark=500`, which seeds a deterministic graph built by
@@ -24,7 +24,7 @@ The journey opens `/?benchmark=500`, which seeds a deterministic graph built by
 | Item | Value |
 | --- | --- |
 | Date (UTC) | 2026-09-20T13:30:05.707Z |
-| Command | pnpm --filter @visulog/web benchmark |
+| Command | pnpm --filter @azmuth/web benchmark |
 | Node.js | v26.8.2 |
 | Browser | chromium 153.0.8010.12 |
 | Playwright | 1.63.0 |

@@ -103,7 +103,7 @@ restored run with an uninterrupted one.
 
 ## Validation
 
-`cargo test -p visulog-simulation` covers analytically solvable single-server and two-server fixtures
+`cargo test -p azmuth-simulation` covers analytically solvable single-server and two-server fixtures
 with hand-computed expected values, conservation, rejected overload, deterministic replay, tie ordering,
 cancellation, both budgets, empty latency samples and snapshot restoration. No fixture compares
 floating-point values, because none exist.

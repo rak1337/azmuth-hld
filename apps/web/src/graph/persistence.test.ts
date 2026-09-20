@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { Graph } from "@visulog/contracts";
-import limits from "@visulog/contracts/schema/contract-limits.json";
+import type { Graph } from "@azmuth/contracts";
+import limits from "@azmuth/contracts/schema/contract-limits.json";
 
 import hierarchyFixture from "../../../../packages/contracts/fixtures/valid/hierarchy.json";
 import minimalFixture from "../../../../packages/contracts/fixtures/valid/minimal.json";

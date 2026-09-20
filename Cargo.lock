@@ -70,6 +70,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "azmuth-api"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "azmuth-domain",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "azmuth-domain"
+version = "0.0.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "azmuth-simulation"
+version = "0.0.0"
+dependencies = [
+ "azmuth-domain",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -699,37 +730,6 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
-
-[[package]]
-name = "visulog-api"
-version = "0.0.0"
-dependencies = [
- "axum",
- "serde",
- "serde_json",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "visulog-domain",
-]
-
-[[package]]
-name = "visulog-domain"
-version = "0.0.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "visulog-simulation"
-version = "0.0.0"
-dependencies = [
- "visulog-domain",
-]
 
 [[package]]
 name = "wasi"

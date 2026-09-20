@@ -1,10 +1,10 @@
 [package]
-name = "visulog-domain"
+name = "azmuth-domain"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "VisuLog System Graph contract v0 and validation semantics."
+description = "Azmuth System Graph contract v0 and validation semantics."
 
 [dependencies]
 schemars = { workspace = true }

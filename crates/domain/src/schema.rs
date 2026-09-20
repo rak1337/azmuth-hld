@@ -11,7 +11,7 @@
 //! relationship matrix — which depends on the kinds of the *referenced* nodes and is referential rather
 //! than local. A consumer must never treat schema acceptance as semantic validity.
 //!
-//! Regenerate with `cargo run -p visulog-domain --example export_schema`.
+//! Regenerate with `cargo run -p azmuth-domain --example export_schema`.
 
 use schemars::schema_for;
 use serde_json::{Map, Value, json};

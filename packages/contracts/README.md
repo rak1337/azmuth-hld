@@ -22,10 +22,10 @@ Generated browser transport types for the versioned System Graph contract. **Rus
 
 ## Regenerating
 
-    cargo run -p visulog-domain --example export_schema
-    pnpm --filter @visulog/contracts gen
+    cargo run -p azmuth-domain --example export_schema
+    pnpm --filter @azmuth/contracts gen
 
-`pnpm contracts:check` (or `pnpm --filter @visulog/contracts check`) fails when any committed TypeScript
+`pnpm contracts:check` (or `pnpm --filter @azmuth/contracts check`) fails when any committed TypeScript
 artifact is stale, and Rust tests fail when a committed schema is stale. CI runs the gate.
 
 The contracts are implemented but **unreviewed**: a Codex review requested changes that have been

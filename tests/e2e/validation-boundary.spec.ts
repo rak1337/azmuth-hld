@@ -20,7 +20,7 @@ function fixture(kind: string, name: string): unknown {
 
 async function storeGraph(page: Page, graph: unknown): Promise<void> {
   await page.evaluate((value) => {
-    window.localStorage.setItem("visulog.system-graph.0.1.0", JSON.stringify(value));
+    window.localStorage.setItem("azmuth.system-graph.0.1.0", JSON.stringify(value));
   }, graph);
 }
 

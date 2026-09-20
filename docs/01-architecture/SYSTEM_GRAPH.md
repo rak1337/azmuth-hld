@@ -141,9 +141,9 @@ The declared limits are not mutually consistent: a document at the collection ma
 
 ## Verification
 
-`cargo test -p visulog-domain` covers the fixture set, the Rust → JSON → Rust round-trip and the
-presence of the derived schema constraints; `pnpm --filter @visulog/contracts test` validates the same
+`cargo test -p azmuth-domain` covers the fixture set, the Rust → JSON → Rust round-trip and the
+presence of the derived schema constraints; `pnpm --filter @azmuth/contracts test` validates the same
 fixtures against the generated artifacts and proves the drift gate fails on a tampered declaration;
 `pnpm contracts:check` fails when the committed TypeScript no longer matches the committed schema, and it
-runs in CI. Regenerate with `cargo run -p visulog-domain --example export_schema` and `pnpm contracts:gen`.
+runs in CI. Regenerate with `cargo run -p azmuth-domain --example export_schema` and `pnpm contracts:gen`.
 None of this is review-approved.

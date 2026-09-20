@@ -8,7 +8,7 @@
 //! window ends contributes the part of its interval that falls inside the window. The backlog and
 //! two-server fixtures assert exactly that.
 
-use visulog_simulation::{
+use azmuth_simulation::{
     ArrivalSpec, Engine, Event, EventKind, LatencyStats, Limits, MAX_SERVERS, Metrics, QueueSpec,
     Scenario, ServiceSpec, StopReason,
 };

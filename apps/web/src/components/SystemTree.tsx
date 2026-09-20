@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
-import type { Node, NodeId } from "@visulog/contracts";
+import type { Node, NodeId } from "@azmuth/contracts";
 
 import { NODE_KIND_LABELS } from "../graph/model";
 

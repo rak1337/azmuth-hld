@@ -87,7 +87,7 @@ test("keyboard-only add, select, rename, delete, undo, redo, save and load", asy
 test("a corrupted stored document is refused instead of half-loaded", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
-    window.localStorage.setItem("visulog.system-graph.0.1.0", "{ not json");
+    window.localStorage.setItem("azmuth.system-graph.0.1.0", "{ not json");
   });
   await page.reload();
 

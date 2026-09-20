@@ -3,7 +3,7 @@
  *
  * Two kinds of data are kept strictly apart:
  *
- * - **Contract semantics** (`Graph` from `@visulog/contracts`): nodes, kinds, labels, configuration,
+ * - **Contract semantics** (`Graph` from `@azmuth/contracts`): nodes, kinds, labels, configuration,
  *   edges and provenance. Rust remains the authority for these and for their validation.
  * - **View data** (`layout`, `selectedNodeId`): where a node is drawn and what is selected. A
  *   position is never part of graph identity, is never written into the contract document, and can be
@@ -16,8 +16,8 @@
  * a deterministic grid, so the same action sequence always produces the same editor state.
  */
 
-import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind, Relationship } from "@visulog/contracts";
-import limits from "@visulog/contracts/schema/contract-limits.json";
+import type { Edge, Graph, Node, NodeConfiguration, NodeId, NodeKind, Relationship } from "@azmuth/contracts";
+import limits from "@azmuth/contracts/schema/contract-limits.json";
 
 /** Contract version this editor speaks. Must match `packages/contracts/schema`. */
 export const SCHEMA_VERSION = "0.1.0";

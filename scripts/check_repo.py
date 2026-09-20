@@ -59,7 +59,7 @@ for folder in sorted((ROOT / "skills").iterdir()):
         require((ROOT / adapter / folder.name).resolve() == folder.resolve(),
                 f"Broken skill adapter: {adapter}/{folder.name}")
 
-for adapter in ["CLAUDE.md", "DEEPSEEK.md", ".cursor/rules/visulog.mdc"]:
+for adapter in ["CLAUDE.md", "DEEPSEEK.md", ".cursor/rules/azmuth.mdc"]:
     require("AGENTS.md" in (ROOT / adapter).read_text(), f"Adapter missing canonical entry: {adapter}")
 
 if errors:

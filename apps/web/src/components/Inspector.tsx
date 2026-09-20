@@ -12,8 +12,8 @@
 
 import { useState, type FormEvent } from "react";
 
-import type { Node, NodeConfiguration, NodeId, NodeKind } from "@visulog/contracts";
-import { Button } from "@visulog/ui";
+import type { Node, NodeConfiguration, NodeId, NodeKind } from "@azmuth/contracts";
+import { Button } from "@azmuth/ui";
 
 import {
   CONFIG_ENUM_OPTIONS,

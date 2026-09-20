@@ -6,11 +6,11 @@
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::Value;
-use visulog_domain::{
+use azmuth_domain::{
     MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_ID_BYTES, MAX_LABEL_BYTES, MAX_NESTING_DEPTH, MAX_NODES,
     MAX_REFERENCE_BYTES, NodeKind, Relationship, is_allowed,
 };
+use serde_json::Value;
 
 fn artifact(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -65,7 +65,7 @@ fn committed_matrix_matches_the_rust_rule() {
     actual.sort();
     assert_eq!(
         actual, sorted_expected,
-        "regenerate with: cargo run -p visulog-domain --example export_schema"
+        "regenerate with: cargo run -p azmuth-domain --example export_schema"
     );
     assert_eq!(
         triples.len(),
@@ -90,11 +90,11 @@ fn committed_limits_match_the_rust_constants() {
 #[test]
 fn committed_report_schema_matches_the_rust_source() {
     let committed = artifact("validation-report-0.1.0.schema.json");
-    let expected = visulog_domain::validation_report_schema();
+    let expected = azmuth_domain::validation_report_schema();
 
     assert_eq!(
         committed, expected,
-        "regenerate with: cargo run -p visulog-domain --example export_schema"
+        "regenerate with: cargo run -p azmuth-domain --example export_schema"
     );
     assert_eq!(committed["title"], "ValidationReport");
     // The report contract carries its own version; it must not be tied to the document's.

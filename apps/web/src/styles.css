@@ -1,10 +1,10 @@
 @import "tailwindcss";
-@import "@visulog/ui/tokens.css";
+@import "@azmuth/ui/tokens.css";
 
 /*
  * UI-001 workbench layout.
  *
- * Only design tokens from @visulog/ui are used for surface, text, status, spacing, radius and motion.
+ * Only design tokens from @azmuth/ui are used for surface, text, status, spacing, radius and motion.
  * No literal colours: meaning is carried by tokens, and every token that signals status also has text
  * beside it in the markup, so colour is never the only cue.
  */
@@ -346,7 +346,7 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   .tree-item,
-  .visulog-button,
+  .azmuth-button,
   .react-flow__node,
   .react-flow__edge {
     transition: none;

@@ -21,7 +21,7 @@ async function pressEnter(page: Page, name: string): Promise<void> {
 /** Writes a document into the storage the Load control reads. */
 async function storeGraph(page: Page, graph: unknown): Promise<void> {
   await page.evaluate((value) => {
-    window.localStorage.setItem("visulog.system-graph.0.1.0", JSON.stringify(value));
+    window.localStorage.setItem("azmuth.system-graph.0.1.0", JSON.stringify(value));
   }, graph);
 }
 

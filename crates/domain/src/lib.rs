@@ -1,4 +1,4 @@
-//! VisuLog System Graph contract v0 (`schema_version` 0.1.0).
+//! Azmuth System Graph contract v0 (`schema_version` 0.1.0).
 //!
 //! This crate is the canonical semantic source for the System Graph (ADR-0003). It owns the graph
 //! types, validation rules, serialization behaviour and the JSON Schema used to generate browser

@@ -4,7 +4,7 @@ Use one task owner and one integrator per integration cycle. Models can change b
 
 The integrator serializes assignments in `coordination/ASSIGNMENTS.json`. It alone edits shared state, milestones and assignments during concurrent work. Task agents write separate task, review and handoff files, then request reconciliation. Git-tracked JSON is an audit record, not an atomic lock. Do not let independent agents race to claim work; the integrator must assign first. Dependency overlaps and shared contracts are resolved before coding.
 
-After resumption and pre-review, create a separate branch/worktree per concurrent task, for example `git worktree add ../VisuLog-task-001 -b codex/task-001 main`. Branch names may identify another harness when explicitly requested. Never share a writable checkout between simultaneous coding models. Keep shared-contract changes serialized, or define the contract first and depend on its accepted revision.
+After resumption and pre-review, create a separate branch/worktree per concurrent task, for example `git worktree add ../Azmuth-task-001 -b codex/task-001 main`. Branch names may identify another harness when explicitly requested. Never share a writable checkout between simultaneous coding models. Keep shared-contract changes serialized, or define the contract first and depend on its accepted revision.
 
 An assignment records task ID, owner/session, base SHA, branch, absolute worktree path, reserved paths/contracts, dependencies, started_at, heartbeat_at and status. Update at checkpoints. A stale heartbeat means unknown liveness, not permission to steal ownership. The integrator checks process/session and dirty state, saves a handoff, then explicitly transfers ownership. No blind resets, forced checkout or force-push.
 

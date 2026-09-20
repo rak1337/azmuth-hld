@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Graph, ValidationReport } from "@visulog/contracts";
+import type { Graph, ValidationReport } from "@azmuth/contracts";
 
 import {
   VALIDATE_ENDPOINT,

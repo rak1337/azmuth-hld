@@ -1,5 +1,5 @@
 {
-  "name": "visulog",
+  "name": "azmuth",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,10 +13,10 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "dev:api": "cargo run -p visulog-api",
-    "dev:web": "pnpm --filter @visulog/web dev",
-    "contracts:gen": "pnpm --filter @visulog/contracts gen",
-    "contracts:check": "pnpm --filter @visulog/contracts check",
+    "dev:api": "cargo run -p azmuth-api",
+    "dev:web": "pnpm --filter @azmuth/web dev",
+    "contracts:gen": "pnpm --filter @azmuth/contracts gen",
+    "contracts:check": "pnpm --filter @azmuth/contracts check",
     "e2e": "playwright test"
   },
   "devDependencies": {

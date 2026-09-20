@@ -33,4 +33,4 @@ therefore be structurally valid and still be rejected by Rust, and no screen cla
 
 ## Commands
 
-`pnpm --filter @visulog/web dev` (binds `127.0.0.1:5173`), `pnpm --filter @visulog/web test`, `pnpm --filter @visulog/web typecheck`, `pnpm --filter @visulog/web lint`, `pnpm --filter @visulog/web benchmark`.
+`pnpm --filter @azmuth/web dev` (binds `127.0.0.1:5173`), `pnpm --filter @azmuth/web test`, `pnpm --filter @azmuth/web typecheck`, `pnpm --filter @azmuth/web lint`, `pnpm --filter @azmuth/web benchmark`.

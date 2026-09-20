@@ -8,8 +8,8 @@
 
 import { useState } from "react";
 
-import type { NodeKind } from "@visulog/contracts";
-import { Button } from "@visulog/ui";
+import type { NodeKind } from "@azmuth/contracts";
+import { Button } from "@azmuth/ui";
 
 import { NODE_KINDS, kindLabel } from "../graph/model";
 

@@ -181,10 +181,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@visulog/contracts':
+      '@azmuth/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@visulog/ui':
+      '@azmuth/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@xyflow/react':
