@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "@visulog/ui/tokens.css";
 
+/*
+ * UI-001 workbench layout.
+ *
+ * Only design tokens from @visulog/ui are used for surface, text, status, spacing, radius and motion.
+ * No literal colours: meaning is carried by tokens, and every token that signals status also has text
+ * beside it in the markup, so colour is never the only cue.
+ */
+
 :root {
   color-scheme: light dark;
 }
@@ -23,6 +31,12 @@ body {
   border-top: 1px solid var(--color-border);
 }
 
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+
 .app-subtitle {
   margin: var(--space-1) 0;
   color: var(--color-text-muted);
@@ -32,6 +46,42 @@ body {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
 }
+
+/* ---------------------------------------------------------------- toolbar */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.toolbar-group label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.toolbar-note {
+  flex: 1 1 18rem;
+  min-width: 12rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------------- workbench */
 
 .workbench {
   display: grid;
@@ -45,6 +95,7 @@ body {
 }
 
 .pane {
+  min-width: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -54,11 +105,6 @@ body {
 .pane h2 {
   margin: 0 0 var(--space-2);
   font-size: 1rem;
-}
-
-.pane p {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .pane-tree {
@@ -77,9 +123,232 @@ body {
   grid-area: timeline;
 }
 
+.empty-state {
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.warning-text {
+  margin: var(--space-2) 0 0;
+  color: var(--color-status-attention);
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------------- canvas */
+
+.canvas-flow {
+  height: 26rem;
+  min-height: 20rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.graph-node {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 12rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.graph-node-selected {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.graph-node-label {
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.graph-node-kind {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------ system tree */
+
+.tree-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.system-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 24rem;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+}
+
+.system-tree:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tree-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--motion-fast) ease-out;
+}
+
+.tree-item-selected {
+  /* An inset marker bar, not a colour-only signal: the row also renders ▶ and the word "selected". */
+  box-shadow: inset 3px 0 0 0 var(--color-accent);
+  background: var(--color-surface);
+}
+
+.tree-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.tree-marker {
+  color: var(--color-text-muted);
+}
+
+.tree-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tree-kind,
+.tree-selected-text {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* -------------------------------------------------------------- inspector */
+
+.inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.inspector-fact {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspector-form,
+.inspector-danger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.inspector-form h3,
+.inspector-danger h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.inspector-danger p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.85rem;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------------- status */
+
+.status-region {
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.status-region h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.status-region p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ narrow view */
+
 @media (max-width: 900px) {
   .workbench {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "canvas" "tree" "inspector" "timeline";
+  }
+
+  /* The inspector stays usable on a narrow screen: full width, controls never overflow. */
+  .pane-inspector {
+    width: 100%;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+  }
+
+  .canvas-flow {
+    height: 20rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-item,
+  .visulog-button,
+  .react-flow__node,
+  .react-flow__edge {
+    transition: none;
   }
 }

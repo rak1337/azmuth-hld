@@ -13,19 +13,27 @@
   the other 6 are referential invariants that JSON Schema cannot express and remain Rust-only. That gap
   is documented explicitly and returned for review as R07b rather than papered over.
 
-### GRAPH-001 System Graph contract v0 (candidate, not integrated)
+### UI-001 canvas and design spike (candidate, unreviewed, not integrated)
 
-- Implemented the versioned contract in `crates/domain`: envelope, nodes, edges, kind-specific
-  configuration, edge behaviour with explicit units and bounds, provenance and a closed error-code set.
-- Validation: dangling endpoints, duplicate ids, missing parents, containment cycles, nesting depth,
-  relationship matrix, configuration/kind mismatch, declared ranges and document limits. Dependency
-  cycles are accepted; errors are deterministic and never partial.
-- Cross-language numbers: `payload_bytes` travels as a decimal string so values above 2^53 - 1 stay exact.
-- Generator decision (ADR-0007): Rust is canonical, `schemars` emits a committed JSON Schema, and
-  `json-schema-to-typescript` generates committed browser types, each with a drift check.
-- Added 5 valid and 10 invalid shared fixtures under `packages/contracts/fixtures`, exercised from both
-  Rust and TypeScript; `docs/01-architecture/SYSTEM_GRAPH.md` now describes the implemented v0.
-- Unreviewed: the user deferred Codex reviews, so this contract has no approval and is not integrated.
+- Replaced the placeholder workbench shell with a 2D System Graph editor over the generated contract:
+  pure editor model and reducer (add, rename, change kind with configuration reset, permitted
+  configuration edit, move, delete with edge cleanup, select, load, reset, undo, redo), deterministic
+  counter-based ids and grid positions, and view state (position, selection) kept out of the contract
+  document.
+- Added `@xyflow/react` canvas, a keyboard-operable `role="tree"` system tree as the accessible
+  alternative, an inspector with focus restoration to the tree after deletion, and a toolbar with add,
+  undo, redo, save and load. **The canvas is not itself accessible and no WCAG conformance is claimed.**
+- Added `localStorage` persistence validated with `ajv` against the committed JSON Schema; an invalid
+  or corrupt document is refused and never partially loaded. Rust remains the authoritative validator
+  and no HTTP import route exists.
+- Added unit tests for the reducer and persistence, keyboard browser journeys that use no pointer
+  input, and a measured 500-node benchmark whose numbers are written to
+  `docs/10-project/handoffs/UI-001-benchmark.md` and explicitly labelled as a single local measurement
+  on one machine, not a release budget or a promise.
+- Every empty region states that it is empty in text; no graph, metric, recommendation or evidence
+  content is invented.
+- Unreviewed and unintegrated when first built; a Codex post-code review later requested changes
+  (R02, R04–R07) which are being remediated on this branch.
 
 ### BOOT-001 executable foundation (candidate, not integrated)
 

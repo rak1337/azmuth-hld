@@ -1,8 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
+import type { NodeId, NodeKind } from "@visulog/contracts";
 import { Button } from "@visulog/ui";
 
+import { Canvas } from "./components/Canvas";
+import { Inspector } from "./components/Inspector";
+import { SystemTree } from "./components/SystemTree";
+import { Toolbar } from "./components/Toolbar";
+import {
+  createEditorState,
+  createEmptyEditorState,
+  createSeededGraph,
+  edgesTouching,
+  findNode,
+  kindLabel,
+  toGraph,
+  type EditorState,
+  type NodeConfigurationInput,
+  type Point,
+} from "./graph/model";
+import { loadStoredGraph, saveGraph } from "./graph/persistence";
+import { canRedo, canUndo, editorReducer } from "./graph/reducer";
 import { fetchHealth, type HealthState } from "./health";
+
+/**
+ * Reads `?benchmark=<n>`.
+ *
+ * A malformed or non-positive value is ignored; the benchmark journey is opt-in and never a default.
+ */
+function benchmarkNodeCount(search: string): number | null {
+  const raw = new URLSearchParams(search).get("benchmark");
+  if (raw === null) {
+    return null;
+  }
+  const count = Number.parseInt(raw, 10);
+  return Number.isFinite(count) && count > 0 ? count : null;
+}
+
+/** Initial editor state: empty, or the deterministic benchmark seed when the query asks for one. */
+function seedEditorState(): EditorState {
+  const count = benchmarkNodeCount(window.location.search);
+  return count === null ? createEmptyEditorState() : createEditorState(createSeededGraph(count));
+}
 
 function useHealth() {
   const [state, setState] = useState<HealthState>({ kind: "loading" });
@@ -26,65 +65,192 @@ function useHealth() {
 function HealthIndicator({ state }: { state: HealthState }) {
   if (state.kind === "ok") {
     return (
-      <p className="health" role="status">
+      <p className="health" role="status" aria-label="API health">
         <span aria-hidden="true">[ok]</span> API reached: {state.service} v{state.version}
       </p>
     );
   }
   if (state.kind === "error") {
     return (
-      <p className="health" role="status">
+      <p className="health" role="status" aria-label="API health">
         <span aria-hidden="true">[error]</span> API unavailable: {state.message}
       </p>
     );
   }
   return (
-    <p className="health" role="status">
+    <p className="health" role="status" aria-label="API health">
       <span aria-hidden="true">[...]</span> Checking API
     </p>
   );
 }
 
 /**
- * BOOT-001 workbench shell.
+ * UI-001 graph workbench spike.
  *
- * Every region is an explicit empty state. No graph, metric, recommendation or evidence is invented;
- * those arrive with GRAPH-001, UI-001 and SIM-001.
+ * The shell composes a header with the API health indicator, a toolbar, the system tree, the canvas,
+ * the inspector, an untouched causal timeline and a text status region. No graph, metric,
+ * recommendation or evidence content is invented: an empty region says it is empty, and every
+ * mutation reports what it did as text.
+ *
+ * `?benchmark=<n>` seeds a deterministic graph for the optional 500-node benchmark journey. It is a
+ * rendering-scale fixture, not a measurement and not a model of a real system.
  */
 export function App() {
-  const { state, recheck } = useHealth();
+  const { state: health, recheck } = useHealth();
+  const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
+  const [status, setStatus] = useState("No changes yet.");
+  const treeRef = useRef<HTMLUListElement | null>(null);
+
+  const selectedNode =
+    editor.selectedNodeId === null ? undefined : findNode(editor.document, editor.selectedNodeId);
+
+  const handleAddNode = (kind: NodeKind): void => {
+    dispatch({ type: "node/add", kind });
+    setStatus(`Added a ${kindLabel(kind)} node. It is selected and ready to rename.`);
+  };
+
+  const handleSelect = (id: NodeId | null): void => {
+    dispatch({ type: "node/select", id });
+  };
+
+  const handleMove = (id: NodeId, position: Point): void => {
+    dispatch({ type: "node/move", id, position });
+    setStatus(`Moved ${id} to x=${String(position.x)}, y=${String(position.y)}. Position is view data.`);
+  };
+
+  const handleRename = (id: NodeId, label: string): void => {
+    dispatch({ type: "node/rename", id, label });
+    setStatus(`Renamed ${id} to “${label}”.`);
+  };
+
+  const handleChangeKind = (id: NodeId, kind: NodeKind): void => {
+    dispatch({ type: "node/changeKind", id, kind });
+    setStatus(
+      `Changed ${id} to kind ${kindLabel(kind)}. Its configuration was reset to the permitted defaults for that kind.`,
+    );
+  };
+
+  const handleConfigure = (id: NodeId, configuration: NodeConfigurationInput): void => {
+    dispatch({ type: "node/configure", id, configuration });
+    setStatus(`Updated the permitted configuration of ${id}.`);
+  };
+
+  const handleDelete = (id: NodeId): void => {
+    const removedEdgeCount = edgesTouching(editor.document, id).length;
+    dispatch({ type: "node/delete", id });
+    setStatus(
+      `Deleted ${id} and ${String(removedEdgeCount)} edge(s) that touched it. Focus moved to the system tree.`,
+    );
+    // The tree is the accessible path to the graph, so it is the sensible place to land.
+    treeRef.current?.focus();
+  };
+
+  const handleUndo = (): void => {
+    dispatch({ type: "history/undo" });
+    setStatus("Undid the last change.");
+  };
+
+  const handleRedo = (): void => {
+    dispatch({ type: "history/redo" });
+    setStatus("Redid the last change.");
+  };
+
+  const handleSave = (): void => {
+    // Persist the contract document only: positions and selection are view data and are dropped here.
+    const graph = toGraph(editor);
+    const result = saveGraph(graph);
+    if (result.ok) {
+      setStatus(
+        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges to local storage after JSON Schema validation.`,
+      );
+    } else {
+      setStatus(`Save failed. Nothing was written. ${result.message}`);
+    }
+  };
+
+  const handleLoad = (): void => {
+    const result = loadStoredGraph();
+    if (result.ok) {
+      dispatch({ type: "document/load", graph: result.value });
+      setStatus(
+        `Loaded ${String(result.value.nodes.length)} nodes and ${String(result.value.edges.length)} edges from local storage.`,
+      );
+    } else {
+      // A rejected document is never partially applied.
+      setStatus(`Load failed. The editor is unchanged. ${result.message}`);
+    }
+  };
 
   return (
     <>
       <header className="app-header">
         <h1>VisuLog</h1>
         <p className="app-subtitle">
-          Foundation shell. No system graph is loaded and no simulation has run.
+          System Graph workbench spike. The editor holds {String(editor.document.nodes.length)} nodes
+          and {String(editor.document.edges.length)} edges. No simulation has run.
         </p>
-        <HealthIndicator state={state} />
+        <HealthIndicator state={health} />
       </header>
+
+      <Toolbar
+        canUndo={canUndo(editor)}
+        canRedo={canRedo(editor)}
+        onAddNode={handleAddNode}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onSave={handleSave}
+        onLoad={handleLoad}
+      />
 
       <main className="workbench">
         <section aria-labelledby="tree-heading" className="pane pane-tree">
           <h2 id="tree-heading">System tree</h2>
-          <p>Empty. Hierarchical navigation arrives with the graph contract.</p>
+          <SystemTree
+            nodes={editor.document.nodes}
+            selectedNodeId={editor.selectedNodeId}
+            onSelect={handleSelect}
+            containerRef={treeRef}
+          />
         </section>
 
         <section aria-labelledby="canvas-heading" className="pane pane-canvas">
           <h2 id="canvas-heading">Canvas</h2>
-          <p>Empty. Nodes, edges and editing arrive with the canvas spike.</p>
+          <Canvas
+            nodes={editor.document.nodes}
+            edges={editor.document.edges}
+            layout={editor.layout}
+            selectedNodeId={editor.selectedNodeId}
+            onSelectNode={handleSelect}
+            onMoveNode={handleMove}
+          />
         </section>
 
         <aside aria-labelledby="inspector-heading" className="pane pane-inspector">
           <h2 id="inspector-heading">Inspector</h2>
-          <p>Empty. Selection details appear once a graph can be selected.</p>
+          <Inspector
+            node={selectedNode}
+            onRename={handleRename}
+            onChangeKind={handleChangeKind}
+            onConfigure={handleConfigure}
+            onDelete={handleDelete}
+          />
         </aside>
 
         <section aria-labelledby="timeline-heading" className="pane pane-timeline">
           <h2 id="timeline-heading">Causal timeline</h2>
-          <p>Empty. Simulation events arrive with the deterministic engine spike.</p>
+          <p className="empty-state">
+            Empty. No simulation has run, so there are no events to show. Simulation events arrive
+            with the deterministic engine spike.
+          </p>
         </section>
       </main>
+
+      <section className="status-region" aria-labelledby="status-heading">
+        <h2 id="status-heading">Status</h2>
+        <p role="status" aria-label="Workbench status">
+          {status}
+        </p>
+      </section>
 
       <footer className="app-footer">
         <Button onClick={recheck}>Recheck API</Button>

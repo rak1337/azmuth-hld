@@ -9,10 +9,14 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "benchmark": "playwright test --config ../../playwright.benchmark.config.ts"
   },
   "dependencies": {
+    "@visulog/contracts": "workspace:*",
     "@visulog/ui": "workspace:*",
+    "@xyflow/react": "12.11.6",
+    "ajv": "8.20.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
