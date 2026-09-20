@@ -15,6 +15,7 @@
 
 import type { Graph, NodeKind } from "@azmuth-hld/contracts";
 
+import type { CapacityRunInputs } from "./capacityTypes";
 import { derivedIngress } from "./frame";
 import type { RunInputs, SimulateRequest } from "./types";
 
@@ -236,6 +237,33 @@ export function toRunInputs(settings: RunSettings): RunInputs {
     max_events: settings.maxEvents,
     max_sim_time_ms: settings.maxSimTimeMs,
     max_trace_events: settings.maxTraceEvents,
+  };
+}
+
+/**
+ * Builds the wire run inputs a **sweep** takes: the same inputs without an arrival interval.
+ *
+ * The capacity route refuses a body that declares one, because each swept point supplies its own from
+ * the load it converts. Sending an interval would be sending a value the engine would have to ignore,
+ * and a value the engine ignores is a value the surface has no business claiming.
+ */
+export function toCapacityRunInputs(settings: RunSettings): CapacityRunInputs {
+  // The interval is dropped by construction rather than spread away and ignored: the remaining fields
+  // are exactly the route's `CapacityRunInputs`, which is pinned by the mirror's contract test.
+  const run = toRunInputs(settings);
+  return {
+    id: run.id,
+    seed: run.seed,
+    duration_ms: run.duration_ms,
+    service_ms: run.service_ms,
+    jitter_ms: run.jitter_ms,
+    queue_capacity: run.queue_capacity,
+    ingress: run.ingress,
+    bucket_ms: run.bucket_ms,
+    max_hops: run.max_hops,
+    max_events: run.max_events,
+    max_sim_time_ms: run.max_sim_time_ms,
+    max_trace_events: run.max_trace_events,
   };
 }
 

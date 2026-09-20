@@ -12,13 +12,16 @@
  * from the previous run. No recommendation appears that cannot be traced to a reported metric.
  */
 
+import { useMemo, useState } from "react";
+
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
 
 import type { Graph } from "@azmuth-hld/contracts";
 
+import { CapacityPanel, DEFAULT_CAPACITY_SETTINGS, type CapacitySettings } from "./CapacityPanel";
 import { engineBottleneck } from "./frame";
 import { bottleneckMetric, useSimulation } from "./SimulationProvider";
-import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS } from "./runInputs";
+import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, toCapacityRunInputs } from "./runInputs";
 import type { SimulationReport } from "./types";
 
 /** One editable numeric run input. */
@@ -130,6 +133,16 @@ export function RunPanel({ document }: RunPanelProps) {
     frameIndex,
     kindCounts,
   } = useSimulation();
+  const [capacitySettings, setCapacitySettings] = useState<CapacitySettings>(DEFAULT_CAPACITY_SETTINGS);
+  /**
+   * The inputs a sweep takes.
+   *
+   * They are the run panel's own settings with the arrival interval removed: a sweep supplies each
+   * point's interval from the load it converts, and the route refuses a body that declares one. The
+   * service times, seed, window and budgets that produced the run above are therefore the ones the
+   * sweep is judged against, unless the user changes them and re-runs.
+   */
+  const capacityRunInputs = useMemo(() => toCapacityRunInputs(settings), [settings]);
   const provenance = inputProvenance(document, settings);
   const derivedIngress = provenance["ingress"];
   const derivedIngressIds = report?.model.ingress.map((index) => report.model.stations[index]?.id ?? "") ?? [];
@@ -433,6 +446,16 @@ export function RunPanel({ document }: RunPanelProps) {
           </dl>
         )}
       </div>
+
+      <details className="capacity-shell" data-testid="capacity-shell">
+        <summary className="sim-panel__subtitle">Load sweep and capacity</summary>
+        <CapacityPanel
+          document={document}
+          runInputs={capacityRunInputs}
+          settings={capacitySettings}
+          onSettings={setCapacitySettings}
+        />
+      </details>
 
       <div className="sim-panel__assumptions">
         <h3 className="sim-panel__subtitle">What the engine states it does not model</h3>
