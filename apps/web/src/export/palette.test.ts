@@ -14,6 +14,7 @@ import { EXPORT_MIME, browserDownload } from "./download";
 const TOKENS: Record<string, string> = {
   "--color-canvas": "canvas-colour",
   "--color-surface-raised": "card-colour",
+  "--color-surface-overlay": "overlay-colour",
   "--color-border-strong": "border-colour",
   "--color-text": "text-colour",
   "--color-text-muted": "muted-colour",
@@ -45,6 +46,7 @@ describe("reading the export palette", () => {
     const palette = readExportPalette(document.documentElement);
     expect(palette.background).toBe("canvas-colour");
     expect(palette.card).toBe("card-colour");
+    expect(palette.overlay).toBe("overlay-colour");
     expect(palette.edge).toBe("faint-colour");
     expect(palette.fontFamily).toBe("Test Sans");
     expect(palette.labelSize).toBe(13);

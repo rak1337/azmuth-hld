@@ -19,6 +19,7 @@ const PALETTE: ExportPalette = {
   background: "bg",
   card: "card",
   cardBorder: "border",
+  overlay: "overlay",
   edge: "edge",
   text: "text",
   muted: "muted",

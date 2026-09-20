@@ -30,9 +30,11 @@ import {
   NODE_WIDTH,
   orthogonalPoints,
   routeEdges,
+  routeLabelPoint,
   tieredLayout,
   type EdgeRoute,
 } from "../graph/layout";
+import { INTERIOR_LABELS, INTERIOR_QUANTITIES, interiorOf } from "../graph/interiors";
 import { NODE_KIND_CAPTIONS, RELATIONSHIP_LABELS, configurationBadge, type Point } from "../graph/model";
 import type { ExportPalette } from "./palette";
 
@@ -200,6 +202,138 @@ export function fitLabel(text: string, options: LabelFitOptions): FittedLabel | 
   return null;
 }
 
+/** An axis-aligned rectangle in drawing coordinates. */
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** A relationship label wanting a place on the drawing. */
+export interface Annotation {
+  readonly edge: Edge;
+  readonly anchor: Point;
+  readonly text: string;
+}
+
+/**
+ * The nudges tried, in order, before a label is drawn where it first wanted to be.
+ *
+ * A fixed list rather than a search: the result must be deterministic. It stops at 42px because a label a
+ * hundred pixels from the line it names stops naming it — a first version of this list went to 56 and put
+ * "reads from" in the middle of the gap between two tiers with nothing to attach it to. Four steps each way
+ * separate five labels that share an anchor, and a card collision is the lesser fault besides.
+ */
+const ANNOTATION_NUDGES: readonly Point[] = [
+  { x: 0, y: -14 },
+  { x: 0, y: 14 },
+  { x: 0, y: -28 },
+  { x: 0, y: 28 },
+  { x: 0, y: -42 },
+  { x: 0, y: 42 },
+];
+
+/**
+ * How far a label is shifted left when vertical nudges cannot clear the card it landed in.
+ *
+ * Computed per label rather than fixed, because the shift that clears the card depends on where the anchor
+ * sits inside it: the label is moved to just before the card's left edge.
+ */
+function leftOf(anchor: Point, width: number, card: Box): number {
+  return Math.min(anchor.x, card.left - width - 6);
+}
+
+/**
+ * The caption size and advance the placement measures with.
+ *
+ * Fixed constants rather than the palette's, because `placeAnnotations` is exported and a caller placing
+ * labels has to use the same numbers the drawing does. `documentToSvg` asserts the palette agrees.
+ */
+const CAPTION_SIZE = 11;
+const CAPTION_ADVANCE = ADVANCE_REGULAR * CAPTION_SIZE;
+
+/** Whether two boxes overlap. Boxes touching exactly do not. */
+function overlaps(left: Box, right: Box): boolean {
+  return left.left < right.right && right.left < left.right && left.top < right.bottom && right.top < left.bottom;
+}
+
+/**
+ * The box a relationship label occupies when its text baseline starts at `at`.
+ *
+ * Exported because the test that asserts no label overlaps a card or another label must measure the same
+ * rectangle the placement does: a gate with its own copy of the geometry proves nothing about the geometry.
+ */
+export function annotationBox(at: Point, text: string, captionSize: number): Box {
+  return {
+    left: at.x,
+    top: at.y - captionSize - 4,
+    right: at.x + text.length * captionSize * ADVANCE_REGULAR + 6,
+    bottom: at.y + 3,
+  };
+}
+
+/**
+ * Places every relationship label where it collides with no card and no other label.
+ *
+ * Deterministic: the labels are placed in document order and each candidate offset is tried in the same
+ * order every time, so the same document always produces the same bytes.
+ */
+export function placeAnnotations(
+  annotations: readonly Annotation[],
+  obstacles: readonly Box[],
+): readonly { readonly edge: Edge; readonly at: Point; readonly box: Box }[] {
+  const taken: Box[] = [];
+  const placed: { edge: Edge; readonly at: Point; readonly box: Box }[] = [];
+  const clearOfLabels = (box: Box): boolean => !taken.some((other) => overlaps(box, other));
+  const clearOfCards = (box: Box): boolean => !obstacles.some((obstacle) => overlaps(box, obstacle));
+
+  /** Every candidate position for one label, best first, with the card-relative shift last. */
+  const candidatesFor = (annotation: Annotation, width: number): Point[] => {
+    const candidates: Point[] = [annotation.anchor];
+    for (const nudge of ANNOTATION_NUDGES) {
+      candidates.push({ x: annotation.anchor.x + nudge.x, y: annotation.anchor.y + nudge.y });
+    }
+    for (const card of obstacles) {
+      const left = leftOf(annotation.anchor, width, card);
+      // Never off the drawing: a label the viewer clips is not a label. The padding is the floor.
+      if (left >= PADDING / 2) {
+        candidates.push({ x: left, y: annotation.anchor.y });
+      }
+    }
+    return candidates;
+  };
+
+  for (const annotation of annotations) {
+    const width = annotation.text.length * CAPTION_ADVANCE + 6;
+    const candidates = candidatesFor(annotation, width);
+
+    /*
+     * Two rules, in this order.
+     *
+     * 1. **Labels never overlap each other, and clear a card where the geometry allows it.** The gap between
+     *    two tiers is 52px and "reads from" measures 68px at 11px, so a label cannot always clear every card:
+     *    "reads from" measured 26px inside its target card in the first drawing this module produced.
+     * 2. **A card collision is the lesser fault**, because every label carries a plate and stays legible over
+     *    one; two labels on the same spot are not legible however they are drawn. So the search relaxes
+     *    `clearOfCards` before it will accept a position a label already holds.
+     *
+     * The last candidate is the anchor itself: a relationship the drawing drops is worse than one it crowds,
+     * and this needs seven labels on one anchor before it can happen at all.
+     */
+    const chosen =
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE)) && clearOfCards(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
+      annotation.anchor;
+
+    const box = annotationBox(chosen, annotation.text, CAPTION_SIZE);
+    taken.push(box);
+    placed.push({ edge: annotation.edge, at: chosen, box });
+  }
+
+  return placed;
+}
+
 /** One drawn card, laid out so the drawing can be sized before a single element is written. */
 interface Card {
   readonly node: Node;
@@ -212,6 +346,8 @@ interface Card {
   readonly family: string;
   readonly kind: string;
   readonly badge: string | null;
+  /** The interior's own quantity names, from `graph/interiors.ts`. Never a figure. */
+  readonly declares: { readonly interior: string; readonly absent: readonly string[] };
 }
 
 /**
@@ -239,6 +375,8 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
     const position = positions[node.id] ?? { x: 0, y: 0 };
     const family = familyOf(node.kind);
     const badge = configurationBadge(node);
+    const interior = interiorOf(node.kind);
+    const quantities = INTERIOR_QUANTITIES[interior];
     const fitted = fitLabel(node.label, {
       firstLineWidth: LABEL_WIDTH,
       width: LABEL_REST_WIDTH,
@@ -265,6 +403,7 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
       family: FAMILY_LABELS[family],
       kind: NODE_KIND_CAPTIONS[node.kind],
       badge,
+      declares: { interior: INTERIOR_LABELS[interior], absent: quantities.map((quantity) => quantity.label) },
     };
   });
 
@@ -310,24 +449,37 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
   }
   body.push("</g>");
 
-  // Relationship labels, beside the mid-point of the route.
-  for (const edge of edges) {
-    const path = drawnPolylines.get(edge.id);
-    if (path === undefined) {
-      continue;
-    }
-    const mid = path[Math.floor(path.length / 2)];
-    if (mid === undefined) {
-      continue;
-    }
-    const at = placed(mid);
-    body.push(
-      `  <text x="${(at.x + 5).toFixed(1)}" y="${(at.y - 6).toFixed(1)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(RELATIONSHIP_LABELS[edge.relationship])}</text>`,
-    );
-  }
-
   for (const card of cards) {
     body.push(cardSvg(card, placed({ x: card.x, y: card.y }), palette));
+  }
+
+  /*
+   * Relationship labels are drawn **after** the cards, and placed so that they collide with each other never
+   * and with a card only when the geometry leaves no room.
+   *
+   * The first version of this module drew them before the cards, and half of every short-hop label was
+   * painted over: the route's longest segment for an adjacent-tier edge is the run beside the target card, so
+   * "reads from" landed with 26px of itself inside the card. It also stacked two labels exactly when two
+   * edges between the same pair shared an anchor. `placeAnnotations` fixes both; the plate fixes the case it
+   * cannot, and the drawing never drops a relationship.
+   */
+  const cardBoxes = cards.map((card) => {
+    const at = placed({ x: card.x, y: card.y });
+    return { left: at.x, top: at.y, right: at.x + NODE_WIDTH, bottom: at.y + NODE_HEIGHT };
+  });
+  const anchors: Annotation[] = edges.flatMap((edge) => {
+    const path = drawnPolylines.get(edge.id);
+    if (path === undefined) {
+      return [];
+    }
+    return [{ edge, anchor: placed(routeLabelPoint(path)), text: RELATIONSHIP_LABELS[edge.relationship] }];
+  });
+  for (const annotation of placeAnnotations(anchors, cardBoxes)) {
+    const { box } = annotation;
+    body.push(
+      `  <rect x="${box.left.toFixed(1)}" y="${(box.top + 1).toFixed(1)}" width="${(box.right - box.left).toFixed(1)}" height="${(box.bottom - box.top - 2).toFixed(1)}" rx="4" fill="${xml(palette.overlay)}" />`,
+      `  <text x="${annotation.at.x.toFixed(1)}" y="${annotation.at.y.toFixed(1)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(RELATIONSHIP_LABELS[annotation.edge.relationship])}</text>`,
+    );
   }
 
   body.push(footer(height, palette));
@@ -451,6 +603,38 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
       `<text x="${(x + 16).toFixed(1)}" y="${(pillY + 13).toFixed(1)}" font-size="${String(captionSize)}" fill="${xml(palette.muted)}">${xml(card.badge)}</text>`,
     );
   }
+
+  /*
+   * The middle of the card, which a canvas fills with a run and a drawing cannot.
+   *
+   * It says two things the document does declare, both from the interior's own table: the quantities this
+   * kind's interior reports when a run exists, and the ones the model does not report at all. No figure is
+   * drawn, and the closing line says why in words rather than leaving the space unexplained.
+   */
+  const blockTop = Math.max(captionY + (card.badge === null ? 8 : 34), y + 96);
+  const line = (text: string, offset: number, colour: string, weight: string): string =>
+    `<text x="${(x + 10).toFixed(1)}" y="${(blockTop + offset).toFixed(1)}" font-size="${String(captionSize)}" fill="${xml(colour)}"${weight === "" ? "" : ` font-weight="${weight}"`}>${xml(text)}</text>`;
+  const rows: string[] = [
+    `<line x1="${(x + 10).toFixed(1)}" y1="${(blockTop - 12).toFixed(1)}" x2="${(x + NODE_WIDTH - 10).toFixed(1)}" y2="${(blockTop - 12).toFixed(1)}" stroke="${xml(palette.cardBorder)}" />`,
+    line(card.declares.interior.toUpperCase(), 0, palette.faint, "600"),
+  ];
+  /*
+   * The quantities this kind's interior is asked for, by name, and which of them the model reports nothing
+   * for. Both lists come from `graph/interiors.ts`; no figure is drawn, because a drawing of a document has
+   * no run in it. `INTERIOR_QUANTITIES` names only what the model *cannot* fill — the reported figures are
+   * the run's own fields, enumerated in `sim/ComponentInterior.tsx` — so a kind whose every quantity is
+   * modelled has nothing missing and nothing to list here.
+   */
+  let offset = 15;
+  if (card.declares.absent.length > 0) {
+    rows.push(line("The model does not report", offset, palette.muted, "600"));
+    offset += 14;
+    for (const label of card.declares.absent.slice(0, 5)) {
+      rows.push(line(`· ${label}`, offset, palette.faint, ""));
+      offset += 12;
+    }
+  }
+  elements.push(...rows);
 
   // The reservation, stated. A drawing of a document has no run in it, and a card that is merely empty
   // reads as a broken card.

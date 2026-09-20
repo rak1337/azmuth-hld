@@ -7,7 +7,7 @@ import { exampleGraph } from "../graph/example";
 import { NODE_KIND_ICONS } from "../graph/families";
 import { layeredLayout } from "../graph/layout";
 import { NODE_KINDS, NODE_KIND_LABELS } from "../graph/model";
-import { LabelTooLongError, documentToSvg, fitLabel, wrapLabel } from "./svg";
+import { LabelTooLongError, annotationBox, documentToSvg, fitLabel, wrapLabel } from "./svg";
 import type { ExportPalette } from "./palette";
 
 /**
@@ -25,10 +25,30 @@ import type { ExportPalette } from "./palette";
  * stylesheet and a canvas exist.
  */
 
+/** Every relationship label the surface can render, so a card caption is not mistaken for one. */
+const RELATIONSHIP_LABEL_TEXTS: readonly string[] = [
+  "calls",
+  "reads from",
+  "writes to",
+  "publishes to",
+  "consumes from",
+  "routes to",
+  "resolves to",
+  "replicates to",
+  "shards to",
+  "streams to",
+  "indexes",
+  "authenticates with",
+  "observes",
+  "serves from",
+  "embeds into",
+];
+
 const PALETTE: ExportPalette = {
   background: "oklch(0.145 0.014 277)",
   card: "oklch(0.225 0.016 277)",
   cardBorder: "oklch(1 0 0 / 0.16)",
+  overlay: "oklch(0.26 0.018 277)",
   edge: "oklch(0.63 0.012 277)",
   text: "oklch(0.97 0.004 277)",
   muted: "oklch(0.76 0.012 277)",
@@ -126,6 +146,94 @@ describe("the SVG export", () => {
     for (const caption of ["CLIENT AND IDENTITY", "EXTERNAL", "DATA", "DATABASE", "MESSAGING", "QUEUE"]) {
       expect(svg, caption).toContain(`>${caption}<`);
     }
+  });
+
+  it("draws an annotation after the thing it annotates, and clear of it", () => {
+    // Relationship labels were drawn before the cards, so a short hop's label — positioned on the route's
+    // longest segment, which is the run beside the target card — was painted over by that card: "reads from"
+    // landed with 26px of itself inside its target. The labels are now drawn last and placed so their boxes
+    // intersect no card and no other label.
+    const graph = exampleGraph();
+    const { svg } = drawing(graph);
+    const lastCard = svg.lastIndexOf('rx="16" fill="');
+
+    const cards = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="200" height="264"/g)].map((match) => {
+      const left = Number(match[1]);
+      const top = Number(match[2]);
+      return { left, top, right: left + 200, bottom: top + 264 };
+    });
+    expect(cards.length).toBe(graph.nodes.length);
+
+    const { width } = drawing(graph);
+    const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" font-size="11" fill="[^"]*">([^<]+)<\/text>/g)]
+      .filter((match) => RELATIONSHIP_LABEL_TEXTS.includes(match[3] ?? ""))
+      .map((match) => {
+        const at = { x: Number(match[1]), y: Number(match[2]) };
+        // The same rectangle the placement uses, so the gate measures the geometry it is gating.
+        return { text: match[3] ?? "", index: match.index ?? 0, ...annotationBox(at, match[3] ?? "", 11) };
+      });
+    expect(labels).toHaveLength(graph.edges.length);
+
+    for (const label of labels) {
+      expect(label.index, `${label.text} after the last card`).toBeGreaterThan(lastCard);
+      // Inside the drawing, so nothing a viewer opens is clipped away.
+      expect(label.left, `${label.text} left edge`).toBeGreaterThanOrEqual(0);
+      expect(label.right, `${label.text} right edge`).toBeLessThanOrEqual(width);
+      // Every label sits on a plate, so where the tier gap cannot hold it the text is still legible.
+      const plate = new RegExp(
+        `<rect x="${label.left.toFixed(1)}" y="${(label.top + 1).toFixed(1)}" [^>]*fill="${PALETTE.overlay.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`,
+      );
+      expect(plate.test(svg), `${label.text} has a plate`).toBe(true);
+    }
+
+    // Where the gap between two tiers can hold the label, it must be clear of every card. The gap is 52px and
+    // the longest relationship name measures 68px, so the drawing states which labels the geometry cannot
+    // place rather than pretending all of them fit.
+    const cardWidths = 52;
+    for (const label of labels) {
+      const width = label.right - label.left;
+      if (width > cardWidths) {
+        continue;
+      }
+      for (const card of cards) {
+        const intersects =
+          label.left < card.right && card.left < label.right && label.top < card.bottom && card.top < label.bottom;
+        expect(intersects, `${label.text} at ${String(label.left)} overlaps a card`).toBe(false);
+      }
+    }
+    for (let index = 0; index < labels.length; index += 1) {
+      for (let other = index + 1; other < labels.length; other += 1) {
+        const left = labels[index];
+        const right = labels[other];
+        if (left === undefined || right === undefined) {
+          continue;
+        }
+        const intersects =
+          left.left < right.right && right.left < left.right && left.top < right.bottom && right.top < left.bottom;
+        expect(intersects, `"${left.text}" and "${right.text}" overlap`).toBe(false);
+      }
+    }
+  });
+
+  it("states what the kind's interior reports and what it does not, without a figure", () => {
+    // A canvas card carries a run; a drawing of a document cannot, so the space says what the interior
+    // does report and what the model does not — both from `graph/interiors.ts`, and neither a number.
+    const graph = exampleGraph();
+    const { svg } = drawing(graph);
+    // The interior's own name for the card, from `INTERIOR_LABELS`.
+    expect(svg).toContain("DURABLE STATE");
+    expect(svg).toContain("MESSAGE CHANNEL");
+    // The engine's own reasons, by the name of the quantity: "database internals and replication lag are
+    // not modelled" is a run statement, so the drawing states the quantity and not the run's words.
+    expect(svg).toContain("The model does not report");
+    expect(svg).toContain("Connections in use");
+    expect(svg).toContain("Replication lag");
+    expect(svg).toContain("Shard load");
+    // A compute card's one unmodelled quantity is listed; a kind with nothing missing lists nothing.
+    expect(svg).toContain("Autoscaling");
+    // And no run figure has crept in: the SVG carries no permille sign or millisecond value.
+    expect(svg).not.toContain("‰");
+    expect(svg).not.toMatch(/\d+ ms/);
   });
 
   it("states that a run's figures are not part of a document, on every card", () => {

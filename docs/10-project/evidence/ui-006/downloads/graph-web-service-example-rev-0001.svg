@@ -31,16 +31,6 @@
     <path d="M 776.0 576.0 L 802.0 576.0 L 828.0 576.0" />
     <path d="M 776.0 576.0 L 802.0 576.0 L 802.0 268.0 L 828.0 268.0" />
   </g>
-    <text x="555.0" y="262.0" font-size="11" fill="oklch(0.76 0.012 277)">routes to</text>
-    <text x="569.0" y="1076.0" font-size="11" fill="oklch(0.76 0.012 277)">calls</text>
-    <text x="807.0" y="262.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
-    <text x="807.0" y="570.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
-    <text x="807.0" y="570.0" font-size="11" fill="oklch(0.76 0.012 277)">writes to</text>
-    <text x="807.0" y="878.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
-    <text x="1077.0" y="1032.0" font-size="11" fill="oklch(0.76 0.012 277)">publishes to</text>
-    <text x="1069.0" y="1120.0" font-size="11" fill="oklch(0.76 0.012 277)">consumes from</text>
-    <text x="807.0" y="570.0" font-size="11" fill="oklch(0.76 0.012 277)">writes to</text>
-    <text x="807.0" y="262.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
   <g>
     <rect x="72.0" y="444.0" width="200" height="264" rx="16" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <rect x="72.0" y="445.0" width="3" height="262" rx="1.5" fill="oklch(0.78 0.09 250)" />
@@ -49,6 +39,10 @@
     <text x="112.0" y="469.0" font-size="13" font-weight="600" fill="oklch(0.97 0.004 277)">Edge CDN</text>
     <text x="82.0" y="490.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">CLIENT AND IDENTITY</text>
     <text x="82.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">EXTERNAL</text>
+    <line x1="82.0" y1="528.0" x2="262.0" y2="528.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="82.0" y="540.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">BOUNDARY PASS-THROUGH</text>
+    <text x="82.0" y="555.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="82.0" y="569.0" font-size="11" fill="oklch(0.68 0.012 277)">· Network round-trip time</text>
     <line x1="82.0" y1="672.0" x2="262.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="82.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -62,6 +56,11 @@
     <text x="334.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">BALANCER</text>
     <rect x="334.0" y="511.0" width="79.8" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="340.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">round robin</text>
+    <line x1="334.0" y1="528.0" x2="514.0" y2="528.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="334.0" y="540.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">DISTRIBUTOR</text>
+    <text x="334.0" y="555.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="334.0" y="569.0" font-size="11" fill="oklch(0.68 0.012 277)">· Per-target share</text>
+    <text x="334.0" y="581.0" font-size="11" fill="oklch(0.68 0.012 277)">· Target health</text>
     <line x1="334.0" y1="672.0" x2="514.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="334.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -75,6 +74,10 @@
     <text x="586.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">SERVICE</text>
     <rect x="586.0" y="203.0" width="73.6" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="592.0" y="216.0" font-size="11" fill="oklch(0.76 0.012 277)">3 replicas</text>
+    <line x1="586.0" y1="220.0" x2="766.0" y2="220.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="586.0" y="232.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">SERVING PROCESS</text>
+    <text x="586.0" y="247.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="586.0" y="261.0" font-size="11" fill="oklch(0.68 0.012 277)">· Autoscaling</text>
     <line x1="586.0" y1="364.0" x2="766.0" y2="364.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="586.0" y="380.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -88,6 +91,12 @@
     <text x="838.0" y="195.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">CACHE</text>
     <rect x="838.0" y="203.0" width="67.4" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="216.0" font-size="11" fill="oklch(0.76 0.012 277)">evict lru</text>
+    <line x1="838.0" y1="220.0" x2="1018.0" y2="220.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="838.0" y="232.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">IN-MEMORY STATE</text>
+    <text x="838.0" y="247.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="838.0" y="261.0" font-size="11" fill="oklch(0.68 0.012 277)">· Hit and miss counts</text>
+    <text x="838.0" y="273.0" font-size="11" fill="oklch(0.68 0.012 277)">· Evictions</text>
+    <text x="838.0" y="285.0" font-size="11" fill="oklch(0.68 0.012 277)">· Memory pressure</text>
     <line x1="838.0" y1="364.0" x2="1018.0" y2="364.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="838.0" y="380.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -101,6 +110,12 @@
     <text x="838.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATABASE</text>
     <rect x="838.0" y="511.0" width="61.3" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">postgres</text>
+    <line x1="838.0" y1="528.0" x2="1018.0" y2="528.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="838.0" y="540.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">DURABLE STATE</text>
+    <text x="838.0" y="555.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="838.0" y="569.0" font-size="11" fill="oklch(0.68 0.012 277)">· Connections in use</text>
+    <text x="838.0" y="581.0" font-size="11" fill="oklch(0.68 0.012 277)">· Replication lag</text>
+    <text x="838.0" y="593.0" font-size="11" fill="oklch(0.68 0.012 277)">· Shard load</text>
     <line x1="838.0" y1="672.0" x2="1018.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="838.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -114,6 +129,12 @@
     <text x="838.0" y="811.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">DATABASE</text>
     <rect x="838.0" y="819.0" width="61.3" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="844.0" y="832.0" font-size="11" fill="oklch(0.76 0.012 277)">postgres</text>
+    <line x1="838.0" y1="836.0" x2="1018.0" y2="836.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="838.0" y="848.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">DURABLE STATE</text>
+    <text x="838.0" y="863.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="838.0" y="877.0" font-size="11" fill="oklch(0.68 0.012 277)">· Connections in use</text>
+    <text x="838.0" y="889.0" font-size="11" fill="oklch(0.68 0.012 277)">· Replication lag</text>
+    <text x="838.0" y="901.0" font-size="11" fill="oklch(0.68 0.012 277)">· Shard load</text>
     <line x1="838.0" y1="980.0" x2="1018.0" y2="980.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="838.0" y="996.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -127,6 +148,11 @@
     <text x="1090.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">QUEUE</text>
     <rect x="1090.0" y="511.0" width="36.6" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="1096.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">fifo</text>
+    <line x1="1090.0" y1="528.0" x2="1270.0" y2="528.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="1090.0" y="540.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">MESSAGE CHANNEL</text>
+    <text x="1090.0" y="555.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="1090.0" y="569.0" font-size="11" fill="oklch(0.68 0.012 277)">· Consumer lag</text>
+    <text x="1090.0" y="581.0" font-size="11" fill="oklch(0.68 0.012 277)">· Partition spread</text>
     <line x1="1090.0" y1="672.0" x2="1270.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="1090.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
@@ -140,8 +166,32 @@
     <text x="586.0" y="503.0" font-size="11" letter-spacing="0.6" fill="oklch(0.68 0.012 277)">WORKER</text>
     <rect x="586.0" y="511.0" width="49.0" height="18" rx="4" fill="oklch(0.225 0.016 277)" stroke="oklch(1 0 0 / 0.16)" />
     <text x="592.0" y="524.0" font-size="11" fill="oklch(0.76 0.012 277)">conc 4</text>
+    <line x1="586.0" y1="528.0" x2="766.0" y2="528.0" stroke="oklch(1 0 0 / 0.16)" />
+    <text x="586.0" y="540.0" font-size="11" fill="oklch(0.68 0.012 277)" font-weight="600">SERVING PROCESS</text>
+    <text x="586.0" y="555.0" font-size="11" fill="oklch(0.76 0.012 277)" font-weight="600">The model does not report</text>
+    <text x="586.0" y="569.0" font-size="11" fill="oklch(0.68 0.012 277)">· Autoscaling</text>
     <line x1="586.0" y1="672.0" x2="766.0" y2="672.0" stroke="oklch(1 0 0 / 0.16)" />
     <text x="586.0" y="688.0" font-size="11" fill="oklch(0.68 0.012 277)">No run: a run is not part of a document.</text>
   </g>
+    <rect x="561.0" y="408.0" width="61.4" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="561.0" y="422.0" font-size="11" fill="oklch(0.76 0.012 277)">routes to</text>
+    <rect x="29.2" y="661.0" width="36.8" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="29.2" y="675.0" font-size="11" fill="oklch(0.76 0.012 277)">calls</text>
+    <rect x="250.4" y="245.0" width="67.6" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="250.4" y="259.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
+    <rect x="813.0" y="408.0" width="67.6" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="813.0" y="422.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
+    <rect x="256.6" y="408.0" width="61.4" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="256.6" y="422.0" font-size="11" fill="oklch(0.76 0.012 277)">writes to</text>
+    <rect x="813.0" y="562.0" width="67.6" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="813.0" y="576.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
+    <rect x="795.0" y="639.0" width="79.9" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="795.0" y="653.0" font-size="11" fill="oklch(0.76 0.012 277)">publishes to</text>
+    <rect x="231.9" y="837.0" width="86.1" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="231.9" y="851.0" font-size="11" fill="oklch(0.76 0.012 277)">consumes from</text>
+    <rect x="789.0" y="539.0" width="61.4" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="789.0" y="553.0" font-size="11" fill="oklch(0.76 0.012 277)">writes to</text>
+    <rect x="813.0" y="380.0" width="67.6" height="16.0" rx="4" fill="oklch(0.26 0.018 277)" />
+    <text x="813.0" y="394.0" font-size="11" fill="oklch(0.76 0.012 277)">reads from</text>
   <text x="32" y="1180" font-size="11" fill="oklch(0.68 0.012 277)">Drawn from the contract document. Layout is view state and is not exported in the JSON.</text>
 </svg>

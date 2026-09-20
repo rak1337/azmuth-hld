@@ -19,6 +19,8 @@ export interface ExportPalette {
   readonly background: string;
   readonly card: string;
   readonly cardBorder: string;
+  /** The plate a relationship label sits on, so it stays legible wherever it lands. */
+  readonly overlay: string;
   readonly edge: string;
   readonly text: string;
   readonly muted: string;
@@ -38,6 +40,7 @@ export interface ExportPalette {
 const REQUIRED_TOKENS = [
   "--color-canvas",
   "--color-surface-raised",
+  "--color-surface-overlay",
   "--color-border-strong",
   "--color-text",
   "--color-text-muted",
@@ -104,6 +107,7 @@ export function readExportPalette(root: Element): ExportPalette {
     background: read(styles, "--color-canvas"),
     card: read(styles, "--color-surface-raised"),
     cardBorder: read(styles, "--color-border-strong"),
+    overlay: read(styles, "--color-surface-overlay"),
     edge: read(styles, "--color-text-faint"),
     text: read(styles, "--color-text"),
     muted: read(styles, "--color-text-muted"),
