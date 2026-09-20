@@ -4,32 +4,41 @@
     "name": "VisuLog",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
-    "current_milestone": "M0.1",
+    "current_milestone": "M0.2",
     "milestone_file": "docs/10-project/milestones/M0.1.md"
   },
   "authorization": {
-    "application_implementation": "AUTHORIZED_SCOPE_BOOT-001",
-    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, with scope confirmed as BOOT-001 and a user-granted pre-code review override.",
-    "scope": "BOOT-001 executable foundation only; non-goals in docs/10-project/tasks/BOOT-001.md",
+    "application_implementation": "AUTHORIZED_SCOPE_M0.2-M0.5",
+    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, then 'yeah do it and continue rest of the implementation' extending scope to GRAPH-001, UI-001 and SIM-001 with reviews deferred.",
+    "scope": "BOOT-001 (built, unreviewed, unintegrated) plus GRAPH-001, UI-001 and SIM-001. KNOW-001 and every deferred area are excluded.",
     "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
-    "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_ONLY",
-    "post_code_review": "REQUIRED_BEFORE_INTEGRATION_AND_DONE",
-    "resume_requires": "No further resumption needed for BOOT-001 scope; any scope change, new task, integration or DONE requires its own authorization and a Codex post-code review"
+    "scope_override_record": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
+    "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_AND_M0.2-M0.5_TASKS",
+    "post_code_review": "DEFERRED_BY_USER; integration and DONE remain blocked",
+    "resume_requires": "Any further scope, any deferred area, and every integration or DONE claim require a new explicit user instruction; when reviews resume, each candidate must be reviewed at its recorded SHA before integration"
   },
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "implementation_bootstrap"
+    "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "BOOT-001",
+  "current_task": "GRAPH-001",
   "candidates": {
     "BOOT-001": {
       "branch": "deepseek/boot-001",
       "worktree": ".worktrees/boot-001",
       "base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
       "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
-      "status": "awaiting_post_code_review",
+      "status": "unreviewed_not_integrated",
+      "integrated": false
+    },
+    "GRAPH-001": {
+      "branch": "deepseek/graph-001",
+      "worktree": ".worktrees/graph-001",
+      "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+      "candidate_sha": null,
+      "status": "in_progress",
       "integrated": false
     }
   },
@@ -40,19 +49,20 @@
     "PREP-001 preparation self-check",
     "BOOT-001 task plan and pre-code packet",
     "BOOT-001 candidate built on deepseek/boot-001 with executed evidence",
-    "GRAPH-001 System Graph contract decision packet prepared"
+    "GRAPH-001 System Graph contract decision packet prepared",
+    "M0.2-M0.5 scope override and review deferral recorded"
   ],
   "in_progress": [
-    "BOOT-001 post-code review and integration: candidate d20fb27 awaits a Codex verdict"
+    "GRAPH-001 System Graph contract on branch deepseek/graph-001, stacked on the unreviewed BOOT-001 candidate d20fb27"
   ],
   "blocked": [
-    "BOOT-001 integration and DONE: no Codex post-code review of the exact candidate is recorded, and no Codex provider is configured in the active harness"
+    "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"
   ],
   "next": [
-    "Obtain a recorded Codex post-code review of candidate d20fb270a683e5b8838b0b9dc57f691824cb7d18",
-    "If approved, integrate deepseek/boot-001 into main, resolve the BOOT-001.md overlap, run combined checks and reconcile state to DONE",
-    "If changes are requested, address findings in scope and request re-review",
-    "Obtain a Codex pre-code review (or a user-granted override) for GRAPH-001, then implement the System Graph contract"
+    "Implement the GRAPH-001 contract types, validation, serialization, fixtures and generated browser types",
+    "Implement the UI-001 canvas and design spike on top of GRAPH-001",
+    "Implement the SIM-001 deterministic engine spike on top of GRAPH-001",
+    "When the user resumes reviews: review every candidate at its recorded SHA and integrate in dependency order"
   ],
   "deferred": [
     "repository_ingestion",
@@ -74,6 +84,7 @@
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
     "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "boot_001_post_code_review_request": "docs/10-project/reviews/BOOT-001-post-code-review-request.md",
+    "m0_2_m0_5_override_and_review_deferral": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
     "implementation_pre_review": null,
     "implementation_post_review": null
   },
@@ -81,6 +92,6 @@
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
-    "reason": "No misleading total-project percentage; BOOT-001 is not done until its candidate is reviewed and integrated"
+    "reason": "No misleading total-project percentage; nothing is reviewed or integrated, so no task is DONE"
   }
 }
