@@ -506,7 +506,9 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
                   </div>
                   <div>
                     <dt>Offered work</dt>
-                    <dd className="ui-tabular">{formatPermille(report.guidance.inputs.offered_work_permille)}</dd>
+                    <dd className="ui-tabular" data-testid="capacity-offered-work">
+                      {formatPermille(report.guidance.inputs.offered_work_permille)}
+                    </dd>
                   </div>
                   <div>
                     <dt>Kind parameters</dt>

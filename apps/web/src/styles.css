@@ -245,7 +245,8 @@ p {
   flex-direction: column;
   gap: var(--space-2);
   min-height: 0;
-  max-height: 232px;
+  /* Its own scroll, so the tree and the run panel stay reachable below a list of thirty-four. */
+  max-height: 340px;
   padding-inline-end: 2px;
   overflow-y: auto;
 }
@@ -273,8 +274,13 @@ p {
 }
 
 .palette__grid {
+  /*
+   * One column. Two columns in a 224px rail ellipsised every long kind name — "Application load
+   * balancer" became "Application …", which is a label that does not name the thing it labels. The
+   * filter is the tool for finding one of thirty-four; the list scrolls to show them all in full.
+   */
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
 }
 
@@ -347,6 +353,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* A grid item defaults to `min-width: auto`, which let a long relationship name push its count out
+   * of the rail. The label ellipsises instead; the count is never the thing that gets cut. */
+  min-width: 0;
   gap: var(--space-1);
   padding: 2px var(--space-1);
   font: inherit;
@@ -1091,10 +1100,6 @@ p {
   overflow: visible;
 }
 
-.palette__groups {
-  overflow-y: visible;
-  max-height: none;
-}
 
 /* ------------------------------------------------------------------ capacity */
 .capacity-shell summary {
