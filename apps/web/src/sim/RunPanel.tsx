@@ -165,7 +165,7 @@ export function RunPanel({ document }: RunPanelProps) {
 
       {report === null ? null : <BottleneckCallout report={report} />}
 
-      <div className="sim-panel__grid">
+      <div className="sim-panel__grid" data-testid="run-inputs">
         <NumberField
           id="run-arrival"
           label="Arrival interval (ms)"

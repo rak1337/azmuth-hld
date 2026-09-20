@@ -25,6 +25,17 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = ResizeObserverStub;
 }
 
+/*
+ * jsdom has no canvas backend, and this surface draws its traffic and its timeline into one. The stub
+ * makes no claim that anything was drawn — the drawing itself is verified in a real browser, where the
+ * frame-rate measurement also lives — it only keeps a missing backend from logging on every frame.
+ */
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = function getContextStub(): null {
+    return null;
+  } as unknown as HTMLCanvasElement["getContext"];
+}
+
 if (typeof globalThis.DOMMatrixReadOnly === "undefined") {
   class DOMMatrixReadOnlyStub {
     public readonly m22 = 1;

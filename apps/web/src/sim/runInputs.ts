@@ -121,18 +121,6 @@ export function declaredServers(graph: Graph, nodeId: string): number | null {
   return null;
 }
 
-/** A queue capacity read from a node's declared configuration, when it declares one. */
-export function declaredQueueCapacity(graph: Graph): number | null {
-  for (const node of graph.nodes) {
-    const configuration = node.configuration as Record<string, unknown>;
-    const value = configuration["queue_capacity"] ?? configuration["capacity"];
-    if (typeof value === "number" && Number.isFinite(value) && value >= 1) {
-      return Math.floor(value);
-    }
-  }
-  return null;
-}
-
 /**
  * The provenance of each run input for one document.
  *
@@ -144,7 +132,6 @@ export function declaredQueueCapacity(graph: Graph): number | null {
 export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<Record<string, SourcedInput<unknown>>> {
   const ingress = derivedIngress(graph);
   const explicit = settings.ingress.length > 0;
-  const capacity = declaredQueueCapacity(graph);
   return {
     id: { value: settings.id, source: { kind: "assumption", detail: "a label this run is traced by" } },
     seed: {
@@ -172,10 +159,9 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
     },
     queue_capacity: {
       value: settings.queueCapacity,
-      source:
-        capacity === null
-          ? { kind: "default", detail: "the engine's default is an unbounded queue" }
-          : { kind: "document", detail: `read from a component's declared capacity of ${String(capacity)}` },
+      // No version of the contract declares a queue capacity, so this cannot come from a document: it is
+      // the engine's default of an unbounded queue unless the run bounds it.
+      source: { kind: "default", detail: "the engine's default is an unbounded queue; the document declares none" },
     },
     ingress: {
       value: explicit ? settings.ingress : ingress,

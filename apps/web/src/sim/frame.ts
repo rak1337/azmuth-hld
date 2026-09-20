@@ -292,12 +292,25 @@ export function derivedIngress(document: Graph): readonly NodeId[] {
 /**
  * Builds every derived structure one report needs.
  *
- * Hop reconstruction follows the engine's own trace protocol: routing a completion emits a `route` event
- * at the source and schedules an `arrival` at the destination under a **new** request identity, in that
- * order. This walks the trace once, pairs each route with the very next arrival for a different request,
- * and never consults a clock or a distribution. A route whose arrival is not retained (a truncated
- * trace, or the tail of the window) becomes an open hop whose end is the covered boundary, which is what
- * makes a request still in flight at the boundary renderable.
+ * Hop reconstruction is the one genuinely subtle piece of this module, because the trace does not carry a
+ * parent link and the engine interleaves. Its protocol, read from `NetworkEngine`:
+ *
+ * - Routing a completion emits a `route` event at the source and then schedules the destination's
+ *   `arrival` at the same instant of simulated time, **under a newly allocated request identity**.
+ * - Events in between are possible: dispatching the next waiting request at the source emits its
+ *   `service_start` before the scheduled arrival runs, and other stations' events can be scheduled
+ *   earlier in the same millisecond. A route is therefore *not* matched by adjacency in the trace.
+ * - Identity is allocated once, monotonically, from one counter. So an `arrival` for an identity never
+ *   seen before is the birth of a request: an ingress arrival if no route is outstanding, and otherwise
+ *   the destination of the route that created it.
+ *
+ * That last rule is what this walk uses, with the model's own equal-split rotation as a check: a pending
+ * route is matched to the first later arrival that (a) carries an identity the trace has not shown
+ * before and (b) lands on the successor that route's rotation position names. Matching on both keeps the
+ * reconstruction exact even when the two events are separated by another station's traffic.
+ *
+ * A route whose destination arrival the retained trace does not hold is kept as an open hop ending at
+ * the observation boundary, so a request in flight at the boundary is drawn rather than dropped.
  */
 export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const trace = report.trace;
@@ -320,33 +333,43 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   const hops: RequestHop[] = [];
   const hopsByStation: RequestHop[][] = report.model.stations.map(() => []);
-  /**
-   * Routes the trace has reported and whose destination arrival has not been seen yet, in the order the
-   * engine emitted them.
-   *
-   * This is a queue and not a per-request lookup because of an engine fact the trace makes visible: a
-   * completion at a station that has successors emits `route` for the request that finished and then
-   * schedules the successor's `arrival` under a **new** request identity at the same instant. A route is
-   * therefore matched to the very next arrival event, whatever identity that arrival carries, and the
-   * request that arrives is a different one from the request that left.
-   */
   const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number }[] = [];
-  /** Routes taken per station so far, which is the engine's own rotation position. */
+  /** Routes taken per station so far, which is the engine's own equal-split rotation position. */
   const routedSoFar = new Map<number, number>();
+  /** Identities the trace has already shown, so a first sighting is a birth. */
+  const seenRequests = new Set<number>();
 
   trace.forEach((event, order) => {
     if (event.kind === "route") {
       const routeOrdinal = routedSoFar.get(event.station) ?? 0;
       routedSoFar.set(event.station, routeOrdinal + 1);
+      seenRequests.add(event.request);
       pending.push({ request: event.request, fromIndex: event.station, startMs: event.time_ms, routeOrdinal });
       return;
     }
     if (event.kind !== "arrival") {
+      seenRequests.add(event.request);
       return;
     }
-    const routed = pending.shift();
+    const fresh = !seenRequests.has(event.request);
+    seenRequests.add(event.request);
+    if (!fresh) {
+      // A request returning to a station it has already been seen at is a cycle, not a new leg.
+      return;
+    }
+    const match = pending.findIndex((candidate) => {
+      const successors = stationAt(report, candidate.fromIndex)?.successors ?? [];
+      if (successors.length === 0) {
+        return false;
+      }
+      return successors[candidate.routeOrdinal % successors.length] === event.station;
+    });
+    if (match === -1) {
+      // No route is outstanding for this station, so this arrival is an ingress arrival.
+      return;
+    }
+    const routed = pending.splice(match, 1)[0];
     if (routed === undefined) {
-      // An arrival with no route behind it is an ingress arrival: the request entered here.
       return;
     }
     const hop: RequestHop = {
