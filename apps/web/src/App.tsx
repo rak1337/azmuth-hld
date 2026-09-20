@@ -36,6 +36,7 @@ import { SystemTree } from "./components/SystemTree";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TransportBar } from "./components/TransportBar";
 import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
+import { WorkbenchTools } from "./tools/WorkbenchTools";
 import { layeredLayout } from "./graph/layout";
 import {
   CONTRACT_LIMITS,
@@ -133,6 +134,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
   const [secondaryWidth, setSecondaryWidth] = useState(288);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  /**
+   * Component presentation mode: which component is on show, or `null` when the mode is off.
+   *
+   * View state, like the selection and the playhead. It never enters the document, and the canvas uses it
+   * only to dim everything else — see `presentation/useNodeSpotlight.ts`.
+   */
+  const [presentedNodeId, setPresentedNodeId] = useState<NodeId | null>(null);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
 
@@ -469,6 +477,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
           traffic={traffic}
+          presentedNodeId={presentedNodeId}
         />
         <div className="canvas-region__toolbar">
           <Toolbar label="Workbench">
@@ -513,6 +522,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       handleTidy,
       handleSave,
       pendingRelationship,
+      presentedNodeId,
       selectedNode?.kind,
       traffic,
     ],
@@ -529,6 +539,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           <span className="app__tagline">System Graph workbench</span>
         </div>
         <div className="app__header-actions">
+          <WorkbenchTools
+            document={editor.document}
+            layout={editor.layout}
+            onApply={applyValidated}
+            onNotify={push}
+            onPresentNode={setPresentedNodeId}
+          />
           <ThemeToggle
             theme={theme}
             onToggle={() => {

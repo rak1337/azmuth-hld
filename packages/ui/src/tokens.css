@@ -146,6 +146,8 @@
   --z-canvas: 0;
   --z-rail: 10;
   --z-header: 20;
+  /* A menu belongs above the surface it was opened from and below the drawer that covers everything. */
+  --z-menu: 60;
   --z-drawer: 70;
   --z-toast: 80;
 }

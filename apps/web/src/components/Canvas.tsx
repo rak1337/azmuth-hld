@@ -28,6 +28,7 @@ import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
+import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, tieredLayout } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
@@ -67,6 +68,14 @@ export interface CanvasProps {
   readonly traffic?: CanvasTraffic | null;
   /** Station the engine reports as the bottleneck, marked on its card. */
   readonly bottleneckStationId?: string | null;
+  /**
+   * Component being presented, or `null` when presentation mode is off.
+   *
+   * The spotlight is applied to the elements React Flow has already rendered rather than through the node
+   * list, because a rebuilt node object is re-measured and a card that is being measured is not painted.
+   * `presentation/useNodeSpotlight.ts` states the whole reason.
+   */
+  readonly presentedNodeId?: string | null;
 }
 
 /** The canvas region. */
@@ -84,6 +93,7 @@ export function Canvas({
   fitViewRef,
   traffic = null,
   bottleneckStationId = null,
+  presentedNodeId = null,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
@@ -136,6 +146,25 @@ export function Canvas({
    */
   const tiers = useMemo(() => tieredLayout(nodes, edges), [nodes, edges]);
   const routes = useMemo(() => routeEdges(edges, tiers), [nodes, edges, tiers]);
+
+  /**
+   * The relationships touching the presented component, so the spotlight can keep them lit.
+   *
+   * Held in a `Set` that only changes when the document or the presented component does, so the spotlight
+   * effect does not re-run on a render that changed nothing.
+   */
+  const spotlightEdges = useMemo(() => {
+    if (presentedNodeId === null) {
+      return new Set<string>();
+    }
+    return new Set(
+      edges
+        .filter((edge) => edge.source === presentedNodeId || edge.target === presentedNodeId)
+        .map((edge) => edge.id),
+    );
+  }, [edges, presentedNodeId]);
+
+  useNodeSpotlight(hostRef, presentedNodeId, spotlightEdges);
 
   /**
    * The drawn polyline for every hop, keyed by `source->target`.
