@@ -134,9 +134,9 @@ Appended by the authoring session on 2026-09-20, from this worktree only.
 
 ### Candidate SHA
 
-- Candidate SHA: **PENDING — set by the record commit that follows this one** (the record commit changes
-  only this line). The candidate is the commit that adds this section, `docs/03-knowledge/comparison.md`,
-  `docs/10-project/handoffs/KNOW-001-handoff.md` and the two index lines.
+- Candidate SHA: `41b97781494bc6cee94df75596f22adb19669054` (the commit that added this section,
+  `docs/03-knowledge/comparison.md`, `docs/10-project/handoffs/KNOW-001-handoff.md` and the two index
+  lines). A later record commit updates this line and the handoff and changes nothing else.
 - Base SHA: `ca705c18d9b036eaeb4193d00ddad099db16a096` (`git rev-parse ca705c1`).
 - Commits on `deepseek/know-001` in order: `ca0197d` packet → `88013ee` schema → `5f280c2` PostgreSQL →
   `0d90adc` Redis → `708e2ca` heading correction → `11aa530` Kafka → `facf19d` validator → step-5 commit.

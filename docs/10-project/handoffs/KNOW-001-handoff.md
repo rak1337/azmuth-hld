@@ -11,9 +11,9 @@
 - Branch: `deepseek/know-001`. Worktree: `/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/know-001`.
 - Base SHA: `ca705c18d9b036eaeb4193d00ddad099db16a096` (integrated `main`, verified with
   `git rev-parse ca705c1`).
-- Candidate SHA: **PENDING — recorded by the follow-up commit that closes this handoff.** The
-  candidate is the commit that adds the comparison, this handoff, the packet evidence and the two index
-  lines; the only later change is the SHA itself.
+- Candidate SHA: `41b97781494bc6cee94df75596f22adb19669054` — the commit that added the comparison, this
+  handoff, the packet evidence and the two index lines. The record commit that fills in this line
+  changes nothing else, so the candidate tree is the one to review.
 - Working tree: clean after the record commit.
 - Status: **implemented and verified locally; UNREVIEWED; not integrated. Not DONE.**
 
@@ -38,7 +38,7 @@ Commit order (branch `deepseek/know-001`, base `ca705c1`):
 | `708e2ca` | Correction: the two entries used `### Case studies`; the schema requires `## Case studies` |
 | `11aa530` | Apache Kafka entry (`content/queue/apache-kafka.md`) |
 | `facf19d` | `scripts/check_knowledge.py`, standard library only |
-| step-5 commit | Comparison, packet `## Evidence`, this handoff, two index lines |
+| `41b9778` | Comparison, packet `## Evidence`, this handoff, two index lines (the candidate) |
 
 Deliverables:
 
