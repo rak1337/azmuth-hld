@@ -39,6 +39,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &contracts.join("schema").join("contract-limits.json"),
         &contract_limits(),
     )?;
+    write_json(
+        &contracts
+            .join("schema")
+            .join("validation-report-0.1.0.schema.json"),
+        &visulog_domain::validation_report_schema(),
+    )?;
     Ok(())
 }
 

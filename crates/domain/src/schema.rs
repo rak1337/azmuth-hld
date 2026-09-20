@@ -46,6 +46,16 @@ pub fn json_schema() -> Value {
     schema
 }
 
+/// Generates the JSON Schema for the validation report contract.
+///
+/// The report carries no identifiers, labels or bounds of its own, so it needs no derived constraint
+/// injection. Its embedded `GraphError` and `ErrorCode` definitions come from the same Rust types the
+/// graph contract uses, so the two artifacts cannot disagree about the error shape.
+pub fn validation_report_schema() -> Value {
+    serde_json::to_value(schema_for!(crate::report::ValidationReport))
+        .expect("report schema serializes to JSON")
+}
+
 /// Printable ASCII without spaces or control characters, bounded in length.
 fn identifier_pattern() -> String {
     format!("^[!-~]{{1,{MAX_ID_BYTES}}}$")

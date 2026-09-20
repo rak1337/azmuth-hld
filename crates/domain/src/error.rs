@@ -44,6 +44,11 @@ pub enum ErrorCode {
     InvalidLabel,
     /// A provenance or source reference is empty or too long.
     InvalidReference,
+    /// The request body could not be read as a System Graph document.
+    ///
+    /// Produced only by the validation boundary, never by [`crate::validate`], which is handed an
+    /// already-parsed graph and therefore cannot fail for this reason.
+    MalformedDocument,
 }
 
 /// A single actionable validation failure.

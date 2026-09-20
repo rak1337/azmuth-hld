@@ -86,3 +86,28 @@ fn committed_limits_match_the_rust_constants() {
     assert_eq!(committed["max_label_bytes"], MAX_LABEL_BYTES);
     assert_eq!(committed["max_reference_bytes"], MAX_REFERENCE_BYTES);
 }
+
+#[test]
+fn committed_report_schema_matches_the_rust_source() {
+    let committed = artifact("validation-report-0.1.0.schema.json");
+    let expected = visulog_domain::validation_report_schema();
+
+    assert_eq!(
+        committed, expected,
+        "regenerate with: cargo run -p visulog-domain --example export_schema"
+    );
+    assert_eq!(committed["title"], "ValidationReport");
+    // The report contract carries its own version; it must not be tied to the document's.
+    assert!(
+        committed["properties"]["report_version"].is_object(),
+        "the report must state its own contract version"
+    );
+    let outcomes = committed["$defs"]["ValidationOutcome"]["oneOf"]
+        .as_array()
+        .expect("the outcome enum must be generated");
+    let variants: Vec<&str> = outcomes
+        .iter()
+        .filter_map(|variant| variant["const"].as_str())
+        .collect();
+    assert_eq!(variants, vec!["valid", "invalid", "unparseable"]);
+}

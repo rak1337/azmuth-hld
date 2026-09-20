@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "Closed set of validation failure codes.\n\nThe set is deliberately closed: adding a code is a contract change, because browsers may switch on\nit. Codes are stable identifiers; messages are not.",
+      "oneOf": [
+        {
+          "const": "INVALID_ID",
+          "description": "An identifier is empty, too long, or not printable ASCII.",
+          "type": "string"
+        },
+        {
+          "const": "INVALID_SCHEMA_VERSION",
+          "description": "`schema_version` is not `major.minor.patch`.",
+          "type": "string"
+        },
+        {
+          "const": "UNKNOWN_MAJOR_VERSION",
+          "description": "The document's major version is not implemented by this crate.",
+          "type": "string"
+        },
+        {
+          "const": "DUPLICATE_ID",
+          "description": "A node or edge identifier appears twice in its collection.",
+          "type": "string"
+        },
+        {
+          "const": "DANGLING_EDGE",
+          "description": "An edge endpoint does not name an existing node.",
+          "type": "string"
+        },
+        {
+          "const": "MISSING_PARENT",
+          "description": "A `parent_id` does not name an existing node.",
+          "type": "string"
+        },
+        {
+          "const": "CONTAINMENT_CYCLE",
+          "description": "Containment (`parent_id`) references form a cycle.",
+          "type": "string"
+        },
+        {
+          "const": "NESTING_TOO_DEEP",
+          "description": "Containment nesting exceeds [`crate::MAX_NESTING_DEPTH`].",
+          "type": "string"
+        },
+        {
+          "const": "TOO_MANY_NODES",
+          "description": "The document has more nodes than [`crate::MAX_NODES`].",
+          "type": "string"
+        },
+        {
+          "const": "TOO_MANY_EDGES",
+          "description": "The document has more edges than [`crate::MAX_EDGES`].",
+          "type": "string"
+        },
+        {
+          "const": "INVALID_RELATIONSHIP_MATRIX",
+          "description": "A relationship is not permitted between those node kinds.",
+          "type": "string"
+        },
+        {
+          "const": "CONFIG_KIND_MISMATCH",
+          "description": "A configuration field is not valid for the node's kind.",
+          "type": "string"
+        },
+        {
+          "const": "INVALID_UNIT_OR_RANGE",
+          "description": "A numeric value is outside its declared bound or unit.",
+          "type": "string"
+        },
+        {
+          "const": "INVALID_LABEL",
+          "description": "A label is empty, too long, or only whitespace.",
+          "type": "string"
+        },
+        {
+          "const": "INVALID_REFERENCE",
+          "description": "A provenance or source reference is empty or too long.",
+          "type": "string"
+        },
+        {
+          "const": "MALFORMED_DOCUMENT",
+          "description": "The request body could not be read as a System Graph document.\n\nProduced only by the validation boundary, never by [`crate::validate`], which is handed an\nalready-parsed graph and therefore cannot fail for this reason.",
+          "type": "string"
+        }
+      ]
+    },
+    "GraphError": {
+      "additionalProperties": false,
+      "description": "A single actionable validation failure.\n\nMessages never contain source content, credentials or imported text; they name the rule and the\ndocument location only.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode",
+          "description": "Stable failure code."
+        },
+        "message": {
+          "description": "Human-readable explanation of the rule that failed.",
+          "type": "string"
+        },
+        "offending_id": {
+          "description": "Offending identifier when it is safe to echo.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Document location, for example `/nodes/3/parent_id`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "path",
+        "message"
+      ],
+      "type": "object"
+    },
+    "ValidationOutcome": {
+      "description": "What the boundary decided about a submitted document.",
+      "oneOf": [
+        {
+          "const": "valid",
+          "description": "The document parsed and satisfied every rule.",
+          "type": "string"
+        },
+        {
+          "const": "invalid",
+          "description": "The document parsed but failed at least one rule; `errors` explains each failure.",
+          "type": "string"
+        },
+        {
+          "const": "unparseable",
+          "description": "The body could not be read as a System Graph document, so no rule could run.\n\nThis is deliberately distinct from `Invalid`: \"we rejected your graph\" and \"we could not read\nyour request\" are different answers, and collapsing them would hide a client-side defect.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The result of validating one document.",
+  "properties": {
+    "contract_version_seen": {
+      "description": "`schema_version` read from the submitted document, or `None` when it could not be read.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "errors": {
+      "description": "Every failure in deterministic order. Empty exactly when the outcome is `Valid`.\n\nMessages name a rule, a document path and, where safe, an identifier. They never carry field\nvalues, imported text or secrets.",
+      "items": {
+        "$ref": "#/$defs/GraphError"
+      },
+      "type": "array"
+    },
+    "outcome": {
+      "$ref": "#/$defs/ValidationOutcome",
+      "description": "What the boundary decided."
+    },
+    "report_version": {
+      "description": "Version of this report contract.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "report_version",
+    "outcome",
+    "errors"
+  ],
+  "title": "ValidationReport",
+  "type": "object"
+}

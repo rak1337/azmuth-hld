@@ -1,6 +1,8 @@
 import { writeFile } from "node:fs/promises";
 
-import { generate, outputPath } from "./contract.mjs";
+import { generateAll } from "./contract.mjs";
 
-await writeFile(outputPath, await generate());
-console.log(`wrote ${outputPath}`);
+for (const artifact of await generateAll()) {
+  await writeFile(artifact.outputPath, artifact.contents);
+  console.log(`wrote ${artifact.outputPath}`);
+}

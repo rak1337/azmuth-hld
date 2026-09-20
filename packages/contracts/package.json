@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./schema/system-graph-0.1.0.schema.json": "./schema/system-graph-0.1.0.schema.json",
     "./schema/relationship-matrix.json": "./schema/relationship-matrix.json",
-    "./schema/contract-limits.json": "./schema/contract-limits.json"
+    "./schema/contract-limits.json": "./schema/contract-limits.json",
+    "./schema/validation-report-0.1.0.schema.json": "./schema/validation-report-0.1.0.schema.json"
   },
   "scripts": {
     "gen": "node scripts/generate.mjs",

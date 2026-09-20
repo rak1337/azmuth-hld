@@ -712,6 +712,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "visulog-domain",
 ]
 
 [[package]]

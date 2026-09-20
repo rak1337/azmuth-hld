@@ -15,6 +15,7 @@ mod ids;
 mod kinds;
 mod numbers;
 mod provenance;
+mod report;
 mod schema;
 mod validate;
 
@@ -31,7 +32,8 @@ pub use ids::{EdgeId, GraphId, MAX_ID_BYTES, NodeId};
 pub use kinds::{NodeKind, Relationship, is_allowed};
 pub use numbers::{JS_MAX_SAFE_INTEGER, JsSafeU64};
 pub use provenance::{MAX_REFERENCE_BYTES, Provenance, SourceKind, SourceRef};
-pub use schema::json_schema;
+pub use report::{REPORT_VERSION, ValidationOutcome, ValidationReport};
+pub use schema::{json_schema, validation_report_schema};
 pub use validate::{ValidGraph, validate};
 
 /// Semantic contract version implemented by this crate.
