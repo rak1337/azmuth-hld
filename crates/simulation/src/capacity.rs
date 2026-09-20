@@ -1424,7 +1424,11 @@ fn guidance(
             ),
             predicted_utilisation_permille: predicted,
             expressible_in_contract: parameters.scalable,
-            expressed_as: parameters.expressed_as,
+            expressed_as: if parameters.scalable {
+                parameters.expressed_as
+            } else {
+                "not expressible in contract v0: this kind declares no capacity field"
+            },
             projection: None,
             note: None,
         };

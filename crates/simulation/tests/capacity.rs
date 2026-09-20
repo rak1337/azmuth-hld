@@ -572,6 +572,14 @@ fn a_non_scalable_kind_recommends_the_service_time_its_servers_can_absorb() {
     let index = recommended.expect("a candidate is recommended");
     assert_eq!(candidates[index].change, "reduce_service_ms");
     assert!(candidates[index].expressible_in_contract);
+    // A server-count change on a kind with no declared capacity field is derived and re-simulated,
+    // but the response says it is not expressible in the contract rather than implying it is.
+    let scale = candidates
+        .iter()
+        .find(|candidate| candidate.change == "add_servers")
+        .expect("a server-count change is still derived");
+    assert!(!scale.expressible_in_contract);
+    assert!(scale.expressed_as.contains("not expressible"));
     let projection = candidates[index]
         .projection
         .as_ref()
