@@ -169,6 +169,13 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  /**
+   * The trace's own identity for this visit.
+   *
+   * The engine allocates one per leg, so this is what a ribbon segment is clickable by: the frame index's
+   * lives, and the hop in and out of this visit, are all keyed by it.
+   */
+  readonly request: number;
   readonly stationId: string;
   readonly stationIndex: number;
   /** When the request arrived at this station, from the trace. */
@@ -910,6 +917,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const serviceEndMs = outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs ?? null;
     visits.push({
+      request: current,
       stationId,
       stationIndex,
       arrivalMs,
