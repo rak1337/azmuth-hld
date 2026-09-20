@@ -1883,6 +1883,72 @@ p {
   text-align: start;
 }
 
+/* ------------------------------------------------------- follow one request */
+.drill__follow {
+  padding: 0;
+  font: inherit;
+  font-size: 10px;
+  color: var(--color-accent);
+  background: transparent;
+  border: none;
+  border-bottom: 1px dotted var(--color-accent);
+  cursor: pointer;
+  transition-property: color, border-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+.drill__follow:hover {
+  color: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.drill__path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.drill__path-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill__path-visit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-xs);
+}
+
+.drill__path-index {
+  grid-row: 1 / span 2;
+  color: var(--color-text-faint);
+}
+
+.drill__path-station {
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.drill__path-figure {
+  font-size: 10px;
+  line-height: var(--leading-tight);
+  color: var(--color-text-muted);
+}
+
+.drill__path-total {
+  font-size: 10px;
+  line-height: var(--leading-tight);
+  color: var(--color-text);
+}
+
 .drill__slice {
   padding: var(--space-1) var(--space-2);
   font-family: var(--font-mono);

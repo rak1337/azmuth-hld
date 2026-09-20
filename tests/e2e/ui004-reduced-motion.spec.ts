@@ -53,5 +53,5 @@ test("every interior stays complete, and the playhead still works", async ({ pag
   await expect(database.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
   await expect(database.getByTestId("interior-not-modelled")).toContainText("not modelled");
 
-  await page.screenshot({ path: `${EVIDENCE}/13-reduced-motion-1440x900.png` });
+  await page.screenshot({ path: `${EVIDENCE}/14-reduced-motion-1440x900.png` });
 });

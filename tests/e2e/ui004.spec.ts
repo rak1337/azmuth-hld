@@ -205,6 +205,36 @@ test.describe("a run shows what is inside each component", () => {
     await expect(queue.getByTestId("interior-not-modelled-consumer_lag")).toBeVisible();
   });
 
+  test("follows one request end to end and sums its hops against the reported latency", async ({ page }) => {
+    await loadExampleAndRun(page);
+    await page.getByTestId("transport-scrubber").fill("500");
+    await canvasNode(page, "Primary database").click();
+    await expect(page.getByTestId("drill-panel")).toBeVisible();
+    await expect(page.getByTestId("drill-path-hint")).toBeVisible();
+
+    // Walk the requests inside the station until one the trace carried to its end is found, then read
+    // the sum the panel prints against the latency the trace reported.
+    const follows = page.locator('[data-testid^="drill-follow-"]');
+    const count = await follows.count();
+    expect(count).toBeGreaterThan(0);
+    let matched = false;
+    for (let index = 0; index < count; index += 1) {
+      await follows.nth(index).click();
+      const total = (await page.getByTestId("drill-path-total").textContent()) ?? "";
+      await expect(page.getByTestId("drill-path").locator("li").first()).toBeVisible();
+      if (total.includes("reported end to end")) {
+        expect(total).toContain("the sum matches the reported latency");
+        const hops = /(\d+) hop\(s\) summing to (\d+) ms · reported end to end (\d+) ms/.exec(total);
+        expect(hops).not.toBeNull();
+        expect(hops?.[2]).toBe(hops?.[3]);
+        matched = true;
+        break;
+      }
+      expect(total).toContain("the trace reports no end-to-end latency for this request");
+    }
+    expect(matched, "the example must contain a request the trace carries to its end").toBe(true);
+  });
+
   test("draws traffic on the route a request took", async ({ page }) => {
     await loadExampleAndRun(page);
     await page.getByTestId("transport-scrubber").fill("500");
@@ -419,9 +449,25 @@ test.describe("the surface is captured at 1440x900", () => {
       await page.screenshot({ path: `${EVIDENCE}/08-capacity-points-dark.png`, clip: railBox });
     }
 
-    // The station drill-down, so the run and the sweep read as one surface.
+    // The station drill-down and one request followed end to end, so the run, the interior and the
+    // sweep read as one surface.
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("drill-panel")).toBeVisible();
     await page.screenshot({ path: `${EVIDENCE}/12-drilldown-dark-1440x900.png` });
+
+    const follows = page.locator('[data-testid^="drill-follow-"]');
+    const followCount = await follows.count();
+    for (let index = 0; index < followCount; index += 1) {
+      await follows.nth(index).click();
+      const total = (await page.getByTestId("drill-path-total").textContent()) ?? "";
+      if (total.includes("reported end to end")) {
+        break;
+      }
+    }
+    await page.getByTestId("drill-path").scrollIntoViewIfNeeded();
+    const inspectorBox = await page.locator(".app__inspector").boundingBox();
+    if (inspectorBox !== null) {
+      await page.screenshot({ path: `${EVIDENCE}/13-request-path-dark.png`, clip: inspectorBox });
+    }
   });
 });

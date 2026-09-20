@@ -12,9 +12,19 @@
  * capacity, so its utilisation reads "not applicable" rather than zero.
  */
 
+import { useState } from "react";
+
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { stationMetrics, stationSeries, type FrameStation, type SimulationFrame } from "./frame";
+import {
+  journeyOf,
+  stationMetrics,
+  stationSeries,
+  type FrameIndex,
+  type FrameStation,
+  type RequestJourney,
+  type SimulationFrame,
+} from "./frame";
 import { useSimulation } from "./SimulationProvider";
 import { formatMs, formatPermille } from "./runInputs";
 import type { LatencyStats, SimulationReport } from "./types";
@@ -140,7 +150,15 @@ function BucketChart({ report, stationId }: { readonly report: SimulationReport;
 }
 
 /** The requests the trace reports inside this station at the playback position. */
-function InsideList({ frame, station }: { readonly frame: SimulationFrame; readonly station: FrameStation }) {
+function InsideList({
+  frame,
+  station,
+  onFollow,
+}: {
+  readonly frame: SimulationFrame;
+  readonly station: FrameStation;
+  readonly onFollow: (request: number) => void;
+}) {
   const inside = frame.particles.filter(
     (particle) => particle.stationId === station.id || particle.toStationId === station.id,
   );
@@ -165,7 +183,18 @@ function InsideList({ frame, station }: { readonly frame: SimulationFrame; reado
       <tbody>
         {inside.map((particle) => (
           <tr key={`${String(particle.request)}-${particle.stationId}`}>
-            <th scope="row" className="ui-tabular">{particle.request}</th>
+            <th scope="row" className="ui-tabular">
+              <button
+                type="button"
+                className="drill__follow"
+                data-testid={`drill-follow-${String(particle.request)}`}
+                onClick={() => {
+                  onFollow(particle.request);
+                }}
+              >
+                {particle.request}
+              </button>
+            </th>
             <td>{particle.stage}</td>
             <td>{particle.onEdge ? `→ ${particle.toStationId ?? ""}` : particle.stationId}</td>
             <td className="ui-tabular">
@@ -180,9 +209,66 @@ function InsideList({ frame, station }: { readonly frame: SimulationFrame; reado
   );
 }
 
+/**
+ * One request's path end to end.
+ *
+ * The trace identifies a visit, not a journey, so the path is the chain of hops the trace reported and
+ * every elapsed figure is the difference between two of its own timestamps. The sum of the visits is
+ * printed beside the end-to-end latency the trace reported, because that is the claim a reader has to be
+ * able to check rather than believe.
+ */
+function RequestPath({ index, request }: { readonly index: FrameIndex; readonly request: number }) {
+  const journey: RequestJourney | null = journeyOf(index, request);
+  if (journey === null) {
+    return (
+      <p className="drill__unavailable" data-testid="drill-path-empty">
+        {`The trace reports nothing for request ${String(request)}.`}
+      </p>
+    );
+  }
+  return (
+    <div className="drill__path" data-testid="drill-path" data-request={String(request)}>
+      <ol className="drill__path-list">
+        {journey.visits.map((visit, position) => (
+          <li
+            className="drill__path-visit"
+            key={`${String(position)}-${visit.stationId}`}
+            data-testid={`drill-path-visit-${String(position)}`}
+          >
+            <span className="drill__path-index ui-tabular">{position + 1}</span>
+            <span className="drill__path-station">{visit.stationId}</span>
+            <span className="drill__path-figure ui-tabular">
+              {`arrived ${formatMs(visit.arrivalMs)} · waited ${visit.waitedMs === null ? "unavailable" : formatMs(visit.waitedMs)} · served ${visit.servedMs === null ? "unavailable" : formatMs(visit.servedMs)} · here ${formatMs(visit.dwellMs)}`}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="drill__path-total ui-tabular" data-testid="drill-path-total">
+        {journey.reportedEndToEndMs === null
+          ? `${String(journey.visits.length)} hop(s) summing to ${formatMs(journey.totalMs)}; the trace reports no end-to-end latency for this request.`
+          : `${String(journey.visits.length)} hop(s) summing to ${formatMs(journey.totalMs)} · reported end to end ${formatMs(journey.reportedEndToEndMs)} · ${journey.matches === true ? "the sum matches the reported latency" : "the sum does not match the reported latency"}`}
+      </p>
+      {journey.complete ? null : (
+        <p className="drill__note" data-testid="drill-path-incomplete">
+          This request had not finished its journey when the run stopped, so its path is as far as the
+          trace follows it.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The drill-down for the selected station, or an explanation of why there is not one. */
 export function StationDrilldown() {
-  const { report, frame, selectedStation, selectedMetrics, state, selectStation, selectEvent } = useSimulation();
+  const { report, frame, frameIndex, selectedStation, selectedMetrics, state, selectStation, selectEvent } =
+    useSimulation();
+  /**
+   * The request being followed, and the station it was followed from.
+   *
+   * View state only: following a request changes nothing about the run. The choice is dropped when the
+   * reader moves to another station, so a path is never shown beside a station it never touched.
+   */
+  const [followed, setFollowed] = useState<{ readonly request: number; readonly stationId: string } | null>(null);
 
   if (selectedStation === null || report === null || frame === null) {
     return (
@@ -273,7 +359,25 @@ export function StationDrilldown() {
           <BucketChart report={report} stationId={selectedStation.id} />
 
           <h4 className="drill__section">Requests inside at this position</h4>
-          <InsideList frame={frame} station={selectedStation} />
+          <InsideList
+            frame={frame}
+            station={selectedStation}
+            onFollow={(request) => {
+              setFollowed({ request, stationId: selectedStation.id });
+            }}
+          />
+
+          <h4 className="drill__section">Follow one request end to end</h4>
+          {followed === null || followed.stationId !== selectedStation.id ? (
+            <p className="drill__note" data-testid="drill-path-hint">
+              Pick a request above to see its whole path: every station it visited, how long it waited,
+              how long it was served, and the sum against the latency the trace reported.
+            </p>
+          ) : frameIndex === null ? (
+            <p className="drill__unavailable">The trace is not indexed yet.</p>
+          ) : (
+            <RequestPath index={frameIndex} request={followed.request} />
+          )}
 
           <h4 className="drill__section">This station&apos;s slice of the timeline</h4>
           {slice === null ? (

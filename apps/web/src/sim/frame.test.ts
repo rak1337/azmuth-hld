@@ -21,6 +21,7 @@ import {
   buildFrame,
   buildFrameIndex,
   engineBottleneck,
+  journeyOf,
   latencyFigure,
   stationMetrics,
   stationSeries,
@@ -406,5 +407,69 @@ describe("trace kinds", () => {
     expect(counts.route).toBe(247);
     expect(counts.journey_end).toBe(137);
     expect(counts.rejection).toBe(0);
+  });
+});
+
+describe("following one request end to end", () => {
+  /*
+   * Criterion 3: a request's full path with per-hop elapsed time, and a sum that matches the reported
+   * end-to-end latency. The trace identifies a visit, not a journey — a request through three stations
+   * is three request ids linked by the route events between them — so the path is reconstructed from the
+   * hops the trace itself reported, and every figure below is a difference of two of its timestamps.
+   */
+  const report = (recorded as unknown as SimulationResponse).result!;
+  const traceOnly = buildFrameIndex(report);
+
+  /** Every journey the trace can reconstruct, one per ingress visit. */
+  const journeys = [...traceOnly.hopByVisit.values()]
+    .filter((hop) => !traceOnly.hopByArrival.has(hop.request))
+    .map((hop) => journeyOf(traceOnly, hop.request))
+    .filter((journey): journey is NonNullable<typeof journey> => journey !== null);
+
+  it("reconstructs a journey for every ingress visit the trace reports", () => {
+    expect(journeys.length).toBe(
+      [...traceOnly.hopByVisit.values()].filter((hop) => !traceOnly.hopByArrival.has(hop.request)).length,
+    );
+    expect(journeys.length).toBeGreaterThan(0);
+  });
+
+  it("gives every journey a full path, ending where the trace ended it", () => {
+    for (const journey of journeys) {
+      expect(journey.visits.length).toBeGreaterThan(0);
+      // Station ids are the model's, never invented.
+      for (const visit of journey.visits) {
+        expect(traceOnly.stationIds).toContain(visit.stationId);
+        expect(visit.dwellMs).toBeGreaterThanOrEqual(0);
+      }
+      // A visit's arrival is the previous visit's hop, so the path is contiguous in time.
+      for (let index = 1; index < journey.visits.length; index += 1) {
+        expect(journey.visits[index]!.arrivalMs).toBeGreaterThanOrEqual(journey.visits[index - 1]!.serviceEndMs);
+      }
+    }
+  });
+
+  it("sums the per-hop elapsed times to exactly the reported end-to-end latency", () => {
+    const withReport = journeys.filter((journey) => journey.reportedEndToEndMs !== null);
+    expect(withReport.length).toBeGreaterThan(0);
+    for (const journey of withReport) {
+      const summed = journey.visits.reduce((total, visit) => total + visit.dwellMs, 0);
+      // The sum of the visits' dwells is the journey's span, and the trace's own reported latency is
+      // what that span has to equal.
+      expect(summed, `journey into ${journey.visits[0]!.stationId}`).toBe(journey.reportedEndToEndMs);
+      expect(journey.totalMs).toBe(journey.reportedEndToEndMs);
+      expect(journey.matches).toBe(true);
+    }
+  });
+
+  it("says so when the trace does not report a journey's latency", () => {
+    const unfinished = journeys.filter((journey) => journey.reportedEndToEndMs === null);
+    for (const journey of unfinished) {
+      expect(journey.matches).toBeNull();
+      expect(journey.complete).toBe(false);
+    }
+  });
+
+  it("returns nothing for a request the trace never reported", () => {
+    expect(journeyOf(traceOnly, 10_000_000)).toBeNull();
   });
 });

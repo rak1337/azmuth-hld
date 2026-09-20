@@ -171,6 +171,45 @@ describe("a run on the example graph", () => {
     expect(rows.length).toBe(5);
     expect(screen.getByTestId("drill-live-queue").textContent).toContain("queue 4");
   });
+
+  it("follows one request end to end and sums its hops against the reported latency", async () => {
+    await loadExample();
+    await waitForRun();
+    fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
+    fireEvent.click(canvasNode("Primary database"));
+    await waitFor(() => {
+      expect(screen.getByTestId("drill-panel")).toBeInTheDocument();
+    });
+
+    // Nothing is followed until a reader picks a request, and the panel says how to.
+    expect(screen.getByTestId("drill-path-hint")).toBeInTheDocument();
+
+    /*
+     * Follow a request that the trace reports to its end. The requests inside a station at one instant
+     * are a mix, so the test walks the buttons until it finds one whose journey the trace finished; the
+     * assertion is about the sum, not about which request happened to be picked.
+     */
+    const follows = screen.getByTestId("drill-inside").querySelectorAll("tbody tr th button");
+    expect(follows.length).toBeGreaterThan(0);
+    let matched = false;
+    for (const button of follows) {
+      fireEvent.click(button);
+      const total = screen.getByTestId("drill-path-total").textContent ?? "";
+      const visits = screen.getByTestId("drill-path").querySelectorAll('[data-testid^="drill-path-visit-"]');
+      expect(visits.length).toBeGreaterThan(0);
+      if (total.includes("reported end to end")) {
+        // The sum of the visits is the trace's own end-to-end latency, and the panel says so.
+        expect(total).toContain("the sum matches the reported latency");
+        const hops = /(\d+) hop\(s\) summing to (\d+) ms · reported end to end (\d+) ms/.exec(total);
+        expect(hops).not.toBeNull();
+        expect(hops?.[2]).toBe(hops?.[3]);
+        matched = true;
+        break;
+      }
+      expect(total).toContain("the trace reports no end-to-end latency for this request");
+    }
+    expect(matched, "the example must contain at least one request the trace carries to its end").toBe(true);
+  });
 });
 
 describe("playback is UI state", () => {
