@@ -1,0 +1,238 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-arch-llm-chat-product",
+  "revision": "know-002-llm-chat-product-0001",
+  "nodes": [
+    {
+      "id": "web-client",
+      "kind": "web_client",
+      "label": "Chat web client",
+      "configuration": {}
+    },
+    {
+      "id": "mobile-client",
+      "kind": "mobile_client",
+      "label": "Chat mobile client",
+      "configuration": {}
+    },
+    {
+      "id": "dns-public",
+      "kind": "dns",
+      "label": "Public name service",
+      "configuration": { "record_type": "cname" }
+    },
+    {
+      "id": "idp-users",
+      "kind": "identity_provider",
+      "label": "End-user identity",
+      "configuration": { "identity_protocol": "oidc" }
+    },
+    {
+      "id": "apigw-public",
+      "kind": "api_gateway",
+      "label": "Product API front door",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "svc-chat-gateway",
+      "kind": "service",
+      "label": "Conversation gateway",
+      "configuration": {}
+    },
+    {
+      "id": "svc-conversation",
+      "kind": "service",
+      "label": "Conversation and session store service",
+      "configuration": {}
+    },
+    {
+      "id": "svc-inference-router",
+      "kind": "service",
+      "label": "Inference router",
+      "configuration": {}
+    },
+    {
+      "id": "svc-moderation",
+      "kind": "service",
+      "label": "Safety and moderation",
+      "configuration": {}
+    },
+    {
+      "id": "svc-retrieval",
+      "kind": "service",
+      "label": "Retrieval",
+      "configuration": {}
+    },
+    {
+      "id": "model-llm",
+      "kind": "model_inference",
+      "label": "Hosted model inference fleet",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "svc-embed",
+      "kind": "embedding_service",
+      "label": "Embedding service",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "wrk-ingest",
+      "kind": "worker",
+      "label": "Document ingestion worker",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-finetune",
+      "kind": "training_job",
+      "label": "Model tuning job",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "db-accounts",
+      "kind": "database",
+      "label": "Accounts and entitlements",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "db-accounts-replica",
+      "kind": "database",
+      "label": "Accounts read replica",
+      "configuration": { "engine": "postgres", "role": "replica" }
+    },
+    {
+      "id": "db-sessions",
+      "kind": "database",
+      "label": "Conversation store",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "cache-sessions",
+      "kind": "cache",
+      "label": "Active conversation cache",
+      "configuration": { "eviction": "lru" }
+    },
+    {
+      "id": "cache-ratelimit",
+      "kind": "cache",
+      "label": "Rate-limit and quota counters",
+      "configuration": { "eviction": "ttl" }
+    },
+    {
+      "id": "vec-knowledge",
+      "kind": "vector_store",
+      "label": "Knowledge vector index",
+      "configuration": { "vector_metric": "cosine" }
+    },
+    {
+      "id": "obj-uploads",
+      "kind": "object_storage",
+      "label": "User-uploaded documents",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "obj-model-weights",
+      "kind": "object_storage",
+      "label": "Model artifacts",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "queue-ingest",
+      "kind": "queue",
+      "label": "Ingestion work queue",
+      "configuration": { "ordering": "fifo" }
+    },
+    {
+      "id": "stream-usage",
+      "kind": "event_stream",
+      "label": "Usage event stream",
+      "configuration": {}
+    },
+    {
+      "id": "ts-metrics",
+      "kind": "time_series_store",
+      "label": "Service telemetry",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    { "id": "e-web-dns", "source": "web-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-mobile-dns", "source": "mobile-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-web-apigw", "source": "web-client", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-mobile-apigw", "source": "mobile-client", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-web-idp", "source": "web-client", "target": "idp-users", "relationship": "authenticates_with" },
+    { "id": "e-mobile-idp", "source": "mobile-client", "target": "idp-users", "relationship": "authenticates_with" },
+    { "id": "e-apigw-idp", "source": "apigw-public", "target": "idp-users", "relationship": "authenticates_with" },
+    { "id": "e-apigw-gateway", "source": "apigw-public", "target": "svc-chat-gateway", "relationship": "routes_to" },
+    { "id": "e-gateway-ratelimit-read", "source": "svc-chat-gateway", "target": "cache-ratelimit", "relationship": "reads_from" },
+    { "id": "e-gateway-ratelimit-write", "source": "svc-chat-gateway", "target": "cache-ratelimit", "relationship": "writes_to" },
+    { "id": "e-gateway-accounts", "source": "svc-chat-gateway", "target": "db-accounts-replica", "relationship": "reads_from" },
+    { "id": "e-gateway-moderation", "source": "svc-chat-gateway", "target": "svc-moderation", "relationship": "calls" },
+    { "id": "e-gateway-conversation", "source": "svc-chat-gateway", "target": "svc-conversation", "relationship": "calls" },
+    { "id": "e-gateway-retrieval", "source": "svc-chat-gateway", "target": "svc-retrieval", "relationship": "calls" },
+    { "id": "e-gateway-router", "source": "svc-chat-gateway", "target": "svc-inference-router", "relationship": "calls" },
+    { "id": "e-gateway-queue", "source": "svc-chat-gateway", "target": "queue-ingest", "relationship": "writes_to" },
+    { "id": "e-gateway-usage", "source": "svc-chat-gateway", "target": "stream-usage", "relationship": "publishes_to" },
+    { "id": "e-conversation-cache-read", "source": "svc-conversation", "target": "cache-sessions", "relationship": "reads_from" },
+    { "id": "e-conversation-cache-write", "source": "svc-conversation", "target": "cache-sessions", "relationship": "writes_to" },
+    { "id": "e-conversation-db-read", "source": "svc-conversation", "target": "db-sessions", "relationship": "reads_from" },
+    { "id": "e-conversation-db-write", "source": "svc-conversation", "target": "db-sessions", "relationship": "writes_to" },
+    { "id": "e-router-model", "source": "svc-inference-router", "target": "model-llm", "relationship": "calls" },
+    { "id": "e-router-accounts", "source": "svc-inference-router", "target": "db-accounts-replica", "relationship": "reads_from" },
+    { "id": "e-retrieval-vec", "source": "svc-retrieval", "target": "vec-knowledge", "relationship": "reads_from" },
+    { "id": "e-retrieval-embed", "source": "svc-retrieval", "target": "svc-embed", "relationship": "calls" },
+    { "id": "e-embed-vec", "source": "svc-embed", "target": "vec-knowledge", "relationship": "embeds_into" },
+    { "id": "e-embed-uploads", "source": "svc-embed", "target": "obj-uploads", "relationship": "reads_from" },
+    { "id": "e-ingest-queue", "source": "wrk-ingest", "target": "queue-ingest", "relationship": "consumes_from" },
+    { "id": "e-ingest-uploads", "source": "wrk-ingest", "target": "obj-uploads", "relationship": "reads_from" },
+    { "id": "e-ingest-embed", "source": "wrk-ingest", "target": "svc-embed", "relationship": "calls" },
+    { "id": "e-ingest-vec", "source": "wrk-ingest", "target": "vec-knowledge", "relationship": "writes_to" },
+    { "id": "e-model-weights", "source": "model-llm", "target": "obj-model-weights", "relationship": "reads_from" },
+    { "id": "e-finetune-read", "source": "wrk-finetune", "target": "obj-model-weights", "relationship": "reads_from" },
+    { "id": "e-finetune-write", "source": "wrk-finetune", "target": "obj-model-weights", "relationship": "writes_to" },
+    { "id": "e-finetune-observes", "source": "wrk-finetune", "target": "model-llm", "relationship": "observes" },
+    { "id": "e-accounts-replicate", "source": "db-accounts", "target": "db-accounts-replica", "relationship": "replicates_to" },
+    { "id": "e-ts-model", "source": "ts-metrics", "target": "model-llm", "relationship": "observes" },
+    { "id": "e-ts-router", "source": "ts-metrics", "target": "svc-inference-router", "relationship": "observes" },
+    { "id": "e-ts-apigw", "source": "ts-metrics", "target": "apigw-public", "relationship": "observes" },
+    { "id": "e-ts-gateway", "source": "ts-metrics", "target": "svc-chat-gateway", "relationship": "observes" },
+    { "id": "e-ts-vec", "source": "ts-metrics", "target": "vec-knowledge", "relationship": "observes" },
+    { "id": "e-ts-retrieval", "source": "ts-metrics", "target": "svc-retrieval", "relationship": "observes" },
+    { "id": "e-ts-moderation", "source": "ts-metrics", "target": "svc-moderation", "relationship": "observes" }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "document",
+        "reference": "https://arxiv.org/abs/2309.06180",
+        "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://arxiv.org/abs/2005.11401",
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://arxiv.org/abs/1603.09320",
+        "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://arxiv.org/abs/2203.02155",
+        "title": "Training language models to follow instructions with human feedback",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html",
+        "title": "NVIDIA Triton Inference Server",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "An informed reference architecture for an LLM chat product. It is not a description of how OpenAI, Anthropic or any other named company builds its systems; no internal detail and no internal metric is claimed. Configuration values are design declarations by this document, not measurements.",
+    "recorded_at": "2026-09-20"
+  }
+}

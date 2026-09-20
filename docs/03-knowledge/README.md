@@ -32,6 +32,7 @@ not return `outcome: valid` is not listed as finished.
 | Streaming service (catalogue, licensing, per-title encoding, regional delivery) | `content/architectures/streaming-service.json` | [streaming-service.md](architectures/streaming-service.md) |
 | Cloud control plane (API front door, identity, service control planes, regional data plane) | `content/architectures/cloud-control-plane.json` | [cloud-control-plane.md](architectures/cloud-control-plane.md) |
 | Code hosting (git storage, CI runners, event fan-out, search indexing) | `content/architectures/code-hosting.json` | [code-hosting.md](architectures/code-hosting.md) |
+| LLM chat product (gateway, session store, inference fleet, vector retrieval) | `content/architectures/llm-chat-product.json` | [llm-chat-product.md](architectures/llm-chat-product.md) |
 
 None of these documents carries a numeric configuration value. A number that is not published is an
 invented figure, so the documents leave every numeric key unset and record the published figures they
