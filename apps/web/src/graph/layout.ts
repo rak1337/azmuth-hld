@@ -13,7 +13,7 @@ import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import type { Point } from "./model";
 
 /** Node card width, matching the CSS. */
-export const NODE_WIDTH = 156;
+export const NODE_WIDTH = 176;
 /** Node card height, matching the CSS. */
 export const NODE_HEIGHT = 64;
 

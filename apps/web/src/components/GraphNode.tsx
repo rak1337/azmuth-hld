@@ -13,7 +13,7 @@ import type { CSSProperties } from "react";
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { NODE_KIND_COLOR_VAR, NODE_KIND_ICONS, NODE_KIND_LABELS, NODE_KIND_SOFT_VAR } from "../graph/model";
+import { NODE_KIND_CAPTIONS, NODE_KIND_COLOR_VAR, NODE_KIND_ICONS, NODE_KIND_SOFT_VAR } from "../graph/model";
 
 /** Live per-node figures a run supplies. UI-003 owns the producer of this value. */
 export interface NodeStateSummary {
@@ -56,7 +56,7 @@ export function GraphNode({ data, selected }: NodeProps<CanvasFlowNode>) {
         </span>
       </div>
       <div className="graph-node__meta">
-        <span className="graph-node__kind">{NODE_KIND_LABELS[data.kind]}</span>
+        <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         {data.badge === null ? null : <Badge>{data.badge}</Badge>}
       </div>
       <div className="graph-node__state" data-state-area="reserved">
