@@ -40,13 +40,13 @@ pub use report::{REPORT_VERSION, ValidationOutcome, ValidationReport};
 pub use schema::{json_schema, validation_report_schema};
 pub use validate::{ValidGraph, validate};
 
-/// Version of the System Graph contract that the graph-to-simulation mapping was written against.
+/// Semantic contract version implemented by this crate.
 ///
-/// Deliberately **not** [`SCHEMA_VERSION`]. GRAPH-003 raised the document contract to 0.2.0, but the
-/// simulation mapping (`sim-0.3.0`, SIM-002) still understands only the 0.1.0 vocabulary; mapping the
-/// 0.2.0 kinds is SIM-003. A consumer that reports this constant states which contract its *mapping*
-/// covers, not which contract this crate can parse, so the two are reconciled when SIM-003 lands.
-pub const CONTRACT_VERSION: &str = "0.1.0";
+/// The same value as [`SCHEMA_VERSION`]: this build implements the 0.2.0 vocabulary, and reporting an
+/// older version here would misstate the build. The simulation mapping (`sim-0.3.0`, SIM-002) was
+/// written against the 0.1.0 *kind set* and mapping the 0.2.0 kinds is SIM-003; that is a fact about
+/// the mapping, recorded in ADR-0013, not a different contract version.
+pub const CONTRACT_VERSION: &str = SCHEMA_VERSION;
 
 #[cfg(test)]
 mod tests {
@@ -55,7 +55,8 @@ mod tests {
     #[test]
     fn contract_versions_are_explicit() {
         assert_eq!(SCHEMA_VERSION, "0.2.0");
-        assert_eq!(CONTRACT_VERSION, "0.1.0");
+        // Anchored to the constant, not to a literal, so the next bump cannot leave this stale.
+        assert_eq!(CONTRACT_VERSION, SCHEMA_VERSION);
         assert_eq!(SUPPORTED_MAJOR, 0);
     }
 }

@@ -114,7 +114,11 @@ async fn simulate(graph: &Value, run: &Value) -> (StatusCode, Value) {
 fn assert_envelope(response: &Value) {
     assert_eq!(response["report_version"], SIMULATION_REPORT_VERSION);
     assert_eq!(response["model_version"], MODEL_VERSION);
-    assert_eq!(response["contract_version"], CONTRACT_VERSION);
+    // Anchored to the domain constant so a contract bump cannot leave this assertion stale.
+    assert_eq!(
+        response["contract_version"],
+        azmuth_hld_domain::CONTRACT_VERSION
+    );
     assert!(
         response["not_modelled"]
             .as_array()

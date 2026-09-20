@@ -1,0 +1,136 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-edge-routing",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "client-web",
+      "kind": "web_client",
+      "label": "Browser client",
+      "configuration": {}
+    },
+    {
+      "id": "dns-edge",
+      "kind": "dns",
+      "label": "Edge DNS",
+      "configuration": { "record_type": "a", "ttl_seconds": 60 }
+    },
+    {
+      "id": "cdn-static",
+      "kind": "cdn",
+      "label": "Static CDN",
+      "configuration": { "ttl_seconds": 3600, "tls_termination": true }
+    },
+    {
+      "id": "waf-edge",
+      "kind": "waf",
+      "label": "Edge WAF",
+      "configuration": { "waf_mode": "block" }
+    },
+    {
+      "id": "nlb-edge",
+      "kind": "network_load_balancer",
+      "label": "Edge L4 balancer",
+      "configuration": { "algorithm": "round_robin", "tls_termination": false }
+    },
+    {
+      "id": "alb-edge",
+      "kind": "application_load_balancer",
+      "label": "Edge L7 balancer",
+      "configuration": {
+        "algorithm": "least_connections",
+        "tls_termination": true,
+        "sticky_sessions": true
+      }
+    },
+    {
+      "id": "gw-api",
+      "kind": "api_gateway",
+      "label": "Public API gateway",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "proxy-internal",
+      "kind": "reverse_proxy",
+      "label": "Internal reverse proxy",
+      "configuration": { "tls_termination": false }
+    },
+    {
+      "id": "store-assets",
+      "kind": "object_storage",
+      "label": "Static assets",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": { "replicas": 3 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-client-resolves",
+      "source": "client-web",
+      "target": "dns-edge",
+      "relationship": "resolves_to"
+    },
+    {
+      "id": "e-cdn-resolves",
+      "source": "cdn-static",
+      "target": "dns-edge",
+      "relationship": "resolves_to"
+    },
+    {
+      "id": "e-cdn-routes-nlb",
+      "source": "cdn-static",
+      "target": "nlb-edge",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-nlb-routes-alb",
+      "source": "nlb-edge",
+      "target": "alb-edge",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-alb-routes-gw",
+      "source": "alb-edge",
+      "target": "gw-api",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-gw-routes-api",
+      "source": "gw-api",
+      "target": "svc-api",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-proxy-routes-api",
+      "source": "proxy-internal",
+      "target": "svc-api",
+      "relationship": "routes_to"
+    },
+    {
+      "id": "e-cdn-serves-assets",
+      "source": "cdn-static",
+      "target": "store-assets",
+      "relationship": "serves_from"
+    },
+    {
+      "id": "e-alb-serves-api",
+      "source": "alb-edge",
+      "target": "svc-api",
+      "relationship": "serves_from"
+    },
+    {
+      "id": "e-api-observes-cdn",
+      "source": "svc-api",
+      "target": "cdn-static",
+      "relationship": "observes"
+    }
+  ],
+  "provenance": {
+    "note": "Edge and routing vocabulary added by GRAPH-003. Declared configuration only; no value is measured."
+  }
+}
