@@ -169,7 +169,11 @@ impl std::fmt::Display for ModelError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ValidatorRejected { errors } => {
-                write!(formatter, "graph rejected by the validator: {} error(s)", errors.len())
+                write!(
+                    formatter,
+                    "graph rejected by the validator: {} error(s)",
+                    errors.len()
+                )
             }
             Self::NoNodes => formatter.write_str("graph declares no nodes"),
             Self::NoIngress => {
@@ -177,12 +181,20 @@ impl std::fmt::Display for ModelError {
             }
             Self::UnknownIngress { id } => write!(formatter, "ingress `{id}` is not a node"),
             Self::IngressWithoutRoute { id } => {
-                write!(formatter, "ingress `{id}` has no outgoing route and cannot complete a request")
+                write!(
+                    formatter,
+                    "ingress `{id}` has no outgoing route and cannot complete a request"
+                )
             }
             Self::TooManyStations => write!(formatter, "graph exceeds the station bound"),
-            Self::TooManyRoutes { id } => write!(formatter, "station `{id}` exceeds the route bound"),
+            Self::TooManyRoutes { id } => {
+                write!(formatter, "station `{id}` exceeds the route bound")
+            }
             Self::UnresolvableRoute { edge, endpoint } => {
-                write!(formatter, "edge `{edge}` endpoint `{endpoint}` is not a node")
+                write!(
+                    formatter,
+                    "edge `{edge}` endpoint `{endpoint}` is not a node"
+                )
             }
             Self::ZeroServers { id } => write!(formatter, "station `{id}` declares zero servers"),
             Self::TooManyServers { id, servers } => write!(
@@ -325,12 +337,18 @@ impl Network {
             if station.role == StationRole::PassThrough
                 && (station.servers != 1 || station.service_ms != 0)
             {
-                return Err(format!("pass-through station `{}` has capacity", station.id));
+                return Err(format!(
+                    "pass-through station `{}` has capacity",
+                    station.id
+                ));
             }
         }
         for route in &self.routes {
             if route.from >= self.stations.len() || route.to >= self.stations.len() {
-                return Err(format!("route `{}` is outside the station list", route.edge_id));
+                return Err(format!(
+                    "route `{}` is outside the station list",
+                    route.edge_id
+                ));
             }
         }
         if self.ingress.is_empty() {
@@ -467,14 +485,13 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
 /// produces a model and is never partially run.
 pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     validate_run(&run)?;
-    let validated = azmuth_hld_domain::validate(graph).map_err(|errors| {
-        ModelError::ValidatorRejected {
+    let validated =
+        azmuth_hld_domain::validate(graph).map_err(|errors| ModelError::ValidatorRejected {
             errors: errors
                 .iter()
                 .map(|error| (format!("{:?}", error.code), error.path.clone()))
                 .collect(),
-        }
-    })?;
+        })?;
     let graph = validated.into_graph();
 
     if graph.nodes.is_empty() {
@@ -551,18 +568,20 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     let mut seen_pairs: BTreeSet<(String, String)> = BTreeSet::new();
     let mut duplicated = 0_usize;
     for edge in &graph.edges {
-        let from = *index_of
-            .get(edge.source.as_str())
-            .ok_or_else(|| ModelError::UnresolvableRoute {
-                edge: edge.id.to_string(),
-                endpoint: edge.source.to_string(),
-            })?;
-        let to = *index_of
-            .get(edge.target.as_str())
-            .ok_or_else(|| ModelError::UnresolvableRoute {
-                edge: edge.id.to_string(),
-                endpoint: edge.target.to_string(),
-            })?;
+        let from =
+            *index_of
+                .get(edge.source.as_str())
+                .ok_or_else(|| ModelError::UnresolvableRoute {
+                    edge: edge.id.to_string(),
+                    endpoint: edge.source.to_string(),
+                })?;
+        let to =
+            *index_of
+                .get(edge.target.as_str())
+                .ok_or_else(|| ModelError::UnresolvableRoute {
+                    edge: edge.id.to_string(),
+                    endpoint: edge.target.to_string(),
+                })?;
         let pair = (edge.source.to_string(), edge.target.to_string());
         if !seen_pairs.insert(pair) {
             duplicated += 1;
@@ -613,9 +632,9 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     } else {
         let mut named = Vec::with_capacity(run.ingress.len());
         for id in &run.ingress {
-            let index = *index_of.get(id.as_str()).ok_or_else(|| ModelError::UnknownIngress {
-                id: id.clone(),
-            })?;
+            let index = *index_of
+                .get(id.as_str())
+                .ok_or_else(|| ModelError::UnknownIngress { id: id.clone() })?;
             named.push(index);
         }
         named.sort_unstable();
@@ -651,7 +670,10 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
                 run.queue_capacity.unwrap_or(0)
             )
         },
-        format!("service times, jitter, interval and seed are run inputs, not properties of the graph; the model version is {}", super::MODEL_VERSION),
+        format!(
+            "service times, jitter, interval and seed are run inputs, not properties of the graph; the model version is {}",
+            super::MODEL_VERSION
+        ),
         "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
 

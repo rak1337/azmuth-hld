@@ -8,8 +8,8 @@
 use std::collections::BTreeMap;
 
 use azmuth_hld_domain::{
-    DatabaseEngine, Edge, EdgeBehavior, EvictionPolicy, Graph, GraphId, LoadBalancerAlgorithm, Node,
-    NodeId, NodeKind, Provenance, QueueOrdering, Relationship, SourceKind, SourceRef,
+    DatabaseEngine, Edge, EdgeBehavior, EvictionPolicy, Graph, GraphId, LoadBalancerAlgorithm,
+    Node, NodeId, NodeKind, Provenance, QueueOrdering, Relationship, SourceKind, SourceRef,
 };
 use azmuth_hld_simulation::{
     LatencyStats, ModelError, Network, NetworkEngine, RunInputs, SimulationReport, StationRole,
@@ -28,7 +28,11 @@ fn eid(value: &str) -> azmuth_hld_domain::EdgeId {
     azmuth_hld_domain::EdgeId::new(value).expect("test identifier is valid")
 }
 
-fn node(id_value: &str, kind: NodeKind, configuration: azmuth_hld_domain::NodeConfiguration) -> Node {
+fn node(
+    id_value: &str,
+    kind: NodeKind,
+    configuration: azmuth_hld_domain::NodeConfiguration,
+) -> Node {
     Node {
         id: id(id_value),
         kind,
@@ -197,7 +201,9 @@ fn the_example_topology_maps_to_one_station_per_node() {
         .collect();
     assert_eq!(
         order,
-        vec!["api", "cache", "cdn", "lb", "primary", "queue", "replica", "worker"]
+        vec![
+            "api", "cache", "cdn", "lb", "primary", "queue", "replica", "worker"
+        ]
     );
     // Servers come from the document: replicas for a service, concurrency for a worker, one otherwise.
     let servers: BTreeMap<&str, u32> = network
@@ -210,13 +216,14 @@ fn the_example_topology_maps_to_one_station_per_node() {
     assert_eq!(servers["primary"], 1);
     assert_eq!(servers["cdn"], 1);
 
-    // Ingress is derived from in-degree zero: cdn and lb, and nothing else.
+    // Ingress is derived from in-degree zero: cdn and lb have no incoming edge, and neither does
+    // worker, whose every edge is outgoing (it consumes from the queue and writes to primary/cache).
     let ingress: Vec<&str> = network
         .ingress
         .iter()
         .map(|index| network.stations[*index].id.as_str())
         .collect();
-    assert_eq!(ingress, vec!["cdn", "lb"]);
+    assert_eq!(ingress, vec!["cdn", "lb", "worker"]);
     assert!(network.ingress_derived);
 
     // external is pass-through: no service time, and its role says so.
@@ -225,9 +232,10 @@ fn the_example_topology_maps_to_one_station_per_node() {
     assert_eq!(cdn.service_ms, 0);
     assert!(cdn.is_pass_through());
 
-    // api has six distinct successors; the duplicated api->primary pairing is one route.
+    // api has four distinct successors (cache, primary, replica, queue); the duplicated
+    // api->primary pairing is one route, not two.
     let api = &network.stations[network.index_of("api").expect("api exists")];
-    assert_eq!(api.route_count(), 6);
+    assert_eq!(api.route_count(), 4);
     assert_eq!(api.deduplicated_edges, 1);
     assert_eq!(network.deduplicated_edges, 1);
     assert_eq!(network.routes.len(), 9, "ten edges minus one duplicate");
@@ -268,8 +276,8 @@ fn conservation_holds_on_the_example_topology() {
             station.station_id
         );
     }
-    // 50 ticks at both ingress nodes: 100 ingress arrivals.
-    assert_eq!(report.network.ingress_arrivals, 100);
+    // 50 ticks at each of the three ingress nodes: 150 ingress arrivals.
+    assert_eq!(report.network.ingress_arrivals, 150);
     assert!(report.network.completed > 0);
     assert_eq!(report.network.truncated_journeys, 0);
 }
@@ -300,9 +308,16 @@ fn the_shared_primary_database_is_the_reported_bottleneck() {
         "primary={primary}, others={others:?}"
     );
     assert!(primary > 0, "the run must actually load primary");
-    // With 30ms of service and 1/6 of 50 arrivals/second second-order traffic from each of api and
-    // the worker, the hand-computed utilisation is 500 per-mille.
-    assert_eq!(primary, 500, "hand-computed primary utilisation");
+    // Hand-computed from the derived model and the run inputs. Three ingress streams (cdn, lb and
+    // worker) each schedule 50 arrivals. cdn passes through to api and lb completes to api, so api
+    // receives 100 arrivals and its three 20ms servers complete 99 of them by the 1000ms cutoff; its
+    // four-way equal split sends 25 of those to primary. worker's four 50ms servers complete 48 of
+    // its 50 arrivals and its three-way split sends 16 to primary. primary therefore receives 41
+    // requests at a 30ms service on one server: the first two are served after short idle gaps
+    // (21-51 and 61-91) and the rest back-to-back from 91ms, so 32 services finish (960ms) and the
+    // service started at 991ms is still running at the boundary, contributing 9ms clipped to it.
+    // 969 of 1000 available server-milliseconds is 969 per-mille.
+    assert_eq!(primary, 969, "hand-computed primary utilisation");
 }
 
 #[test]
@@ -407,10 +422,12 @@ fn equal_split_reaches_every_successor_of_a_pure_fan_out() {
     let mut inputs = run_inputs();
     inputs.ingress = vec!["fan".to_owned()];
     inputs.arrival_interval_ms = 10;
+    // 100 arrivals over one second. A 5ms service on the one server (200/s) keeps up with the 10ms
+    // inter-arrival time, so all 100 of them complete at fan and the 100 completions split three
+    // ways: 34, 33, 33.
+    inputs.service_ms = vec![(NodeKind::Service, 5), (NodeKind::Cache, 2)];
     let network = from_graph(graph(nodes, edges), inputs).expect("fan-out maps");
     let mut engine = NetworkEngine::new(network).expect("engine builds");
-    // 100 arrivals per second over one second; every one completes at fan (20ms service, one server
-    // is enough at a 100ms inter-arrival time) and then forks to one of three caches.
     let report = engine.run();
 
     assert!(report.network.conservation_holds());
@@ -475,9 +492,7 @@ fn a_duplicated_edge_pair_is_counted_once_and_reported_as_deduplicated() {
             .any(|assumption| assumption.contains("1 edge pairing(s) were deduplicated"))
     );
     // The retained trace shows exactly one route kind and the database sees every request once.
-    let report = NetworkEngine::new(network)
-        .expect("engine builds")
-        .run();
+    let report = NetworkEngine::new(network).expect("engine builds").run();
     assert!(report.network.conservation_holds());
     let db = report
         .stations
@@ -515,7 +530,11 @@ fn a_pass_through_external_station_has_no_capacity_and_never_queues() {
         .iter()
         .filter(|event| event.station_id == "cdn")
         .collect();
-    assert!(cdn_events.iter().any(|event| event.kind == TraceKind::Route));
+    assert!(
+        cdn_events
+            .iter()
+            .any(|event| event.kind == TraceKind::Route)
+    );
     for event in cdn_events {
         assert_eq!(event.queue_depth, 0, "a pass-through station never queues");
     }
@@ -582,11 +601,15 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
             );
         }
         // Any service still open at the observation boundary is clipped to it.
-        for (_, started) in &open {
+        for started in open.values() {
             busy_ms += report.covered_ms.saturating_sub(*started);
         }
 
-        assert_eq!(arrivals, station.arrivals, "{} arrivals", station.station_id);
+        assert_eq!(
+            arrivals, station.arrivals,
+            "{} arrivals",
+            station.station_id
+        );
         assert_eq!(
             completions, station.completed,
             "{} completions",
@@ -675,7 +698,13 @@ fn buckets_are_declared_and_sum_to_the_aggregate_metrics() {
             assert_eq!(bucket.index, index as u64);
             assert_eq!(bucket.start_ms, index as u64 * 100);
             assert_eq!(bucket.end_ms, (index as u64 + 1) * 100);
-            assert_eq!(bucket.capacity_ms, station.servers as u64 * 100);
+            let expected_capacity_ms = if station.pass_through {
+                // A pass-through station owns no server, so it has no capacity in any bucket.
+                0
+            } else {
+                station.servers as u64 * 100
+            };
+            assert_eq!(bucket.capacity_ms, expected_capacity_ms);
             if bucket.capacity_ms == 0 {
                 assert_eq!(bucket.utilisation_permille, None);
             } else {
@@ -710,10 +739,13 @@ fn truncation_reports_kept_and_dropped_counts_and_preserves_metrics() {
         report.truncation.last_retained_sequence,
         report.trace.last().map(|event| event.sequence)
     );
+    // One processed event can emit several typed trace events (an arrival also enqueues or is
+    // rejected; a completion also routes or ends a journey), so the trace total is at least the
+    // number of processed events, and is exactly what was kept plus what was dropped.
+    assert!(report.truncation.total >= report.events_processed);
     assert_eq!(
         report.truncation.total,
-        report.events_processed,
-        "every processed event emitted exactly one trace event"
+        report.truncation.kept + report.truncation.dropped
     );
 
     // Aggregates are unaffected by the truncation, and conservation still holds.
@@ -769,19 +801,37 @@ fn a_snapshot_resumes_to_the_same_report() {
     assert_eq!(resumed, uninterrupted);
 }
 
+/// One out-of-bounds case: the run input it should name and how to make it invalid.
+type OutOfBoundsCase = (&'static str, Box<dyn Fn(&mut RunInputs)>);
+
 #[test]
 fn run_inputs_out_of_bounds_are_refused_by_field() {
-    let cases: Vec<(&str, Box<dyn Fn(&mut RunInputs)>)> = vec![
-        ("id", Box::new(|run: &mut RunInputs| run.id = " ".to_owned())),
-        ("duration_ms", Box::new(|run: &mut RunInputs| run.duration_ms = 0)),
+    let cases: Vec<OutOfBoundsCase> = vec![
+        (
+            "id",
+            Box::new(|run: &mut RunInputs| run.id = " ".to_owned()),
+        ),
+        (
+            "duration_ms",
+            Box::new(|run: &mut RunInputs| run.duration_ms = 0),
+        ),
         (
             "arrival_interval_ms",
             Box::new(|run: &mut RunInputs| run.arrival_interval_ms = 0),
         ),
-        ("jitter_ms", Box::new(|run: &mut RunInputs| run.jitter_ms = u64::MAX)),
-        ("bucket_ms", Box::new(|run: &mut RunInputs| run.bucket_ms = 0)),
+        (
+            "jitter_ms",
+            Box::new(|run: &mut RunInputs| run.jitter_ms = u64::MAX),
+        ),
+        (
+            "bucket_ms",
+            Box::new(|run: &mut RunInputs| run.bucket_ms = 0),
+        ),
         ("max_hops", Box::new(|run: &mut RunInputs| run.max_hops = 0)),
-        ("max_events", Box::new(|run: &mut RunInputs| run.max_events = 0)),
+        (
+            "max_events",
+            Box::new(|run: &mut RunInputs| run.max_events = 0),
+        ),
         (
             "max_sim_time_ms",
             Box::new(|run: &mut RunInputs| run.max_sim_time_ms = 0),
@@ -799,7 +849,9 @@ fn run_inputs_out_of_bounds_are_refused_by_field() {
         let mut inputs = run_inputs();
         mutate(&mut inputs);
         match from_graph(ui_002_example(), inputs) {
-            Err(ModelError::RunInputOutOfBounds { field: reported, .. }) => {
+            Err(ModelError::RunInputOutOfBounds {
+                field: reported, ..
+            }) => {
                 assert_eq!(reported, field)
             }
             other => panic!("expected {field} to be out of bounds, got {other:?}"),
@@ -824,18 +876,20 @@ fn an_unmappable_graph_is_refused_with_a_typed_error() {
         Err(ModelError::NoNodes)
     );
 
-    // Every node has an incoming edge, so in-degree zero derives no ingress.
+    // A dependency cycle: every node has an incoming edge, so in-degree zero derives no ingress.
+    // Service->Service Calls is inside the relationship matrix, so the validator accepts the document
+    // and the refusal is the mapping's, which is what this case is about.
     let nodes = vec![
-        node("a", NodeKind::Cache, Default::default()),
-        node("b", NodeKind::Cache, Default::default()),
+        node("a", NodeKind::Service, Default::default()),
+        node("b", NodeKind::Service, Default::default()),
     ];
     let edges = vec![
-        edge("a", Relationship::ReadsFrom, "b"),
+        edge("a", Relationship::Calls, "b"),
         Edge {
             id: eid("e-b-a"),
             source: id("b"),
             target: id("a"),
-            relationship: Relationship::ReadsFrom,
+            relationship: Relationship::Calls,
             behavior: EdgeBehavior::default(),
         },
     ];
@@ -863,16 +917,10 @@ fn an_unmappable_graph_is_refused_with_a_typed_error() {
         })
     );
 
-    // A worker may declare up to 1_000_000 of concurrency, more than the engine will size.
+    // A worker may declare up to 1_000_000 of concurrency, more than the engine will size. No
+    // relationship in the matrix can target a worker, so the worker is an ingress with a route of its
+    // own; the document is valid and the refusal is the mapping's.
     let nodes = vec![
-        node(
-            "source",
-            NodeKind::Service,
-            azmuth_hld_domain::NodeConfiguration {
-                replicas: Some(1),
-                ..Default::default()
-            },
-        ),
         node(
             "wide",
             NodeKind::Worker,
@@ -881,8 +929,9 @@ fn an_unmappable_graph_is_refused_with_a_typed_error() {
                 ..Default::default()
             },
         ),
+        node("db", NodeKind::Database, Default::default()),
     ];
-    let edges = vec![edge("source", Relationship::PublishesTo, "wide")];
+    let edges = vec![edge("wide", Relationship::WritesTo, "db")];
     match from_graph(graph(nodes, edges), run_inputs()) {
         Err(ModelError::TooManyServers { id, servers }) => {
             assert_eq!(id, "wide");
@@ -932,7 +981,10 @@ fn a_queue_bound_rejects_overload_and_still_conserves() {
         .iter()
         .find(|station| station.station_id == "svc")
         .expect("svc station");
-    assert!(svc.rejected > 0, "a capacity-1 queue must reject under overload");
+    assert!(
+        svc.rejected > 0,
+        "a capacity-1 queue must reject under overload"
+    );
     assert_eq!(svc.arrivals, svc.completed + svc.rejected + svc.in_system);
     assert!(
         report
@@ -957,15 +1009,16 @@ fn an_event_budget_stops_early_and_still_conserves() {
     let mut engine = NetworkEngine::new(example_network(inputs)).expect("engine builds");
     let report = engine.run();
 
-    assert_eq!(report.stop, Some(azmuth_hld_simulation::StopReason::EventBudgetExhausted));
+    assert_eq!(
+        report.stop,
+        Some(azmuth_hld_simulation::StopReason::EventBudgetExhausted)
+    );
     assert_eq!(report.events_processed, 40);
     assert_eq!(report.covered_ms, engine.now().millis());
-    assert!(
-        report.network.conservation_holds(),
-        "{:?}",
-        report.network
-    );
-    assert!(report.trace.len() <= 40);
+    assert!(report.network.conservation_holds(), "{:?}", report.network);
+    // The trace cap is two million, far above what 40 processed events emit, so nothing was dropped.
+    assert!(!report.truncation.truncated);
+    assert_eq!(report.trace.len() as u64, report.truncation.total);
 }
 
 #[test]
@@ -1017,8 +1070,5 @@ fn a_cyclic_route_ends_at_the_declared_hop_bound_rather_than_running_forever() {
 
     assert!(report.network.truncated_journeys > 0);
     assert!(report.network.conservation_holds(), "{:?}", report.network);
-    assert_eq!(
-        report.network.completed,
-        report.network.truncated_journeys
-    );
+    assert_eq!(report.network.completed, report.network.truncated_journeys);
 }
