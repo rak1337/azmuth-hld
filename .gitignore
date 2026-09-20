@@ -16,3 +16,5 @@ __pycache__/
 *.pyc
 .worktrees/
 .agent-runtime/
+# pnpm may fall back to a repo-local content-addressable store inside a git worktree
+.pnpm-store/

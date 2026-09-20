@@ -23,24 +23,35 @@
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "BOOT-001",
+  "candidates": {
+    "BOOT-001": {
+      "branch": "deepseek/boot-001",
+      "worktree": ".worktrees/boot-001",
+      "base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
+      "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+      "status": "awaiting_post_code_review",
+      "integrated": false
+    }
+  },
   "completed": [
     "Repository documentation and directory preparation",
     "Cross-harness instruction adapters and portable skills",
     "Review and handoff policy",
     "PREP-001 preparation self-check",
-    "BOOT-001 task plan and pre-code packet"
+    "BOOT-001 task plan and pre-code packet",
+    "BOOT-001 candidate built on deepseek/boot-001 with executed evidence"
   ],
   "in_progress": [
-    "BOOT-001 executable foundation on branch deepseek/boot-001 (worktree .worktrees/boot-001)"
+    "BOOT-001 post-code review and integration: candidate d20fb27 awaits a Codex verdict"
   ],
   "blocked": [
     "BOOT-001 integration and DONE: no Codex post-code review of the exact candidate is recorded, and no Codex provider is configured in the active harness"
   ],
   "next": [
-    "Complete BOOT-001 candidate with executed evidence for every claimed check",
-    "Obtain a recorded Codex post-code review of the candidate SHA",
-    "Integrate the reviewed candidate and reconcile this state as integrator",
-    "Prepare GRAPH-001 System Graph contract packet after BOOT-001 is integrated"
+    "Obtain a recorded Codex post-code review of candidate d20fb270a683e5b8838b0b9dc57f691824cb7d18",
+    "If approved, integrate deepseek/boot-001 into main, resolve the BOOT-001.md overlap, run combined checks and reconcile state to DONE",
+    "If changes are requested, address findings in scope and request re-review",
+    "Prepare the GRAPH-001 System Graph contract packet (allowed while review is pending)"
   ],
   "deferred": [
     "repository_ingestion",
@@ -61,9 +72,11 @@
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
     "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
+    "boot_001_post_code_review_request": "docs/10-project/reviews/BOOT-001-post-code-review-request.md",
     "implementation_pre_review": null,
     "implementation_post_review": null
   },
+  "handoff": "docs/10-project/handoffs/BOOT-001-handoff.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

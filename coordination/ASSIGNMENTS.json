@@ -6,7 +6,9 @@
       "task_id": "BOOT-001",
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
       "base_sha": "add2cfd78c4abd39b5364ed39a5a8e53365e05a3",
+      "merge_base_sha": "ec2993e739ececaf4a4de0e8827442c7f7e7d5bd",
       "plan_revision": "6c650f9b2505d9211855bff14061dfa34b1a832e",
+      "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
       "branch": "deepseek/boot-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/boot-001",
       "reserved_paths": [
@@ -29,8 +31,9 @@
         "pnpm 12.5.1 provisioning via npm global install (user-approved)"
       ],
       "started_at": "2026-09-20T11:40:00Z",
-      "heartbeat_at": "2026-09-20T11:40:00Z",
-      "status": "in_progress"
+      "heartbeat_at": "2026-09-20T11:55:00Z",
+      "status": "awaiting_post_code_review",
+      "blocked_on": "Codex post-code review of candidate d20fb270a683e5b8838b0b9dc57f691824cb7d18; no Codex provider is reachable in the active harness"
     }
   ],
   "mode": "manual_serialized_assignments",
