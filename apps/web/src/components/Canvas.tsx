@@ -8,6 +8,10 @@
  *
  * The canvas is a pointer convenience, not the only path: every action here is also reachable from the
  * system tree and the inspector.
+ *
+ * UI-003 adds two things to it and neither is a second source of truth: the node cards' live state area
+ * is filled from the frame's own trace-derived fields, and the traffic overlay is a single drawing
+ * surface mounted inside React Flow so it shares the viewport rather than guessing at it.
  */
 
 import {
@@ -25,12 +29,22 @@ import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import type { FrameStation, SimulationFrame } from "../sim/frame";
+import { TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
-import { GraphNode, type CanvasFlowNode, type GraphNodeData } from "./GraphNode";
+import { GraphNode, type CanvasFlowNode, type GraphNodeData, type NodeStateSummary } from "./GraphNode";
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
 const edgeTypes = { workbench: GraphEdge };
+
+/** The live simulation state the canvas overlays, or `null` before a run. */
+export interface CanvasTraffic {
+  readonly frame: SimulationFrame;
+  /** Station whose inside is open, so the overlay can dim everything else. */
+  readonly selectedStationId: string | null;
+  readonly reducedMotion: boolean;
+}
 
 /** Props for the canvas region. */
 export interface CanvasProps {
@@ -48,6 +62,30 @@ export interface CanvasProps {
   readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
+  /** The run's traffic, or `null` when no run is loaded. */
+  readonly traffic?: CanvasTraffic | null;
+  /** Station the engine reports as the bottleneck, marked on its card. */
+  readonly bottleneckStationId?: string | null;
+}
+
+/**
+ * The band a station's live state falls into.
+ *
+ * It comes from the same frame-derived figures the card prints beside it, so the colour and the number
+ * cannot disagree. The station's aggregate utilisation band is a different quantity and appears in the
+ * drill-down, named as utilisation.
+ */
+function liveBand(station: FrameStation): NodeStateSummary["band"] {
+  if (station.servers === 0) {
+    return "idle";
+  }
+  if (station.busyServers >= station.servers) {
+    return "saturated";
+  }
+  if (station.busyServers > 0 || station.queueDepth > 0) {
+    return "busy";
+  }
+  return "idle";
 }
 
 /** The canvas region. */
@@ -63,6 +101,8 @@ export function Canvas({
   onLoadExample,
   viewportCentreRef,
   fitViewRef,
+  traffic = null,
+  bottleneckStationId = null,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
@@ -76,10 +116,24 @@ export function Canvas({
   }, [viewportCentreRef, fitViewRef]);
 
   const flowNodes: CanvasFlowNode[] = nodes.map((node, index) => {
+    const station = traffic?.frame.stations.find((candidate) => candidate.id === node.id) ?? null;
     const data: GraphNodeData = {
       label: node.label,
       kind: node.kind,
       badge: configurationBadge(node),
+      bottleneck: bottleneckStationId === node.id,
+      ...(station === null
+        ? {}
+        : {
+            state: {
+              queueDepth: station.queueDepth,
+              busyServers: station.busyServers,
+              servers: station.servers,
+              band: liveBand(station),
+              // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
+              lowerBound: station.lowerBound,
+            } satisfies NodeStateSummary,
+          }),
     };
     return {
       id: node.id,
@@ -161,24 +215,33 @@ export function Canvas({
         }}
       >
         <Controls showInteractive={false} position="bottom-left" />
+        {traffic === null ? null : (
+          <TrafficCanvas
+            frame={traffic.frame}
+            layout={layout}
+            hostRef={hostRef}
+            reducedMotion={traffic.reducedMotion}
+            selectedStationId={traffic.selectedStationId}
+          />
+        )}
       </ReactFlow>
 
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <div className="canvas-host__empty-card">
             <EmptyState
-            icon="grid"
-            title="Start a system"
-            body="Add your first component, or open the worked example."
-            actions={
-              <>
-                <Button variant="primary" icon="plus" onClick={onAddNode}>
-                  Add first node
-                </Button>
-                <Button icon="folder" onClick={onLoadExample}>
-                  Load example
-                </Button>
-              </>
+              icon="grid"
+              title="Start a system"
+              body="Add your first component, or open the worked example."
+              actions={
+                <>
+                  <Button variant="primary" icon="plus" onClick={onAddNode}>
+                    Add first node
+                  </Button>
+                  <Button icon="folder" onClick={onLoadExample}>
+                    Load example
+                  </Button>
+                </>
               }
             />
           </div>

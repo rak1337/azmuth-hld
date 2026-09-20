@@ -4,12 +4,14 @@
  * Dark-first, canvas-dominant, and built so the graph is the product: the canvas is always mounted, an
  * empty document still shows a way in, and every relationship is authored as a real contract edge.
  *
- * Two things this surface deliberately keeps apart:
+ * Three things this surface deliberately keeps apart:
  *
  * - Rust owns validation. The example and any loaded document are submitted to the authoritative
  *   validator before they are applied, and an unreachable validator is never treated as acceptance: the
  *   user has to accept running unverified, and the result is labelled as such.
  * - View state (layout, selection, theme, toasts, playback) never enters the contract document.
+ * - The simulation is the engine's. The document is the only input to a run; the playhead is UI state
+ *   and never re-enters the engine. `SimulationProvider` owns both and keeps them apart.
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -25,7 +27,7 @@ import {
   useToasts,
 } from "@azmuth-hld/ui";
 
-import { Canvas } from "./components/Canvas";
+import { Canvas, type CanvasTraffic } from "./components/Canvas";
 import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
 import { Inspector } from "./components/Inspector";
 import { Palette } from "./components/Palette";
@@ -53,6 +55,11 @@ import {
 import { loadStoredGraph, saveGraph } from "./graph/persistence";
 import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
+import { CausalTimeline } from "./sim/CausalTimeline";
+import { RunPanel } from "./sim/RunPanel";
+import { SimulationOverlay } from "./sim/SimulationOverlay";
+import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
+import { StationDrilldown } from "./sim/StationDrilldown";
 import { applyTheme, readStoredTheme, switchTheme, type Theme } from "./theme";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
@@ -73,6 +80,44 @@ function seedEditorState(): EditorState {
 
 /** The workbench application. */
 export function App() {
+  return (
+    <SimulationProviderBridge />
+  );
+}
+
+/**
+ * The provider needs the document, and the document lives in the editor reducer, so the two are wired
+ * here: one wrapper reads the document the editor holds and hands it to the provider, which then owns
+ * the run, the frame and the transport for everything below it.
+ */
+function SimulationProviderBridge() {
+  const [editorDocument, setEditorDocument] = useState<Graph | null>(null);
+
+  const handleDocument = useCallback((document: Graph) => {
+    setEditorDocument(document);
+  }, []);
+
+  return (
+    <SimulationProvider document={editorDocument ?? emptyDocument()}>
+      <Workbench onDocumentChange={handleDocument} />
+    </SimulationProvider>
+  );
+}
+
+/** The document the provider sees before the editor has reported one. Nothing can run against it. */
+function emptyDocument(): Graph {
+  return {
+    schema_version: "0.1.0",
+    graph_id: "graph-empty",
+    revision: "rev-0000",
+    nodes: [],
+    edges: [],
+    provenance: {},
+  };
+}
+
+/** The workbench surface. Everything below the provider. */
+function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
@@ -82,6 +127,17 @@ export function App() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
+
+  const simulation = useSimulation();
+  const { frame, state: simulationState, bottleneck, selectStation } = simulation;
+
+  const document = useMemo(() => toGraph(editor), [editor]);
+
+  // The run's only input is the document the editor holds. A new object identity per edit is what makes
+  // the provider's debounced re-run fire exactly once per change.
+  useEffect(() => {
+    onDocumentChange(document);
+  }, [document, onDocumentChange]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -100,17 +156,36 @@ export function App() {
   const selectedEdge =
     editor.selection?.kind === "edge" ? findEdge(editor.document, editor.selection.id) : undefined;
 
-  const handleSelect = useCallback((selection: Selection | null) => {
-    if (selection === null) {
-      dispatch({ type: "node/select", id: null });
+  const handleSelect = useCallback(
+    (selection: Selection | null) => {
+      if (selection === null) {
+        dispatch({ type: "node/select", id: null });
+        selectStation(null);
+        return;
+      }
+      if (selection.kind === "node") {
+        dispatch({ type: "node/select", id: selection.id });
+        selectStation(selection.id);
+      } else {
+        dispatch({ type: "edge/select", id: selection.id });
+        selectStation(null);
+      }
+    },
+    [selectStation],
+  );
+
+  // The drill-down's own selection is mirrored onto the canvas, so opening a component from the panel
+  // highlights it without changing what the inspector edits.
+  useEffect(() => {
+    const station = simulationState.selectedStationId;
+    if (station === null) {
       return;
     }
-    if (selection.kind === "node") {
-      dispatch({ type: "node/select", id: selection.id });
-    } else {
-      dispatch({ type: "edge/select", id: selection.id });
+    if (editor.selection?.kind === "node" && editor.selection.id === station) {
+      return;
     }
-  }, []);
+    dispatch({ type: "node/select", id: station });
+  }, [editor.selection, simulationState.selectedStationId]);
 
   const handleAddNode = useCallback(
     (kind: NodeKind) => {
@@ -275,10 +350,37 @@ export function App() {
           setDiagnosticsOpen(false);
         } else if (!typing) {
           dispatch({ type: "node/select", id: null });
+          selectStation(null);
         }
         return;
       }
       if (typing) {
+        return;
+      }
+      // Playback keys. They move the playhead only; no key here can start a run.
+      if (event.code === "Space") {
+        event.preventDefault();
+        simulation.toggle();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        simulation.step(1);
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        simulation.step(-1);
+        return;
+      }
+      if (event.key.toLowerCase() === "r") {
+        event.preventDefault();
+        simulation.nextRejection();
+        return;
+      }
+      if (event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        simulation.nextSaturation();
         return;
       }
       const meta = event.metaKey || event.ctrlKey;
@@ -295,8 +397,19 @@ export function App() {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [diagnosticsOpen, editor.selection, handleDeleteSelection]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [diagnosticsOpen, editor.selection, handleDeleteSelection, selectStation, simulation]);
+
+  const traffic: CanvasTraffic | null =
+    frame === null
+      ? null
+      : {
+          frame,
+          selectedStationId: simulationState.selectedStationId,
+          reducedMotion: simulation.reducedMotion,
+        };
 
   const canvasRegion = useMemo(
     () => (
@@ -313,6 +426,8 @@ export function App() {
           onLoadExample={handleLoadExample}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
+          traffic={traffic}
+          bottleneckStationId={bottleneck?.station_id ?? null}
         />
         <div className="canvas-region__toolbar">
           <Toolbar label="Workbench">
@@ -342,6 +457,7 @@ export function App() {
             </ToolbarGroup>
           </Toolbar>
         </div>
+        <SimulationOverlay />
       </div>
     ),
     [
@@ -355,6 +471,8 @@ export function App() {
       handleSelect,
       handleTidy,
       handleSave,
+      traffic,
+      bottleneck,
     ],
   );
 
@@ -396,8 +514,16 @@ export function App() {
                   edges={editor.document.edges}
                   selection={editor.selection}
                   onSelect={handleSelect}
+                  liveQueues={
+                    frame === null
+                      ? null
+                      : Object.fromEntries(frame.stations.map((station) => [station.id, station.queueDepth]))
+                  }
                 />
               </div>
+            </section>
+            <section className="app__rail-block app__rail-block--run">
+              <RunPanel document={editor.document} />
             </section>
           </aside>
         ) : null}
@@ -409,35 +535,50 @@ export function App() {
               <div className="app__inspector">
                 <h2 className="app__rail-title">Inspector</h2>
                 <div className="app__rail-scroll ui-scroll">
-                  <Inspector
-                    document={editor.document}
-                    selection={editor.selection}
-                    onSelect={handleSelect}
-                    onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
-                    onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
-                    onConfigure={(id, configuration: NodeConfigurationInput) =>
-                      dispatch({ type: "node/configure", id, configuration })
-                    }
-                    onAddEdge={(source, target, relationship: Relationship) =>
-                      dispatch({ type: "edge/add", source, target, relationship })
-                    }
-                    onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
-                      dispatch({ type: "edge/update", id, ...change })
-                    }
-                    onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
-                    onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
-                  />
+                  {frame !== null && simulationState.selectedStationId !== null ? (
+                    <StationDrilldown />
+                  ) : (
+                    <Inspector
+                      document={editor.document}
+                      selection={editor.selection}
+                      onSelect={handleSelect}
+                      onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
+                      onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
+                      onConfigure={(id, configuration: NodeConfigurationInput) =>
+                        dispatch({ type: "node/configure", id, configuration })
+                      }
+                      onAddEdge={(source, target, relationship: Relationship) =>
+                        dispatch({ type: "edge/add", source, target, relationship })
+                      }
+                      onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
+                        dispatch({ type: "edge/update", id, ...change })
+                      }
+                      onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
+                      onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
+                    />
+                  )}
                 </div>
+                {frame === null || simulationState.selectedStationId === null ? null : (
+                  <div className="app__inspector-detail">
+                    <h3 className="app__rail-title">Component</h3>
+                  </div>
+                )}
               </div>
             }
             secondaryWidth={secondaryWidth}
             minSecondaryWidth={260}
-            maxSecondaryWidth={320}
+            maxSecondaryWidth={360}
             onSecondaryWidthChange={setSecondaryWidth}
             secondaryLabel="Inspector width"
           />
         </main>
       </div>
+
+      {simulationState.timelineOpen ? (
+        <div className="app__timeline">
+          <CausalTimeline />
+        </div>
+      ) : null}
 
       <div className="app__status">
         <button
@@ -451,7 +592,9 @@ export function App() {
         <StatusBar document={editor.document} selection={editor.selection} validation={validation} />
       </div>
 
-      <TransportBar />
+      <div className="app__transport">
+        <TransportBar />
+      </div>
 
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
       <DiagnosticsDrawer open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} document={editor.document} />

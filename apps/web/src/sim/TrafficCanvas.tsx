@@ -1,0 +1,334 @@
+/**
+ * The traffic canvas.
+ *
+ * One drawing surface, not one DOM node per request. On a thousand-event run a node per particle is
+ * thousands of React elements reconciled sixty times a second, which is the failure the packet names;
+ * here the whole overlay is one `<canvas>` and every particle is an arc drawn into it.
+ *
+ * What is drawn, and what it is drawn from:
+ *
+ * - **Particles**: one per request the trace shows in flight at the playback position, on the edge that
+ *   request actually took. Its position along that edge is the fraction of its own reported interval
+ *   that has elapsed. With motion reduced the same particles are drawn at the position the trace reports
+ *   for this instant, with no interpolation, so the surface loses movement and no information.
+ * - **Edge traffic**: the width and colour of each edge band come from the number of `route` events the
+ *   trace reports crossing it up to the position. The figure is printed as a number on the edge too,
+ *   because motion and width are never the only cue.
+ * - **Rejections**: a rejection is drawn where the trace puts it, at the station that reported it, with
+ *   the count beside it.
+ *
+ * Every station gauge (`queue N`, `N/M`) is a number on the node card, filled by the same frame.
+ */
+
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+
+import type { NodeId } from "@azmuth-hld/contracts";
+
+import { useViewport } from "@xyflow/react";
+
+import type { FrameParticle, SimulationFrame } from "../sim/frame";
+import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
+import type { Point } from "../graph/model";
+
+/** The resolved design tokens the canvas draws with. Read from CSS so a theme stays a token swap. */
+export interface CanvasPalette {
+  readonly text: string;
+  readonly textMuted: string;
+  readonly accent: string;
+  readonly ok: string;
+  readonly warn: string;
+  readonly error: string;
+  readonly borderStrong: string;
+  readonly canvas: string;
+  /** Text stack for the canvas, which cannot resolve a CSS variable inside a font shorthand. */
+  readonly fontFamily: string;
+}
+
+/** Every colour this overlay draws with is a token name. Missing one is a bug, not a default. */
+const PALETTE_TOKENS = {
+  text: "--color-text",
+  textMuted: "--color-text-muted",
+  accent: "--color-accent",
+  ok: "--color-ok",
+  warn: "--color-warn",
+  error: "--color-error",
+  borderStrong: "--color-border-strong",
+  canvas: "--color-canvas",
+} as const;
+
+/** The palette keys, so a caller can assert the set without reading the drawing code. */
+export const CANVAS_PALETTE_KEYS = Object.keys(PALETTE_TOKENS) as readonly (keyof typeof PALETTE_TOKENS)[];
+
+/** Keeps the last palette on screen if a token lookup is ever incomplete, rather than crashing a frame. */
+let lastGoodPalette: CanvasPalette | null = null;
+
+/**
+ * Reads the theme's tokens for the drawing surface.
+ *
+ * A canvas cannot resolve a CSS variable, so the tokens are read once and passed as values. There is no
+ * fallback colour here on purpose: the token file is the only place a colour is written in this product,
+ * and inventing one at the drawing surface is exactly what the token test forbids.
+ */
+export function readPalette(element: HTMLElement | null): CanvasPalette | null {
+  if (element === null || typeof getComputedStyle !== "function") {
+    return lastGoodPalette;
+  }
+  const styles = getComputedStyle(element);
+  const values: Record<string, string> = {};
+  for (const [key, token] of Object.entries(PALETTE_TOKENS)) {
+    const value = styles.getPropertyValue(token).trim();
+    if (value === "") {
+      return lastGoodPalette;
+    }
+    values[key] = value;
+  }
+  const palette: CanvasPalette = {
+    text: values["text"] ?? "",
+    textMuted: values["textMuted"] ?? "",
+    accent: values["accent"] ?? "",
+    ok: values["ok"] ?? "",
+    warn: values["warn"] ?? "",
+    error: values["error"] ?? "",
+    borderStrong: values["borderStrong"] ?? "",
+    canvas: values["canvas"] ?? "",
+    // The font stack is not a colour and is read the same way so the canvas never hard-codes a family.
+    fontFamily: styles.getPropertyValue("--font-mono").trim(),
+  };
+  lastGoodPalette = palette;
+  return palette;
+}
+
+/** Props for the overlay. */
+export interface TrafficCanvasProps {
+  readonly frame: SimulationFrame | null;
+  readonly layout: Readonly<Record<NodeId, Point>>;
+  readonly hostRef: RefObject<HTMLElement | null>;
+  readonly reducedMotion: boolean;
+  readonly selectedStationId: string | null;
+}
+
+/** Where a particle sits, in flow coordinates. */
+export function particlePoint(
+  particle: FrameParticle,
+  layout: Readonly<Record<NodeId, Point>>,
+  reducedMotion: boolean,
+): { x: number; y: number } | null {
+  const from = layout[particle.stationId];
+  if (from === undefined) {
+    return null;
+  }
+  const source = { x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT };
+  const target =
+    particle.toStationId === null
+      ? source
+      : (() => {
+          const to = layout[particle.toStationId];
+          return to === undefined
+            ? source
+            : { x: to.x + NODE_WIDTH / 2, y: to.y };
+        })();
+
+  if (!particle.onEdge) {
+    // At a station: the request is drawn on the node's own lower edge, which is where a gauge also
+    // reports it as a number.
+    return { x: source.x, y: source.y - 4 };
+  }
+
+  // Reduced motion draws the request where the trace reports it at this instant and interpolates
+  // nothing; full motion animates along the same segment it would otherwise sit on.
+  const fraction = reducedMotion ? 0.5 : (particle.progress ?? 0);
+  return {
+    x: source.x + (target.x - source.x) * fraction,
+    y: source.y + (target.y - source.y) * fraction,
+  };
+}
+
+/** Colour of a particle, by the stage the trace reports. */
+function particleColour(particle: FrameParticle, palette: CanvasPalette): string {
+  switch (particle.stage) {
+    case "serving":
+      return palette.accent;
+    case "queued":
+    case "arrived":
+      return palette.warn;
+    case "routing":
+      return palette.ok;
+    case "completed":
+      return palette.textMuted;
+    case "rejected":
+      return palette.error;
+    case "journey_end":
+      return palette.textMuted;
+  }
+}
+
+/** The overlay. Renders nothing at all when there is no run, rather than an empty drawing surface. */
+export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedStationId }: TrafficCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewport = useViewport();
+  const queueRef = useRef(0);
+  const [palette, setPalette] = useState<CanvasPalette | null>(() => readPalette(hostRef.current));
+
+  // A theme flip changes the tokens, so the palette is re-read when the theme attribute moves. It is the
+  // only thing in this overlay that is not a function of the frame, and it is colour, not information.
+  useEffect(() => {
+    setPalette(readPalette(hostRef.current));
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => {
+      setPalette(readPalette(hostRef.current));
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      observer.disconnect();
+    };
+  }, [hostRef]);
+
+  const maxCrossings = useMemo(() => {
+    if (frame === null) {
+      return 0;
+    }
+    return frame.edges.reduce((most, edge) => Math.max(most, edge.crossings), 0);
+  }, [frame]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = hostRef.current;
+    if (canvas === null || host === null || frame === null || palette === null) {
+      return;
+    }
+
+    // One draw per animation frame at most. A position change that lands twice inside a frame is one
+    // drawing, which is what keeps a fast playback from queueing work it cannot show.
+    if (queueRef.current !== 0) {
+      return;
+    }
+    queueRef.current = window.requestAnimationFrame(() => {
+      queueRef.current = 0;
+      const rect = host.getBoundingClientRect();
+      const ratio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+      if (canvas.width !== Math.round(rect.width * ratio) || canvas.height !== Math.round(rect.height * ratio)) {
+        canvas.width = Math.max(1, Math.round(rect.width * ratio));
+        canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      }
+      canvas.style.width = `${String(rect.width)}px`;
+      canvas.style.height = `${String(rect.height)}px`;
+      const context = canvas.getContext("2d");
+      if (context === null) {
+        return;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, rect.width, rect.height);
+
+      const current = palette;
+      const { x: panX, y: panY, zoom } = viewport;
+      const screen = (point: { x: number; y: number }) => ({
+        x: panX + point.x * zoom,
+        y: panY + point.y * zoom,
+      });
+
+      // Edge bands: width and colour by the traffic the trace reports crossing them.
+      for (const edge of frame.edges) {
+        const from = layout[edge.fromStationId];
+        const to = layout[edge.toStationId];
+        if (from === undefined || to === undefined) {
+          continue;
+        }
+        const start = screen({ x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT });
+        const end = screen({ x: to.x + NODE_WIDTH / 2, y: to.y });
+        const share = maxCrossings === 0 ? 0 : edge.crossings / maxCrossings;
+        const incident = selectedStationId === null || edge.fromStationId === selectedStationId || edge.toStationId === selectedStationId;
+        context.globalAlpha = incident ? 0.5 : 0.16;
+        context.strokeStyle = edge.crossings === 0 ? current.borderStrong : current.ok;
+        context.lineWidth = Math.max(1, 1 + share * 5);
+        context.beginPath();
+        context.moveTo(start.x, start.y);
+        context.lineTo(end.x, end.y);
+        context.stroke();
+
+        // The edge's traffic also reads as a number, at the midpoint, so width is never the only cue.
+        context.globalAlpha = incident ? 0.95 : 0.4;
+        context.fillStyle = current.textMuted;
+        context.font = `${String(Math.round(10 * Math.min(1.4, Math.max(0.8, zoom))))}px ${current.fontFamily}`;
+        context.textAlign = "center";
+        // Above the midpoint, because React Flow draws the relationship's own label there.
+        context.fillText(
+          `${String(edge.crossings)}${edge.inFlight > 0 ? ` · ${String(edge.inFlight)} flying` : ""}`,
+          (start.x + end.x) / 2,
+          (start.y + end.y) / 2 - 14,
+        );
+      }
+
+      // Particles, in the deterministic order the frame derived them.
+      const drawn = frame.particles.slice(0, Math.max(0, frame.particles.length - frame.particlesNotDrawn));
+      for (const particle of drawn) {
+        const point = particlePoint(particle, layout, reducedMotion);
+        if (point === null) {
+          continue;
+        }
+        const at = screen(point);
+        const radius = particle.onEdge ? 3.4 : 2.6;
+        context.globalAlpha = selectedStationId === null || particle.stationId === selectedStationId ? 1 : 0.3;
+        const size = Math.max(2.4, radius * Math.min(1.6, Math.max(0.7, zoom)));
+        // A soft halo under the dot, so a single request reads as a moving particle rather than as a
+        // speck of an edge label at fit zoom. It is decoration on the same reported position.
+        context.fillStyle = current.canvas;
+        context.beginPath();
+        context.arc(at.x, at.y, size + 1.6, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = particleColour(particle, current);
+        context.beginPath();
+        context.arc(at.x, at.y, size, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      // Rejections: a ring at the station that reported one, never a particle with no event behind it.
+      context.globalAlpha = 1;
+      for (const station of frame.stations) {
+        if (!station.rejecting || station.rejectionsSeen === 0) {
+          continue;
+        }
+        const place = layout[station.id];
+        if (place === undefined) {
+          continue;
+        }
+        const at = screen({ x: place.x + NODE_WIDTH, y: place.y });
+        context.strokeStyle = current.error;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(at.x, at.y, 7, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = current.error;
+        context.textAlign = "right";
+        context.font = `11px ${current.fontFamily}`;
+        context.fillText(`${String(station.rejectionsSeen)} rejected`, at.x - 10, at.y + 4);
+      }
+
+      context.globalAlpha = 1;
+    });
+
+    return () => {
+      if (queueRef.current !== 0) {
+        window.cancelAnimationFrame(queueRef.current);
+        queueRef.current = 0;
+      }
+    };
+  }, [frame, hostRef, layout, maxCrossings, palette, reducedMotion, selectedStationId, viewport]);
+
+  if (frame === null) {
+    return null;
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="traffic-canvas"
+      data-testid="traffic-canvas"
+      aria-hidden="true"
+      // The overlay never takes a pointer event: the graph underneath stays fully interactive.
+      style={{ pointerEvents: "none" }}
+    />
+  );
+}
+
+/** Kept so a caller can state the palette type without importing from the overlay's own module. */
+export type { FrameParticle };

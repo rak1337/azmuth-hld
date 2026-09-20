@@ -30,6 +30,12 @@ export const ICON_NAMES = [
   "close",
   "chevronDown",
   "chevronRight",
+  "skipBack",
+  "skipForward",
+  "seed",
+  "loop",
+  "stop",
+  "warn",
   "play",
   "pause",
   "sun",
@@ -89,6 +95,12 @@ const PATHS: Record<IconName, readonly string[]> = {
   close: ["M18 6 6 18", "M6 6l12 12"],
   chevronDown: ["M6 9l6 6 6-6"],
   chevronRight: ["M9 18l6-6-6-6"],
+  skipBack: ["M19 5l-11 7 11 7z", "M6 5v14"],
+  skipForward: ["M5 5l11 7-11 7z", "M18 5v14"],
+  loop: ["M17 2l4 4-4 4", "M3 11V9a4 4 0 0 1 4-4h14", "M7 22l-4-4 4-4", "M21 13v2a4 4 0 0 1-4 4H3"],
+  seed: ["M12 3v4", "M12 17v4", "M3 12h4", "M17 12h4", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"],
+  stop: ["M5 5h14v14H5z"],
+  warn: ["M12 3 2 20h20z", "M12 9v5", "M12 17h.01"],
   play: ["M8 5l11 7-11 7z"],
   pause: ["M9 4v16", "M15 4v16"],
   sun: [
@@ -143,7 +155,9 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
   const paths = PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
-  const filled = name === "play";
+  // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
+  // than as a control; `stop` is filled for the same reason.
+  const filled = name === "play" || name === "skipBack" || name === "skipForward" || name === "stop";
   return (
     <svg
       width={size}
