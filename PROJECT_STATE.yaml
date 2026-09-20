@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui004_integrated_user_rejected_surface_ui005_scoped"
+    "health": "eight_integrated_ui005_and_ui006_in_flight_verification_harness_ready"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -300,5 +300,20 @@
       "status": "authorized_not_started",
       "note": "Craft parity with three comparable open-source tools the user cited: templates, presentation mode, export and share, iconography, canvas table stakes, inline design checks."
     }
+  },
+  "integration_plan": {
+    "harness": "scripts/verify_candidate.sh <ref> [--e2e] \u2014 creates a scratch worktree and runs all 11 gates; self-tested green against main at e2c0974",
+    "order": [
+      "UI-005",
+      "UI-006"
+    ],
+    "reason": "UI-005 is the structural change (chrome reduction, ribbon, pressure, levers, template picker) and UI-006 is additive around it (icons, export, share, presentation mode), so UI-005 merges first and UI-006 follows.",
+    "expected_conflicts": [
+      "docs/10-project/handoffs/README.md \u2014 both agents add an index row; keep both",
+      "docs/10-project/BACKLOG.md \u2014 both may rewrite the same task rows; keep the newer wording, never leave conflict markers",
+      "apps/web/src/App.tsx and packages/ui/src/index.ts \u2014 shared touchpoints; resolve by hand, then re-run the harness"
+    ],
+    "per_merge": "run the harness on the candidate, merge, then run it again on the merged tree before recording integration",
+    "not_claimed": "No review verdict exists, so integration is recorded as integrated_into_main_unreviewed_no_verdict and no task is DONE."
   }
 }
