@@ -304,6 +304,16 @@ export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedS
       }
 
       context.globalAlpha = 1;
+
+      // What this surface actually drew, for the recorded frame-rate measurement to read. Measurement
+      // only: nothing here changes a frame, and a probe left unattached costs one assignment per draw.
+      (window as unknown as {
+        __dshUi003CanvasProbe?: { particles: number; drawn: number; atMs: number };
+      }).__dshUi003CanvasProbe = {
+        particles: frame.particles.length,
+        drawn: drawn.length,
+        atMs: frame.position,
+      };
     });
 
     return () => {

@@ -58,6 +58,13 @@ export interface SimulationState {
   readonly timelineOpen: boolean;
   /** Whether the document has been edited since the report was produced. */
   readonly stale: boolean;
+  /**
+   * The station the engine's own aggregate reports as the most utilised, or `null`.
+   *
+   * It lives in the state rather than travelling as a node prop because the canvas node list must keep
+   * its identity across a playback frame: React Flow re-measures a node it is handed anew.
+   */
+  readonly bottleneckStationId: string | null;
 }
 
 /** The actions the surface dispatches. A run is only ever dispatched by `run/start` or `document/changed`. */
@@ -111,6 +118,7 @@ export const INITIAL_SIMULATION_STATE: SimulationState = {
   selectedSequence: null,
   timelineOpen: false,
   stale: false,
+  bottleneckStationId: null,
 };
 
 /** Milliseconds one playback second advances the playhead at a speed. */
@@ -190,6 +198,7 @@ export function simulationReducer(
           failure: null,
           position,
           playing: false,
+          bottleneckStationId: bottleneckOf(action.answer.response),
         };
       }
       return {
@@ -297,6 +306,33 @@ export function simulationReducer(
     case "timeline/toggle":
       return { ...state, timelineOpen: !state.timelineOpen };
   }
+}
+
+/**
+ * The station the response's own aggregates report as the most utilised, by the engine's rule: the
+ * highest per-mille value, with the lower station index winning a tie, and no station that has no
+ * capacity. This mirrors `NetworkMetrics::bottleneck` and is asserted against it in `contract.test.ts`.
+ */
+export function bottleneckOf(response: SimulationResponse): string | null {
+  const stations = response.result?.stations;
+  if (stations === undefined) {
+    return null;
+  }
+  let best: { station: number; station_id: string; utilisation_permille: number | null } | null = null;
+  for (const station of stations) {
+    if (station.utilisation_permille === null) {
+      continue;
+    }
+    if (
+      best === null ||
+      best.utilisation_permille === null ||
+      station.utilisation_permille > best.utilisation_permille ||
+      (station.utilisation_permille === best.utilisation_permille && station.station < best.station)
+    ) {
+      best = station;
+    }
+  }
+  return best?.station_id ?? null;
 }
 
 /** Millisecond of the first trace event after a position that satisfies a predicate. */

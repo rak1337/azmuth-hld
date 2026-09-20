@@ -17,6 +17,8 @@ import type { NodeKind } from "@azmuth-hld/contracts";
 import { Badge, Icon } from "@azmuth-hld/ui";
 
 import { NODE_KIND_CAPTIONS, NODE_KIND_COLOR_VAR, NODE_KIND_ICONS, NODE_KIND_SOFT_VAR } from "../graph/model";
+import { useSimulation } from "../sim/SimulationProvider";
+import type { FrameStation } from "../sim/frame";
 
 /** Live per-node figures a run supplies. UI-003 owns the producer of this value. */
 export interface NodeStateSummary {
@@ -44,8 +46,50 @@ export interface GraphNodeData extends Record<string, unknown> {
 /** A canvas node in this workbench. */
 export type CanvasFlowNode = FlowNode<GraphNodeData, "workbench">;
 
-/** One node card. */
-export function GraphNode({ data, selected }: NodeProps<CanvasFlowNode>) {
+/**
+ * The band a station's live state falls into.
+ *
+ * It comes from the same frame-derived figures the card prints beside it, so the colour and the number
+ * cannot disagree. The station's aggregate utilisation band is a different quantity and appears in the
+ * drill-down, named as utilisation.
+ */
+function liveBand(station: FrameStation): NodeStateSummary["band"] {
+  if (station.servers === 0) {
+    return "idle";
+  }
+  if (station.busyServers >= station.servers) {
+    return "saturated";
+  }
+  if (station.busyServers > 0 || station.queueDepth > 0) {
+    return "busy";
+  }
+  return "idle";
+}
+
+/**
+ * One node card.
+ *
+ * The card reads its own live figures from the simulation context instead of receiving them as props.
+ * That is deliberate: React Flow re-measures a node whose object it is handed anew, so a gauge that
+ * arrived through the node list would hide the card on every animation frame. Reading the frame here
+ * keeps the canvas node list stable and the figures live.
+ */
+export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
+  const { frame, state: simulationState } = useSimulation();
+  const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
+  const live: NodeStateSummary | undefined =
+    station === null
+      ? undefined
+      : {
+          queueDepth: station.queueDepth,
+          busyServers: station.busyServers,
+          servers: station.servers,
+          band: liveBand(station),
+          // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
+          lowerBound: station.lowerBound,
+        };
+  const bottleneck = simulationState.bottleneckStationId === data.id;
+
   const style = {
     "--node-accent": `var(${NODE_KIND_COLOR_VAR[data.kind]})`,
     "--node-accent-soft": `var(${NODE_KIND_SOFT_VAR[data.kind]})`,
@@ -65,24 +109,24 @@ export function GraphNode({ data, selected }: NodeProps<CanvasFlowNode>) {
       <div className="graph-node__meta">
         <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         {data.badge === null ? null : <Badge>{data.badge}</Badge>}
-        {data.bottleneck === true ? (
+        {bottleneck ? (
           <Badge tone="warn" dot title="The engine reports this station as the most utilised">
             bottleneck
           </Badge>
         ) : null}
       </div>
-      <div className="graph-node__state" data-state-area={data.state === undefined ? "reserved" : "filled"}>
-        {data.state === undefined ? null : (
+      <div className="graph-node__state" data-state-area={live === undefined ? "reserved" : "filled"}>
+        {live === undefined ? null : (
           <>
             <Badge
-              tone={data.state.band === "saturated" ? "error" : data.state.band === "busy" ? "warn" : "ok"}
+              tone={live.band === "saturated" ? "error" : live.band === "busy" ? "warn" : "ok"}
               dot
-              title={`live server state: ${data.state.band}`}
+              title={`live server state: ${live.band}`}
             >
-              {data.state.band}
+              {live.band}
             </Badge>
-            <span className="ui-tabular graph-node__figure">{`${data.state.lowerBound ? "≥" : ""}queue ${String(data.state.queueDepth)}`}</span>
-            <span className="ui-tabular graph-node__figure">{`${String(data.state.busyServers)}/${String(data.state.servers)}`}</span>
+            <span className="ui-tabular graph-node__figure">{`${live.lowerBound ? "≥" : ""}queue ${String(live.queueDepth)}`}</span>
+            <span className="ui-tabular graph-node__figure">{`${String(live.busyServers)}/${String(live.servers)}`}</span>
           </>
         )}
       </div>

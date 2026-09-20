@@ -129,7 +129,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const fitViewRef = useRef<(() => void) | null>(null);
 
   const simulation = useSimulation();
-  const { frame, state: simulationState, bottleneck, selectStation } = simulation;
+  const { frame, state: simulationState, selectStation } = simulation;
 
   const document = useMemo(() => toGraph(editor), [editor]);
 
@@ -427,7 +427,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
           traffic={traffic}
-          bottleneckStationId={bottleneck?.station_id ?? null}
         />
         <div className="canvas-region__toolbar">
           <Toolbar label="Workbench">
@@ -472,7 +471,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       handleTidy,
       handleSave,
       traffic,
-      bottleneck,
     ],
   );
 
@@ -534,35 +532,36 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             secondary={
               <div className="app__inspector">
                 <h2 className="app__rail-title">Inspector</h2>
-                <div className="app__rail-scroll ui-scroll">
-                  {frame !== null && simulationState.selectedStationId !== null ? (
-                    <StationDrilldown />
-                  ) : (
-                    <Inspector
-                      document={editor.document}
-                      selection={editor.selection}
-                      onSelect={handleSelect}
-                      onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
-                      onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
-                      onConfigure={(id, configuration: NodeConfigurationInput) =>
-                        dispatch({ type: "node/configure", id, configuration })
-                      }
-                      onAddEdge={(source, target, relationship: Relationship) =>
-                        dispatch({ type: "edge/add", source, target, relationship })
-                      }
-                      onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
-                        dispatch({ type: "edge/update", id, ...change })
-                      }
-                      onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
-                      onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
-                    />
+                <div className="app__rail-scroll ui-scroll" data-testid="inspector-scroll">
+                  {/*
+                   * The run's drill-down sits above the editor rather than replacing it. Replacing it
+                   * would take the document's own controls away exactly when a component is selected,
+                   * and the two answer different questions: what is inside it now, and what it is.
+                   */}
+                  {frame === null || simulationState.selectedStationId === null ? null : (
+                    <div className="app__inspector-drill">
+                      <StationDrilldown />
+                    </div>
                   )}
+                  <Inspector
+                    document={editor.document}
+                    selection={editor.selection}
+                    onSelect={handleSelect}
+                    onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
+                    onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
+                    onConfigure={(id, configuration: NodeConfigurationInput) =>
+                      dispatch({ type: "node/configure", id, configuration })
+                    }
+                    onAddEdge={(source, target, relationship: Relationship) =>
+                      dispatch({ type: "edge/add", source, target, relationship })
+                    }
+                    onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
+                      dispatch({ type: "edge/update", id, ...change })
+                    }
+                    onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
+                    onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
+                  />
                 </div>
-                {frame === null || simulationState.selectedStationId === null ? null : (
-                  <div className="app__inspector-detail">
-                    <h3 className="app__rail-title">Component</h3>
-                  </div>
-                )}
               </div>
             }
             secondaryWidth={secondaryWidth}

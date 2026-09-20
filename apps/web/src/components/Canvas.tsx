@@ -22,17 +22,17 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 
 import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
 import { Button, EmptyState } from "@azmuth-hld/ui";
 
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
-import type { FrameStation, SimulationFrame } from "../sim/frame";
+import type { SimulationFrame } from "../sim/frame";
 import { TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
-import { GraphNode, type CanvasFlowNode, type GraphNodeData, type NodeStateSummary } from "./GraphNode";
+import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
@@ -68,26 +68,6 @@ export interface CanvasProps {
   readonly bottleneckStationId?: string | null;
 }
 
-/**
- * The band a station's live state falls into.
- *
- * It comes from the same frame-derived figures the card prints beside it, so the colour and the number
- * cannot disagree. The station's aggregate utilisation band is a different quantity and appears in the
- * drill-down, named as utilisation.
- */
-function liveBand(station: FrameStation): NodeStateSummary["band"] {
-  if (station.servers === 0) {
-    return "idle";
-  }
-  if (station.busyServers >= station.servers) {
-    return "saturated";
-  }
-  if (station.busyServers > 0 || station.queueDepth > 0) {
-    return "busy";
-  }
-  return "idle";
-}
-
 /** The canvas region. */
 export function Canvas({
   nodes,
@@ -115,44 +95,50 @@ export function Canvas({
     };
   }, [viewportCentreRef, fitViewRef]);
 
-  const flowNodes: CanvasFlowNode[] = nodes.map((node, index) => {
-    const station = traffic?.frame.stations.find((candidate) => candidate.id === node.id) ?? null;
-    const data: GraphNodeData = {
-      label: node.label,
-      kind: node.kind,
-      badge: configurationBadge(node),
-      bottleneck: bottleneckStationId === node.id,
-      ...(station === null
-        ? {}
-        : {
-            state: {
-              queueDepth: station.queueDepth,
-              busyServers: station.busyServers,
-              servers: station.servers,
-              band: liveBand(station),
-              // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
-              lowerBound: station.lowerBound,
-            } satisfies NodeStateSummary,
-          }),
-    };
-    return {
-      id: node.id,
-      type: "workbench",
-      position: layout[node.id] ?? { x: index * 40, y: index * 40 },
-      data,
-      selected: selection?.kind === "node" && selection.id === node.id,
-    };
-  });
+  /**
+   * The canvas nodes.
+   *
+   * **Identity matters here, expensively.** React Flow reuses a node's internal state — including the
+   * measurements it took with a resize observer — only when the node object it is handed is the same
+   * object it handed out last time. A fresh object is adopted as a new node, and the adopted node's
+   * `measured` is rebuilt from the *user* node, which has never carried measurements; React Flow then
+   * renders the card with `visibility: hidden` until it measures again.
+   *
+   * A playback position changes every animation frame, so anything derived from it must not reach this
+   * list. The live gauges therefore do not travel through React Flow at all: `GraphNode` reads them from
+   * the simulation context itself, and this list depends only on the document, the layout and the
+   * selection. That is what keeps every card measured and painted while a run is playing.
+   */
+  const flowNodes = useMemo<CanvasFlowNode[]>(
+    () =>
+      nodes.map((node, index) => ({
+        id: node.id,
+        type: "workbench",
+        position: layout[node.id] ?? { x: index * 40, y: index * 40 },
+        data: {
+          label: node.label,
+          kind: node.kind,
+          badge: configurationBadge(node),
+          bottleneck: bottleneckStationId === node.id,
+        },
+        selected: selection?.kind === "node" && selection.id === node.id,
+      })),
+    [nodes, layout, selection, bottleneckStationId],
+  );
 
-  const flowEdges: FlowEdge[] = edges.map((edge) => ({
-    id: edge.id,
-    source: edge.source,
-    target: edge.target,
-    type: "workbench",
-    label: relationshipLabel(edge.relationship),
-    selected: selection?.kind === "edge" && selection.id === edge.id,
-    ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
-  }));
+  const flowEdges = useMemo<FlowEdge[]>(
+    () =>
+      edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        type: "workbench",
+        label: relationshipLabel(edge.relationship),
+        selected: selection?.kind === "edge" && selection.id === edge.id,
+        ariaLabel: `${relationshipLabel(edge.relationship)} relationship`,
+      })),
+    [edges, selection],
+  );
 
   return (
     <div className="canvas-host" data-testid="canvas-host" ref={hostRef}>

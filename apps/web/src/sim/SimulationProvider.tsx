@@ -30,6 +30,7 @@ import {
 import type { Graph } from "@azmuth-hld/contracts";
 
 import { simulate } from "./client";
+import { attachFrameProbe, createFrameProbe, type FrameProbeWindow } from "./frameProbe";
 import {
   buildFrame,
   buildFrameIndex,
@@ -145,6 +146,21 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   const abortRef = useRef<AbortController | null>(null);
   /** The graph and settings of the last request, so the debounce only fires on a real change. */
   const lastSentRef = useRef<{ graph: Graph; settings: RunSettings } | null>(null);
+  /**
+   * The frame-rate probe. The packet requires a recorded reading per playback speed, and the only honest
+   * source is this clock: a second `requestAnimationFrame` loop in a test is throttled to the same display
+   * cadence whether or not the surface kept up.
+   */
+  const probeRef = useRef(createFrameProbe());
+  /** The current speed and position, read by the clock without restarting it. */
+  const speedRef = useRef<PlaybackSpeed>(state.speed);
+  const positionRef = useRef(0);
+  speedRef.current = state.speed;
+  positionRef.current = state.position;
+
+  useEffect(() => {
+    attachFrameProbe(probeRef.current, window as unknown as FrameProbeWindow);
+  }, []);
 
   const run = useCallback((next: RunSettings, keepPosition: boolean, graph: Graph) => {
     const request = buildRunRequest(graph, next);
@@ -208,23 +224,29 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
 
   // The playback clock. It reads the wall clock to decide how far to advance and dispatches UI state
   // only; the frame it produces is a pure function of the trace and the position it lands on.
+  //
+  // The speed is read from a ref rather than from the effect's dependencies, because the effect must run
+  // exactly once per play/pause. Depending on the whole state would tear the loop down and rebuild it on
+  // every advance — which is also what silently reset the frame-rate probe on every frame.
   useEffect(() => {
     if (!state.playing) {
       return;
     }
+    probeRef.current.reset(positionRef.current);
     let frameHandle = 0;
     let previous = performance.now();
     const tick = (now: number) => {
       const elapsed = now - previous;
       previous = now;
-      dispatch({ type: "transport/advance", position: elapsed * state.speed });
+      probeRef.current.record(elapsed);
+      dispatch({ type: "transport/advance", position: elapsed * speedRef.current });
       frameHandle = window.requestAnimationFrame(tick);
     };
     frameHandle = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(frameHandle);
     };
-  }, [state.playing, state.speed]);
+  }, [state.playing]);
 
   const frameIndex = useMemo(
     () => (state.report?.result === undefined ? null : buildFrameIndex(state.report.result)),
