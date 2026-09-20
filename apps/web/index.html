@@ -1,9 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
     <title>Azmuth HLD workbench</title>
+    <script>
+      // Applied before first paint so a stored light theme never flashes dark and vice versa.
+      (function () {
+        try {
+          var stored = window.localStorage.getItem("azmuth-hld.theme");
+          document.documentElement.dataset.theme = stored === "light" ? "light" : "dark";
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

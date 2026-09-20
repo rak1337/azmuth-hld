@@ -35,3 +35,19 @@ export function isRelationshipAllowed(
 
 /** Number of permitted triples in the generated matrix, for tests and diagnostics. */
 export const PERMITTED_TRIPLE_COUNT = TRIPLES.length;
+
+/**
+ * Every relationship the generated matrix permits from `source` to `target`.
+ *
+ * The inspector offers exactly this list, and the reducer refuses anything outside it, so the editor
+ * cannot propose a relationship the validator would reject.
+ */
+export function allowedRelationships(source: NodeKind, target: NodeKind): readonly Relationship[] {
+  const seen: Relationship[] = [];
+  for (const triple of TRIPLES) {
+    if (triple.source === source && triple.target === target && !seen.includes(triple.relationship)) {
+      seen.push(triple.relationship);
+    }
+  }
+  return seen;
+}

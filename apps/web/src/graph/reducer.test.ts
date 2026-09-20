@@ -40,7 +40,7 @@ describe("editorReducer history", () => {
 
     expect(state.document.nodes).toEqual([]);
     expect(state.document.edges).toEqual([]);
-    expect(state.selectedNodeId).toBeNull();
+    expect(state.selection).toBeNull();
     expect(canUndo(state)).toBe(false);
     expect(canRedo(state)).toBe(false);
   });
@@ -84,7 +84,7 @@ describe("editorReducer node mutations", () => {
     expect(state.layout["node-1"]).toEqual(positionForIndex(0));
     expect(state.layout["node-2"]).toEqual(positionForIndex(1));
     // The new node becomes the selection so the inspector can act on it immediately.
-    expect(state.selectedNodeId).toBe("node-2");
+    expect(state.selection).toEqual({ kind: "node", id: "node-2" });
   });
 
   it("is deterministic: the same actions always produce the same editor state", () => {
@@ -248,7 +248,7 @@ describe("editorReducer node mutations", () => {
     const deleted = editorReducer(selected, { type: "node/delete", id: "q-events" });
 
     expect(deleted.document.edges.map((edge) => edge.id)).toEqual(["e-api-db"]);
-    expect(deleted.selectedNodeId).toBeNull();
+    expect(deleted.selection).toBeNull();
     expect(editorReducer(deleted, { type: "node/delete", id: "q-events" })).toBe(deleted);
   });
 
@@ -256,10 +256,10 @@ describe("editorReducer node mutations", () => {
     const loaded = createEditorState(threeNodeGraph());
     const selected = editorReducer(loaded, { type: "node/select", id: "db-users" });
 
-    expect(selected.selectedNodeId).toBe("db-users");
+    expect(selected.selection).toEqual({ kind: "node", id: "db-users" });
     expect(editorReducer(selected, { type: "node/select", id: "db-users" })).toBe(selected);
     expect(editorReducer(selected, { type: "node/select", id: "missing" })).toBe(selected);
-    expect(editorReducer(selected, { type: "node/select", id: null }).selectedNodeId).toBeNull();
+    expect(editorReducer(selected, { type: "node/select", id: null }).selection).toBeNull();
   });
 
   it("keeps selection out of history: undo does not restore an old selection", () => {
@@ -268,11 +268,11 @@ describe("editorReducer node mutations", () => {
       { type: "node/add", kind: "cache" },
       { type: "node/select", id: "node-1" },
     ]);
-    expect(state.selectedNodeId).toBe("node-1");
+    expect(state.selection).toEqual({ kind: "node", id: "node-1" });
 
     const undone = editorReducer(state, { type: "history/undo" });
     expect(undone.document.nodes.map((node) => node.id)).toEqual(["node-1"]);
-    expect(undone.selectedNodeId).toBe("node-1");
+    expect(undone.selection).toEqual({ kind: "node", id: "node-1" });
   });
 
   it("clears a selection the restored document no longer contains", () => {
@@ -280,7 +280,7 @@ describe("editorReducer node mutations", () => {
     const undone = editorReducer(added, { type: "history/undo" });
 
     expect(undone.document.nodes).toEqual([]);
-    expect(undone.selectedNodeId).toBeNull();
+    expect(undone.selection).toBeNull();
   });
 });
 

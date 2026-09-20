@@ -1,55 +1,67 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+/**
+ * The workbench.
+ *
+ * Dark-first, canvas-dominant, and built so the graph is the product: the canvas is always mounted, an
+ * empty document still shows a way in, and every relationship is authored as a real contract edge.
+ *
+ * Two things this surface deliberately keeps apart:
+ *
+ * - Rust owns validation. The example and any loaded document are submitted to the authoritative
+ *   validator before they are applied, and an unreachable validator is never treated as acceptance: the
+ *   user has to accept running unverified, and the result is labelled as such.
+ * - View state (layout, selection, theme, toasts, playback) never enters the contract document.
+ */
 
-import type { Graph, NodeId, NodeKind } from "@azmuth-hld/contracts";
-import { Button } from "@azmuth-hld/ui";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import type { Graph, NodeId, NodeKind, Relationship } from "@azmuth-hld/contracts";
+import {
+  IconButton,
+  SplitPane,
+  ToastViewport,
+  Toolbar,
+  ToolbarGroup,
+  ToolbarSeparator,
+  useToasts,
+} from "@azmuth-hld/ui";
 
 import { Canvas } from "./components/Canvas";
+import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
 import { Inspector } from "./components/Inspector";
+import { Palette } from "./components/Palette";
+import { StatusBar, type ValidationState } from "./components/StatusBar";
 import { SystemTree } from "./components/SystemTree";
-import { Toolbar } from "./components/Toolbar";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { TransportBar } from "./components/TransportBar";
+import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
+import { layeredLayout } from "./graph/layout";
 import {
   CONTRACT_LIMITS,
   createEditorState,
   createEmptyEditorState,
   createSeededGraph,
-  edgesTouching,
+  findEdge,
   findNode,
-  kindLabel,
+  layoutForNodes,
   toGraph,
+  type EdgeBehaviorInput,
   type EditorState,
   type NodeConfigurationInput,
   type Point,
+  type Selection,
 } from "./graph/model";
-import { UNCHECKED_SEMANTIC_RULES, loadStoredGraph, saveGraph } from "./graph/persistence";
-import { canRedo, canUndo, deleteRefusal, editorReducer, kindChangeRefusal } from "./graph/reducer";
+import { loadStoredGraph, saveGraph } from "./graph/persistence";
+import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
-import { fetchHealth, type HealthState } from "./health";
+import { applyTheme, readStoredTheme, switchTheme, type Theme } from "./theme";
 
-/**
- * An action the user asked for whose semantic validity could not be established.
- *
- * It is held until the user explicitly accepts it, so an unreachable validator can never be mistaken
- * for an accepted document.
- */
-interface UnverifiedAction {
-  readonly action: "load" | "save";
-  readonly graph: Graph;
-  readonly message: string;
-}
-
-/**
- * Reads `?benchmark=<n>`.
- *
- * A malformed or non-positive value is ignored; the benchmark journey is opt-in and never a default.
- */
+/** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
 function benchmarkNodeCount(search: string): number | null {
   const raw = new URLSearchParams(search).get("benchmark");
   if (raw === null) {
     return null;
   }
   const count = Number.parseInt(raw, 10);
-  // Capped at the contract's node maximum. The seed exists to exercise rendering scale, not to model a
-  // system, and an uncapped query parameter would let any URL request an unbounded graph.
   return Number.isFinite(count) && count > 0 ? Math.min(count, CONTRACT_LIMITS.max_nodes) : null;
 }
 
@@ -59,344 +71,393 @@ function seedEditorState(): EditorState {
   return count === null ? createEmptyEditorState() : createEditorState(createSeededGraph(count));
 }
 
-function useHealth() {
-  const [state, setState] = useState<HealthState>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
+/** The workbench application. */
+export function App() {
+  const { toasts, push, dismiss } = useToasts();
+  const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
+  const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
+  const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
+  const [railOpen, setRailOpen] = useState(true);
+  const [secondaryWidth, setSecondaryWidth] = useState(288);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const viewportCentreRef = useRef<(() => Point) | null>(null);
+  const fitViewRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setState({ kind: "loading" });
-    void fetchHealth(controller.signal).then((next) => {
-      if (!controller.signal.aborted) {
-        setState(next);
+    applyTheme(theme);
+  }, [theme]);
+
+  // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
+  useEffect(() => {
+    if (editor.notice !== null) {
+      push({ tone: "warn", title: "Not changed", message: editor.notice, persistent: true });
+      dispatch({ type: "notice/dismiss" });
+    }
+  }, [editor.notice, push]);
+
+  const selectedNode =
+    editor.selection?.kind === "node" ? findNode(editor.document, editor.selection.id) : undefined;
+  const selectedEdge =
+    editor.selection?.kind === "edge" ? findEdge(editor.document, editor.selection.id) : undefined;
+
+  const handleSelect = useCallback((selection: Selection | null) => {
+    if (selection === null) {
+      dispatch({ type: "node/select", id: null });
+      return;
+    }
+    if (selection.kind === "node") {
+      dispatch({ type: "node/select", id: selection.id });
+    } else {
+      dispatch({ type: "edge/select", id: selection.id });
+    }
+  }, []);
+
+  const handleAddNode = useCallback(
+    (kind: NodeKind) => {
+      const position = viewportCentreRef.current?.();
+      dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
+    },
+    [],
+  );
+
+  const handleConnect = useCallback(
+    (source: NodeId, target: NodeId) => {
+      // The relationship is inferred from the generated matrix so a drawn edge is always legal.
+      const relationship = relationshipForPair(editor.document, source, target);
+      if (relationship === null) {
+        dispatch({ type: "edge/add", source, target, relationship: "calls" });
+        return;
       }
-    });
-    return () => controller.abort();
-  }, [attempt]);
+      dispatch({ type: "edge/add", source, target, relationship });
+    },
+    [editor.document],
+  );
 
-  const recheck = useCallback(() => setAttempt((value) => value + 1), []);
-  return { state, recheck };
-}
+  const handleDeleteSelection = useCallback(() => {
+    if (selectedNode !== undefined) {
+      dispatch({ type: "node/delete", id: selectedNode.id });
+    } else if (selectedEdge !== undefined) {
+      dispatch({ type: "edge/delete", id: selectedEdge.id });
+    }
+  }, [selectedNode, selectedEdge]);
 
-function HealthIndicator({ state }: { state: HealthState }) {
-  if (state.kind === "ok") {
-    return (
-      <p className="health" role="status" aria-label="API health">
-        <span aria-hidden="true">[ok]</span> API reached: {state.service} v{state.version}
-      </p>
+  const handleTidy = useCallback(() => {
+    dispatch({ type: "layout/apply", layout: layeredLayout(editor.document.nodes, editor.document.edges) });
+    window.requestAnimationFrame(() => fitViewRef.current?.());
+  }, [editor.document.nodes, editor.document.edges]);
+
+  const handleResetLayout = useCallback(() => {
+    dispatch({ type: "layout/apply", layout: layoutForNodes(editor.document.nodes) });
+    window.requestAnimationFrame(() => fitViewRef.current?.());
+  }, [editor.document.nodes]);
+
+  /** Applies a document only when the authoritative validator accepted it. */
+  const applyValidated = useCallback(
+    async (graph: Graph, successTitle: string) => {
+      setValidation({ kind: "checking" });
+      const verdict = await validateWithDomain(graph);
+      if (verdict.kind === "invalid") {
+        setValidation({ kind: "invalid", errors: verdict.report.errors.length });
+        push({
+          tone: "error",
+          title: "The validator rejected this document",
+          message: summariseErrors(verdict.report),
+          persistent: true,
+        });
+        return;
+      }
+      if (verdict.kind === "unreachable") {
+        setValidation({ kind: "unreachable" });
+        push({
+          tone: "warn",
+          title: "Validator unreachable, so nothing was applied",
+          message: `${verdict.message}. Semantic rules were not checked.`,
+          persistent: true,
+          action: {
+            label: "Apply unverified",
+            run: () => {
+              dispatch({ type: "document/load", graph });
+              push({ tone: "warn", title: "Applied without semantic verification", message: "The document may be invalid." });
+            },
+          },
+        });
+        return;
+      }
+      setValidation({ kind: "valid" });
+      dispatch({ type: "document/load", graph });
+      push({
+        tone: "ok",
+        title: successTitle,
+        message: `${String(graph.nodes.length)} components and ${String(graph.edges.length)} relationships, accepted by the validator.`,
+      });
+    },
+    [push],
+  );
+
+  const handleLoadExample = useCallback(() => {
+    void applyValidated(exampleGraph(), `${EXAMPLE_GRAPH_LABEL} loaded`);
+  }, [applyValidated]);
+
+  const handleSave = useCallback(async () => {
+    const graph = toGraph(editor);
+    setValidation({ kind: "checking" });
+    const verdict = await validateWithDomain(graph);
+    if (verdict.kind === "invalid") {
+      setValidation({ kind: "invalid", errors: verdict.report.errors.length });
+      push({
+        tone: "error",
+        title: "Save refused",
+        message: summariseErrors(verdict.report),
+        persistent: true,
+      });
+      return;
+    }
+    if (verdict.kind === "unreachable") {
+      setValidation({ kind: "unreachable" });
+      push({
+        tone: "warn",
+        title: "Save refused: the validator is unreachable",
+        message: `${verdict.message}. Nothing was written.`,
+        persistent: true,
+        action: {
+          label: "Save unverified",
+          run: () => {
+            const result = saveGraph(graph);
+            push(
+              result.ok
+                ? { tone: "warn", title: "Saved without semantic verification", message: "The document may be invalid." }
+                : { tone: "error", title: "Save failed", message: result.message, persistent: true },
+            );
+          },
+        },
+      });
+      return;
+    }
+    setValidation({ kind: "valid" });
+    const result = saveGraph(graph);
+    push(
+      result.ok
+        ? { tone: "ok", title: "Saved", message: "Accepted by the validator and stored in this browser." }
+        : { tone: "error", title: "Save failed", message: result.message, persistent: true },
     );
-  }
-  if (state.kind === "error") {
-    return (
-      <p className="health" role="status" aria-label="API health">
-        <span aria-hidden="true">[error]</span> API unavailable: {state.message}
-      </p>
-    );
-  }
+  }, [editor, push]);
+
+  const handleLoad = useCallback(() => {
+    const stored = loadStoredGraph();
+    if (!stored.ok) {
+      push({ tone: "error", title: "Nothing to load", message: stored.message, persistent: true });
+      return;
+    }
+    void applyValidated(stored.value.graph, "Stored document loaded");
+  }, [applyValidated, push]);
+
+  // Keyboard: the whole surface has to work without a pointer.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+
+      if (event.key === "Escape") {
+        if (diagnosticsOpen) {
+          setDiagnosticsOpen(false);
+        } else if (!typing) {
+          dispatch({ type: "node/select", id: null });
+        }
+        return;
+      }
+      if (typing) {
+        return;
+      }
+      const meta = event.metaKey || event.ctrlKey;
+      if (meta && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        dispatch(event.shiftKey ? { type: "history/redo" } : { type: "history/undo" });
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (editor.selection !== null) {
+          event.preventDefault();
+          handleDeleteSelection();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [diagnosticsOpen, editor.selection, handleDeleteSelection]);
+
+  const canvasRegion = useMemo(
+    () => (
+      <div className="canvas-region">
+        <Canvas
+          nodes={editor.document.nodes}
+          edges={editor.document.edges}
+          layout={editor.layout}
+          selection={editor.selection}
+          onSelect={handleSelect}
+          onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
+          onConnect={handleConnect}
+          onAddNode={() => handleAddNode("service")}
+          onLoadExample={handleLoadExample}
+          viewportCentreRef={viewportCentreRef}
+          fitViewRef={fitViewRef}
+        />
+        <div className="canvas-region__toolbar">
+          <Toolbar label="Workbench">
+            <ToolbarGroup>
+              <IconButton icon="undo" label="Undo" disabled={!canUndo(editor)} onClick={() => dispatch({ type: "history/undo" })} />
+              <IconButton icon="redo" label="Redo" disabled={!canRedo(editor)} onClick={() => dispatch({ type: "history/redo" })} />
+            </ToolbarGroup>
+            <ToolbarSeparator />
+            <ToolbarGroup>
+              <IconButton icon="tidy" label="Tidy up: arrange in layers" onClick={handleTidy} />
+              <IconButton icon="grid" label="Reset layout" onClick={handleResetLayout} />
+            </ToolbarGroup>
+            <ToolbarSeparator />
+            <ToolbarGroup>
+              <IconButton icon="folder" label={`Load ${EXAMPLE_GRAPH_LABEL}`} onClick={handleLoadExample} data-testid="load-example" />
+              <IconButton icon="save" label="Save to this browser" onClick={() => void handleSave()} data-testid="save-graph" />
+              <IconButton icon="list" label="Load the stored document" onClick={handleLoad} data-testid="load-graph" />
+            </ToolbarGroup>
+            <ToolbarSeparator />
+            <ToolbarGroup>
+              <IconButton
+                icon="trash"
+                label="Delete selection"
+                disabled={editor.selection === null}
+                onClick={handleDeleteSelection}
+              />
+            </ToolbarGroup>
+          </Toolbar>
+        </div>
+      </div>
+    ),
+    [
+      editor,
+      handleConnect,
+      handleDeleteSelection,
+      handleAddNode,
+      handleLoad,
+      handleLoadExample,
+      handleResetLayout,
+      handleSelect,
+      handleTidy,
+      handleSave,
+    ],
+  );
+
   return (
-    <p className="health" role="status" aria-label="API health">
-      <span aria-hidden="true">[...]</span> Checking API
-    </p>
+    <div className="app">
+      <header className="app__header">
+        <div className="app__brand">
+          <span className="app__mark" aria-hidden="true">
+            <LogoMark />
+          </span>
+          <h1 className="app__title">Azmuth HLD</h1>
+          <span className="app__tagline">System Graph workbench</span>
+        </div>
+        <div className="app__header-actions">
+          <ThemeToggle
+            theme={theme}
+            onToggle={() => {
+              const next: Theme = theme === "dark" ? "light" : "dark";
+              switchTheme(next);
+              setTheme(next);
+            }}
+          />
+          <IconButton icon="sliders" label="Diagnostics" onClick={() => setDiagnosticsOpen(true)} />
+        </div>
+      </header>
+
+      <div className="app__body">
+        {railOpen ? (
+          <aside className="app__rail" aria-label="Components and relationships">
+            <section className="app__rail-block">
+              <h2 className="app__rail-title">Add component</h2>
+              <Palette onAdd={handleAddNode} />
+            </section>
+            <section className="app__rail-block app__rail-block--grow">
+              <h2 className="app__rail-title">System tree</h2>
+              <div className="app__rail-scroll ui-scroll">
+                <SystemTree
+                  nodes={editor.document.nodes}
+                  edges={editor.document.edges}
+                  selection={editor.selection}
+                  onSelect={handleSelect}
+                />
+              </div>
+            </section>
+          </aside>
+        ) : null}
+
+        <main className="app__canvas">
+          <SplitPane
+            primary={canvasRegion}
+            secondary={
+              <div className="app__inspector">
+                <h2 className="app__rail-title">Inspector</h2>
+                <div className="app__rail-scroll ui-scroll">
+                  <Inspector
+                    document={editor.document}
+                    selection={editor.selection}
+                    onSelect={handleSelect}
+                    onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
+                    onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
+                    onConfigure={(id, configuration: NodeConfigurationInput) =>
+                      dispatch({ type: "node/configure", id, configuration })
+                    }
+                    onAddEdge={(source, target, relationship: Relationship) =>
+                      dispatch({ type: "edge/add", source, target, relationship })
+                    }
+                    onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
+                      dispatch({ type: "edge/update", id, ...change })
+                    }
+                    onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
+                    onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
+                  />
+                </div>
+              </div>
+            }
+            secondaryWidth={secondaryWidth}
+            minSecondaryWidth={260}
+            maxSecondaryWidth={320}
+            onSecondaryWidthChange={setSecondaryWidth}
+            secondaryLabel="Inspector width"
+          />
+        </main>
+      </div>
+
+      <div className="app__status">
+        <button
+          type="button"
+          className="app__rail-toggle"
+          aria-expanded={railOpen}
+          onClick={() => setRailOpen((open) => !open)}
+        >
+          {railOpen ? "Hide components" : "Show components"}
+        </button>
+        <StatusBar document={editor.document} selection={editor.selection} validation={validation} />
+      </div>
+
+      <TransportBar />
+
+      <ToastViewport toasts={toasts} onDismiss={dismiss} />
+      <DiagnosticsDrawer open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} document={editor.document} />
+    </div>
   );
 }
 
-/**
- * UI-001 graph workbench spike.
- *
- * The shell composes a header with the API health indicator, a toolbar, the system tree, the canvas,
- * the inspector, an untouched causal timeline and a text status region. No graph, metric,
- * recommendation or evidence content is invented: an empty region says it is empty, and every
- * mutation reports what it did as text.
- *
- * `?benchmark=<n>` seeds a deterministic graph for the optional 500-node benchmark journey. It is a
- * rendering-scale fixture, not a measurement and not a model of a real system.
- */
-export function App() {
-  const { state: health, recheck } = useHealth();
-  const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
-  const [status, setStatus] = useState("No changes yet.");
-  const [unverified, setUnverified] = useState<UnverifiedAction | null>(null);
-  const treeRef = useRef<HTMLUListElement | null>(null);
-
-  const selectedNode =
-    editor.selectedNodeId === null ? undefined : findNode(editor.document, editor.selectedNodeId);
-
-  const handleAddNode = (kind: NodeKind): void => {
-    const atLimit = editor.document.nodes.length >= CONTRACT_LIMITS.max_nodes;
-    // Always dispatch: the reducer owns the guard and publishes the reason as a notice.
-    dispatch({ type: "node/add", kind });
-    setStatus(
-      atLimit
-        ? "No node was added. The reason is shown in the notice."
-        : `Added a ${kindLabel(kind)} node. It is selected and ready to rename.`,
-    );
-  };
-
-  const handleSelect = (id: NodeId | null): void => {
-    dispatch({ type: "node/select", id });
-  };
-
-  const handleMove = (id: NodeId, position: Point): void => {
-    dispatch({ type: "node/move", id, position });
-    setStatus(`Moved ${id} to x=${String(position.x)}, y=${String(position.y)}. Position is view data.`);
-  };
-
-  const handleRename = (id: NodeId, label: string): void => {
-    dispatch({ type: "node/rename", id, label });
-    setStatus(`Renamed ${id} to “${label}”.`);
-  };
-
-  const handleChangeKind = (id: NodeId, kind: NodeKind): void => {
-    const refusal = kindChangeRefusal(editor.document, id, kind);
-    // Always dispatch: the reducer re-checks and its notice is what the alert region renders.
-    dispatch({ type: "node/changeKind", id, kind });
-    setStatus(
-      refusal === null
-        ? `Changed ${id} to kind ${kindLabel(kind)}. Its configuration was reset to the permitted defaults for that kind.`
-        : "Kind not changed. The reason is shown in the notice.",
-    );
-  };
-
-  const handleConfigure = (id: NodeId, configuration: NodeConfigurationInput): void => {
-    dispatch({ type: "node/configure", id, configuration });
-    setStatus(`Updated the permitted configuration of ${id}.`);
-  };
-
-  const handleDelete = (id: NodeId): void => {
-    const refusal = deleteRefusal(editor.document, id);
-    const removedEdgeCount = edgesTouching(editor.document, id).length;
-    // Always dispatch: the reducer re-checks and its notice is what the alert region renders.
-    dispatch({ type: "node/delete", id });
-
-    if (refusal !== null) {
-      // Nothing was deleted, so focus must not move as though it had been.
-      setStatus("Not deleted. The reason is shown in the notice.");
-      return;
-    }
-    setStatus(
-      `Deleted ${id} and ${String(removedEdgeCount)} edge(s) that touched it. Focus moved to the system tree.`,
-    );
-    // The tree is the accessible path to the graph, so it is the sensible place to land.
-    treeRef.current?.focus();
-  };
-
-  const handleUndo = (): void => {
-    dispatch({ type: "history/undo" });
-    setStatus("Undid the last change.");
-  };
-
-  const handleRedo = (): void => {
-    dispatch({ type: "history/redo" });
-    setStatus("Redid the last change.");
-  };
-
-  /**
-   * Applies a document only when the authoritative validator accepted it.
-   *
-   * Three outcomes, deliberately distinct: accepted (load), rejected (refuse and say why), and
-   * unknown (the validator is unreachable). Unknown is never treated as accepted.
-   */
-  const loadAfterValidation = async (graph: Graph): Promise<void> => {
-    setStatus("Asking the authoritative validator…");
-    const verdict = await validateWithDomain(graph);
-
-    if (verdict.kind === "invalid") {
-      setUnverified(null);
-      setStatus(
-        `Load refused. The validator rejected the stored document: ${summariseErrors(verdict.report)}. The editor is unchanged.`,
-      );
-      return;
-    }
-    if (verdict.kind === "unreachable") {
-      setUnverified({ action: "load", graph, message: verdict.message });
-      setStatus(
-        `The stored document is structurally valid, but the validator is unreachable (${verdict.message}), so semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}). Nothing was loaded.`,
-      );
-      return;
-    }
-
-    setUnverified(null);
-    dispatch({ type: "document/load", graph });
-    setStatus(
-      `Loaded ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges. The authoritative validator accepted the document (report ${verdict.report.report_version}).`,
-    );
-  };
-
-  /** Writes a document only after the authoritative validator accepted it. */
-  const persistAfterValidation = async (graph: Graph): Promise<void> => {
-    setStatus("Asking the authoritative validator…");
-    const verdict = await validateWithDomain(graph);
-
-    if (verdict.kind === "invalid") {
-      setUnverified(null);
-      setStatus(
-        `Save refused. The validator rejected the document: ${summariseErrors(verdict.report)}. Nothing was written.`,
-      );
-      return;
-    }
-    if (verdict.kind === "unreachable") {
-      setUnverified({ action: "save", graph, message: verdict.message });
-      setStatus(
-        `The document is structurally valid, but the validator is unreachable (${verdict.message}), so semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}). Nothing was written.`,
-      );
-      return;
-    }
-
-    setUnverified(null);
-    writeGraph(graph, verdict.report.report_version);
-  };
-
-  const writeGraph = (graph: Graph, reportVersion: string): void => {
-    const result = saveGraph(graph);
-    if (result.ok) {
-      setStatus(
-        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges. The authoritative validator accepted the document (report ${reportVersion}).`,
-      );
-    } else {
-      setStatus(
-        `Save failed. Nothing was written and any stored document is unchanged. ${result.message}`,
-      );
-    }
-  };
-
-  /**
-   * Performs the action the user explicitly asked for after an unreachable verdict.
-   *
-   * The status text states that verification did not happen, so the result is never presented as a
-   * validated document.
-   */
-  const applyWithoutVerification = (): void => {
-    if (unverified === null) {
-      return;
-    }
-    const { action, graph, message } = unverified;
-    setUnverified(null);
-
-    if (action === "load") {
-      dispatch({ type: "document/load", graph });
-      setStatus(
-        `Loaded ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges WITHOUT semantic verification (validator unreachable: ${message}). The document may be invalid.`,
-      );
-      return;
-    }
-
-    const result = saveGraph(graph);
-    setStatus(
-      result.ok
-        ? `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges WITHOUT semantic verification (validator unreachable: ${message}). The document may be invalid.`
-        : `Save failed. Nothing was written. ${result.message}`,
-    );
-  };
-
-  const handleSave = (): void => {
-    // Persist the contract document only: positions and selection are view data and are dropped here.
-    void persistAfterValidation(toGraph(editor));
-  };
-
-  const handleLoad = (): void => {
-    const result = loadStoredGraph();
-    if (!result.ok) {
-      // A document the local structural check rejects is never sent anywhere or partially applied.
-      setStatus(`Load failed. The editor is unchanged. ${result.message}`);
-      return;
-    }
-    void loadAfterValidation(result.value.graph);
-  };
-
+/** The product mark: three connected stations, drawn from the same stroke rules as the icon set. */
+function LogoMark() {
   return (
-    <>
-      <header className="app-header">
-        <h1>Azmuth HLD</h1>
-        <p className="app-subtitle">
-          System Graph workbench spike. The editor holds {String(editor.document.nodes.length)} nodes
-          and {String(editor.document.edges.length)} edges. No simulation has run.
-        </p>
-        <HealthIndicator state={health} />
-      </header>
-
-      <Toolbar
-        canUndo={canUndo(editor)}
-        canRedo={canRedo(editor)}
-        onAddNode={handleAddNode}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onSave={handleSave}
-        onLoad={handleLoad}
-      />
-
-      <main className="workbench">
-        <section aria-labelledby="tree-heading" className="pane pane-tree">
-          <h2 id="tree-heading">System tree</h2>
-          <SystemTree
-            nodes={editor.document.nodes}
-            selectedNodeId={editor.selectedNodeId}
-            onSelect={handleSelect}
-            containerRef={treeRef}
-          />
-        </section>
-
-        <section aria-labelledby="canvas-heading" className="pane pane-canvas">
-          <h2 id="canvas-heading">Canvas</h2>
-          <Canvas
-            nodes={editor.document.nodes}
-            edges={editor.document.edges}
-            layout={editor.layout}
-            selectedNodeId={editor.selectedNodeId}
-            onSelectNode={handleSelect}
-            onMoveNode={handleMove}
-          />
-        </section>
-
-        <aside aria-labelledby="inspector-heading" className="pane pane-inspector">
-          <h2 id="inspector-heading">Inspector</h2>
-          <Inspector
-            node={selectedNode}
-            onRename={handleRename}
-            onChangeKind={handleChangeKind}
-            onConfigure={handleConfigure}
-            onDelete={handleDelete}
-          />
-        </aside>
-
-        <section aria-labelledby="timeline-heading" className="pane pane-timeline">
-          <h2 id="timeline-heading">Causal timeline</h2>
-          <p className="empty-state">
-            Empty. No simulation has run, so there are no events to show. Simulation events arrive
-            with the deterministic engine spike.
-          </p>
-        </section>
-      </main>
-
-      <section className="status-region" aria-labelledby="status-heading">
-        <h2 id="status-heading">Status</h2>
-        {editor.notice === null ? null : (
-          <div className="notice-text" role="alert" aria-label="Workbench notice">
-            <p>{editor.notice}</p>
-            <Button onClick={() => dispatch({ type: "notice/dismiss" })}>Dismiss</Button>
-          </div>
-        )}
-        {unverified === null ? null : (
-          <div className="notice-text" role="alert" aria-label="Unverified document warning">
-            <p>
-              Semantic rules were NOT verified because the validator is unreachable (
-              {unverified.message}). The structural JSON Schema check passed, but the six referential
-              rules it cannot express were not applied.
-            </p>
-            <Button onClick={applyWithoutVerification}>
-              {unverified.action === "load"
-                ? "Load without semantic verification"
-                : "Save without semantic verification"}
-            </Button>
-          </div>
-        )}
-        <p role="status" aria-label="Workbench status">
-          {status}
-        </p>
-      </section>
-
-      <footer className="app-footer">
-        <Button onClick={recheck}>Recheck API</Button>
-      </footer>
-    </>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true" focusable="false">
+      <path d="M12 3v5" />
+      <path d="M6 21v-5" />
+      <path d="M18 21v-5" />
+      <path d="M6 16 12 8l6 8" />
+      <path d="M3 3h6v3H3z" />
+      <path d="M15 3h6v3h-6z" />
+    </svg>
   );
 }
