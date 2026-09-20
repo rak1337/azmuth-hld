@@ -47,6 +47,14 @@ Consequences accepted, in addition to those already recorded in ADR-0009:
 The RENAME-002 task candidate, the repository integrity check and the full verification suite recorded in
 `docs/10-project/handoffs/RENAME-002-handoff.md`. No review verdict exists; the user is reviewing later.
 
+## Update: the directory was renamed
+
+The user renamed the checkout from `VisuLog` to `azmuth-hld` on 2026-09-20, so the consequence recorded
+above is satisfied rather than outstanding: the directory now matches the project name. The seven
+absolute worktree paths in `coordination/ASSIGNMENTS.json` were updated in the same change, and the moved
+git worktrees were repaired with `git worktree repair`. The branch ref `deepseek/rename-azmuth` is still
+left alone, because it is a real name rather than branding.
+
 ## Revisit conditions
 
 If the name changes again, supersede this ADR rather than editing it, and regenerate lockfiles and

@@ -10,6 +10,7 @@
   alone). Worktree: `.worktrees/rename-azmuth`.
 - Base SHA: `8fd487c0fec313d01e5539752bb4f8e5dc1bddcb` (the RENAME-001 candidate).
 - Candidate SHA: `3159597631ca1948b4fd4ad989dba38eaa9a4cfd`. Working tree clean.
+- Checkout root after the user's rename: `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`.
 - Status: **implemented and verified locally; UNREVIEWED; not integrated.**
 
 ## Authorization
@@ -65,17 +66,17 @@ audit, clean-machine install.
   saved under either previous key are not read. No migration shim is added — the code is unreleased and
   unreviewed, and two compatibility paths for pre-release renames would be worse. The editor reports
   "No saved graph in local storage", which is accurate.
-- **The directory is still `VisuLog`.** The checkout directory and the absolute worktree paths in
-  `coordination/ASSIGNMENTS.json` are unchanged. Renaming the directory is a user/host action and must be
-  paired with updating those paths.
+- **The directory was renamed by the user** from `VisuLog` to `azmuth-hld`, so the checkout now matches
+  the project name. The seven absolute worktree paths in `coordination/ASSIGNMENTS.json` were updated in
+  the same change and the moved git worktrees were repaired. The branch ref `deepseek/rename-azmuth` is
+  deliberately unchanged.
 - Everything sits on an unreviewed stack; nothing is integrated and no verdict exists.
 
 ## Exact next action
 
 The user reviews the stack (`2e272b4d`, `321cf040`) and the rename (`31595976`). If approved, the
 integrator merges in dependency order, reruns combined checks on the merged result and reconciles state
-to DONE. Renaming the on-disk directory is a separate user action that should be paired with the
-`ASSIGNMENTS.json` path update.
+to DONE. The on-disk directory rename is done and the recorded paths are updated.
 
 Receiving owner: the next session or human continuing Azmuth HLD; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.
