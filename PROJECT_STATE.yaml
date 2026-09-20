@@ -133,7 +133,7 @@
     "RENAME-001 renamed the project to Azmuth on main df91ccf and branch 8fd487c0",
     "RENAME-002 corrected the name to Azmuth HLD on main and branch 31595976",
     "Vendored the better-ui interface skill family (pinned at 267330e) and adopted docs/02-ui/DESIGN_STANDARD.md as binding for browser surfaces, under recorded user direction",
-    "Documentation and skill consolidation on 2026-09-20: docs/README.md map, per-directory indexes, status headers on all 67 documents, an enforced structure gate in scripts/check_repo.py, ADR-0007 and ADR-0008 written after being cited without files, and 12 project skills merged into 7"
+    "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized by the user on 2026-09-20 and not started; the older stack is built and still awaiting review."

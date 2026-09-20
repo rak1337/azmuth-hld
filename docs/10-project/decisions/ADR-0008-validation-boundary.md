@@ -1,56 +1,61 @@
-# ADR-0008: Semantic validation boundary
+# ADR-0008: Validation transport boundary and report contract
 
-**Status:** Accepted, implemented at GRAPH-002. Reconstructed on 2026-09-20 from the GRAPH-002 packet
-and handoff, because the decision was cited as `ADR-0008` in project state and assignments while no
-file existed.
-
-Date: 2026-09-20 (decision taken during GRAPH-002)
+Status: Proposed (implemented at GRAPH-002; unreviewed — the user is reviewing later)
+Date: 2026-09-20
 
 ## Context
 
-Review finding R07 identified that the browser was approximating contract validation with a local
-JSON-Schema-shaped check. A structural schema cannot express the contract's referential rules:
-dangling edge endpoints, containment cycles versus legitimate dependency cycles, the
-source-kind/relationship/target-kind matrix, identifier uniqueness, and unit and range bounds.
+Finding R07b of the stacked review: the committed JSON Schema is derived from Rust and enforces the
+version pattern, identifier shape, collection maxima, numeric bounds, text lengths and per-kind
+configuration keys, but it **cannot** express six referential invariants — duplicate identifiers,
+dangling edge endpoints, missing parents, containment cycles, containment nesting depth and the
+relationship matrix, which depends on the kinds of the *referenced* nodes. Four of the ten committed
+invalid fixtures are rejected structurally; six are not.
 
-A browser that reports "valid" using a weaker check is worse than one that reports nothing, because it
-launders an unverified document as verified.
+The consequence was that the editor could accept, store and announce a document the authoritative
+validator would reject. A browser-side reimplementation of those rules was rejected: it would be exactly
+the divergent second model ADR-0003 forbids, and it would drift.
 
 ## Decision
 
-1. `azmuth_hld_domain::validate` is the only authoritative validator.
-2. `POST /graphs/validate` exposes it. The route is stateless: it holds no document, writes nothing and
-   cannot partially apply anything.
-3. The route answers with a single `ValidationReport` shape whose outcome is `valid`, `invalid` or
-   `unparseable`. Only framing failures deviate in status code: `413` for an oversized body (applied by
-   the router's declared body limit before the handler reads) and `415` for a non-JSON content type.
-4. The client keeps a local structural check for convenience only. It has three outcomes, `valid`,
-   `invalid` and `unreachable`, and **`unreachable` is never treated as accepted**: the user must
-   explicitly accept running without semantic verification, and the result is labelled as unverified.
-5. No new domain rules are added in transport. `apps/api` stays composition and bounds.
+Add one stateless route, `POST /graphs/validate`, to `apps/api`. It runs `azmuth_hld_domain::validate` and
+answers with a `ValidationReport` owned by `crates/domain` and emitted through the same generator chain
+as the graph contract, so the browser type is generated rather than written.
+
+- The report carries its own `report_version`, independent of a document's `schema_version`, so the two
+  versions can never be confused and a report change never forces a graph schema change.
+- `outcome` distinguishes `valid`, `invalid` and `unparseable`. "We rejected your graph" and "we could
+  not read your request" are different answers.
+- One new `ErrorCode`, `MALFORMED_DOCUMENT`, is produced only by this boundary; `validate` cannot emit it
+  because it receives an already-parsed graph.
+- The declared body limit is applied by the router, so an oversized body is refused with 413 before it
+  can be read. Every answered request carries a report; only framing failures (413, 415) do not.
+- The editor treats the verdict as three states and never collapses "unknown" into "accepted": an
+  unreachable validator applies nothing, states which rules were not verified, and requires an explicit,
+  clearly labelled override to proceed.
+- Errors name a rule, a document path and, where safe, an identifier. Document content is never returned
+  or logged.
 
 ## Alternatives and consequences
 
-**Browser-only validation** was rejected: it cannot express the referential rules, so it cannot be
-authoritative.
+- **Generated WebAssembly validator.** Runs the same Rust rules with no network surface and no server
+  round-trip, but adds a second build target, a larger browser bundle and a toolchain to maintain. Kept
+  as the revisit option.
+- **Stronger JSON Schema only.** Cannot express referential invariants, so it cannot close the finding.
+- **Hand-written report shape.** Rejected for the same reason as a hand-written graph type.
 
-**Trusting the client and validating later** was rejected: an invalid document could be persisted or
-simulated first.
-
-**Consequences.** The route is an unauthenticated transport surface. It must not be exposed beyond
-local development before authentication and rate limiting are reviewed; this is a recorded
-precondition, not a resolved item. The report is a transport type, not part of the frozen System Graph
-contract. The declared collection maxima and the declared document byte limit are still unreconciled;
-that measurement is recorded in `docs/10-project/handoffs/GRAPH-002-measurement.md`.
-
-## Revisit conditions
-
-Revisit when authentication and rate limiting are designed, when the document limit and collection
-maxima are reconciled, or if a second validator implementation appears.
+Consequences accepted: a new transport surface exists and must stay generated and drift-checked; the
+route is **unauthenticated** and must not be exposed publicly before authentication and rate limiting are
+designed and reviewed; a stateless validator enforces nothing at write time for a future persistent
+store, which remains a later decision.
 
 ## Evidence and review references
 
-- `docs/10-project/tasks/GRAPH-002.md`
-- `docs/10-project/handoffs/GRAPH-002-handoff.md`
-- `docs/10-project/tasks/GRAPH-002-measurement.md`
-- `docs/10-project/reviews/GRAPH-002-authorization.md`
+`docs/10-project/tasks/GRAPH-002.md`, the task candidate and the measurement record. No review verdict
+exists: the user is reviewing later.
+
+## Revisit conditions
+
+Before any public exposure; if a WebAssembly validator would remove the network surface; when a
+persistence layer needs validation at write time; or if the report contract needs a shape this design
+cannot carry.
