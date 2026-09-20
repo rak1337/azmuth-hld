@@ -1,0 +1,57 @@
+/**
+ * The selection overlay.
+ *
+ * The design replaces the fixed inspector rail with a card anchored to the thing that is selected, and
+ * this is its shell. It appears on selection and leaves when the selection is cleared, which is what makes
+ * five permanent regions two.
+ *
+ * The content is the same content the rail held — the editor's fields, the run's interior for the station,
+ * the drill-down and the levers — plus the named design checks the component fails, which are shown beside
+ * the fields that would fix them rather than in a separate panel.
+ */
+
+import type { ReactNode } from "react";
+
+import { Icon } from "@azmuth-hld/ui";
+
+/** Props for the shell. */
+export interface SelectionOverlayProps {
+  readonly title: string;
+  readonly subtitle: string;
+  /** Named design checks for the selection, each naming the rule it implements. */
+  readonly checks?: readonly string[];
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
+
+/** The floating card beside the selected component or relationship. */
+export function SelectionOverlay({ title, subtitle, checks = [], onClose, children }: SelectionOverlayProps) {
+  return (
+    <aside className="selection" data-testid="selection-overlay" aria-label={`Selection: ${title}`}>
+      <header className="selection__head">
+        <div className="selection__titles">
+          <p className="selection__title" data-testid="selection-title">
+            {title}
+          </p>
+          <p className="selection__subtitle">{subtitle}</p>
+        </div>
+        <button type="button" className="selection__close" data-testid="selection-close" aria-label="Clear the selection" onClick={onClose}>
+          <Icon name="close" size={14} />
+        </button>
+      </header>
+      {checks.length === 0 ? null : (
+        <ul className="selection__checks" data-testid="selection-checks">
+          {checks.map((check) => (
+            <li key={check}>
+              <Icon name="alert" size={13} />
+              <span>{check}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="selection__body ui-scroll" data-testid="inspector-scroll">
+        {children}
+      </div>
+    </aside>
+  );
+}

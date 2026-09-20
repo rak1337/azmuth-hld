@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
@@ -15,19 +15,33 @@ beforeEach(() => {
   document.documentElement.removeAttribute("data-theme");
 });
 
+/** Opens the command palette, which is where the component vocabulary lives. */
+function openPalette(): void {
+  fireEvent.click(screen.getByTestId("open-palette"));
+}
+
 describe("workbench", () => {
-  it("mounts the canvas, the palette and a way in on a fresh document", () => {
+  it("mounts the canvas, a way in, and the whole vocabulary behind one search box", () => {
     render(<App />);
 
     // Criterion 1: the canvas exists at zero nodes. The previous surface rendered a paragraph instead.
     expect(document.querySelector(".react-flow")).not.toBeNull();
     expect(screen.getByTestId("canvas-host")).toBeInTheDocument();
     expect(screen.getByText("Start a system")).toBeInTheDocument();
+    expect(screen.getByTestId("load-example")).toBeInTheDocument();
+    // A first-time visitor is one click from a real architecture, which is what the competing drawing
+    // tools ship and what an empty rectangle is not.
+    expect(screen.getByTestId("template-picker")).toBeInTheDocument();
+    expect(screen.getByTestId("template-list").querySelectorAll("button").length).toBe(6);
 
+    // Criterion 5 of UI-005: no permanent palette rail. The vocabulary is one search box away.
+    expect(screen.queryByTestId("palette-filter")).toBeNull();
+    openPalette();
     for (const kind of ["Service", "Worker", "Database", "Cache", "Queue", "Load balancer", "External"]) {
       expect(screen.getByRole("button", { name: kind })).toBeInTheDocument();
     }
-    expect(screen.getByTestId("load-example")).toBeInTheDocument();
+    expect(screen.getByTestId("palette-count").textContent).toContain("34 of 34");
+    expect(screen.getByTestId("palette-relationships").querySelectorAll("button").length).toBe(16);
   });
 
   it("defaults to dark and remembers a switch to light", async () => {
@@ -41,17 +55,21 @@ describe("workbench", () => {
     expect(screen.getByTestId("theme-toggle").textContent).toContain("Light");
   });
 
-  it("adds a component from the palette and opens it in the inspector", () => {
+  it("adds a component from the palette and opens it in the selection overlay", () => {
     render(<App />);
+    openPalette();
     fireEvent.click(screen.getByRole("button", { name: "Service" }));
 
     expect(screen.getAllByText("Service 1").length).toBeGreaterThan(0);
-    expect(screen.getByText("Components · 1")).toBeInTheDocument();
+    expect(screen.getByText("1 components")).toBeInTheDocument();
+    // The inspector is an overlay on the selection, not a permanent rail.
+    expect(screen.getByTestId("selection-overlay")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Kind")).toBeInTheDocument();
     // The palette can still add more; a node is not a dead end.
+    openPalette();
     fireEvent.click(screen.getByRole("button", { name: "Database" }));
-    expect(screen.getByText("Components · 2")).toBeInTheDocument();
+    expect(screen.getByText("2 components")).toBeInTheDocument();
   });
 
   it("keeps developer prose off the product surface", () => {
@@ -71,23 +89,24 @@ describe("workbench", () => {
     const toast = await screen.findByText("Validator unreachable, so nothing was applied");
     expect(toast).toBeInTheDocument();
     // Three-state discipline: an unknown answer is not acceptance, so nothing was loaded yet.
-    expect(screen.queryByText("Components · 8")).toBeNull();
+    expect(screen.queryByText("8 components")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Apply unverified" }));
     await waitFor(() => {
-      expect(screen.getByText("Components · 8")).toBeInTheDocument();
+      expect(screen.getByText("8 components")).toBeInTheDocument();
     });
-    expect(screen.getByText("Relationships · 10")).toBeInTheDocument();
+    expect(screen.getByText("10 relationships")).toBeInTheDocument();
   });
 
   it("offers a keyboard-only path from a node to a relationship", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
     fireEvent.click(await screen.findByRole("button", { name: "Apply unverified" }));
-    await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("8 components")).toBeInTheDocument());
 
-    // Select the queue from the tree, which is the accessible path to the document.
-    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Job queue/ }));
+    // Select the queue from the command palette, which is where the system tree went.
+    openPalette();
+    fireEvent.click(screen.getByTestId("palette-station-queue"));
     const target = screen.getByLabelText("Relationship to");
     fireEvent.change(target, { target: { value: "replica" } });
 
@@ -99,10 +118,11 @@ describe("workbench", () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
     fireEvent.click(await screen.findByRole("button", { name: "Apply unverified" }));
-    await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("8 components")).toBeInTheDocument());
 
     // The example already has api -> cache, so this pair is reachable and refused as a duplicate.
-    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Application tier/ }));
+    openPalette();
+    fireEvent.click(screen.getByTestId("palette-station-api"));
     fireEvent.change(screen.getByLabelText("Relationship to"), { target: { value: "cache" } });
 
     const refusal = await screen.findByText(/already relates to/);
@@ -116,17 +136,20 @@ describe("workbench", () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
     fireEvent.click(await screen.findByRole("button", { name: "Apply unverified" }));
-    await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("8 components")).toBeInTheDocument());
 
-    fireEvent.click(within(screen.getByRole("list", { name: /Components/ })).getByRole("button", { name: /Job queue/ }));
+    openPalette();
+    fireEvent.click(screen.getByTestId("palette-station-queue"));
     fireEvent.click(screen.getByRole("button", { name: "Delete component" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete component" }));
 
-    await waitFor(() => expect(screen.getByText("Components · 7")).toBeInTheDocument());
-    expect(screen.getByText("Relationships · 8")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("7 components")).toBeInTheDocument());
+    expect(screen.getByText("8 relationships")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(screen.getByText("Components · 8")).toBeInTheDocument());
-    expect(screen.getByText("Relationships · 10")).toBeInTheDocument();
+    // Undo is a command in the palette now, not a permanent toolbar button.
+    openPalette();
+    fireEvent.click(screen.getByTestId("command-undo"));
+    await waitFor(() => expect(screen.getByText("8 components")).toBeInTheDocument());
+    expect(screen.getByText("10 relationships")).toBeInTheDocument();
   });
 });

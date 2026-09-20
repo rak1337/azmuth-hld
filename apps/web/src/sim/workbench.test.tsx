@@ -88,7 +88,7 @@ async function loadExample(): Promise<void> {
   render(<App />);
   fireEvent.click(screen.getByTestId("load-example"));
   await waitFor(() => {
-    expect(screen.getByText("Components · 8")).toBeInTheDocument();
+    expect(screen.getByText("8 components")).toBeInTheDocument();
   });
 }
 
@@ -101,6 +101,23 @@ async function waitForRun(): Promise<void> {
     { timeout: 5000 },
   );
 }
+
+/**
+ * Opens the run panel.
+ *
+ * It is a drawer rather than a permanent rail — the design cuts five regions to two — so every assertion
+ * about the engine's own figures opens it first, exactly as a reader does from the bar.
+ */
+function openRunPanel(): void {
+  fireEvent.click(screen.getByTestId("open-run"));
+}
+
+/** Opens the causal timeline drawer, which is now an on-demand view rather than a region. */
+function openTimeline(): void {
+  fireEvent.click(screen.getByTestId("open-palette"));
+  fireEvent.click(screen.getByTestId("command-timeline"));
+}
+
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -126,6 +143,7 @@ describe("a run on the example graph", () => {
   it("renders metrics, animated traffic and the engine's own bottleneck", async () => {
     await loadExample();
     await waitForRun();
+    openRunPanel();
 
     // Criterion 1: the bottleneck card names the station the engine reported.
     expect(screen.getByTestId("bottleneck-station").textContent).toBe("primary");
@@ -231,8 +249,8 @@ describe("playback is UI state", () => {
     fireEvent.click(screen.getByTestId("transport-speed-8"));
     fireEvent.click(screen.getByTestId("transport-loop"));
     fireEvent.click(screen.getByTestId("transport-next-saturation"));
-    fireEvent.click(screen.getByTestId("transport-timeline"));
-    fireEvent.click(screen.getByTestId("transport-timeline"));
+    openTimeline();
+    openTimeline();
 
     expect(simulateCalls.length).toBe(1);
   });
@@ -264,6 +282,7 @@ describe("live re-run", () => {
   it("re-runs on an input change and shows the difference between the two reports", async () => {
     await loadExample();
     await waitForRun();
+    openRunPanel();
     expect(simulateCalls.length).toBe(1);
     expect(screen.getByTestId("bottleneck-delta").textContent).toContain("No previous run");
 
@@ -400,7 +419,7 @@ describe("truncation and buckets", () => {
     await waitForRun();
     expect(screen.getByTestId("overlay-truncated").textContent).toContain("trace truncated");
     expect(screen.getByTestId("transport-window").textContent).toContain("(truncated)");
-    fireEvent.click(screen.getByTestId("transport-timeline"));
+    openTimeline();
     await waitFor(() => {
       expect(screen.getByTestId("timeline-truncation")).toBeInTheDocument();
     });
@@ -423,6 +442,7 @@ describe("truncation and buckets", () => {
 
     await loadExample();
     await waitForRun();
+    openRunPanel();
     expect(screen.getByTestId("run-stop").textContent).toContain("cancelled");
     expect(screen.getByTestId("run-cancelled").textContent).toContain("covers only the simulated time");
     // Playback is bounded by what the engine actually covered, not by the declared duration.
@@ -432,7 +452,7 @@ describe("truncation and buckets", () => {
   it("renders the engine's bucketed series as buckets, with the declared width", async () => {
     await loadExample();
     await waitForRun();
-    fireEvent.click(screen.getByTestId("transport-timeline"));
+    openTimeline();
     await waitFor(() => {
       expect(screen.getByTestId("timeline-facts")).toBeInTheDocument();
     });

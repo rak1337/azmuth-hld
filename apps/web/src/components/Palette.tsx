@@ -36,6 +36,17 @@ import { permittedPairCount, permittedTargetsFor } from "../graph/matrix";
 /** Props for the palette. */
 export interface PaletteProps {
   readonly onAdd: (kind: NodeKind) => void;
+  /**
+   * The filter, controlled from outside when the palette is the body of the command palette.
+   *
+   * The command palette has one search box for commands, components and relationships; leaving the
+   * palette's own box in place would put two filters in one dialog. Undefined keeps the palette
+   * self-contained, which is how its own tests drive it.
+   */
+  readonly filter?: string;
+  readonly onFilter?: (filter: string) => void;
+  /** Whether to render the palette's own filter input. */
+  readonly showFilter?: boolean;
   /** Kind of the component the inspector has selected, or `null` when nothing is selected. */
   readonly selectedKind: NodeKind | null;
   /** The relationship the next drawn connection will use, or `null` to infer it from the matrix. */
@@ -64,8 +75,21 @@ function KindButton({ kind, onAdd }: { readonly kind: NodeKind; readonly onAdd: 
 }
 
 /** A grid of the thirty-four kinds, grouped by family, with a filter. Adding one places it at the centre of the view. */
-export function Palette({ onAdd, selectedKind, pendingRelationship, onPickRelationship }: PaletteProps) {
-  const [filter, setFilter] = useState("");
+export function Palette({
+  onAdd,
+  selectedKind,
+  pendingRelationship,
+  onPickRelationship,
+  filter: controlledFilter,
+  onFilter,
+  showFilter = true,
+}: PaletteProps) {
+  const [ownFilter, setOwnFilter] = useState("");
+  const filter = controlledFilter ?? ownFilter;
+  const setFilter = (next: string): void => {
+    setOwnFilter(next);
+    onFilter?.(next);
+  };
 
   const needle = filter.trim().toLowerCase();
   const groups = useMemo(
@@ -86,6 +110,7 @@ export function Palette({ onAdd, selectedKind, pendingRelationship, onPickRelati
 
   return (
     <div className="palette">
+      {showFilter ? (
       <label className="palette__filter">
         <span className="ui-visually-hidden">Filter components</span>
         <Icon name="search" size={13} />
@@ -100,6 +125,7 @@ export function Palette({ onAdd, selectedKind, pendingRelationship, onPickRelati
           }}
         />
       </label>
+      ) : null}
 
       <div className="palette__groups" data-testid="palette-groups">
         {groups.length === 0 ? (

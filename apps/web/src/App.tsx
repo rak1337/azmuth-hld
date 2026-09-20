@@ -1,42 +1,46 @@
 /**
  * The workbench.
  *
- * Dark-first, canvas-dominant, and built so the graph is the product: the canvas is always mounted, an
- * empty document still shows a way in, and every relationship is authored as a real contract edge.
+ * UI-005 reorganises the surface around one object: **a request**. The canvas is the stage, and one bar
+ * is the whole chrome. Everything else is a lens:
  *
- * Three things this surface deliberately keeps apart:
+ * - **Trace** follows one request. Clicking near a moving dot selects it, everything off its path fades to
+ *   4%, and its ribbon — hollow waiting, solid service — is one row at the bottom of the canvas. At or
+ *   below 0.5x playback walks its hops and dwells at each one, which is what "slowing down" is for.
+ * - **Pressure** draws waiting as chip stacks that grow and puts one sentence in the largest type on the
+ *   screen, naming the binding constraint, with three lines under it: what the queue did, what the
+ *   capacity response projects would help, and what it shows would not.
+ * - **Levers** puts a capacity handle on the selected station's own card; the run re-simulates under the
+ *   playhead and the previous run's stack stays as the ghost it is read against.
  *
- * - Rust owns validation. The example and any loaded document are submitted to the authoritative
- *   validator before they are applied, and an unreachable validator is never treated as acceptance: the
- *   user has to accept running unverified, and the result is labelled as such.
- * - View state (layout, selection, theme, toasts, playback) never enters the contract document.
- * - The simulation is the engine's. The document is the only input to a run; the playhead is UI state
- *   and never re-enters the engine. `SimulationProvider` owns both and keeps them apart.
+ * Three things this surface deliberately keeps apart, as the previous rebuilds did:
+ *
+ * - Rust owns validation. The example and the reference architectures are submitted to the authoritative
+ *   validator before they are applied, and an unreachable validator is never acceptance.
+ * - View state (layout, selection, theme, toasts, playback, which request is followed) never enters the
+ *   contract document.
+ * - The simulation is the engine's. The document is the only input to a run; the playhead is UI state and
+ *   never re-enters the engine.
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import type { Graph, NodeId, NodeKind, Relationship } from "@azmuth-hld/contracts";
-import {
-  IconButton,
-  SplitPane,
-  ToastViewport,
-  Toolbar,
-  ToolbarGroup,
-  ToolbarSeparator,
-  useToasts,
-} from "@azmuth-hld/ui";
+import { Drawer, Icon, ToastViewport, useToasts } from "@azmuth-hld/ui";
 
-import { Canvas, type CanvasTraffic } from "./components/Canvas";
+import { CausalTimeline } from "./sim/CausalTimeline";
+import { RunPanel } from "./sim/RunPanel";
+
+import { Bar } from "./components/Bar";
+import { Canvas, type AlignCommand, type CanvasTraffic } from "./components/Canvas";
+import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
 import { Inspector } from "./components/Inspector";
-import { Palette } from "./components/Palette";
-import { StatusBar, type ValidationState } from "./components/StatusBar";
-import { SystemTree } from "./components/SystemTree";
-import { ThemeToggle } from "./components/ThemeToggle";
-import { TransportBar } from "./components/TransportBar";
+import { ShortcutSheet } from "./components/ShortcutSheet";
+import { type ValidationState } from "./components/StatusBar";
 import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
 import { layeredLayout } from "./graph/layout";
+import { lintDocument } from "./graph/lint";
 import {
   CONTRACT_LIMITS,
   createEditorState,
@@ -56,11 +60,14 @@ import { loadStoredGraph, saveGraph } from "./graph/persistence";
 import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
 import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
-import { CausalTimeline } from "./sim/CausalTimeline";
-import { RunPanel } from "./sim/RunPanel";
+import { PressureHeadline } from "./sim/PressureHeadline";
+import { Ribbon } from "./components/Ribbon";
+import { Levers } from "./sim/Levers";
+import { SelectionOverlay } from "./sim/SelectionOverlay";
 import { SimulationOverlay } from "./sim/SimulationOverlay";
 import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
 import { StationDrilldown } from "./sim/StationDrilldown";
+import { LENSES } from "./sim/playback";
 import { applyTheme, readStoredTheme, switchTheme, type Theme } from "./theme";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
@@ -81,9 +88,7 @@ function seedEditorState(): EditorState {
 
 /** The workbench application. */
 export function App() {
-  return (
-    <SimulationProviderBridge />
-  );
+  return <SimulationProviderBridge />;
 }
 
 /**
@@ -108,7 +113,7 @@ function SimulationProviderBridge() {
 /** The document the provider sees before the editor has reported one. Nothing can run against it. */
 function emptyDocument(): Graph {
   return {
-    schema_version: "0.1.0",
+    schema_version: "0.2.0",
     graph_id: "graph-empty",
     revision: "rev-0000",
     nodes: [],
@@ -123,21 +128,41 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
-  const [railOpen, setRailOpen] = useState(true);
-  /**
-   * The relationship the next drawn connection uses, or `null` to infer one from the matrix.
-   *
-   * Pure view state: it is never written into a document, is not undoable, and is ignored when the
-   * matrix does not permit it for the pair actually drawn.
-   */
   const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
-  const [secondaryWidth, setSecondaryWidth] = useState(288);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [checksOpen, setChecksOpen] = useState(false);
+  /**
+   * The run panel and the causal timeline.
+   *
+   * Both are things the design does not put on the screen permanently: the timeline's job is done by the
+   * ribbon, and the run inputs are an assumption sheet rather than a control a reader needs in front of
+   * them while following a request. They are reachable from the palette and from the bar, and they leave
+   * again — which is the whole point of cutting five permanent regions to two.
+   */
+  const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
+  /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
+  const nearestRequestRef = useRef<(() => number | null) | null>(null);
 
   const simulation = useSimulation();
-  const { frame, state: simulationState, selectStation } = simulation;
+  const {
+    frame,
+    ghostFrame,
+    state: simulationState,
+    selectStation,
+    selectRequest,
+    setPaletteOpen,
+    setShortcutsOpen,
+    setLens,
+    followSlowest,
+    followLongestWaiting,
+    pathStationIds,
+    following,
+    followStop,
+    ribbon,
+    selectedRequest,
+  } = simulation;
 
   const document = useMemo(() => toGraph(editor), [editor]);
 
@@ -152,11 +177,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, [theme]);
 
   /**
-   * Fits the view when the document's *shape* changes — a load, or a component or relationship added or
-   * removed — so a freshly loaded graph fills the canvas instead of sitting in one corner of it.
+   * Fits the view when the document's *shape* changes — a load, a template, or a component or
+   * relationship added or removed — so a freshly loaded graph fills the canvas instead of sitting in one
+   * corner of it.
    *
-   * Deliberately not keyed on the document object: a rename produces a new document and must not move
-   * the viewport under the user, and a manual drag moves cards without a document change and is never
+   * Deliberately not keyed on the document object: a rename produces a new document and must not move the
+   * viewport under the user, and a manual drag moves cards without a document change and is never
    * re-fitted.
    */
   const fittedShapeRef = useRef<string>("");
@@ -185,11 +211,18 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const selectedEdge =
     editor.selection?.kind === "edge" ? findEdge(editor.document, editor.selection.id) : undefined;
 
+  /** The named design checks, from the document alone. This is the linting the drawing tools ship. */
+  const checks = useMemo(() => lintDocument(editor.document), [editor.document]);
+
+  const clearSelection = useCallback(() => {
+    dispatch({ type: "node/select", id: null });
+    selectStation(null);
+  }, [selectStation]);
+
   const handleSelect = useCallback(
     (selection: Selection | null) => {
       if (selection === null) {
-        dispatch({ type: "node/select", id: null });
-        selectStation(null);
+        clearSelection();
         return;
       }
       if (selection.kind === "node") {
@@ -200,11 +233,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         selectStation(null);
       }
     },
-    [selectStation],
+    [clearSelection, selectStation],
   );
 
-  // The drill-down's own selection is mirrored onto the canvas, so opening a component from the panel
-  // highlights it without changing what the inspector edits.
+  // The drill-down's own selection is mirrored onto the canvas, so opening a component from anywhere
+  // highlights it without changing what the overlay edits.
   useEffect(() => {
     const station = simulationState.selectedStationId;
     if (station === null) {
@@ -279,6 +312,59 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     window.requestAnimationFrame(() => fitViewRef.current?.());
   }, [editor.document.nodes]);
 
+  /**
+   * Align or distribute several selected cards.
+   *
+   * Several `node/move` actions in one handler: the reducer applies them in order, and undo sees one
+   * interaction because each move commits a step. Positions come from the layout the editor holds, not
+   * from React Flow's internal selection, so what is written is what the document already had.
+   */
+  const handleAlign = useCallback(
+    (command: AlignCommand, ids: readonly NodeId[]) => {
+      const placed = ids
+        .map((id) => ({ id, at: editor.layout[id] }))
+        .filter((entry): entry is { id: NodeId; at: Point } => entry.at !== undefined);
+      if (placed.length < 2) {
+        return;
+      }
+      const xs = placed.map((entry) => entry.at.x);
+      const ys = placed.map((entry) => entry.at.y);
+      const ordered = [...placed].sort((left, right) => left.at.x - right.at.x);
+      for (const entry of placed) {
+        let at = entry.at;
+        switch (command) {
+          case "left":
+            at = { x: Math.min(...xs), y: entry.at.y };
+            break;
+          case "right":
+            at = { x: Math.max(...xs), y: entry.at.y };
+            break;
+          case "top":
+            at = { x: entry.at.x, y: Math.min(...ys) };
+            break;
+          case "bottom":
+            at = { x: entry.at.x, y: Math.max(...ys) };
+            break;
+          case "distribute-x": {
+            const rank = ordered.findIndex((candidate) => candidate.id === entry.id);
+            const step = (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ordered.length - 1);
+            at = { x: Math.round(Math.min(...xs) + step * rank), y: entry.at.y };
+            break;
+          }
+          case "distribute-y": {
+            const byY = [...placed].sort((left, right) => left.at.y - right.at.y);
+            const rank = byY.findIndex((candidate) => candidate.id === entry.id);
+            const step = (Math.max(...ys) - Math.min(...ys)) / Math.max(1, placed.length - 1);
+            at = { x: entry.at.x, y: Math.round(Math.min(...ys) + step * rank) };
+            break;
+          }
+        }
+        dispatch({ type: "node/move", id: entry.id, position: at });
+      }
+    },
+    [editor.layout],
+  );
+
   /** Applies a document only when the authoritative validator accepted it. */
   const applyValidated = useCallback(
     async (graph: Graph, successTitle: string) => {
@@ -326,6 +412,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     void applyValidated(exampleGraph(), `${EXAMPLE_GRAPH_LABEL} loaded`);
   }, [applyValidated]);
 
+  const handleOpenTemplate = useCallback(
+    (graph: Graph, label: string) => {
+      void applyValidated(graph, `${label} loaded`);
+    },
+    [applyValidated],
+  );
+
   const handleSave = useCallback(async () => {
     const graph = toGraph(editor);
     setValidation({ kind: "checking" });
@@ -347,17 +440,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         title: "Save refused: the validator is unreachable",
         message: `${verdict.message}. Nothing was written.`,
         persistent: true,
-        action: {
-          label: "Save unverified",
-          run: () => {
-            const result = saveGraph(graph);
-            push(
-              result.ok
-                ? { tone: "warn", title: "Saved without semantic verification", message: "The document may be invalid." }
-                : { tone: "error", title: "Save failed", message: result.message, persistent: true },
-            );
-          },
-        },
       });
       return;
     }
@@ -379,7 +461,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     void applyValidated(stored.value.graph, "Stored document loaded");
   }, [applyValidated, push]);
 
-  // Keyboard: the whole surface has to work without a pointer.
+  // Keyboard: the whole surface has to work without a pointer, and the sheet in the bar lists exactly
+  // these keys. Space opens the palette because the design says so; playback is Enter or K.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
@@ -390,17 +473,35 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       if (event.key === "Escape") {
         if (diagnosticsOpen) {
           setDiagnosticsOpen(false);
+        } else if (checksOpen) {
+          setChecksOpen(false);
+        } else if (simulationState.paletteOpen) {
+          setPaletteOpen(false);
+        } else if (simulationState.shortcutsOpen) {
+          setShortcutsOpen(false);
         } else if (!typing) {
-          dispatch({ type: "node/select", id: null });
-          selectStation(null);
+          clearSelection();
         }
         return;
       }
       if (typing) {
         return;
       }
+      if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
+        event.preventDefault();
+        setPaletteOpen(!simulationState.paletteOpen);
+        return;
+      }
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen(!simulationState.shortcutsOpen);
+        return;
+      }
+      if (simulationState.paletteOpen || simulationState.shortcutsOpen) {
+        return;
+      }
       // Playback keys. They move the playhead only; no key here can start a run.
-      if (event.code === "Space") {
+      if (event.key === "Enter" || event.key.toLowerCase() === "k") {
         event.preventDefault();
         simulation.toggle();
         return;
@@ -425,6 +526,39 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         simulation.nextSaturation();
         return;
       }
+      if (event.key.toLowerCase() === "t") {
+        event.preventDefault();
+        const nearest = nearestRequestRef.current?.();
+        if (nearest !== null && nearest !== undefined) {
+          selectRequest(nearest);
+        }
+        return;
+      }
+      if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        followSlowest();
+        return;
+      }
+      if (event.key.toLowerCase() === "x") {
+        event.preventDefault();
+        followLongestWaiting();
+        return;
+      }
+      if (event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        setLens("pressure");
+        return;
+      }
+      if (event.key.toLowerCase() === "l") {
+        event.preventDefault();
+        setLens("levers");
+        return;
+      }
+      if (event.key === "1") {
+        event.preventDefault();
+        setLens("trace");
+        return;
+      }
       const meta = event.metaKey || event.ctrlKey;
       if (meta && event.key.toLowerCase() === "z") {
         event.preventDefault();
@@ -442,8 +576,35 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [diagnosticsOpen, editor.selection, handleDeleteSelection, selectStation, simulation]);
+  }, [
+    checksOpen,
+    clearSelection,
+    diagnosticsOpen,
+    editor.selection,
+    followLongestWaiting,
+    followSlowest,
+    handleDeleteSelection,
+    selectRequest,
+    setLens,
+    setPaletteOpen,
+    setShortcutsOpen,
+    simulation,
+    simulationState.paletteOpen,
+    simulationState.shortcutsOpen,
+  ]);
 
+  const ghostQueue = useMemo(() => {
+    if (ghostFrame === null) {
+      return null;
+    }
+    const queues = new Map<string, number>();
+    for (const station of ghostFrame.stations) {
+      queues.set(station.id, station.queueDepth);
+    }
+    return queues;
+  }, [ghostFrame]);
+
+  const lens = simulationState.lens;
   const traffic: CanvasTraffic | null =
     frame === null
       ? null
@@ -451,11 +612,131 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           frame,
           selectedStationId: simulationState.selectedStationId,
           reducedMotion: simulation.reducedMotion,
+          pressure: lens === "pressure" || lens === "levers",
+          ghost: lens === "pressure" || lens === "levers" ? ghostQueue : null,
+          pathStationIds: selectedRequest === null ? null : pathStationIds,
+          followedRequest: selectedRequest,
+          followStationId: following ? (followStop?.stationId ?? null) : null,
         };
 
-  const canvasRegion = useMemo(
-    () => (
-      <div className="canvas-region">
+  /** The commands the palette offers, which is also where the old toolbar's actions went. */
+  const commands = useMemo<readonly PaletteCommand[]>(
+    () => [
+      { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: simulation.runNow, disabled: editor.document.nodes.length === 0 },
+      { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => simulation.runSweep() },
+      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => setRunOpen(true) },
+      { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => simulation.toggleTimeline() },
+      ...LENSES.map((entry) => ({
+        id: `lens-${entry.id}`,
+        label: `${entry.label} lens`,
+        hint: entry.hint,
+        run: () => {
+          setLens(entry.id);
+        },
+      })),
+      { id: "follow-slowest", label: "Follow the slowest request", hint: "F — the largest reported end-to-end latency", run: followSlowest },
+      { id: "follow-waiting", label: "Follow the request that waited longest", hint: "X — the largest sum of reported waits", run: followLongestWaiting },
+      { id: "undo", label: "Undo", hint: "⌘Z", run: () => dispatch({ type: "history/undo" }), disabled: !canUndo(editor) },
+      { id: "redo", label: "Redo", hint: "⇧⌘Z", run: () => dispatch({ type: "history/redo" }), disabled: !canRedo(editor) },
+      { id: "tidy", label: "Tidy up: arrange in layers", hint: "lay the document out in role tiers", run: handleTidy },
+      { id: "reset", label: "Reset the layout", hint: "back to the deterministic grid", run: handleResetLayout },
+      { id: "fit", label: "Fit the view", hint: "zoom so the whole document is visible", run: () => fitViewRef.current?.() },
+      { id: "load-example", label: `Load ${EXAMPLE_GRAPH_LABEL}`, hint: "the worked example this project's evidence uses", run: handleLoadExample },
+      { id: "save", label: "Save to this browser", hint: "checked by the validator first", run: () => void handleSave() },
+      { id: "load", label: "Load the stored document", hint: "the last document saved here", run: handleLoad },
+      { id: "delete", label: "Delete the selection", hint: "Delete", run: handleDeleteSelection, disabled: editor.selection === null },
+      { id: "checks", label: "Show the design checks", hint: "the rules the document fails, named", run: () => setChecksOpen(true) },
+      { id: "shortcuts", label: "Keyboard shortcuts", hint: "?", run: () => setShortcutsOpen(true) },
+      {
+        id: "theme",
+        label: theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme",
+        hint: "a token swap, nothing else",
+        run: () => {
+          const next: Theme = theme === "dark" ? "light" : "dark";
+          switchTheme(next);
+          setTheme(next);
+        },
+      },
+      { id: "diagnostics", label: "Diagnostics", hint: "the trace's own counts and the run's provenance", run: () => setDiagnosticsOpen(true) },
+    ],
+    [
+      editor,
+      followLongestWaiting,
+      followSlowest,
+      handleDeleteSelection,
+      handleLoad,
+      handleLoadExample,
+      handleResetLayout,
+      handleSave,
+      handleTidy,
+      setLens,
+      setShortcutsOpen,
+      simulation,
+      theme,
+    ],
+  );
+
+  const stations = useMemo(
+    () => editor.document.nodes.map((node) => ({ id: node.id, label: node.label, kind: node.kind })),
+    [editor.document.nodes],
+  );
+
+  const selectionOverlay =
+    editor.selection === null ? undefined : (
+      <SelectionOverlay
+        title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
+        subtitle={
+          selectedNode === undefined
+            ? "relationship"
+            : `${selectedNode.kind.replace(/_/g, " ")}${simulationState.selectedStationId === selectedNode.id && frame !== null ? " · followed on the canvas" : ""}`
+        }
+        checks={selectedNode === undefined ? [] : (checks.byNode.get(selectedNode.id) ?? [])}
+        onClose={clearSelection}
+      >
+        {/*
+         * The run's drill-down sits above the editor rather than replacing it. Replacing it would take
+         * the document's own controls away exactly when a component is selected, and the two answer
+         * different questions: what is inside it now, and what it is.
+         */}
+        {frame === null || simulationState.selectedStationId === null ? null : (
+          <div className="app__inspector-drill">
+            <StationDrilldown />
+          </div>
+        )}
+        {lens !== "levers" || selectedNode === undefined ? null : (
+          <Levers
+            nodeId={selectedNode.id}
+            kind={selectedNode.kind}
+            configuration={selectedNode.configuration as Readonly<Record<string, unknown>>}
+            onConfigure={(id, configuration: NodeConfigurationInput) =>
+              dispatch({ type: "node/configure", id, configuration })
+            }
+          />
+        )}
+        <Inspector
+          document={editor.document}
+          selection={editor.selection}
+          onSelect={handleSelect}
+          onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
+          onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
+          onConfigure={(id, configuration: NodeConfigurationInput) =>
+            dispatch({ type: "node/configure", id, configuration })
+          }
+          onAddEdge={(source, target, relationship: Relationship) =>
+            dispatch({ type: "edge/add", source, target, relationship })
+          }
+          onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
+            dispatch({ type: "edge/update", id, ...change })
+          }
+          onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
+          onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
+        />
+      </SelectionOverlay>
+    );
+
+  return (
+    <div className="app">
+      <main className="app__stage">
         <Canvas
           nodes={editor.document.nodes}
           edges={editor.document.edges}
@@ -466,183 +747,95 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onConnect={handleConnect}
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}
+          onOpenTemplate={handleOpenTemplate}
+          onOpenPalette={() => setPaletteOpen(true)}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
           traffic={traffic}
+          bottleneckStationId={simulationState.bottleneckStationId}
+          lintByNode={checks.byNode}
+          onPickRequest={(request) => selectRequest(request)}
+          onDeleteSelection={handleDeleteSelection}
+          onTidy={handleTidy}
+          onResetLayout={handleResetLayout}
+          onAlign={handleAlign}
+          nearestRequestRef={nearestRequestRef}
+          selectionOverlay={selectionOverlay}
         />
-        <div className="canvas-region__toolbar">
-          <Toolbar label="Workbench">
-            <ToolbarGroup>
-              <IconButton icon="undo" label="Undo" disabled={!canUndo(editor)} onClick={() => dispatch({ type: "history/undo" })} />
-              <IconButton icon="redo" label="Redo" disabled={!canRedo(editor)} onClick={() => dispatch({ type: "history/redo" })} />
-            </ToolbarGroup>
-            <ToolbarSeparator />
-            <ToolbarGroup>
-              <IconButton icon="tidy" label="Tidy up: arrange in layers" onClick={handleTidy} />
-              <IconButton icon="grid" label="Reset layout" onClick={handleResetLayout} />
-            </ToolbarGroup>
-            <ToolbarSeparator />
-            <ToolbarGroup>
-              <IconButton icon="folder" label={`Load ${EXAMPLE_GRAPH_LABEL}`} onClick={handleLoadExample} data-testid="load-example" />
-              <IconButton icon="save" label="Save to this browser" onClick={() => void handleSave()} data-testid="save-graph" />
-              <IconButton icon="list" label="Load the stored document" onClick={handleLoad} data-testid="load-graph" />
-            </ToolbarGroup>
-            <ToolbarSeparator />
-            <ToolbarGroup>
-              <IconButton
-                icon="trash"
-                label="Delete selection"
-                disabled={editor.selection === null}
-                onClick={handleDeleteSelection}
-              />
-            </ToolbarGroup>
-          </Toolbar>
-        </div>
+        {lens === "pressure" ? <PressureHeadline /> : null}
+        {lens === "trace" || ribbon !== null ? <Ribbon /> : null}
         <SimulationOverlay />
-      </div>
-    ),
-    [
-      editor,
-      handleConnect,
-      handleDeleteSelection,
-      handleAddNode,
-      handleLoad,
-      handleLoadExample,
-      handleResetLayout,
-      handleSelect,
-      handleTidy,
-      handleSave,
-      pendingRelationship,
-      selectedNode?.kind,
-      traffic,
-    ],
-  );
+      </main>
 
-  return (
-    <div className="app">
-      <header className="app__header">
-        <div className="app__brand">
-          <span className="app__mark" aria-hidden="true">
-            <LogoMark />
-          </span>
-          <h1 className="app__title">Azmuth HLD</h1>
-          <span className="app__tagline">System Graph workbench</span>
+      <Bar
+        document={editor.document}
+        selection={editor.selection}
+        validation={validation}
+        theme={theme}
+        onToggleTheme={() => {
+          const next: Theme = theme === "dark" ? "light" : "dark";
+          switchTheme(next);
+          setTheme(next);
+        }}
+        onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+        onOpenRun={() => setRunOpen(true)}
+        checkCount={checks.checks.length}
+        documentChecks={checks.documentChecks}
+        onOpenChecks={() => setChecksOpen(true)}
+      />
+
+      <CommandPalette
+        open={simulationState.paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onAdd={handleAddNode}
+        selectedKind={selectedNode?.kind ?? null}
+        pendingRelationship={pendingRelationship}
+        onPickRelationship={setPendingRelationship}
+        commands={commands}
+        stations={stations}
+        onSelectStation={(id) => handleSelect({ kind: "node", id })}
+      />
+      <ShortcutSheet open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation run">
+        <RunPanel document={editor.document} />
+      </Drawer>
+
+      <Drawer open={simulationState.timelineOpen} onClose={() => simulation.toggleTimeline()} title="Causal timeline">
+        <CausalTimeline />
+      </Drawer>
+
+      <Drawer open={checksOpen} onClose={() => setChecksOpen(false)} title="Design checks">
+        <div className="checks" data-testid="checks">
+          <p className="checks__note">
+            These are the rules the document itself fails, each naming the rule it implements. They are not
+            a substitute for the validator: the validator decides whether a document is legal.
+          </p>
+          {checks.checks.length === 0 && checks.documentChecks.length === 0 ? (
+            <p className="checks__pass" data-testid="checks-pass">
+              <Icon name="check" size={13} /> No check fails on this document.
+            </p>
+          ) : (
+            <ul className="checks__list">
+              {checks.documentChecks.map((check) => (
+                <li key={check} className="checks__row">
+                  <Icon name="alert" size={13} />
+                  <span>{check}</span>
+                </li>
+              ))}
+              {checks.checks.map((check) => (
+                <li key={`${check.nodeId}:${check.rule}`} className="checks__row">
+                  <Icon name="alert" size={13} />
+                  <span className="checks__node ui-tabular">
+                    {findNode(editor.document, check.nodeId)?.label ?? check.nodeId}
+                  </span>
+                  <span>{check.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <div className="app__header-actions">
-          <ThemeToggle
-            theme={theme}
-            onToggle={() => {
-              const next: Theme = theme === "dark" ? "light" : "dark";
-              switchTheme(next);
-              setTheme(next);
-            }}
-          />
-          <IconButton icon="sliders" label="Diagnostics" onClick={() => setDiagnosticsOpen(true)} />
-        </div>
-      </header>
-
-      <div className="app__body">
-        {railOpen ? (
-          <aside className="app__rail" aria-label="Components and relationships">
-            <section className="app__rail-block">
-              <h2 className="app__rail-title">Add component</h2>
-              <Palette
-                onAdd={handleAddNode}
-                selectedKind={selectedNode?.kind ?? null}
-                pendingRelationship={pendingRelationship}
-                onPickRelationship={setPendingRelationship}
-              />
-            </section>
-            <section className="app__rail-block app__rail-block--grow">
-              <h2 className="app__rail-title">System tree</h2>
-              <div className="app__rail-scroll ui-scroll">
-                <SystemTree
-                  nodes={editor.document.nodes}
-                  edges={editor.document.edges}
-                  selection={editor.selection}
-                  onSelect={handleSelect}
-                  liveQueues={
-                    frame === null
-                      ? null
-                      : Object.fromEntries(frame.stations.map((station) => [station.id, station.queueDepth]))
-                  }
-                />
-              </div>
-            </section>
-            <section className="app__rail-block app__rail-block--run">
-              <RunPanel document={editor.document} />
-            </section>
-          </aside>
-        ) : null}
-
-        <main className="app__canvas">
-          <SplitPane
-            primary={canvasRegion}
-            secondary={
-              <div className="app__inspector">
-                <h2 className="app__rail-title">Inspector</h2>
-                <div className="app__rail-scroll ui-scroll" data-testid="inspector-scroll">
-                  {/*
-                   * The run's drill-down sits above the editor rather than replacing it. Replacing it
-                   * would take the document's own controls away exactly when a component is selected,
-                   * and the two answer different questions: what is inside it now, and what it is.
-                   */}
-                  {frame === null || simulationState.selectedStationId === null ? null : (
-                    <div className="app__inspector-drill">
-                      <StationDrilldown />
-                    </div>
-                  )}
-                  <Inspector
-                    document={editor.document}
-                    selection={editor.selection}
-                    onSelect={handleSelect}
-                    onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
-                    onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
-                    onConfigure={(id, configuration: NodeConfigurationInput) =>
-                      dispatch({ type: "node/configure", id, configuration })
-                    }
-                    onAddEdge={(source, target, relationship: Relationship) =>
-                      dispatch({ type: "edge/add", source, target, relationship })
-                    }
-                    onUpdateEdge={(id, change: { relationship?: Relationship; behavior?: EdgeBehaviorInput }) =>
-                      dispatch({ type: "edge/update", id, ...change })
-                    }
-                    onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
-                    onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
-                  />
-                </div>
-              </div>
-            }
-            secondaryWidth={secondaryWidth}
-            minSecondaryWidth={260}
-            maxSecondaryWidth={360}
-            onSecondaryWidthChange={setSecondaryWidth}
-            secondaryLabel="Inspector width"
-          />
-        </main>
-      </div>
-
-      {simulationState.timelineOpen ? (
-        <div className="app__timeline">
-          <CausalTimeline />
-        </div>
-      ) : null}
-
-      <div className="app__status">
-        <button
-          type="button"
-          className="app__rail-toggle"
-          aria-expanded={railOpen}
-          onClick={() => setRailOpen((open) => !open)}
-        >
-          {railOpen ? "Hide components" : "Show components"}
-        </button>
-        <StatusBar document={editor.document} selection={editor.selection} validation={validation} />
-      </div>
-
-      <div className="app__transport">
-        <TransportBar />
-      </div>
+      </Drawer>
 
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
       <DiagnosticsDrawer open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} document={editor.document} />
@@ -650,16 +843,3 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   );
 }
 
-/** The product mark: three connected stations, drawn from the same stroke rules as the icon set. */
-function LogoMark() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true" focusable="false">
-      <path d="M12 3v5" />
-      <path d="M6 21v-5" />
-      <path d="M18 21v-5" />
-      <path d="M6 16 12 8l6 8" />
-      <path d="M3 3h6v3H3z" />
-      <path d="M15 3h6v3h-6z" />
-    </svg>
-  );
-}
