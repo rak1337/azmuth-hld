@@ -220,8 +220,102 @@ export interface FrameIndex {
   readonly hopByArrival: ReadonlyMap<number, RequestHop>;
   /** The trace's own timestamps and reported latency for each visit id. */
   readonly visitEvents: ReadonlyMap<number, VisitEvents>;
+  /**
+   * Every request identity's life, folded once from the trace and sorted by identity.
+   *
+   * This is the per-run index the packet asks for: a frame reads a request's position from its own
+   * segments by binary search, so a particle costs O(log segments) and nothing walks the trace. Each
+   * segment carries the station it belongs to and, while the request is between two stations, the
+   * `from->to` key whose polyline the canvas already holds — so `(request, hop) -> polyline, t_start,
+   * t_end` is a map lookup and a lerp rather than a search.
+   */
+  readonly lives: readonly RequestLife[];
+  /** The same lives by request identity. */
+  readonly lifeByRequest: ReadonlyMap<number, RequestLife>;
+  /** Per station index, that station's reported state over time, in sequence order. */
+  readonly stationRecords: readonly (readonly StationRecord[])[];
+  /** Per `from->to` key, the departure millisecond of every hop the trace reports, ascending. */
+  readonly edgeStarts: ReadonlyMap<string, readonly number[]>;
+  /** Identity of every request the trace reports arriving with no reported hop into it. */
+  readonly journeyStarts: readonly number[];
   readonly truncated: boolean;
   readonly coveredMs: number;
+}
+
+/** One reported state of one station, as a trace event carried it. */
+export interface StationRecord {
+  readonly timeMs: number;
+  readonly sequence: number;
+  readonly queueDepth: number;
+  readonly busyServers: number;
+  readonly kind: TraceKind;
+  /** Rejections this station has reported at or before this record, cumulative. */
+  readonly rejections: number;
+}
+
+/** One contiguous stretch of one request's life, between two of the trace's own timestamps. */
+export interface LifeSegment {
+  readonly stage: RequestStage;
+  readonly stationIndex: number;
+  readonly stationId: string;
+  /** Where the request was heading, or `null` while it sits at a station. */
+  readonly toStationIndex: number | null;
+  readonly toStationId: string | null;
+  /** The canvas route key `from->to` while the request is on the wire, else `null`. */
+  readonly routeKey: string | null;
+  readonly startMs: number;
+  /** Millisecond the segment ended, or `null` while the trace has not reported its end. */
+  readonly endMs: number | null;
+  /** Whether the request left the system at the end of this segment. */
+  readonly terminal: "journey_end" | "rejection" | null;
+}
+
+/**
+ * One request identity's whole life, as the trace reported it.
+ *
+ * The engine allocates a new identity for every routed leg, so one identity is one visit: it arrives,
+ * queues, is served, and either routes on (ending that identity's life) or finishes. The segments are
+ * contiguous by construction — each ends where the next begins — and every boundary is a timestamp the
+ * trace carried.
+ */
+export interface RequestLife {
+  readonly request: number;
+  readonly segments: readonly LifeSegment[];
+  /** Millisecond of the first event, or the covered boundary when the trace holds none. */
+  readonly firstMs: number;
+  /** Millisecond the identity left the system, or `null` while it is still there. */
+  readonly lastMs: number | null;
+  /** Where the identity was last reported, or `null` when the trace holds no station for it. */
+  readonly stationId: string | null;
+}
+
+/**
+ * The segment a request is in at a position, or `null` when the trace has already ended its life.
+ *
+ * Presence follows the trace's own last-event rule, which is also the engine's own in-system
+ * arithmetic: an identity is in the system from its first event until a `journey_end` or a `rejection`,
+ * and every intermediate state — including a leg the engine has already routed on, whose destination
+ * carries a newly allocated identity — keeps it there. `endMs` is the drawing window of the segment, not
+ * its presence: a `route` segment's window is the leg's reported interval, and the identity remains
+ * reported at the station it left after that window closes, exactly as the engine's aggregate counts it.
+ */
+export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment | null {
+  const segments = life.segments;
+  let low = 0;
+  let high = segments.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((segments[middle]?.startMs ?? Number.POSITIVE_INFINITY) <= position) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  const segment = low > 0 ? (segments[low - 1] ?? null) : null;
+  if (segment === null || segment.terminal !== null) {
+    return null;
+  }
+  return segment;
 }
 
 /** The trace's own timestamps for one visit id. */
@@ -512,6 +606,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     };
     visitEvents.set(request, { ...existing, ...change });
   };
+  const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
     if (event.kind === "arrival") {
       put(event.request, { arrivalMs: event.time_ms });
@@ -525,7 +620,72 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.end_to_end_latency_ms !== null) {
       put(event.request, { reportedEndToEndMs: event.end_to_end_latency_ms });
     }
+    const bucket = byRequest.get(event.request);
+    if (bucket === undefined) {
+      byRequest.set(event.request, [event]);
+    } else {
+      bucket.push(event);
+    }
   }
+
+  // The per-run lives. One identity is one visit, folded from its own events; nothing here searches the
+  // trace again, so a frame can place every particle from the index alone.
+  const lives: RequestLife[] = [];
+  const lifeByRequest = new Map<number, RequestLife>();
+  for (const [request, events] of byRequest) {
+    const life = foldLife(request, events, hopByVisit, report.covered_ms);
+    lives.push(life);
+    lifeByRequest.set(request, life);
+  }
+  lives.sort((left, right) => left.request - right.request);
+
+  // One station's reported state over time, in sequence order, so a frame's gauges come from a binary
+  // search rather than a walk of the trace.
+  const stationRecords: StationRecord[][] = report.model.stations.map(() => []);
+  const rejectionTotals = new Map<number, number>();
+  for (const event of trace) {
+    const bucket = stationRecords[event.station];
+    if (bucket === undefined) {
+      continue;
+    }
+    const rejections =
+      (rejectionTotals.get(event.station) ?? 0) + (event.kind === "rejection" ? 1 : 0);
+    rejectionTotals.set(event.station, rejections);
+    bucket.push({
+      timeMs: event.time_ms,
+      sequence: event.sequence,
+      queueDepth: event.queue_depth,
+      busyServers: event.busy_servers,
+      kind: event.kind,
+      rejections,
+    });
+  }
+  for (const bucket of stationRecords) {
+    bucket.sort((left, right) => left.timeMs - right.timeMs || left.sequence - right.sequence);
+  }
+
+  // Departure milliseconds per drawn edge, so the crossings figure is a binary search too.
+  const edgeStarts = new Map<string, number[]>();
+  for (const hop of hops) {
+    const key = `${hop.fromStationId}->${hop.toStationId}`;
+    const starts = edgeStarts.get(key);
+    if (starts === undefined) {
+      edgeStarts.set(key, [hop.startMs]);
+    } else {
+      starts.push(hop.startMs);
+    }
+  }
+  for (const starts of edgeStarts.values()) {
+    starts.sort((left, right) => left - right);
+  }
+
+  const journeyStarts: number[] = [];
+  for (const [request, events] of visitEvents) {
+    if (events.arrivalMs !== null && !hopByArrival.has(request)) {
+      journeyStarts.push(request);
+    }
+  }
+  journeyStarts.sort((left, right) => left - right);
 
   return {
     report,
@@ -539,9 +699,174 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     hopByVisit,
     hopByArrival,
     visitEvents,
+    lives,
+    lifeByRequest,
+    stationRecords,
+    edgeStarts,
+    journeyStarts,
     truncated: report.truncation.truncated,
     coveredMs: report.covered_ms,
   };
+}
+
+/** A segment being folded, before its end is known. */
+interface SegmentDraft {
+  stage: RequestStage;
+  stationIndex: number;
+  stationId: string;
+  toStationIndex: number | null;
+  toStationId: string | null;
+  routeKey: string | null;
+  startMs: number;
+  endMs: number | null;
+  terminal: "journey_end" | "rejection" | null;
+}
+
+/**
+ * Folds one request identity's events into contiguous segments.
+ *
+ * Every boundary is a timestamp the trace carried, and each segment ends exactly where the next begins,
+ * so a position between two events is inside exactly one segment. A `route` event ends the identity: the
+ * engine allocates a new one for the destination, and the leg's own reported interval comes from the hop
+ * the route was matched to. A life whose last event is a route or a terminal event is over; one whose
+ * last event is an arrival, an enqueue, a service start or a service end is still in the system at the
+ * observation boundary, and says so with a `null` end.
+ */
+function foldLife(
+  request: number,
+  events: readonly TraceEvent[],
+  hopByVisit: ReadonlyMap<number, RequestHop>,
+  coveredMs: number,
+): RequestLife {
+  const segments: SegmentDraft[] = [];
+  let open: SegmentDraft | null = null;
+
+  /** Closes whatever is open where the next segment begins, and returns the new one. */
+  const begin = (draft: SegmentDraft): SegmentDraft => {
+    if (open !== null && open.endMs === null) {
+      open.endMs = Math.max(draft.startMs, open.startMs);
+    }
+    open = draft;
+    segments.push(draft);
+    return draft;
+  };
+  const at = (event: TraceEvent): Pick<SegmentDraft, "stationIndex" | "stationId"> => ({
+    stationIndex: event.station,
+    stationId: event.station_id,
+  });
+  /** A segment at a station: no destination and no route, which is what a particle's position needs. */
+  const place = (): Pick<SegmentDraft, "toStationIndex" | "toStationId" | "routeKey"> => ({
+    toStationIndex: null,
+    toStationId: null,
+    routeKey: null,
+  });
+
+  for (const event of events) {
+    switch (event.kind) {
+      case "arrival":
+        begin({ stage: "arrived", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
+        break;
+      case "enqueue":
+        begin({ stage: "queued", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
+        break;
+      case "service_start":
+        begin({ stage: "serving", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
+        break;
+      case "service_end":
+        begin({ stage: "completed", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
+        break;
+      case "rejection": {
+        const draft = begin({ stage: "rejected", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: "rejection" });
+        draft.endMs = event.time_ms;
+        break;
+      }
+      case "journey_end": {
+        // A terminal event is its own segment, because presence follows the trace's last-event rule: at
+        // or after a journey_end or a rejection the request is not in the system, and before it the
+        // segment the trace last reported still stands.
+        begin({
+          stage: "journey_end",
+          ...at(event),
+          ...place(),
+          startMs: event.time_ms,
+          endMs: event.time_ms,
+          terminal: "journey_end",
+        });
+        break;
+      }
+      case "route": {
+        const hop = hopByVisit.get(request);
+        const toStationId = hop?.toStationId ?? null;
+        begin({
+          stage: "routing",
+          ...at(event),
+          toStationIndex: hop?.toIndex ?? null,
+          toStationId,
+          routeKey: toStationId === null ? null : `${event.station_id}->${toStationId}`,
+          startMs: event.time_ms,
+          endMs: hop?.endMs ?? Math.max(event.time_ms, coveredMs),
+          terminal: null,
+        });
+        break;
+      }
+    }
+  }
+
+  const firstMs = events[0]?.time_ms ?? 0;
+  const last = segments[segments.length - 1] ?? null;
+  const lastMs =
+    last === null
+      ? null
+      : last.terminal !== null || last.stage === "routing"
+        ? (last.endMs ?? firstMs)
+        : null;
+  return {
+    request,
+    segments: segments.map((draft) => ({
+      stage: draft.stage,
+      stationIndex: draft.stationIndex,
+      stationId: draft.stationId,
+      toStationIndex: draft.toStationIndex,
+      toStationId: draft.toStationId,
+      routeKey: draft.routeKey,
+      startMs: draft.startMs,
+      endMs: draft.endMs,
+      terminal: draft.terminal,
+    })),
+    firstMs,
+    lastMs,
+    stationId: last?.stationId ?? null,
+  };
+}
+
+/** The last station record at or before a position, by binary search. */
+function recordAtOrBefore(records: readonly StationRecord[], position: number): StationRecord | null {
+  let low = 0;
+  let high = records.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((records[middle]?.timeMs ?? Number.POSITIVE_INFINITY) <= position) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low > 0 ? (records[low - 1] ?? null) : null;
+}
+
+/** How many of a sorted millisecond list fall at or before a position. */
+function countAtOrBefore(sorted: readonly number[], position: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((sorted[middle] ?? Number.POSITIVE_INFINITY) <= position) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
 }
 
 /**
@@ -638,55 +963,22 @@ function eventsAround(index: FrameIndex, position: number): { before: TimelineIt
   };
 }
 
-/** Stage a trace kind maps to for a request currently at a station. */
-function stageOf(kind: TraceKind): RequestStage {
-  switch (kind) {
-    case "arrival":
-      return "arrived";
-    case "enqueue":
-      return "queued";
-    case "service_start":
-      return "serving";
-    case "service_end":
-      return "completed";
-    case "route":
-      return "routing";
-    case "rejection":
-      return "rejected";
-    case "journey_end":
-      return "journey_end";
-  }
-}
-
 /** Builds the station gauges at a position from the trace's own reported state fields. */
 function buildStations(index: FrameIndex, position: number): FrameStation[] {
   const report = index.report;
-  const rejectsByStation = new Map<string, number>();
-  const lastByStation = new Map<string, TraceEvent>();
-
-  for (const event of index.trace) {
-    if (event.time_ms > position) {
-      break;
-    }
-    if (event.kind === "rejection") {
-      rejectsByStation.set(event.station_id, (rejectsByStation.get(event.station_id) ?? 0) + 1);
-    }
-    lastByStation.set(event.station_id, event);
-  }
-
   const stations: FrameStation[] = [];
   for (const [index_, station] of report.model.stations.entries()) {
-    const last = lastByStation.get(station.id) ?? null;
+    const last = recordAtOrBefore(index.stationRecords[index_] ?? [], position);
     stations.push({
       id: station.id,
       index: index_,
-      queueDepth: last?.queue_depth ?? 0,
-      busyServers: last?.busy_servers ?? 0,
+      queueDepth: last?.queueDepth ?? 0,
+      busyServers: last?.busyServers ?? 0,
       servers: station.servers,
-      stateAtMs: last?.time_ms ?? 0,
+      stateAtMs: last?.timeMs ?? 0,
       stateSequence: last?.sequence ?? -1,
       lowerBound: index.truncated,
-      rejectionsSeen: rejectsByStation.get(station.id) ?? 0,
+      rejectionsSeen: last?.rejections ?? 0,
       rejecting: last?.kind === "rejection",
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
     });
@@ -696,17 +988,6 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
 
 /** Builds the edge traffic picture at a position from the trace's own route events. */
 function buildEdges(index: FrameIndex, position: number): FrameEdge[] {
-  // Route events the trace reported crossing each edge, by departure station order and before the
-  // position. The hop list is in departure order, so this is one pass with an early exit.
-  const crossings = new Map<string, number>();
-  for (const hop of index.hops) {
-    if (hop.startMs > position) {
-      break;
-    }
-    const key = `${hop.fromStationId}->${hop.toStationId}`;
-    crossings.set(key, (crossings.get(key) ?? 0) + 1);
-  }
-
   const edges: FrameEdge[] = [];
   const seen = new Set<string>();
   for (const edge of index.edges) {
@@ -726,7 +1007,7 @@ function buildEdges(index: FrameIndex, position: number): FrameEdge[] {
       toStationId: to,
       fromIndex: edge.fromIndex,
       toIndex: edge.toIndex,
-      crossings: crossings.get(key) ?? 0,
+      crossings: countAtOrBefore(index.edgeStarts.get(key) ?? [], position),
       inFlight: 0,
       relationship: edge.relationship,
     });
@@ -738,7 +1019,10 @@ function buildEdges(index: FrameIndex, position: number): FrameEdge[] {
 /**
  * Builds one frame. Pure: the result depends only on `index` and `position`.
  *
- * `index` holds the report, so a frame cannot be built from a report the index does not describe.
+ * `index` holds the report, so a frame cannot be built from a report the index does not describe. Every
+ * particle is one binary search in the index's own lives plus one arithmetic step: the polyline it is
+ * drawn along is the `routeKey` its segment carries, resolved by the canvas in one map lookup. No frame
+ * walks the trace, and no frame allocates a DOM node per event.
  */
 export function buildFrame(index: FrameIndex, position: number): SimulationFrame {
   const clamped = Math.max(0, Math.min(position, Math.max(0, index.coveredMs)));
@@ -746,70 +1030,54 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
   const edges = buildEdges(index, clamped);
 
   const particles: FrameParticle[] = [];
+  const inFlightByEdge = new Map<string, number>();
   let inSystem = 0;
 
-  // A request is in the system at the position when the trace shows it at a station or on a hop, and it
-  // has not been rejected or finished. Every value below is a trace field.
-  const lastEventByRequest = new Map<number, TraceEvent>();
-  for (const event of index.trace) {
-    if (event.time_ms > clamped) {
-      break;
-    }
-    lastEventByRequest.set(event.request, event);
-  }
-
-  for (const [request, event] of lastEventByRequest) {
-    if (event.kind === "journey_end" || event.kind === "rejection") {
-      // Finished inside the window: not in the system any more.
+  for (const life of index.lives) {
+    const segment = lifeSegmentAt(life, clamped);
+    if (segment === null) {
+      // The trace ended this request's life before the position: journey_end or rejection.
       continue;
     }
     inSystem += 1;
-    const sinceMs = event.time_ms;
+    // Where the trace last reported the request, which is where the card's own figures are reported.
     particles.push({
-      request,
-      stationId: event.station_id,
-      stationIndex: event.station,
+      request: life.request,
+      stationId: segment.stationId,
+      stationIndex: segment.stationIndex,
       toStationId: null,
       toStationIndex: null,
       dwellMs: 0,
-      sinceMs,
+      sinceMs: segment.startMs,
       untilMs: null,
       progress: null,
-      stage: stageOf(event.kind),
-      elapsedMs: Math.max(0, clamped - sinceMs),
+      stage: segment.stage,
+      elapsedMs: Math.max(0, clamped - segment.startMs),
       onEdge: false,
     });
-  }
 
-  // Every hop that spans the position is a request on that edge. The hop's own reported interval decides
-  // where along the edge it is drawn; a zero-length interval puts it at the source, where the engine
-  // reported it.
-  const inFlightByEdge = new Map<string, number>();
-  for (const hop of index.hops) {
-    if (hop.startMs > clamped) {
-      break;
+    // A route leg is also a request on the wire, drawn along the leg's own reported interval. Its window
+    // is the hop's two timestamps; a zero-length leg sits at the source, where the engine reported it.
+    if (segment.stage === "routing" && segment.routeKey !== null && segment.endMs !== null) {
+      if (clamped <= segment.endMs) {
+        const dwell = Math.max(0, segment.endMs - segment.startMs);
+        inFlightByEdge.set(segment.routeKey, (inFlightByEdge.get(segment.routeKey) ?? 0) + 1);
+        particles.push({
+          request: life.request,
+          stationId: segment.stationId,
+          stationIndex: segment.stationIndex,
+          toStationId: segment.toStationId,
+          toStationIndex: segment.toStationIndex,
+          dwellMs: dwell,
+          sinceMs: segment.startMs,
+          untilMs: segment.endMs,
+          progress: dwell > 0 ? Math.min(1, Math.max(0, (clamped - segment.startMs) / dwell)) : null,
+          stage: "routing",
+          elapsedMs: Math.max(0, clamped - segment.startMs),
+          onEdge: true,
+        });
+      }
     }
-    if (hop.endMs < clamped) {
-      continue;
-    }
-    const dwell = hop.endMs - hop.startMs;
-    const progress = dwell > 0 ? Math.min(1, Math.max(0, (clamped - hop.startMs) / dwell)) : null;
-    const edgeId = `${hop.fromStationId}->${hop.toStationId}`;
-    inFlightByEdge.set(edgeId, (inFlightByEdge.get(edgeId) ?? 0) + 1);
-    particles.push({
-      request: hop.request,
-      stationId: hop.fromStationId,
-      stationIndex: hop.fromIndex,
-      toStationId: hop.toStationId,
-      toStationIndex: hop.toIndex,
-      dwellMs: dwell,
-      sinceMs: hop.startMs,
-      untilMs: hop.endMs,
-      progress,
-      stage: "routing",
-      elapsedMs: Math.max(0, clamped - hop.startMs),
-      onEdge: true,
-    });
   }
 
   const withTraffic = edges.map((edge) => ({
