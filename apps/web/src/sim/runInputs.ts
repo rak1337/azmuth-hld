@@ -30,17 +30,6 @@ export interface SourcedInput<T> {
   readonly source: InputSource;
 }
 
-/** Kinds the engine's mapping table covers, in the order the model declares its defaults. */
-export const SERVICE_KINDS: readonly NodeKind[] = [
-  "service",
-  "worker",
-  "database",
-  "cache",
-  "queue",
-  "load_balancer",
-  "external",
-];
-
 /**
  * Service times, in whole milliseconds, that this surface offers as editable seeds.
  *
@@ -65,6 +54,15 @@ export const DEFAULT_SERVICE_MS: Readonly<Partial<Record<NodeKind, number>>> = {
   load_balancer: 1,
   external: 0,
 };
+
+/**
+ * Kinds this surface offers a service-time seed for.
+ *
+ * Derived from the table above rather than listed again: a second hand-written array of kinds is how
+ * the palette came to offer seven of thirty-four. Growing the table grows this list; the drift gate in
+ * `graph/kinds.drift.test.ts` holds both to the contract and to the run panel's own rendering.
+ */
+export const SERVICE_KINDS = Object.keys(DEFAULT_SERVICE_MS) as readonly NodeKind[];
 
 /** The run controls the panel edits. Every field is a number the engine's `RunInputs` carries. */
 export interface RunSettings {

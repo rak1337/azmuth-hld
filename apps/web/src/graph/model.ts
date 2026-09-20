@@ -26,6 +26,8 @@ import type {
   NodeKind,
   Relationship,
 } from "@azmuth-hld/contracts";
+// The contract's runtime enumerations. Imported as values, not restated: see `NODE_KINDS` below.
+import { NODE_KINDS, RELATIONSHIPS } from "@azmuth-hld/contracts";
 import type { IconName } from "@azmuth-hld/ui";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
 
@@ -49,16 +51,18 @@ export const UNTITLED_GRAPH_ID = "graph-untitled";
 /** Initial revision marker for a document the editor created. */
 export const INITIAL_REVISION = "rev-0001";
 
-/** Every node kind in contract v0, in wire order. */
-export const NODE_KINDS = [
-  "service",
-  "worker",
-  "database",
-  "cache",
-  "queue",
-  "load_balancer",
-  "external",
-] as const satisfies readonly NodeKind[];
+/**
+ * Every node kind and relationship the contract declares, in wire order.
+ *
+ * Re-exported from the generated contracts package rather than written here. The previous
+ * hand-written list of seven kinds typechecked — `satisfies readonly NodeKind[]` proves each entry is
+ * valid, not that none is missing — and the palette silently drifted from the vocabulary. The list now
+ * has exactly one source: the schema the Rust types generate.
+ *
+ * `graph/kinds.drift.test.ts` holds this list, the contract's own enumeration and the palette's family
+ * partition to each other, so the drift cannot come back silently.
+ */
+export { NODE_KINDS, RELATIONSHIPS };
 
 /** Human-readable kind names. The canvas, tree and inspector always render kind as text. */
 export const NODE_KIND_LABELS: Record<NodeKind, string> = {
@@ -614,16 +618,6 @@ export const NODE_KIND_SOFT_VAR: Record<NodeKind, string> = {
   virtual_network: "--color-kind-worker-soft",
 };
 
-/** Every relationship in contract v0, in wire order. */
-export const RELATIONSHIPS = [
-  "calls",
-  "reads_from",
-  "writes_to",
-  "publishes_to",
-  "consumes_from",
-  "routes_to",
-] as const satisfies readonly Relationship[];
-
 /** Human-readable relationship names, for the canvas, the tree and the inspector. */
 export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   calls: "calls",
@@ -648,27 +642,14 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
 /**
  * Order attempted when a connection is drawn without the user naming a relationship.
  *
- * The 0.1.0 order comes first so inference for a 0.1.0-shaped pair is unchanged; the 0.2.0
- * relationships are appended because GRAPH-003 can permit one of them where 0.1.0 permitted none, and
- * an unnamed connection must still resolve to a relationship the matrix allows.
+ * Only the *preference* is authored here; the membership is the contract's, so a relationship added by
+ * a future vocabulary change is attempted rather than silently unreachable. `routes_to` leads because
+ * a drawn line into a distributor is a route, and the 0.2.0 order is kept after it.
  */
-export const RELATIONSHIP_PREFERENCE = [
+export const RELATIONSHIP_PREFERENCE: readonly Relationship[] = [
   "routes_to",
-  "calls",
-  "reads_from",
-  "writes_to",
-  "publishes_to",
-  "consumes_from",
-  "resolves_to",
-  "replicates_to",
-  "shards_to",
-  "streams_to",
-  "indexes",
-  "authenticates_with",
-  "observes",
-  "serves_from",
-  "embeds_into",
-] as const satisfies readonly Relationship[];
+  ...RELATIONSHIPS.filter((relationship) => relationship !== "routes_to"),
+];
 
 /** Display label for a relationship. */
 export function relationshipLabel(relationship: Relationship): string {

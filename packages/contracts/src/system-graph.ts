@@ -742,3 +742,60 @@ export interface Provenance1 {
    */
   sources?: SourceRef[];
 }
+
+/** Every `NodeKind` the contract declares, in schema order. Generated, never hand-written. */
+export const NODE_KINDS = [
+  "service",
+  "worker",
+  "database",
+  "cache",
+  "queue",
+  "load_balancer",
+  "external",
+  "dns",
+  "cdn",
+  "waf",
+  "network_load_balancer",
+  "application_load_balancer",
+  "api_gateway",
+  "reverse_proxy",
+  "serverless_function",
+  "container_platform",
+  "virtual_machine",
+  "search_index",
+  "object_storage",
+  "data_warehouse",
+  "time_series_store",
+  "vector_store",
+  "event_stream",
+  "pub_sub_topic",
+  "model_inference",
+  "embedding_service",
+  "training_job",
+  "web_client",
+  "mobile_client",
+  "external_system",
+  "identity_provider",
+  "region",
+  "availability_zone",
+  "virtual_network",
+] as const satisfies readonly NodeKind[];
+
+/** Every `Relationship` the contract declares, in schema order. Generated, never hand-written. */
+export const RELATIONSHIPS = [
+  "calls",
+  "reads_from",
+  "writes_to",
+  "publishes_to",
+  "consumes_from",
+  "routes_to",
+  "resolves_to",
+  "replicates_to",
+  "shards_to",
+  "streams_to",
+  "indexes",
+  "authenticates_with",
+  "observes",
+  "serves_from",
+  "embeds_into",
+] as const satisfies readonly Relationship[];
