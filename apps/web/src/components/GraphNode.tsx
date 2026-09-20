@@ -113,7 +113,9 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       <Handle type="target" position={Position.Left} />
       <div className="graph-node__head">
         <span className="graph-node__icon">
-          <Icon name={NODE_KIND_ICONS[data.kind]} size={14} />
+          {/* 2, not the default 1.5: the glyph sits beside the semibold label, and DESIGN_STANDARD
+              matches the stroke to the adjacent text weight. */}
+          <Icon name={NODE_KIND_ICONS[data.kind]} size={14} strokeWidth={2} />
         </span>
         <span className="graph-node__label" title={data.label}>
           {data.label}

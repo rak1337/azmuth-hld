@@ -39,7 +39,7 @@ export function Panel({ title, icon, action, children, className, headingId }: P
     >
       <header className="ui-panel__header">
         <h2 className="ui-panel__title" id={headingId}>
-          {icon === undefined ? null : <Icon name={icon} size={14} />}
+          {icon === undefined ? null : <Icon name={icon} size={14} strokeWidth={2} />}
           {title}
         </h2>
         {action}
@@ -110,7 +110,8 @@ export function EmptyState({ icon, title, body, actions }: EmptyStateProps) {
   return (
     <div className="ui-empty">
       <div className="ui-empty__icon">
-        <Icon name={icon} size={22} strokeWidth={1.5} />
+        {/* 2 beside the semibold title, per DESIGN_STANDARD's stroke-matches-text rule. */}
+        <Icon name={icon} size={22} strokeWidth={2} />
       </div>
       <p className="ui-empty__title">{title}</p>
       {body === undefined ? null : <p className="ui-empty__body">{body}</p>}

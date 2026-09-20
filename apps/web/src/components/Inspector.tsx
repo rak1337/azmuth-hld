@@ -218,7 +218,8 @@ function NodeForm({
     <div className="inspector">
       <header className="inspector__head">
         <span className="inspector__icon">
-          <Icon name={NODE_KIND_ICONS[node.kind]} size={15} />
+          {/* 2 beside the semibold title, per DESIGN_STANDARD's stroke-matches-text rule. */}
+          <Icon name={NODE_KIND_ICONS[node.kind]} size={15} strokeWidth={2} />
         </span>
         <div>
           <p className="inspector__title">{node.label}</p>

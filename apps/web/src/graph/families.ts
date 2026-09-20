@@ -177,6 +177,13 @@ export const FAMILY_ICON: Record<NodeFamily, IconName> = {
  * Per kind, not per family: the family hue says which tier a component sits in and the glyph says what
  * it is, so a WAF, a vector store and a training job differ in both. The caption still carries the kind
  * name as text, so neither colour nor glyph is the only cue.
+ *
+ * **Thirty-four kinds, thirty-four different glyphs.** `external` (0.1.0) and `external_system` (0.2.0)
+ * name the same concept — a system outside the modelled boundary — and UI-004 drew both with the globe,
+ * so the palette contained two entries a reader could not tell apart. `external` now carries `outbound`
+ * (the older generic boundary marker) and `external_system` carries `plug` (a declared integration point
+ * on a system someone else runs), which also frees the globe for `region`. `graph/iconography.test.ts`
+ * asserts the whole assignment is injective, so a future alias cannot silently reuse a picture.
  */
 export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
   service: "service",
@@ -185,7 +192,7 @@ export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
   cache: "cache",
   queue: "queue",
   load_balancer: "load_balancer",
-  external: "external",
+  external: "outbound",
   dns: "tag",
   cdn: "cloud",
   waf: "shield",
@@ -208,7 +215,7 @@ export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
   training_job: "training",
   web_client: "browser",
   mobile_client: "mobile",
-  external_system: "external",
+  external_system: "plug",
   identity_provider: "identity",
   region: "globe",
   availability_zone: "zone",
