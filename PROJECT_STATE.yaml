@@ -298,7 +298,7 @@
     "UI-006": {
       "packet": "docs/10-project/tasks/UI-006.md",
       "status": "implemented_unreviewed",
-      "note": "Craft parity with three comparable open-source tools the user cited. Implemented at b4f3216 on deepseek/ui-006: a glyph per kind and a hue per family with an injectivity gate, PNG/SVG/JSON/Mermaid export with every file read back and opened, share links in the address fragment with a fresh-profile round trip, component-level presentation on p, and a measured craft pass. The template picker and inline design checks were UI-005's half of the work split. Handoff: docs/10-project/handoffs/UI-006-handoff.md"
+      "note": "Craft parity with three comparable open-source tools the user cited. Implemented at 48fe043 on deepseek/ui-006: a glyph per kind and a hue per family with an injectivity gate, PNG/SVG/JSON/Mermaid export with every file read back and opened, share links in the address fragment with a fresh-profile round trip, component-level presentation on p, and a measured craft pass. The template picker and inline design checks were UI-005's half of the work split. Handoff: docs/10-project/handoffs/UI-006-handoff.md"
     }
   }
 }
