@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "VisuLog",
+    "stage": "preparation",
+    "current_release": "R0",
+    "current_milestone": "M0.1",
+    "milestone_file": "docs/10-project/milestones/M0.1.md"
+  },
+  "authorization": {
+    "application_implementation": "PAUSED",
+    "source": "User request 2026-09-20: do not begin implementation yet; prepare repository, setup, docs, skills and coordination",
+    "resume_requires": "Explicit user direction to begin, recorded with scope; Codex pre-code review still required"
+  },
+  "status": {
+    "last_updated": "2026-09-20",
+    "updated_by": "Codex",
+    "health": "planning_only"
+  },
+  "current_task": "PREP-001",
+  "completed": [
+    "Repository documentation and directory preparation",
+    "Cross-harness instruction adapters and portable skills",
+    "Review and handoff policy"
+  ],
+  "in_progress": [],
+  "blocked": [
+    "Application implementation: user pause"
+  ],
+  "next": [
+    "User explicitly resumes application work",
+    "Prepare M0.1 implementation plan and obtain Codex pre-code review",
+    "Create pinned Rust/frontend workspaces and executable checks under approved plan"
+  ],
+  "deferred": [
+    "repository_ingestion",
+    "production_telemetry",
+    "digital_twin",
+    "3d",
+    "billing_activation",
+    "external_deployment"
+  ],
+  "decisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0003",
+    "ADR-0004",
+    "ADR-0005",
+    "ADR-0006"
+  ],
+  "reviews": {
+    "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
+    "implementation_pre_review": null,
+    "implementation_post_review": null
+  },
+  "metrics": {
+    "application_tasks_done": 0,
+    "overall_percent": null,
+    "reason": "No misleading total-project percentage; roadmap not fully decomposed"
+  }
+}
