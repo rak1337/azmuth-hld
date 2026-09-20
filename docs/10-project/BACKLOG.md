@@ -14,7 +14,7 @@
 | RENAME-002 Corrected name Azmuth HLD | P0 | IMPLEMENTED, unreviewed | `3159597` on `deepseek/rename-azmuth` and `main` |
 | UI-002 Workbench rebuild | P0 | INTEGRATED, unreviewed | `b988e5e` merged as `8743c25`; see the packet's Evidence |
 | SIM-002 Multi-station model, trace and route | P0 | INTEGRATED, unreviewed | `aee06b8` merged as `8f32d84`; model `sim-0.3.0`; `tasks/SIM-002.md` |
-| UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
+| UI-003 Live playback, traffic animation, drill-down | P0 | INTEGRATED, unreviewed | `58f64f6` merged as `f1bd818` |
 | GRAPH-003 Component and relationship vocabulary | P0 | IMPLEMENTED, unreviewed | `39c3e75` on `deepseek/graph-003`; contract 0.2.0 with 34 kinds and 15 relationships; ADR-0013; SIM-003 unblocked |
 | SIM-003 Load scales, capacity and scaling guidance | P0 | INTEGRATED, unreviewed | `2370134` merged as `52220e7`; `POST /graphs/capacity` |
 | UI-004 Per-component interiors, tiered layout and palette | P0 | AUTHORIZED, blocked on UI-003 and SIM-003 | GRAPH-003 landed the 34-kind contract, but the palette still offers 7 because the list is hand-written; UI-004 derives it and adds a drift gate |

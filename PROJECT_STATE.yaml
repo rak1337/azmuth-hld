@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "graph003_sim003_ui002_sim002_know001_integrated_ui003_know002_in_progress"
+    "health": "all_but_ui004_and_know002_integrated"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -174,6 +174,15 @@
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
       "note": "Load per second/minute/hour, sweep, modelled saturation, throughput plateau, headroom and re-simulated scaling guidance behind POST /graphs/capacity. Merged as 52220e7. Merging it against the 34-kind contract failed four tests; all four were real and were fixed in 54d1571."
+    },
+    "UI-003": {
+      "branch": "deepseek/ui-003",
+      "worktree": ".worktrees/ui-003",
+      "base_sha": "f0545d4",
+      "candidate_sha": "58f64f6bf9c246bbb57fb88553721fe3508d884a",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Playback, traffic overlay, drill-down, timeline. Merged as f1bd818. Frame rate measured 60.3-64.9 fps at every speed. Merging against the 34-kind contract broke typecheck in runInputs.ts; fixed by making service times Partial rather than inventing 27 values, and a false 'mirrors the engine' comment was corrected."
     }
   },
   "completed": [
@@ -199,7 +208,8 @@
     "KNOW-001 knowledge spike merged into main (22a61e0): three deep sourced entries, an entry schema, a comparison and a validator that was verified adversarially - missing header field, stripped URLs, missing sections, an emptied section and broken claim linkage all exit 1",
     "SIM-002 merged into main (8f32d84): the engine models a graph as a queueing network and returns a bounded event trace, exposed by POST /graphs/simulate with typed refusals and transport caps at model version sim-0.3.0. Verified: 107 Rust tests, fmt and clippy clean, and an end-to-end call confirming conservation, the primary bottleneck at 969 per-mille, pass-through utilisation None, honest truncation counts and byte-identical responses across separate HTTP calls",
     "GRAPH-003 merged (d8ac2bb): contract 0.2.0 with 34 node kinds, 15 relationships and a capability-derived matrix of 1032 permitted triples",
-    "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation"
+    "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation",
+    "UI-003 merged (f1bd818): live playback, traffic animation along real edges, per-station drill-down and a scrubbable causal timeline, with frame rate measured at every speed"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -260,17 +270,10 @@
     }
   },
   "in_progress_tasks": {
-    "UI-003": {
-      "packet": "docs/10-project/tasks/UI-003.md",
-      "branch": "deepseek/ui-003",
-      "worktree": ".worktrees/ui-003",
-      "base_sha": "8f32d84478550df77706e82ba359683eb55e5e36",
-      "status": "authorized_unblocked",
-      "note": "SIM-002's trace and route are integrated, so this is startable. UI-002 reserved the transport bar and a node state area for it."
-    },
     "UI-004": {
       "packet": "docs/10-project/tasks/UI-004.md",
-      "status": "authorized_not_started"
+      "status": "authorized_unblocked",
+      "note": "UI-003, GRAPH-003 and SIM-003 are all integrated, so the palette fix, per-component interiors and tiered layout are startable."
     },
     "KNOW-002": {
       "packet": "docs/10-project/tasks/KNOW-002.md",
