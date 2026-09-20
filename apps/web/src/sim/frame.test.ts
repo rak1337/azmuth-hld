@@ -357,8 +357,8 @@ describe("run inputs and their provenance", () => {
 });
 
 describe("the reducer keeps playback and the engine apart", () => {
-  it("offers exactly the six declared speeds", () => {
-    expect([...PLAYBACK_SPEEDS]).toEqual([0.25, 0.5, 1, 2, 4, 8]);
+  it("offers exactly the eight declared speeds, from 0.05x to 8x", () => {
+    expect([...PLAYBACK_SPEEDS]).toEqual([0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8]);
   });
 
   it("does nothing at all without a report", () => {

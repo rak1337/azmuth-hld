@@ -17,8 +17,14 @@ import type { Graph } from "@azmuth-hld/contracts";
 
 import type { Refusal, SimulationResponse, RunInputs } from "./types";
 
-/** Playback speeds the transport offers, in the order the control lists them. */
-export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
+/**
+ * Playback speeds the transport offers, in the order the control lists them.
+ *
+ * UI-005 widens the range to the packet's 0.05x–8x. The three slowest are not merely slower: at or below
+ * `FOLLOW_MAX_SPEED` playback follows the selected request hop by hop, so a slower speed buys more time on
+ * the part of the run the reader is looking at rather than the same blur stretched out.
+ */
+export const PLAYBACK_SPEEDS = [0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8] as const;
 
 /** One offered playback speed. */
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
