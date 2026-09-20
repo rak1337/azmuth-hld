@@ -6,6 +6,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
+| [KNOW-002-handoff.md](KNOW-002-handoff.md) | KNOW-002 | Six reference architectures validated at `4446cf2`; criterion 2 (workbench layout) not run; unreviewed, not integrated |
 | [GRAPH-003-handoff.md](GRAPH-003-handoff.md) | GRAPH-003 | Contract 0.2.0 vocabulary implemented at `39c3e75`; unreviewed, not integrated |
 | [SIM-003-handoff.md](SIM-003-handoff.md) | SIM-003 | Load scales, capacity analysis and `POST /graphs/capacity` implemented; unreviewed |
 | [KNOW-001-handoff.md](KNOW-001-handoff.md) | KNOW-001 | Knowledge spike implemented and verified locally, unreviewed; not integrated |

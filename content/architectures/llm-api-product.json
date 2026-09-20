@@ -1,0 +1,252 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-arch-llm-api-product",
+  "revision": "know-002-llm-api-product-0001",
+  "nodes": [
+    {
+      "id": "cli-sdk",
+      "kind": "external_system",
+      "label": "Customer application or SDK",
+      "configuration": {}
+    },
+    {
+      "id": "web-console",
+      "kind": "web_client",
+      "label": "Developer console",
+      "configuration": {}
+    },
+    {
+      "id": "dns-public",
+      "kind": "dns",
+      "label": "API name service",
+      "configuration": { "record_type": "cname" }
+    },
+    {
+      "id": "idp-console",
+      "kind": "identity_provider",
+      "label": "Console identity",
+      "configuration": { "identity_protocol": "oidc" }
+    },
+    {
+      "id": "apigw-public",
+      "kind": "api_gateway",
+      "label": "Public inference API",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "svc-key-auth",
+      "kind": "service",
+      "label": "API key and credential service",
+      "configuration": {}
+    },
+    {
+      "id": "svc-ratelimit",
+      "kind": "service",
+      "label": "Rate limiting and quota",
+      "configuration": {}
+    },
+    {
+      "id": "svc-request-router",
+      "kind": "service",
+      "label": "Synchronous inference router",
+      "configuration": {}
+    },
+    {
+      "id": "svc-batch",
+      "kind": "service",
+      "label": "Batch intake",
+      "configuration": {}
+    },
+    {
+      "id": "svc-usage",
+      "kind": "service",
+      "label": "Usage accounting",
+      "configuration": {}
+    },
+    {
+      "id": "model-llm-stream",
+      "kind": "model_inference",
+      "label": "Streaming inference pool",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "model-llm-batch",
+      "kind": "model_inference",
+      "label": "Batch inference pool",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "wrk-batch-runner",
+      "kind": "worker",
+      "label": "Batch job runner",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-usage-rollup",
+      "kind": "worker",
+      "label": "Usage roll-up",
+      "configuration": {}
+    },
+    {
+      "id": "db-keys",
+      "kind": "database",
+      "label": "Credential and workspace store",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "db-keys-replica",
+      "kind": "database",
+      "label": "Credential read replica",
+      "configuration": { "engine": "postgres", "role": "replica" }
+    },
+    {
+      "id": "db-usage",
+      "kind": "database",
+      "label": "Usage records",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "cache-ratelimit",
+      "kind": "cache",
+      "label": "Rate-limit counters",
+      "configuration": { "eviction": "ttl" }
+    },
+    {
+      "id": "cache-keys",
+      "kind": "cache",
+      "label": "Credential cache",
+      "configuration": { "eviction": "lru" }
+    },
+    {
+      "id": "ts-usage",
+      "kind": "time_series_store",
+      "label": "Token and request telemetry",
+      "configuration": {}
+    },
+    {
+      "id": "dw-billing",
+      "kind": "data_warehouse",
+      "label": "Billing and cost reporting",
+      "configuration": { "engine": "other" }
+    },
+    {
+      "id": "obj-batch",
+      "kind": "object_storage",
+      "label": "Batch input and result files",
+      "configuration": { "storage_class": "infrequent_access" }
+    },
+    {
+      "id": "obj-model-weights",
+      "kind": "object_storage",
+      "label": "Model artifacts",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "queue-batch",
+      "kind": "queue",
+      "label": "Batch work queue",
+      "configuration": { "ordering": "fifo" }
+    },
+    {
+      "id": "stream-usage",
+      "kind": "event_stream",
+      "label": "Usage event stream",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    { "id": "e-cli-dns", "source": "cli-sdk", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-console-dns", "source": "web-console", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-cli-apigw", "source": "cli-sdk", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-console-apigw", "source": "web-console", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-console-idp", "source": "web-console", "target": "idp-console", "relationship": "authenticates_with" },
+    { "id": "e-apigw-idp", "source": "apigw-public", "target": "idp-console", "relationship": "authenticates_with" },
+    { "id": "e-apigw-keyauth", "source": "apigw-public", "target": "svc-key-auth", "relationship": "calls" },
+    { "id": "e-apigw-router", "source": "apigw-public", "target": "svc-request-router", "relationship": "routes_to" },
+    { "id": "e-apigw-batch", "source": "apigw-public", "target": "svc-batch", "relationship": "routes_to" },
+    { "id": "e-router-ratelimit", "source": "svc-request-router", "target": "svc-ratelimit", "relationship": "calls" },
+    { "id": "e-router-counters", "source": "svc-request-router", "target": "cache-ratelimit", "relationship": "reads_from" },
+    { "id": "e-ratelimit-counters-read", "source": "svc-ratelimit", "target": "cache-ratelimit", "relationship": "reads_from" },
+    { "id": "e-ratelimit-counters-write", "source": "svc-ratelimit", "target": "cache-ratelimit", "relationship": "writes_to" },
+    { "id": "e-ratelimit-keys", "source": "svc-ratelimit", "target": "db-keys-replica", "relationship": "reads_from" },
+    { "id": "e-keyauth-cache", "source": "svc-key-auth", "target": "cache-keys", "relationship": "reads_from" },
+    { "id": "e-keyauth-replica", "source": "svc-key-auth", "target": "db-keys-replica", "relationship": "reads_from" },
+    { "id": "e-keyauth-db", "source": "svc-key-auth", "target": "db-keys", "relationship": "writes_to" },
+    { "id": "e-keyauth-cache-write", "source": "svc-key-auth", "target": "cache-keys", "relationship": "writes_to" },
+    { "id": "e-router-model", "source": "svc-request-router", "target": "model-llm-stream", "relationship": "calls" },
+    { "id": "e-router-usage", "source": "svc-request-router", "target": "stream-usage", "relationship": "publishes_to" },
+    { "id": "e-batch-obj-read", "source": "svc-batch", "target": "obj-batch", "relationship": "reads_from" },
+    { "id": "e-batch-obj-write", "source": "svc-batch", "target": "obj-batch", "relationship": "writes_to" },
+    { "id": "e-batch-queue", "source": "svc-batch", "target": "queue-batch", "relationship": "publishes_to" },
+    { "id": "e-runner-queue", "source": "wrk-batch-runner", "target": "queue-batch", "relationship": "consumes_from" },
+    { "id": "e-runner-obj-read", "source": "wrk-batch-runner", "target": "obj-batch", "relationship": "reads_from" },
+    { "id": "e-runner-obj-write", "source": "wrk-batch-runner", "target": "obj-batch", "relationship": "writes_to" },
+    { "id": "e-runner-model", "source": "wrk-batch-runner", "target": "model-llm-batch", "relationship": "calls" },
+    { "id": "e-runner-usage", "source": "wrk-batch-runner", "target": "stream-usage", "relationship": "publishes_to" },
+    { "id": "e-usage-stream", "source": "svc-usage", "target": "stream-usage", "relationship": "consumes_from" },
+    { "id": "e-usage-keys", "source": "svc-usage", "target": "db-keys-replica", "relationship": "reads_from" },
+    { "id": "e-usage-db", "source": "svc-usage", "target": "db-usage", "relationship": "writes_to" },
+    { "id": "e-usage-ts", "source": "svc-usage", "target": "ts-usage", "relationship": "writes_to" },
+    { "id": "e-rollup-stream", "source": "wrk-usage-rollup", "target": "stream-usage", "relationship": "consumes_from" },
+    { "id": "e-rollup-usage", "source": "wrk-usage-rollup", "target": "db-usage", "relationship": "reads_from" },
+    { "id": "e-rollup-warehouse", "source": "wrk-usage-rollup", "target": "dw-billing", "relationship": "writes_to" },
+    { "id": "e-stream-weights", "source": "model-llm-stream", "target": "obj-model-weights", "relationship": "reads_from" },
+    { "id": "e-batch-weights", "source": "model-llm-batch", "target": "obj-model-weights", "relationship": "reads_from" },
+    { "id": "e-keys-replicate", "source": "db-keys", "target": "db-keys-replica", "relationship": "replicates_to" },
+    { "id": "e-ts-stream-model", "source": "ts-usage", "target": "model-llm-stream", "relationship": "observes" },
+    { "id": "e-ts-batch-model", "source": "ts-usage", "target": "model-llm-batch", "relationship": "observes" },
+    { "id": "e-ts-router", "source": "ts-usage", "target": "svc-request-router", "relationship": "observes" },
+    { "id": "e-ts-batch-runner", "source": "ts-usage", "target": "wrk-batch-runner", "relationship": "observes" },
+    { "id": "e-ts-apigw", "source": "ts-usage", "target": "apigw-public", "relationship": "observes" },
+    { "id": "e-ts-usage-svc", "source": "ts-usage", "target": "svc-usage", "relationship": "observes" },
+    { "id": "e-ts-ratelimit", "source": "ts-usage", "target": "svc-ratelimit", "relationship": "observes" }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "document",
+        "reference": "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+        "title": "Batch processing - Claude Platform Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://platform.claude.com/docs/en/build-with-claude/streaming",
+        "title": "Streaming messages - Claude Platform Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://platform.claude.com/docs/en/manage-claude/usage-cost-api",
+        "title": "Usage and Cost API - Claude Platform Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://platform.claude.com/docs/en/manage-claude/admin-api",
+        "title": "Admin API - Claude Platform Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://platform.claude.com/docs/en/build-with-claude/token-counting",
+        "title": "Token counting - Claude Platform Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://developers.cloudflare.com/waf/rate-limiting-rules/",
+        "title": "Rate limiting rules - Cloudflare Web Application Firewall (WAF) docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://arxiv.org/abs/2309.06180",
+        "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "An informed reference architecture for an LLM inference API product. It is not a description of how Anthropic, OpenAI or any other named company builds its systems; no internal detail and no internal metric is claimed. Configuration values are design declarations by this document, not measurements.",
+    "recorded_at": "2026-09-20"
+  }
+}

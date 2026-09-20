@@ -1,0 +1,251 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-arch-cloud-control-plane",
+  "revision": "know-002-cloud-control-plane-0001",
+  "nodes": [
+    {
+      "id": "web-console",
+      "kind": "web_client",
+      "label": "Operator console",
+      "configuration": {}
+    },
+    {
+      "id": "cli-sdk",
+      "kind": "external_system",
+      "label": "Operator CLI and SDK",
+      "configuration": {}
+    },
+    {
+      "id": "dns-public",
+      "kind": "dns",
+      "label": "Service endpoints",
+      "configuration": { "record_type": "a" }
+    },
+    {
+      "id": "waf-public",
+      "kind": "waf",
+      "label": "Public web application firewall",
+      "configuration": { "waf_mode": "block" }
+    },
+    {
+      "id": "apigw-front",
+      "kind": "api_gateway",
+      "label": "Cloud API front door",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "idp-control",
+      "kind": "identity_provider",
+      "label": "Cloud identity and access management",
+      "configuration": { "identity_protocol": "other" }
+    },
+    {
+      "id": "svc-policy",
+      "kind": "service",
+      "label": "Authorisation policy service",
+      "configuration": {}
+    },
+    {
+      "id": "svc-compute-cp",
+      "kind": "service",
+      "label": "Compute service control plane",
+      "configuration": {}
+    },
+    {
+      "id": "svc-storage-cp",
+      "kind": "service",
+      "label": "Storage service control plane",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-reconcile",
+      "kind": "worker",
+      "label": "Resource reconciler",
+      "configuration": {}
+    },
+    {
+      "id": "queue-provision",
+      "kind": "queue",
+      "label": "Provisioning work queue",
+      "configuration": { "ordering": "fifo" }
+    },
+    {
+      "id": "region-a",
+      "kind": "region",
+      "label": "Region A",
+      "configuration": {}
+    },
+    {
+      "id": "az-a1",
+      "kind": "availability_zone",
+      "label": "Region A zone 1",
+      "parent_id": "region-a",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-a",
+      "kind": "virtual_network",
+      "label": "Region A network",
+      "parent_id": "az-a1",
+      "configuration": {}
+    },
+    {
+      "id": "cluster-a",
+      "kind": "container_platform",
+      "label": "Region A data-plane cluster",
+      "parent_id": "vnet-a",
+      "configuration": { "orchestrator": "kubernetes" }
+    },
+    {
+      "id": "svc-data-a",
+      "kind": "service",
+      "label": "Region A data plane",
+      "parent_id": "cluster-a",
+      "configuration": {}
+    },
+    {
+      "id": "region-b",
+      "kind": "region",
+      "label": "Region B",
+      "configuration": {}
+    },
+    {
+      "id": "az-b1",
+      "kind": "availability_zone",
+      "label": "Region B zone 1",
+      "parent_id": "region-b",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-b",
+      "kind": "virtual_network",
+      "label": "Region B network",
+      "parent_id": "az-b1",
+      "configuration": {}
+    },
+    {
+      "id": "cluster-b",
+      "kind": "container_platform",
+      "label": "Region B data-plane cluster",
+      "parent_id": "vnet-b",
+      "configuration": { "orchestrator": "kubernetes" }
+    },
+    {
+      "id": "svc-data-b",
+      "kind": "service",
+      "label": "Region B data plane",
+      "parent_id": "cluster-b",
+      "configuration": {}
+    },
+    {
+      "id": "db-control",
+      "kind": "database",
+      "label": "Control-plane resource store",
+      "parent_id": "vnet-a",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "db-control-replica",
+      "kind": "database",
+      "label": "Control-plane resource replica",
+      "parent_id": "vnet-b",
+      "configuration": { "engine": "postgres", "role": "replica" }
+    },
+    {
+      "id": "obj-artifacts",
+      "kind": "object_storage",
+      "label": "Service artifacts and images",
+      "parent_id": "vnet-a",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "ts-telemetry",
+      "kind": "time_series_store",
+      "label": "Control-plane telemetry",
+      "parent_id": "vnet-a",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    { "id": "e-console-dns", "source": "web-console", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-cli-dns", "source": "cli-sdk", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-console-apigw", "source": "web-console", "target": "apigw-front", "relationship": "calls" },
+    { "id": "e-cli-apigw", "source": "cli-sdk", "target": "apigw-front", "relationship": "calls" },
+    { "id": "e-console-idp", "source": "web-console", "target": "idp-control", "relationship": "authenticates_with" },
+    { "id": "e-cli-idp", "source": "cli-sdk", "target": "idp-control", "relationship": "authenticates_with" },
+    { "id": "e-apigw-idp", "source": "apigw-front", "target": "idp-control", "relationship": "authenticates_with" },
+    { "id": "e-apigw-compute", "source": "apigw-front", "target": "svc-compute-cp", "relationship": "routes_to" },
+    { "id": "e-apigw-storage", "source": "apigw-front", "target": "svc-storage-cp", "relationship": "routes_to" },
+    { "id": "e-apigw-policy", "source": "apigw-front", "target": "svc-policy", "relationship": "routes_to" },
+    { "id": "e-compute-policy", "source": "svc-compute-cp", "target": "svc-policy", "relationship": "calls" },
+    { "id": "e-storage-policy", "source": "svc-storage-cp", "target": "svc-policy", "relationship": "calls" },
+    { "id": "e-compute-queue", "source": "svc-compute-cp", "target": "queue-provision", "relationship": "publishes_to" },
+    { "id": "e-storage-queue", "source": "svc-storage-cp", "target": "queue-provision", "relationship": "publishes_to" },
+    { "id": "e-compute-db-write", "source": "svc-compute-cp", "target": "db-control", "relationship": "writes_to" },
+    { "id": "e-compute-db-read", "source": "svc-compute-cp", "target": "db-control-replica", "relationship": "reads_from" },
+    { "id": "e-storage-db-write", "source": "svc-storage-cp", "target": "db-control", "relationship": "writes_to" },
+    { "id": "e-storage-db-read", "source": "svc-storage-cp", "target": "db-control-replica", "relationship": "reads_from" },
+    { "id": "e-storage-obj", "source": "svc-storage-cp", "target": "obj-artifacts", "relationship": "writes_to" },
+    { "id": "e-policy-db-read", "source": "svc-policy", "target": "db-control-replica", "relationship": "reads_from" },
+    { "id": "e-reconcile-queue", "source": "wrk-reconcile", "target": "queue-provision", "relationship": "consumes_from" },
+    { "id": "e-reconcile-data-a", "source": "wrk-reconcile", "target": "svc-data-a", "relationship": "calls" },
+    { "id": "e-reconcile-data-b", "source": "wrk-reconcile", "target": "svc-data-b", "relationship": "calls" },
+    { "id": "e-reconcile-db-write", "source": "wrk-reconcile", "target": "db-control", "relationship": "writes_to" },
+    { "id": "e-reconcile-db-read", "source": "wrk-reconcile", "target": "db-control-replica", "relationship": "reads_from" },
+    { "id": "e-data-a-obj-read", "source": "svc-data-a", "target": "obj-artifacts", "relationship": "reads_from" },
+    { "id": "e-data-a-obj-write", "source": "svc-data-a", "target": "obj-artifacts", "relationship": "writes_to" },
+    { "id": "e-data-b-obj-read", "source": "svc-data-b", "target": "obj-artifacts", "relationship": "reads_from" },
+    { "id": "e-data-b-obj-write", "source": "svc-data-b", "target": "obj-artifacts", "relationship": "writes_to" },
+    { "id": "e-db-replicate", "source": "db-control", "target": "db-control-replica", "relationship": "replicates_to" },
+    { "id": "e-ts-waf", "source": "ts-telemetry", "target": "waf-public", "relationship": "observes" },
+    { "id": "e-ts-apigw", "source": "ts-telemetry", "target": "apigw-front", "relationship": "observes" },
+    { "id": "e-ts-compute", "source": "ts-telemetry", "target": "svc-compute-cp", "relationship": "observes" },
+    { "id": "e-ts-storage", "source": "ts-telemetry", "target": "svc-storage-cp", "relationship": "observes" },
+    { "id": "e-ts-policy", "source": "ts-telemetry", "target": "svc-policy", "relationship": "observes" },
+    { "id": "e-ts-reconcile", "source": "ts-telemetry", "target": "wrk-reconcile", "relationship": "observes" },
+    { "id": "e-ts-region-a", "source": "ts-telemetry", "target": "region-a", "relationship": "observes" },
+    { "id": "e-ts-region-b", "source": "ts-telemetry", "target": "region-b", "relationship": "observes" },
+    { "id": "e-ts-cluster-a", "source": "ts-telemetry", "target": "cluster-a", "relationship": "observes" },
+    { "id": "e-ts-cluster-b", "source": "ts-telemetry", "target": "cluster-b", "relationship": "observes" },
+    { "id": "e-ts-data-a", "source": "ts-telemetry", "target": "svc-data-a", "relationship": "observes" },
+    { "id": "e-ts-data-b", "source": "ts-telemetry", "target": "svc-data-b", "relationship": "observes" },
+    { "id": "e-ts-db", "source": "ts-telemetry", "target": "db-control", "relationship": "observes" },
+    { "id": "e-ts-shards-cluster-a", "source": "ts-telemetry", "target": "cluster-a", "relationship": "shards_to" }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "document",
+        "reference": "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html",
+        "title": "Control planes and data planes - AWS Fault Isolation Boundaries",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/static-stability.html",
+        "title": "Static stability - AWS Fault Isolation Boundaries",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+        "title": "Policy evaluation logic - AWS Identity and Access Management",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html",
+        "title": "Regions and Zones - Amazon Elastic Compute Cloud",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html",
+        "title": "What are AWS WAF, AWS Shield Advanced, AWS Shield network security director and AWS Firewall Manager?",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "An informed reference architecture for a cloud provider's control plane. It is not a description of how AWS or any other named provider builds its systems; no internal detail and no internal metric is claimed. Configuration values are design declarations by this document, not measurements.",
+    "recorded_at": "2026-09-20"
+  }
+}
