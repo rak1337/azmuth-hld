@@ -45,7 +45,7 @@ work is added as part of remediation, and no scope is expanded without returning
 
 R07's required fix names escalation: "If executing Rust requires a new bridge/route outside the current
 scope, propose that focused plan first." The authorized scope is GRAPH-001, UI-001 and SIM-001; no task
-authorizes a transport surface, and `REVIEW_POLICY.md` plus `azmuth-review-response` require
+authorizes a transport surface, and `REVIEW_POLICY.md` plus `azmuth-hld-review-response` require
 architecture changes to return to pre-review. I therefore split R07:
 
 - **R07a — fixed in scope.** Generate every constraint Rust *can* express into the committed artifacts

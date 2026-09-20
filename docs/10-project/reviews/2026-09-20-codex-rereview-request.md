@@ -76,12 +76,12 @@ so the interim behaviour is: structural-only checks, an explicit unchecked-rule 
 the byte limit enforced at the parse boundary, and the partition asserted by tests.
 
 **Option A (recommended): a stateless validation endpoint.** Add `POST /graphs/validate` to `apps/api`,
-returning the typed `GraphError` list already produced by `azmuth_domain::validate`. Bounded body size
+returning the typed `GraphError` list already produced by `azmuth_hld_domain::validate`. Bounded body size
 (2 MiB, the declared limit), no persistence, no authentication in this spike, and the same
 transactional semantics. Cost: a new transport surface whose request/response contract must itself be
 versioned and generated, plus request-size, timeout and rate bounds to review.
 
-**Option B: a generated WebAssembly validator.** Compile the same `azmuth-domain` crate to wasm and run
+**Option B: a generated WebAssembly validator.** Compile the same `azmuth-hld-domain` crate to wasm and run
 it in the browser. Cost: a second build target and toolchain, larger bundle, but no network surface and
 no server round-trip; error shape stays identical.
 

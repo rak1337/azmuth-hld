@@ -67,5 +67,5 @@ either resume Codex reviews and integrate BOOT-001, GRAPH-001, UI-001 and SIM-00
 their recorded SHAs, or authorize further scope explicitly. Deriving a simulation model from the System
 Graph, and KNOW-001, are **not** authorized today.
 
-Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth HLD; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

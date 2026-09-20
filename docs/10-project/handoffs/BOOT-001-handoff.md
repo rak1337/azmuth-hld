@@ -28,8 +28,8 @@
   updated `AGENTS.md`, `README.md`, `TESTING.md`, `LOCAL_DEVELOPMENT.md`, `BACKLOG.md`,
   `MILESTONES.md`, `ROADMAP.md`.
 - Candidate `d20fb27` on `deepseek/boot-001`: pinned Rust 1.94.0, Node 26.8.2, pnpm 12.5.1; Cargo and
-  pnpm workspaces with lockfiles; `azmuth-api` `GET /health`; React/Vite workbench shell with explicit
-  empty states; `@azmuth/ui` tokens and `Button`; `@azmuth/contracts` placeholder; Playwright smoke
+  pnpm workspaces with lockfiles; `azmuth-hld-api` `GET /health`; React/Vite workbench shell with explicit
+  empty states; `@azmuth-hld/ui` tokens and `Button`; `@azmuth-hld/contracts` placeholder; Playwright smoke
   journey; CI workflow; docs, ADR-0002 implementation note and changelog.
 
 ## Unfinished acceptance criteria
@@ -44,7 +44,7 @@
 ## Checks (exact commands at candidate `d20fb27`)
 
 Passed: `python3 scripts/check_repo.py`; `cargo fmt --all -- --check`; `cargo clippy --workspace
---all-targets -- -D warnings`; `cargo test --workspace` (4 tests); manual `cargo run -p azmuth-api`
+--all-targets -- -D warnings`; `cargo test --workspace` (4 tests); manual `cargo run -p azmuth-hld-api`
 with `curl /health` (200 JSON) and `/graph` (404); `pnpm install`; `pnpm typecheck`; `pnpm lint`;
 `pnpm test` (10 tests); `pnpm build`; `pnpm e2e` (2 journeys, real servers, keyboard, no console
 errors).
@@ -66,7 +66,7 @@ Full detail, deviations and risks: `docs/10-project/reviews/BOOT-001-post-code-r
 - Sandbox constraints required one-shot escalations for npm global install, rustup toolchain install,
   cargo registry access and the Playwright browser download. All were user-approved; nothing outside
   the repository is claimed as verified.
-- Previews: none running at handoff (`azmuth-api` and `vite` both stopped). Ports 8080/5173 were free
+- Previews: none running at handoff (`azmuth-hld-api` and `vite` both stopped). Ports 8080/5173 were free
   at build time; `3080` belongs to the DSH Web GUI.
 - Reserved paths for this task are listed in `coordination/ASSIGNMENTS.json`. No other task is active.
 
@@ -79,5 +79,5 @@ designated integrator may merge `deepseek/boot-001` into `main`, run combined ch
 and `ASSIGNMENTS.json` to DONE. If CHANGES_REQUESTED, address findings in scope and request re-review.
 Preparing the GRAPH-001 packet is allowed meanwhile and does not require review.
 
-Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth HLD; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

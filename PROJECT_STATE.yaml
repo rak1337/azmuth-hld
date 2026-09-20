@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": {
-    "name": "Azmuth",
+    "name": "Azmuth HLD",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
     "current_milestone": "M0.5",
@@ -24,7 +24,7 @@
     "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "GRAPH-002_AWAITING_REVIEW",
+  "current_task": "RENAME-002_AWAITING_REVIEW",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -94,7 +94,16 @@
       "candidate_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
       "status": "implemented_unreviewed_awaiting_user_review",
       "integrated": false,
-      "note": "Project renamed to Azmuth per ADR-0009. main also carries the main-owned half in df91ccf. The on-disk directory is not renamed; that is a user action."
+      "note": "Renamed the project to Azmuth per ADR-0009. Superseded by RENAME-002/ADR-0010, which corrected the name to Azmuth HLD. main also carries the main-owned half in df91ccf. The candidate SHA is the first step on the shared rename branch, whose tip has since advanced to RENAME-002. The on-disk directory is not renamed; that is a user action."
+    },
+    "RENAME-002": {
+      "branch": "deepseek/rename-azmuth",
+      "worktree": ".worktrees/rename-azmuth",
+      "base_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "candidate_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Corrected the name to Azmuth HLD per ADR-0010, which supersedes ADR-0009. Shares the rename branch with RENAME-001. The double-applied npm scope from the first pass is collapsed. The on-disk directory is still not renamed."
     }
   },
   "completed": [
@@ -108,17 +117,20 @@
     "M0.2-M0.5 scope override and review deferral recorded",
     "GRAPH-001 System Graph contract v0 implemented on deepseek/graph-001 with executed evidence",
     "UI-001 canvas and design spike implemented on deepseek/ui-001 with executed evidence",
-    "SIM-001 deterministic simulation engine implemented on deepseek/sim-001 with executed evidence"
+    "SIM-001 deterministic simulation engine implemented on deepseek/sim-001 with executed evidence",
+    "GRAPH-002 semantic validation boundary implemented on deepseek/graph-002 with executed evidence",
+    "RENAME-001 renamed the project to Azmuth on main df91ccf and branch 8fd487c0",
+    "RENAME-002 corrected the name to Azmuth HLD on main and branch 31595976"
   ],
   "in_progress": [
-    "None: the authorized M0.2-M0.5 chain is built; every candidate is unreviewed and unintegrated"
+    "None: every authorized increment is built and awaiting review; nothing is integrated"
   ],
   "blocked": [
     "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"
   ],
   "next": [
-    "Codex re-review of the corrected candidates; integrate in dependency order only after a verdict",
-    "Authorize GRAPH-002 (docs/10-project/tasks/GRAPH-002.md) and review its packet if the R07 semantic-validation gap is to be closed",
+    "Codex re-review of the corrected candidates and of GRAPH-002 and the rename; integrate in dependency order only after a verdict",
+    "Rename the on-disk checkout directory if desired, paired with updating the absolute worktree paths in coordination/ASSIGNMENTS.json",
     "Any other new scope, including deriving a simulation model from the System Graph and KNOW-001, requires an explicit user instruction"
   ],
   "deferred": [
@@ -138,7 +150,8 @@
     "ADR-0006",
     "ADR-0007",
     "ADR-0008",
-    "ADR-0009"
+    "ADR-0009",
+    "ADR-0010"
   ],
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
@@ -148,7 +161,7 @@
     "implementation_pre_review": null,
     "implementation_post_review": null
   },
-  "handoff": "docs/10-project/handoffs/SIM-001-handoff.md",
+  "handoff": "docs/10-project/handoffs/RENAME-002-handoff.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

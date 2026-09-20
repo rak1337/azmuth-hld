@@ -9,6 +9,7 @@
 | UI-001 Canvas/design spike | P0 | REMEDIATED (awaiting re-review) | Candidate `9a8fc230` on `deepseek/ui-001`; R02, R04-R06 fixed, R07b partly fixed |
 | KNOW-001 Three-entry knowledge spike | P1 | NOT_STARTED | Not authorized by the M0.2-M0.5 override; needs explicit user instruction |
 | SIM-001 Deterministic engine spike | P0 | REMEDIATED (awaiting re-review) | Candidate `2e272b4d` on `deepseek/sim-001`, tip of the reviewed stack; R01, R03, R08 fixed |
-| RENAME-001 Project rename to Azmuth | P0 | IMPLEMENTED (unreviewed) | Candidate `8fd487c0` on `deepseek/rename-azmuth` plus `main` `df91ccf`; ADR-0009; the on-disk directory rename is a user action |
+| RENAME-001 Project rename to Azmuth | P0 | SUPERSEDED | Candidate `8fd487c0`; the name was corrected by RENAME-002/ADR-0010 |
+| RENAME-002 Corrected name: Azmuth HLD | P0 | IMPLEMENTED (unreviewed) | Candidate `3159597` on `deepseek/rename-azmuth` plus `main`; ADR-0010 supersedes ADR-0009; the on-disk directory rename is still a user action |
 
 Create a full task record before assigning an implementation item. Later releases remain in the roadmap, not automatically READY work.

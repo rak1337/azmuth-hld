@@ -70,5 +70,5 @@ Implement UI-001 (canvas and design spike) on a new branch stacked on
 candidates at their recorded SHAs in dependency order (BOOT-001, GRAPH-001, then UI-001/SIM-001) and
 integrate only what is approved.
 
-Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth HLD; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

@@ -166,19 +166,51 @@
         "skills/",
         ".agents/skills",
         ".claude/skills",
-        ".cursor/rules/azmuth.mdc",
+        ".cursor/rules/azmuth-hld.mdc",
         "docs/10-project/decisions/ADR-0009-project-rename.md"
       ],
       "reserved_contracts": [],
       "dependencies": [
         "GRAPH-002 tip 321cf040 (unreviewed, unintegrated)",
-        "User direction 2026-09-20 to rename the project to Azmuth",
+        "User direction 2026-09-20 to rename the project to Azmuth, corrected to Azmuth HLD by RENAME-002",
         "No new dependencies: identifiers renamed only"
       ],
       "started_at": "2026-09-20T20:20:00Z",
       "heartbeat_at": "2026-09-20T20:50:00Z",
       "status": "implemented_unreviewed_awaiting_user_review",
-      "note": "ADR-0009. Applied on main (df91ccf) and on this stacked branch so recorded candidate SHAs are not rewritten. The on-disk directory is NOT renamed: Git does not track the directory name, and the absolute worktree paths in this file therefore still read VisuLog deliberately. Renaming the directory is a user action and must be paired with updating these paths."
+      "note": "ADR-0009. Applied on main (df91ccf) and on this stacked branch so recorded candidate SHAs are not rewritten. This candidate SHA is the first step; the branch tip has advanced to RENAME-002. The on-disk directory is NOT renamed: Git does not track the directory name, and the absolute worktree paths in this file therefore still read VisuLog deliberately. Renaming the directory is a user action and must be paired with updating these paths. Superseded by RENAME-002/ADR-0010."
+    },
+    {
+      "task_id": "RENAME-002",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "plan_revision": "ADR-0010",
+      "candidate_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "branch": "deepseek/rename-azmuth",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/rename-azmuth",
+      "reserved_paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "pnpm-lock.yaml",
+        "crates/",
+        "apps/",
+        "packages/",
+        "skills/",
+        ".agents/skills",
+        ".claude/skills",
+        ".cursor/rules/azmuth-hld.mdc",
+        "docs/10-project/decisions/ADR-0010-corrected-name.md"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "RENAME-001 candidate 8fd487c0 (unreviewed, unintegrated)",
+        "User direction 2026-09-20: the name is azmuth-hld",
+        "No new dependencies: identifiers renamed only"
+      ],
+      "started_at": "2026-09-20T21:05:00Z",
+      "heartbeat_at": "2026-09-20T21:35:00Z",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "note": "ADR-0010 supersedes ADR-0009 without rewriting it. Shares the rename branch with RENAME-001; the branch name is kept because it is a real ref. Lockfiles and generated artifacts regenerated. The on-disk directory is still not renamed."
     }
   ],
   "mode": "manual_serialized_assignments",

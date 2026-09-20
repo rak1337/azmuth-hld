@@ -43,7 +43,7 @@ invalid corpus.
    generator chain as the graph contract (`schemars` → committed JSON Schema → generated TypeScript →
    drift checks), so the browser never hand-writes it.
 2. **Endpoint.** `POST /graphs/validate` in `apps/api`: accepts one System Graph document as the request
-   body, runs `azmuth_domain::validate`, and returns a typed report. Stateless: no persistence, no
+   body, runs `azmuth_hld_domain::validate`, and returns a typed report. Stateless: no persistence, no
    mutation, no partial state.
 3. **Bounds at the real parse boundary.** The declared document limit (2 MiB) is enforced before parsing;
    work is bounded by the domain's own node, edge and nesting limits; a measured worst-case in-limit
@@ -109,7 +109,7 @@ Each of these is a proposal, not accepted architecture. The reviewer may overtur
 |---|---|---|
 | Rust format, lint, tests | `cargo fmt --all -- --check`; `cargo clippy --workspace --all-targets -- -D warnings`; `cargo test --workspace` | pass, including new route and report tests |
 | Corpus parity | route tests over `packages/contracts/fixtures/**` | every fixture's verdict matches its expectation |
-| Report drift | `cargo run -p azmuth-domain --example export_schema` then `pnpm contracts:check` | committed artifacts current |
+| Report drift | `cargo run -p azmuth-hld-domain --example export_schema` then `pnpm contracts:check` | committed artifacts current |
 | Bounds | a request above the limit and a malformed request | 413 and `unparseable`, no document content echoed |
 | Worst-case measurement | a scripted in-limit document | recorded numbers with hardware and non-claim wording |
 | Web checks | `pnpm typecheck`; `pnpm lint`; `pnpm test` | pass |

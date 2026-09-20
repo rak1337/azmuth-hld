@@ -1,4 +1,4 @@
-# Azmuth
+# Azmuth HLD
 
 A software-system intelligence platform connecting engineering knowledge, architecture design, behavioral simulation and evidence-based review through one System Graph.
 

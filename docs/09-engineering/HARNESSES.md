@@ -6,7 +6,7 @@ All project knowledge remains in Git; chat memory is optional convenience. Read 
 |---|---|---|
 | Codex | AGENTS.md | `.agents/skills/` links to canonical `skills/` |
 | Claude Code | CLAUDE.md | `.claude/skills/` links to canonical `skills/` |
-| Cursor | `.cursor/rules/azmuth.mdc` always-on adapter | Read the routed canonical skill files |
+| Cursor | `.cursor/rules/azmuth-hld.mdc` always-on adapter | Read the routed canonical skill files |
 | DeepSeek in an unspecified harness | `DEEPSEEK.md` supplied as startup context | Explicitly attach the relevant SKILL.md |
 
 DeepSeek is a model/provider, not enough information to know instruction discovery. Do not claim a DEEPSEEK.md auto-loader exists. Its exact harness must be checked in a later session. Adapters contain pointers, not duplicated project policies. Filesystem links require a checkout that preserves symlinks; if a host cannot, explicitly read canonical files.

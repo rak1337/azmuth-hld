@@ -1,6 +1,6 @@
 # ADR-0009: Project and repository rename to Azmuth
 
-Status: Accepted (explicit user direction, 2026-09-20)
+Status: Superseded by ADR-0010 (the name was corrected to Azmuth HLD). Originally accepted by explicit user direction, 2026-09-20.
 Date: 2026-09-20
 
 ## Context

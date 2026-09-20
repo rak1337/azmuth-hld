@@ -78,5 +78,5 @@ merges in dependency order, reruns combined checks on the merged result and reco
 changes are requested, address them in the owning branch and request re-review. The limit inconsistency
 and the unauthenticated surface need decisions from the user or the reviewer.
 
-Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth HLD; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

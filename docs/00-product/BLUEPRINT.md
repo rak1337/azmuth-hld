@@ -1,4 +1,4 @@
-# Canonical blueprint — Azmuth
+# Canonical blueprint — Azmuth HLD
 
 Status: planning; application implementation is NOT authorized.
 
