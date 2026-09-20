@@ -12,7 +12,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-002 | [UI-002.md](UI-002.md) | Authorized, not started |
 | SIM-002 | [SIM-002.md](SIM-002.md) | Authorized, not started |
 | UI-003 | [UI-003.md](UI-003.md) | Authorized, blocked on UI-002 and SIM-002 |
-| KNOW-001 | — | Not authorized; no packet exists |
+| KNOW-001 | [KNOW-001.md](KNOW-001.md) | Implemented on `deepseek/know-001`, unreviewed; packet states the delegated authorization |
 
 ## Closed or awaiting review
 
