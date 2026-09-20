@@ -30,6 +30,7 @@ not return `outcome: valid` is not listed as finished.
 | --- | --- | --- |
 | Video platform (upload, transcoding, CDN delivery, recommendation) | `content/architectures/video-platform.json` | [video-platform.md](architectures/video-platform.md) |
 | Streaming service (catalogue, licensing, per-title encoding, regional delivery) | `content/architectures/streaming-service.json` | [streaming-service.md](architectures/streaming-service.md) |
+| Cloud control plane (API front door, identity, service control planes, regional data plane) | `content/architectures/cloud-control-plane.json` | [cloud-control-plane.md](architectures/cloud-control-plane.md) |
 
 None of these documents carries a numeric configuration value. A number that is not published is an
 invented figure, so the documents leave every numeric key unset and record the published figures they
