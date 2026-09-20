@@ -6,6 +6,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
+| [SIM-002-handoff.md](SIM-002-handoff.md) | SIM-002 | Multi-station model, bounded trace and `POST /graphs/simulate` implemented; unreviewed |
 | [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |
 | [RENAME-002-handoff.md](RENAME-002-handoff.md) | RENAME-002 | Name corrected to Azmuth HLD; directory renamed by the user |
 | [RENAME-001-handoff.md](RENAME-001-handoff.md) | RENAME-001 | First rename pass, superseded by RENAME-002 |
