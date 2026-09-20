@@ -1,0 +1,237 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-arch-code-hosting",
+  "revision": "know-002-code-hosting-0001",
+  "nodes": [
+    {
+      "id": "web-client",
+      "kind": "web_client",
+      "label": "Developer web UI",
+      "configuration": {}
+    },
+    {
+      "id": "git-client",
+      "kind": "external_system",
+      "label": "Git command-line client",
+      "configuration": {}
+    },
+    {
+      "id": "dns-public",
+      "kind": "dns",
+      "label": "Public name service",
+      "configuration": { "record_type": "cname" }
+    },
+    {
+      "id": "idp-accounts",
+      "kind": "identity_provider",
+      "label": "Account identity",
+      "configuration": { "identity_protocol": "oauth2" }
+    },
+    {
+      "id": "cdn-static",
+      "kind": "cdn",
+      "label": "Static and release-asset delivery",
+      "configuration": { "tls_termination": true }
+    },
+    {
+      "id": "alb-git",
+      "kind": "application_load_balancer",
+      "label": "Repository front door",
+      "configuration": {
+        "algorithm": "least_connections",
+        "tls_termination": true,
+        "sticky_sessions": false
+      }
+    },
+    {
+      "id": "proxy-ssh",
+      "kind": "reverse_proxy",
+      "label": "SSH git front end",
+      "configuration": { "tls_termination": false, "sticky_sessions": false }
+    },
+    {
+      "id": "apigw-api",
+      "kind": "api_gateway",
+      "label": "API front door",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "svc-git-http",
+      "kind": "service",
+      "label": "Git HTTP front end",
+      "configuration": {}
+    },
+    {
+      "id": "svc-git-storage",
+      "kind": "service",
+      "label": "Repository storage",
+      "configuration": {}
+    },
+    {
+      "id": "svc-issues",
+      "kind": "service",
+      "label": "Issues and pull requests",
+      "configuration": {}
+    },
+    {
+      "id": "svc-webhook",
+      "kind": "service",
+      "label": "Event fan-out and webhook delivery",
+      "configuration": {}
+    },
+    {
+      "id": "svc-codesearch",
+      "kind": "service",
+      "label": "Code search",
+      "configuration": {}
+    },
+    {
+      "id": "svc-ci-scheduler",
+      "kind": "service",
+      "label": "CI scheduler",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-ci-runner",
+      "kind": "worker",
+      "label": "CI runner",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-indexer",
+      "kind": "worker",
+      "label": "Search indexer",
+      "configuration": {}
+    },
+    {
+      "id": "db-repos",
+      "kind": "database",
+      "label": "Repository and issue metadata",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "db-repos-replica",
+      "kind": "database",
+      "label": "Metadata read replica",
+      "configuration": { "engine": "postgres", "role": "replica" }
+    },
+    {
+      "id": "cache-session",
+      "kind": "cache",
+      "label": "Session and page cache",
+      "configuration": { "eviction": "lru" }
+    },
+    {
+      "id": "obj-git",
+      "kind": "object_storage",
+      "label": "Git object packs",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "obj-artifacts",
+      "kind": "object_storage",
+      "label": "CI artifacts and release assets",
+      "configuration": { "storage_class": "infrequent_access" }
+    },
+    {
+      "id": "idx-code",
+      "kind": "search_index",
+      "label": "Code search index",
+      "configuration": { "search_engine": "elasticsearch" }
+    },
+    {
+      "id": "stream-events",
+      "kind": "event_stream",
+      "label": "Repository event stream",
+      "configuration": {}
+    },
+    {
+      "id": "queue-ci",
+      "kind": "queue",
+      "label": "CI work queue",
+      "configuration": { "ordering": "fifo" }
+    }
+  ],
+  "edges": [
+    { "id": "e-web-dns", "source": "web-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-git-dns", "source": "git-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-web-apigw", "source": "web-client", "target": "apigw-api", "relationship": "calls" },
+    { "id": "e-web-idp", "source": "web-client", "target": "idp-accounts", "relationship": "authenticates_with" },
+    { "id": "e-git-alb", "source": "git-client", "target": "alb-git", "relationship": "calls" },
+    { "id": "e-git-idp", "source": "git-client", "target": "idp-accounts", "relationship": "authenticates_with" },
+    { "id": "e-apigw-idp", "source": "apigw-api", "target": "idp-accounts", "relationship": "authenticates_with" },
+    { "id": "e-alb-idp", "source": "alb-git", "target": "idp-accounts", "relationship": "authenticates_with" },
+    { "id": "e-ssh-idp", "source": "proxy-ssh", "target": "idp-accounts", "relationship": "authenticates_with" },
+    { "id": "e-apigw-issues", "source": "apigw-api", "target": "svc-issues", "relationship": "routes_to" },
+    { "id": "e-apigw-search", "source": "apigw-api", "target": "svc-codesearch", "relationship": "routes_to" },
+    { "id": "e-apigw-webhook", "source": "apigw-api", "target": "svc-webhook", "relationship": "routes_to" },
+    { "id": "e-alb-githttp", "source": "alb-git", "target": "svc-git-http", "relationship": "routes_to" },
+    { "id": "e-alb-ssh", "source": "alb-git", "target": "proxy-ssh", "relationship": "routes_to" },
+    { "id": "e-ssh-githttp", "source": "proxy-ssh", "target": "svc-git-http", "relationship": "routes_to" },
+    { "id": "e-githttp-storage", "source": "svc-git-http", "target": "svc-git-storage", "relationship": "calls" },
+    { "id": "e-githttp-replica", "source": "svc-git-http", "target": "db-repos-replica", "relationship": "reads_from" },
+    { "id": "e-githttp-cache", "source": "svc-git-http", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-storage-obj-read", "source": "svc-git-storage", "target": "obj-git", "relationship": "reads_from" },
+    { "id": "e-storage-obj-write", "source": "svc-git-storage", "target": "obj-git", "relationship": "writes_to" },
+    { "id": "e-storage-db", "source": "svc-git-storage", "target": "db-repos", "relationship": "writes_to" },
+    { "id": "e-storage-events", "source": "svc-git-storage", "target": "stream-events", "relationship": "publishes_to" },
+    { "id": "e-issues-replica", "source": "svc-issues", "target": "db-repos-replica", "relationship": "reads_from" },
+    { "id": "e-issues-cache-read", "source": "svc-issues", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-issues-cache-write", "source": "svc-issues", "target": "cache-session", "relationship": "writes_to" },
+    { "id": "e-issues-db", "source": "svc-issues", "target": "db-repos", "relationship": "writes_to" },
+    { "id": "e-issues-events", "source": "svc-issues", "target": "stream-events", "relationship": "publishes_to" },
+    { "id": "e-webhook-events", "source": "svc-webhook", "target": "stream-events", "relationship": "consumes_from" },
+    { "id": "e-webhook-replica", "source": "svc-webhook", "target": "db-repos-replica", "relationship": "reads_from" },
+    { "id": "e-scheduler-events", "source": "svc-ci-scheduler", "target": "stream-events", "relationship": "consumes_from" },
+    { "id": "e-scheduler-replica", "source": "svc-ci-scheduler", "target": "db-repos-replica", "relationship": "reads_from" },
+    { "id": "e-scheduler-queue", "source": "svc-ci-scheduler", "target": "queue-ci", "relationship": "publishes_to" },
+    { "id": "e-runner-queue", "source": "wrk-ci-runner", "target": "queue-ci", "relationship": "consumes_from" },
+    { "id": "e-runner-objgit", "source": "wrk-ci-runner", "target": "obj-git", "relationship": "reads_from" },
+    { "id": "e-runner-artifacts", "source": "wrk-ci-runner", "target": "obj-artifacts", "relationship": "writes_to" },
+    { "id": "e-runner-db", "source": "wrk-ci-runner", "target": "db-repos", "relationship": "writes_to" },
+    { "id": "e-runner-stream", "source": "wrk-ci-runner", "target": "stream-events", "relationship": "streams_to" },
+    { "id": "e-indexer-events", "source": "wrk-indexer", "target": "stream-events", "relationship": "consumes_from" },
+    { "id": "e-indexer-objgit", "source": "wrk-indexer", "target": "obj-git", "relationship": "reads_from" },
+    { "id": "e-indexer-index", "source": "wrk-indexer", "target": "idx-code", "relationship": "indexes" },
+    { "id": "e-search-idx", "source": "svc-codesearch", "target": "idx-code", "relationship": "reads_from" },
+    { "id": "e-search-cache", "source": "svc-codesearch", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-cdn-artifacts", "source": "cdn-static", "target": "obj-artifacts", "relationship": "serves_from" },
+    { "id": "e-db-replicate", "source": "db-repos", "target": "db-repos-replica", "relationship": "replicates_to" }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "document",
+        "reference": "https://git-scm.com/docs/gitrepository-layout",
+        "title": "Git - gitrepository-layout Documentation",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://git-scm.com/docs/http-protocol",
+        "title": "Git - http-protocol Documentation",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.github.com/en/webhooks/about-webhooks",
+        "title": "About webhooks - GitHub Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.github.com/en/search-github/github-code-search/about-github-code-search",
+        "title": "About GitHub Code Search - GitHub Docs",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.github.com/en/actions/concepts/runners/self-hosted-runners",
+        "title": "Self-hosted runners - GitHub Docs",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "An informed reference architecture for a code hosting service. It is not a description of how GitHub or any other named company builds its systems; no internal detail and no internal metric is claimed. Configuration values are design declarations by this document, not measurements.",
+    "recorded_at": "2026-09-20"
+  }
+}
