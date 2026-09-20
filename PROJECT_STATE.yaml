@@ -39,7 +39,8 @@
     "Review and handoff policy",
     "PREP-001 preparation self-check",
     "BOOT-001 task plan and pre-code packet",
-    "BOOT-001 candidate built on deepseek/boot-001 with executed evidence"
+    "BOOT-001 candidate built on deepseek/boot-001 with executed evidence",
+    "GRAPH-001 System Graph contract decision packet prepared"
   ],
   "in_progress": [
     "BOOT-001 post-code review and integration: candidate d20fb27 awaits a Codex verdict"
@@ -51,7 +52,7 @@
     "Obtain a recorded Codex post-code review of candidate d20fb270a683e5b8838b0b9dc57f691824cb7d18",
     "If approved, integrate deepseek/boot-001 into main, resolve the BOOT-001.md overlap, run combined checks and reconcile state to DONE",
     "If changes are requested, address findings in scope and request re-review",
-    "Prepare the GRAPH-001 System Graph contract packet (allowed while review is pending)"
+    "Obtain a Codex pre-code review (or a user-granted override) for GRAPH-001, then implement the System Graph contract"
   ],
   "deferred": [
     "repository_ingestion",
