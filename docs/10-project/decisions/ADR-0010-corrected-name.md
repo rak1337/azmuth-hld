@@ -55,6 +55,12 @@ absolute worktree paths in `coordination/ASSIGNMENTS.json` were updated in the s
 git worktrees were repaired with `git worktree repair`. The branch ref `deepseek/rename-azmuth` is still
 left alone, because it is a real name rather than branding.
 
+One further consequence surfaced only after the move: **renaming the directory invalidates build
+caches that embed absolute paths.** Compiled test binaries bake in `CARGO_MANIFEST_DIR`, so the API's
+fixture-path tests failed with `NotFound` at the old path until `cargo clean` forced a rebuild. Every
+worktree needs that clean rebuild before its checks are runnable again; no source change is involved, so
+previously recorded evidence at each candidate SHA stays valid.
+
 ## Revisit conditions
 
 If the name changes again, supersede this ADR rather than editing it, and regenerate lockfiles and

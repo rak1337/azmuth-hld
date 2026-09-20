@@ -57,6 +57,9 @@ warnings); `cargo test --workspace` — **77 tests**; `pnpm install`; `pnpm type
 `python3 scripts/check_repo.py`. Greps confirm no leftover old shapes outside the archival records and no
 `hld-hld` double application. No servers left running.
 
+Re-verified after the directory rename (clean rebuild): all of the above passes from
+`/Users/5thdimension/Documents/ChatGPT/azmuth-hld`.
+
 Not run: remote CI (no remote), a combined integration merge, cross-browser testing, accessibility
 audit, clean-machine install.
 
@@ -71,6 +74,14 @@ audit, clean-machine install.
   the same change and the moved git worktrees were repaired. The branch ref `deepseek/rename-azmuth` is
   deliberately unchanged.
 - Everything sits on an unreviewed stack; nothing is integrated and no verdict exists.
+
+- **Renaming the directory invalidated the build caches.** Compiled test binaries embed
+  `CARGO_MANIFEST_DIR`, so the API's fixture-path tests failed with `NotFound` referring to the old path
+  until `cargo clean` forced a rebuild. The rename branch was cleaned and re-verified after the move:
+  `fmt`, Clippy, **77 Rust tests**, `pnpm typecheck`, `lint`, **94 JS tests**, the contract drift gate,
+  `pnpm build` and **10 Chromium journeys** all pass from the new root. **The other five worktrees still
+  hold caches baked with the old path** and need `cargo clean` before their checks are runnable; their
+  recorded evidence at their own SHAs remains valid because no content changed.
 
 ## Exact next action
 
