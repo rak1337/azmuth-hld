@@ -119,11 +119,12 @@
     "INTEGRATION": {
       "branch": "integration",
       "worktree": ".worktrees/integration",
-      "base_sha": "5cb46a26ff67ea8b9b0f3d4d10f0e5c0b19a0a3a",
+      "base_sha": "5cb46a27b00ed0263b6715cc83beff1ac6500b29",
       "candidate_sha": "2792681",
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
-      "note": "Merge of the implemented stack (3159597) with main. main was fast-forwarded to this commit."
+      "note": "Merge of the implemented stack (3159597) with main. main was fast-forwarded to this commit. The base_sha was corrected on 2026-09-20: an abbreviated-then-invented full SHA had been written, which is a fabrication and must never appear in this file.",
+      "integrated_sha": "279268109fa2aa1234bcaa02802ef9c3b4b00f2b"
     }
   },
   "completed": [
