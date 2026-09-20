@@ -42,18 +42,18 @@ conflict-of-interest surface worth an explicit verdict.
 
 - Rust workspace (`Cargo.toml`, `resolver = 3`, edition 2024, `rust-version = 1.94`) with
   `crates/domain`, `crates/simulation`, `apps/api`; committed `Cargo.lock`.
-- `visulog-domain`: skeleton crate, dependency-free, one test asserting no approved contract exists.
-- `visulog-simulation`: skeleton crate depending on `visulog-domain`, pure, one test proving the
+- `azmuth-domain`: skeleton crate, dependency-free, one test asserting no approved contract exists.
+- `azmuth-simulation`: skeleton crate depending on `azmuth-domain`, pure, one test proving the
   dependency edge compiles.
-- `visulog-api`: Axum router with `GET /health` returning typed JSON, `TraceLayer`, graceful Ctrl-C
+- `azmuth-api`: Axum router with `GET /health` returning typed JSON, `TraceLayer`, graceful Ctrl-C
   shutdown, configurable bind address; two integration tests through the real router.
 - pnpm workspace with `apps/web`, `packages/ui`, `packages/contracts`; committed `pnpm-lock.yaml`.
-- `@visulog/web`: React 19 + Vite 8 + TypeScript shell with semantic landmarks, four explicit empty
+- `@azmuth/web`: React 19 + Vite 8 + TypeScript shell with semantic landmarks, four explicit empty
   regions (system tree, canvas, inspector, causal timeline) and a health indicator that reaches the
   API through the dev proxy; unit tests for the shell and the health client.
-- `@visulog/ui`: design tokens (light/dark, reduced-motion) and one accessible `Button` primitive with
+- `@azmuth/ui`: design tokens (light/dark, reduced-motion) and one accessible `Button` primitive with
   tests; consumed by the web shell to prove the workspace edge.
-- `@visulog/contracts`: package placeholder with no source (generator unresolved per ADR-0003).
+- `@azmuth/contracts`: package placeholder with no source (generator unresolved per ADR-0003).
 - Checks: Rust fmt/clippy/test; web typecheck/lint/unit/build; Playwright smoke journey against real
   servers; repo integrity check; CI workflow for Rust, web and integrity jobs.
 - Docs: `README.md`, `LOCAL_DEVELOPMENT.md`, `TESTING.md`, `CHANGELOG.md`, directory READMEs and an
@@ -82,14 +82,14 @@ conflict-of-interest surface worth an explicit verdict.
 | Rust format | `cargo fmt --all -- --check` | PASSED, exit 0 |
 | Rust lint | `cargo clippy --workspace --all-targets -- -D warnings` | PASSED, exit 0, no warnings |
 | Rust tests | `cargo test --workspace` | PASSED — 2 API integration + 1 domain + 1 simulation |
-| API boundary | `cargo run -p visulog-api` then `curl` | `200`, `content-type: application/json`, body `{"status":"ok","service":"visulog-api","version":"0.0.0"}`; `/graph` → `404` |
+| API boundary | `cargo run -p azmuth-api` then `curl` | `200`, `content-type: application/json`, body `{"status":"ok","service":"azmuth-api","version":"0.0.0"}`; `/graph` → `404` |
 | Web install | `pnpm install` | PASSED, 213 packages, lockfile committed |
 | Types | `pnpm typecheck` | PASSED, exit 0 |
 | Web lint | `pnpm lint` | PASSED, exit 0 |
 | Unit tests | `pnpm test` | PASSED — 2 (ui) + 8 (web) = 10 tests |
 | Web build | `pnpm build` | PASSED, bundle emitted |
 | Browser journey | `pnpm e2e` | PASSED — 2 Playwright journeys against real API + dev server, keyboard traversal, zero console errors |
-| Server cleanup | `pgrep -fl 'visulog-api\|vite'` | none left running |
+| Server cleanup | `pgrep -fl 'azmuth-api\|vite'` | none left running |
 
 Toolchain actually used: rustc/cargo 1.94.0 (`rust-toolchain.toml`), Node 26.8.2, pnpm 12.5.1,
 Playwright Chromium headless shell 153.0.8010.12, Python 3.14.6.
@@ -103,7 +103,7 @@ Playwright Chromium headless shell 153.0.8010.12, Python 3.14.6.
 - **Accessibility: not audited.** Only landmark, label and keyboard-traversal assertions ran; no
   contrast measurement, screen-reader test, reduced-motion test or axe scan.
 - **Performance: not measured.** No latency or frame budget is claimed.
-- **`@visulog/contracts` has no typecheck/test script**, so `pnpm -r` skips it.
+- **`@azmuth/contracts` has no typecheck/test script**, so `pnpm -r` skips it.
 - **pnpm package-manager provisioning** used a global npm install, which required a sandbox
   escalation to write outside the workspace. The pinned version is verified by `pnpm --version`.
 

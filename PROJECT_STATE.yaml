@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": {
-    "name": "VisuLog",
+    "name": "Azmuth",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
     "current_milestone": "M0.5",
@@ -127,7 +127,9 @@
     "ADR-0004",
     "ADR-0005",
     "ADR-0006",
-    "ADR-0007"
+    "ADR-0007",
+    "ADR-0008",
+    "ADR-0009"
   ],
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",

@@ -10,7 +10,7 @@
       "plan_revision": "6c650f9b2505d9211855bff14061dfa34b1a832e",
       "candidate_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
       "branch": "deepseek/boot-001",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/boot-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/Azmuth/.worktrees/boot-001",
       "reserved_paths": [
         "Cargo.toml",
         "Cargo.lock",
@@ -44,7 +44,7 @@
       "candidate_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
       "superseded_candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
       "branch": "deepseek/graph-001",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/graph-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/Azmuth/.worktrees/graph-001",
       "reserved_paths": [
         "crates/domain/",
         "packages/contracts/",
@@ -72,7 +72,7 @@
       "candidate_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
       "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
       "branch": "deepseek/ui-001",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/ui-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/Azmuth/.worktrees/ui-001",
       "reserved_paths": [
         "apps/web/",
         "tests/e2e/",
@@ -99,7 +99,7 @@
       "candidate_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
       "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
       "branch": "deepseek/sim-001",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/sim-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/Azmuth/.worktrees/sim-001",
       "reserved_paths": [
         "crates/simulation/",
         "docs/04-simulation/CONTRACT.md"
@@ -126,7 +126,7 @@
       "plan_revision": "6ef96f0",
       "candidate_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
       "branch": "deepseek/graph-002",
-      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/graph-002",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/Azmuth/.worktrees/graph-002",
       "reserved_paths": [
         "crates/domain/src/report.rs",
         "apps/api/src/",

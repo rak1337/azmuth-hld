@@ -36,7 +36,7 @@ not an approval.
 ## Checks (re-run by the integrator at candidate `7ac12a0`)
 
 Passed: `pnpm typecheck`; `pnpm lint` (0 problems); `pnpm test` — 7 contracts + 2 ui + 53 web = 62 tests;
-`pnpm contracts:check`; `pnpm build`; `pnpm e2e` — 4 browser journeys; `pnpm --filter @visulog/web
+`pnpm contracts:check`; `pnpm build`; `pnpm e2e` — 4 browser journeys; `pnpm --filter @azmuth/web
 benchmark` — 1 measured run; `cargo test --workspace` — 16 tests, unaffected; `python3
 scripts/check_repo.py`. No servers left running.
 
@@ -75,5 +75,5 @@ Implement SIM-001 (deterministic engine spike) on a branch stacked on
 BOOT-001, GRAPH-001 and UI-001 at their recorded SHAs in dependency order and integrate only what is
 approved. KNOW-001 and all deferred areas remain unauthorized.
 
-Receiving owner: the next session or human continuing VisuLog; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

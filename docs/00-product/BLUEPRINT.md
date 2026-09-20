@@ -1,4 +1,4 @@
-# Canonical blueprint — VisuLog
+# Canonical blueprint — Azmuth
 
 Status: planning; application implementation is NOT authorized.
 

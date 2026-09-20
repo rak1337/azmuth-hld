@@ -42,7 +42,7 @@ layered on the previous one. Rewritten candidates do not inherit any prior appro
 - **R07a** schema constraints derived from the same Rust constants and rule functions, with Rust tests
   asserting each; byte limit enforced at the parse boundary; no success claim for structural checks only.
 - **R07b** returned to pre-review as a focused plan (Option A: a stateless `POST /graphs/validate` added
-  to the existing `visulog-api` app, returning the typed `GraphError` list `visulog-domain` already
+  to the existing `azmuth-api` app, returning the typed `GraphError` list `azmuth-domain` already
   produces; Option B: a generated WebAssembly validator). Not implemented.
 - **R09** `pnpm contracts:check` runs in CI and a test proves the gate exits non-zero on a tampered
   declaration.
@@ -81,5 +81,5 @@ merges the stack in dependency order, runs combined checks on the merged result,
 DONE. If CHANGES_REQUESTED, address findings in the owning branch and request re-review again. The R07b
 plan needs separate pre-code review before implementation.
 
-Receiving owner: the next session or human continuing VisuLog; read `AGENTS.md`,
+Receiving owner: the next session or human continuing Azmuth; read `AGENTS.md`,
 `PROJECT_STATE.yaml` and this handoff first.

@@ -95,11 +95,11 @@ needs.
 |---|---|---|
 | Rust format | `cargo fmt --all -- --check` | exit 0 |
 | Rust lint | `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
-| Domain tests | `cargo test -p visulog-domain` | all fixtures pass |
+| Domain tests | `cargo test -p azmuth-domain` | all fixtures pass |
 | Workspace tests | `cargo test --workspace` | no regression in BOOT-001 checks |
 | Schema drift | `pnpm contracts:check` | generated artifacts match the Rust source |
-| Contract types | `pnpm --filter @visulog/contracts typecheck` | exit 0 |
-| Browser round-trip | `pnpm --filter @visulog/contracts test` | semantic equality after TS round-trip |
+| Contract types | `pnpm --filter @azmuth/contracts typecheck` | exit 0 |
+| Browser round-trip | `pnpm --filter @azmuth/contracts test` | semantic equality after TS round-trip |
 | Repo integrity | `python3 scripts/check_repo.py` | pass |
 
 ## Dependencies and base strategy
