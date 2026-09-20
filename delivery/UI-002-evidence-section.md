@@ -89,9 +89,20 @@ All at 1440x900, in `/Users/5thdimension/Documents/ChatGPT/VisuLog/ui-002-shots/
 | `dark-reloaded.png` | The same document after save, a page reload, and a validated load back from browser storage. |
 | `light-reloaded.png` | The same in light. |
 
+Visually inspected during this task: `dark-empty.png`, `dark-example.png`, `light-example.png`,
+`dark-authored.png` and `light-empty-reduced-motion.png`. The other three are produced by journeys whose
+assertions passed; they were not separately inspected, and nothing in this evidence depends on them.
+
+Two further findings from that inspection, neither blocking:
+
+| Severity | Location | Before | After | Why |
+|---|---|---|---|---|
+| LOW | `packages/ui/src/primitives.css` (`.ui-input`) | In the inspector the behaviour inputs read as plain text because the field border is `--color-border` | not changed; recorded as work to do | A form control should look like one at a glance |
+| LOW | `apps/web/src/components/SystemTree.tsx` | A long relationship row truncates ("Service 1 reads from Databa…") | not changed; the canvas label and the inspector show it in full | The list is a navigation aid, not the only rendering |
+
 ### Design-standard verification
 
-Verdict: **Approve**. No `HIGH` finding is open; the `LOW` rows remain as work to do.
+Verdict: **Approve**. No `HIGH` finding is open; the `MEDIUM` and `LOW` rows above record what was fixed and what remains.
 
 | Severity | Location | Before | After | Why |
 |---|---|---|---|---|
