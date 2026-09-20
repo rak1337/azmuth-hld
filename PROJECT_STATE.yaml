@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "seven_workstreams_integrated_only_ui004_in_flight"
+    "health": "ui004_integrated_user_rejected_surface_ui005_scoped"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -289,6 +289,11 @@
       "packet": "docs/10-project/tasks/GRAPH-004.md",
       "status": "authorized_not_started",
       "note": "Three vocabulary gaps found by KNOW-002 drawing real systems: a WAF cannot be attached to what it protects, a columnar warehouse must say engine 'other', and client-to-CDN is inexpressible."
+    },
+    "UI-005": {
+      "packet": "docs/10-project/tasks/UI-005.md",
+      "status": "authorized_not_started",
+      "note": "The user rejected the UI-004 surface as clunky, over-full and unable to show a single request or a bottleneck's cause. Design direction recorded in docs/02-ui/WORKBENCH_REDESIGN.md."
     }
   }
 }

@@ -14,6 +14,7 @@ here or from a directory index, and the integrity check fails if one is not.
 | Architecture | [SYSTEM_OVERVIEW.md](01-architecture/SYSTEM_OVERVIEW.md) | canonical | you need the boundaries between crates and apps |
 | System Graph | [SYSTEM_GRAPH.md](01-architecture/SYSTEM_GRAPH.md) | superseded draft | you need the pre-implementation design history |
 | UI | [DESIGN_STANDARD.md](02-ui/DESIGN_STANDARD.md), [STACK_ASSESSMENT.md](02-ui/STACK_ASSESSMENT.md) | design standard is binding | you are building or reviewing any browser surface |
+| Workbench redesign | [WORKBENCH_REDESIGN.md](02-ui/WORKBENCH_REDESIGN.md) | binding direction for UI-005 | you are changing how the workbench is navigated |
 | Knowledge | [CONTENT_POLICY.md](03-knowledge/CONTENT_POLICY.md) | living, area deferred | KNOW-001 work happens |
 | Simulation | [CONTRACT.md](04-simulation/CONTRACT.md) | living, partly implemented | you touch simulation semantics or metrics |
 | AI advisor | [ADVISOR_POLICY.md](05-ai/ADVISOR_POLICY.md) | living, area deferred | the advisor milestone is authorized |

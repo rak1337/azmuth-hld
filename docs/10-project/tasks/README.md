@@ -17,6 +17,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-004 | [UI-004.md](UI-004.md) | Authorized, blocked on GRAPH-003 and SIM-003 |
 | KNOW-002 | [KNOW-002.md](KNOW-002.md) | Authorized, blocked on GRAPH-003 |
 | GRAPH-004 | [GRAPH-004.md](GRAPH-004.md) | Authorized, not started; vocabulary gaps found by drawing real systems |
+| UI-005 | [UI-005.md](UI-005.md) | Authorized, not started; request-first redesign per the workbench redesign document |
 | KNOW-001 | [KNOW-001.md](KNOW-001.md) | Implemented on `deepseek/know-001`, unreviewed; packet states the delegated authorization |
 
 ## Closed or awaiting review
