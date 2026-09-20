@@ -243,9 +243,13 @@ impl Engine {
             Some(
                 StopReason::DurationReached | StopReason::TimeBudgetExhausted | StopReason::Drained,
             ) => self.cutoff_ms(),
-            Some(StopReason::EventBudgetExhausted | StopReason::Cancelled) | None => {
-                self.now.millis()
-            }
+            // `Bounded` is raised by the network engine only; the single-station engine never
+            // produces it, and grouping it with the early stops keeps the two engines' observation
+            // rule identical where they overlap.
+            Some(
+                StopReason::EventBudgetExhausted | StopReason::Cancelled | StopReason::Bounded,
+            )
+            | None => self.now.millis(),
         }
     }
 

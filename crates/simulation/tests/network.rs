@@ -1,0 +1,1074 @@
+//! Tests for the multi-station path: graph mapping, routing, conservation, the bounded trace, the
+//! declared buckets, conservation under truncation and every typed refusal.
+//!
+//! Expected values are hand-computed from the derived model and the run inputs, not recorded from a
+//! previous run. The UI-002 example topology is reconstructed here from the packet's table and edge
+//! list, so these tests exercise the same document shape the workbench submits.
+
+use std::collections::BTreeMap;
+
+use azmuth_hld_domain::{
+    DatabaseEngine, Edge, EdgeBehavior, EvictionPolicy, Graph, GraphId, LoadBalancerAlgorithm,
+    Node, NodeId, NodeKind, Provenance, QueueOrdering, Relationship, SourceKind, SourceRef,
+};
+use azmuth_hld_simulation::{
+    LatencyStats, ModelError, Network, NetworkEngine, RunInputs, SimulationReport, StationRole,
+    TraceKind, from_graph,
+};
+
+fn id(value: &str) -> NodeId {
+    NodeId::new(value).expect("test identifier is valid")
+}
+
+fn gid(value: &str) -> GraphId {
+    GraphId::new(value).expect("test identifier is valid")
+}
+
+fn eid(value: &str) -> azmuth_hld_domain::EdgeId {
+    azmuth_hld_domain::EdgeId::new(value).expect("test identifier is valid")
+}
+
+fn node(
+    id_value: &str,
+    kind: NodeKind,
+    configuration: azmuth_hld_domain::NodeConfiguration,
+) -> Node {
+    Node {
+        id: id(id_value),
+        kind,
+        label: format!("{id_value} label"),
+        parent_id: None,
+        technology: None,
+        configuration,
+        source_refs: Vec::new(),
+    }
+}
+
+fn edge(source: &str, relationship: Relationship, target: &str) -> Edge {
+    Edge {
+        // The relationship is part of the identifier so the example's two api->primary edges stay
+        // distinct identifiers, which the contract requires and the mapping then deduplicates.
+        id: eid(&format!("e-{source}-{}-{target}", relationship.as_str())),
+        source: id(source),
+        target: id(target),
+        relationship,
+        behavior: EdgeBehavior::default(),
+    }
+}
+
+fn graph(nodes: Vec<Node>, edges: Vec<Edge>) -> Graph {
+    Graph {
+        schema_version: "0.1.0".to_owned(),
+        graph_id: gid("graph-test"),
+        revision: "rev-0001".to_owned(),
+        nodes,
+        edges,
+        provenance: Provenance {
+            sources: vec![SourceRef {
+                kind: SourceKind::Human,
+                reference: "SIM-002 test".to_owned(),
+                title: None,
+                accessed: None,
+            }],
+            note: None,
+            recorded_at: None,
+        },
+    }
+}
+
+/// The UI-002 web service topology: eight nodes, ten edges, every triple permitted by the matrix.
+fn ui_002_example() -> Graph {
+    let nodes = vec![
+        node("cdn", NodeKind::External, Default::default()),
+        node(
+            "lb",
+            NodeKind::LoadBalancer,
+            azmuth_hld_domain::NodeConfiguration {
+                algorithm: Some(LoadBalancerAlgorithm::RoundRobin),
+                ..Default::default()
+            },
+        ),
+        node(
+            "api",
+            NodeKind::Service,
+            azmuth_hld_domain::NodeConfiguration {
+                replicas: Some(3),
+                ..Default::default()
+            },
+        ),
+        node(
+            "cache",
+            NodeKind::Cache,
+            azmuth_hld_domain::NodeConfiguration {
+                eviction: Some(EvictionPolicy::Lru),
+                ..Default::default()
+            },
+        ),
+        node(
+            "primary",
+            NodeKind::Database,
+            azmuth_hld_domain::NodeConfiguration {
+                engine: Some(DatabaseEngine::Postgres),
+                ..Default::default()
+            },
+        ),
+        node(
+            "replica",
+            NodeKind::Database,
+            azmuth_hld_domain::NodeConfiguration {
+                engine: Some(DatabaseEngine::Postgres),
+                ..Default::default()
+            },
+        ),
+        node(
+            "queue",
+            NodeKind::Queue,
+            azmuth_hld_domain::NodeConfiguration {
+                ordering: Some(QueueOrdering::Fifo),
+                ..Default::default()
+            },
+        ),
+        node(
+            "worker",
+            NodeKind::Worker,
+            azmuth_hld_domain::NodeConfiguration {
+                concurrency: Some(4),
+                ..Default::default()
+            },
+        ),
+    ];
+    let edges = vec![
+        edge("lb", Relationship::RoutesTo, "api"),
+        edge("cdn", Relationship::Calls, "api"),
+        edge("api", Relationship::ReadsFrom, "cache"),
+        edge("api", Relationship::ReadsFrom, "primary"),
+        edge("api", Relationship::WritesTo, "primary"),
+        edge("api", Relationship::ReadsFrom, "replica"),
+        edge("api", Relationship::PublishesTo, "queue"),
+        edge("worker", Relationship::ConsumesFrom, "queue"),
+        edge("worker", Relationship::WritesTo, "primary"),
+        edge("worker", Relationship::ReadsFrom, "cache"),
+    ];
+    graph(nodes, edges)
+}
+
+fn run_inputs() -> RunInputs {
+    RunInputs {
+        id: "sim-002-test".to_owned(),
+        seed: 20_260_920,
+        duration_ms: 1_000,
+        arrival_interval_ms: 20,
+        service_ms: vec![
+            (NodeKind::Service, 20),
+            (NodeKind::Worker, 50),
+            (NodeKind::Database, 30),
+            (NodeKind::Cache, 2),
+            (NodeKind::Queue, 5),
+            (NodeKind::LoadBalancer, 1),
+            (NodeKind::External, 0),
+        ],
+        jitter_ms: 0,
+        queue_capacity: None,
+        ingress: Vec::new(),
+        bucket_ms: 100,
+        max_hops: 64,
+        max_events: 5_000_000,
+        max_sim_time_ms: 86_400_000,
+        max_trace_events: 2_000_000,
+    }
+}
+
+fn example_network(inputs: RunInputs) -> Network {
+    from_graph(ui_002_example(), inputs).expect("the example topology maps")
+}
+
+fn example_report(inputs: RunInputs) -> SimulationReport {
+    NetworkEngine::new(example_network(inputs))
+        .expect("engine builds")
+        .run()
+}
+
+#[test]
+fn the_example_topology_maps_to_one_station_per_node() {
+    let network = example_network(run_inputs());
+
+    assert_eq!(network.stations.len(), 8, "one station per graph node");
+    // Station order is node-identifier order, not document order.
+    let order: Vec<&str> = network
+        .stations
+        .iter()
+        .map(|station| station.id.as_str())
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            "api", "cache", "cdn", "lb", "primary", "queue", "replica", "worker"
+        ]
+    );
+    // Servers come from the document: replicas for a service, concurrency for a worker, one otherwise.
+    let servers: BTreeMap<&str, u32> = network
+        .stations
+        .iter()
+        .map(|station| (station.id.as_str(), station.servers))
+        .collect();
+    assert_eq!(servers["api"], 3);
+    assert_eq!(servers["worker"], 4);
+    assert_eq!(servers["primary"], 1);
+    assert_eq!(servers["cdn"], 1);
+
+    // Ingress is derived from in-degree zero: cdn and lb have no incoming edge, and neither does
+    // worker, whose every edge is outgoing (it consumes from the queue and writes to primary/cache).
+    let ingress: Vec<&str> = network
+        .ingress
+        .iter()
+        .map(|index| network.stations[*index].id.as_str())
+        .collect();
+    assert_eq!(ingress, vec!["cdn", "lb", "worker"]);
+    assert!(network.ingress_derived);
+
+    // external is pass-through: no service time, and its role says so.
+    let cdn = &network.stations[network.index_of("cdn").expect("cdn exists")];
+    assert_eq!(cdn.role, StationRole::PassThrough);
+    assert_eq!(cdn.service_ms, 0);
+    assert!(cdn.is_pass_through());
+
+    // api has four distinct successors (cache, primary, replica, queue); the duplicated
+    // api->primary pairing is one route, not two.
+    let api = &network.stations[network.index_of("api").expect("api exists")];
+    assert_eq!(api.route_count(), 4);
+    assert_eq!(api.deduplicated_edges, 1);
+    assert_eq!(network.deduplicated_edges, 1);
+    assert_eq!(network.routes.len(), 9, "ten edges minus one duplicate");
+
+    // Every assumption the response must carry is present.
+    assert!(
+        network
+            .assumptions
+            .iter()
+            .any(|assumption| assumption.contains("split equally"))
+    );
+    assert!(
+        network
+            .assumptions
+            .iter()
+            .any(|assumption| assumption.contains("unbounded"))
+    );
+    network.audited().expect("the derived model audits clean");
+}
+
+#[test]
+fn conservation_holds_on_the_example_topology() {
+    let report = example_report(run_inputs());
+
+    assert!(report.network.conservation_holds(), "{:?}", report.network);
+    assert_eq!(
+        report.network.arrivals,
+        report.network.completed + report.network.rejected + report.network.in_system
+    );
+    assert!(report.is_final());
+    assert_eq!(report.covered_ms, 1_000);
+    // Per-station conservation, for every station.
+    for station in &report.stations {
+        assert_eq!(
+            station.arrivals,
+            station.completed + station.rejected + station.in_system,
+            "station {} breaks conservation",
+            station.station_id
+        );
+    }
+    // 50 ticks at each of the three ingress nodes: 150 ingress arrivals.
+    assert_eq!(report.network.ingress_arrivals, 150);
+    assert!(report.network.completed > 0);
+    assert_eq!(report.network.truncated_journeys, 0);
+}
+
+#[test]
+fn the_shared_primary_database_is_the_reported_bottleneck() {
+    let report = example_report(run_inputs());
+    let bottleneck = report
+        .network
+        .bottleneck(&report.stations)
+        .expect("at least one station has capacity");
+
+    // The assertion is the reported metric, not the conclusion.
+    assert_eq!(bottleneck.station_id, "primary");
+    let primary = bottleneck
+        .utilisation_permille
+        .expect("primary has capacity");
+    let others: Vec<(&str, Option<u32>)> = report
+        .stations
+        .iter()
+        .filter(|station| station.station_id != "primary")
+        .map(|station| (station.station_id.as_str(), station.utilisation_permille))
+        .collect();
+    assert!(
+        others
+            .iter()
+            .all(|(_, utilisation)| utilisation.unwrap_or(0) < primary),
+        "primary={primary}, others={others:?}"
+    );
+    assert!(primary > 0, "the run must actually load primary");
+    // Hand-computed from the derived model and the run inputs. Three ingress streams (cdn, lb and
+    // worker) each schedule 50 arrivals. cdn passes through to api and lb completes to api, so api
+    // receives 100 arrivals and its three 20ms servers complete 99 of them by the 1000ms cutoff; its
+    // four-way equal split sends 25 of those to primary. worker's four 50ms servers complete 48 of
+    // its 50 arrivals and its three-way split sends 16 to primary. primary therefore receives 41
+    // requests at a 30ms service on one server: the first two are served after short idle gaps
+    // (21-51 and 61-91) and the rest back-to-back from 91ms, so 32 services finish (960ms) and the
+    // service started at 991ms is still running at the boundary, contributing 9ms clipped to it.
+    // 969 of 1000 available server-milliseconds is 969 per-mille.
+    assert_eq!(primary, 969, "hand-computed primary utilisation");
+}
+
+#[test]
+fn a_fan_out_station_reaches_every_distinct_successor_and_a_terminal_station_completes() {
+    let report = example_report(run_inputs());
+    let api = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "api")
+        .expect("api station");
+    let successors = ["cache", "primary", "queue", "replica"];
+    for successor in successors {
+        let station = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == successor)
+            .expect("successor station");
+        assert!(
+            station.arrivals > 0,
+            "fan-out must reach {successor} (arrivals={})",
+            station.arrivals
+        );
+    }
+    // Every station in the example is reachable from the ingress set.
+    for station in &report.stations {
+        assert!(
+            station.arrivals > 0,
+            "station {} never received traffic",
+            station.station_id
+        );
+    }
+    // A request that reaches a station with no successors ends its journey there. The terminal set of
+    // the example is cache, primary, replica and queue, each reachable from api and worker.
+    let terminal = ["cache", "primary", "replica", "queue"];
+    let completions: u64 = report
+        .stations
+        .iter()
+        .filter(|station| terminal.contains(&station.station_id.as_str()))
+        .map(|station| station.completed)
+        .sum();
+    assert!(completions > 0);
+    assert_eq!(report.network.completed, completions);
+
+    // api recorded a route; a terminal station recorded a journey end.
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.station_id == "api" && event.kind == TraceKind::Route)
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.station_id == "primary" && event.kind == TraceKind::JourneyEnd)
+    );
+    let _ = api;
+}
+
+#[test]
+fn equal_split_reaches_every_successor_of_a_pure_fan_out() {
+    // One service with three distinct terminal caches: the service's completions must split 3 ways.
+    let nodes = vec![
+        node(
+            "fan",
+            NodeKind::Service,
+            azmuth_hld_domain::NodeConfiguration {
+                replicas: Some(1),
+                ..Default::default()
+            },
+        ),
+        node(
+            "a",
+            NodeKind::Cache,
+            azmuth_hld_domain::NodeConfiguration {
+                eviction: Some(EvictionPolicy::Lru),
+                ..Default::default()
+            },
+        ),
+        node(
+            "b",
+            NodeKind::Cache,
+            azmuth_hld_domain::NodeConfiguration {
+                eviction: Some(EvictionPolicy::Lru),
+                ..Default::default()
+            },
+        ),
+        node(
+            "c",
+            NodeKind::Cache,
+            azmuth_hld_domain::NodeConfiguration {
+                eviction: Some(EvictionPolicy::Lru),
+                ..Default::default()
+            },
+        ),
+    ];
+    let edges = vec![
+        edge("fan", Relationship::ReadsFrom, "a"),
+        edge("fan", Relationship::ReadsFrom, "b"),
+        edge("fan", Relationship::ReadsFrom, "c"),
+    ];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["fan".to_owned()];
+    inputs.arrival_interval_ms = 10;
+    // 100 arrivals over one second. A 5ms service on the one server (200/s) keeps up with the 10ms
+    // inter-arrival time, so all 100 of them complete at fan and the 100 completions split three
+    // ways: 34, 33, 33.
+    inputs.service_ms = vec![(NodeKind::Service, 5), (NodeKind::Cache, 2)];
+    let network = from_graph(graph(nodes, edges), inputs).expect("fan-out maps");
+    let mut engine = NetworkEngine::new(network).expect("engine builds");
+    let report = engine.run();
+
+    assert!(report.network.conservation_holds());
+    let arrivals: Vec<(&str, u64)> = report
+        .stations
+        .iter()
+        .filter(|station| ["a", "b", "c"].contains(&station.station_id.as_str()))
+        .map(|station| (station.station_id.as_str(), station.arrivals))
+        .collect();
+    assert_eq!(arrivals.len(), 3);
+    for (id, count) in &arrivals {
+        assert!(*count > 0, "successor {id} received no traffic");
+        // 100 completions split equally: 34, 33, 33 by construction.
+        assert!(
+            (33..=34).contains(count),
+            "successor {id} received {count}, not an equal share of 100"
+        );
+    }
+    // Every fan completion routed, and each cache is terminal.
+    let fan = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "fan")
+        .expect("fan station");
+    assert_eq!(fan.completed, 100);
+    assert_eq!(report.network.completed, 100);
+    assert_eq!(
+        report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::Route)
+            .count() as u64,
+        fan.completed
+    );
+}
+
+#[test]
+fn a_duplicated_edge_pair_is_counted_once_and_reported_as_deduplicated() {
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let edges = vec![
+        edge("svc", Relationship::ReadsFrom, "db"),
+        Edge {
+            id: eid("e-svc-db-write"),
+            source: id("svc"),
+            target: id("db"),
+            relationship: Relationship::WritesTo,
+            behavior: EdgeBehavior::default(),
+        },
+    ];
+    let network = from_graph(graph(nodes, edges), run_inputs()).expect("duplicate pair maps");
+    let svc = &network.stations[network.index_of("svc").expect("svc exists")];
+    assert_eq!(svc.route_count(), 1, "the pair is one route");
+    assert_eq!(svc.deduplicated_edges, 1);
+    assert_eq!(network.routes.len(), 1);
+    assert!(
+        network
+            .assumptions
+            .iter()
+            .any(|assumption| assumption.contains("1 edge pairing(s) were deduplicated"))
+    );
+    // The retained trace shows exactly one route kind and the database sees every request once.
+    let report = NetworkEngine::new(network).expect("engine builds").run();
+    assert!(report.network.conservation_holds());
+    let db = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "db")
+        .expect("db station");
+    let svc = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "svc")
+        .expect("svc station");
+    assert_eq!(
+        db.arrivals, svc.completed,
+        "a duplicated pair must not double the downstream load"
+    );
+}
+
+#[test]
+fn a_pass_through_external_station_has_no_capacity_and_never_queues() {
+    let report = example_report(run_inputs());
+    let cdn = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "cdn")
+        .expect("cdn station");
+    assert!(cdn.pass_through);
+    assert_eq!(cdn.capacity_ms, 0);
+    assert_eq!(cdn.busy_ms, 0);
+    assert_eq!(cdn.utilisation_permille, None);
+    assert_eq!(cdn.rejected, 0);
+    // Its requests complete in zero simulated time and immediately route on.
+    assert_eq!(cdn.completed, cdn.arrivals);
+    let cdn_events: Vec<&azmuth_hld_simulation::TraceEvent> = report
+        .trace
+        .iter()
+        .filter(|event| event.station_id == "cdn")
+        .collect();
+    assert!(
+        cdn_events
+            .iter()
+            .any(|event| event.kind == TraceKind::Route)
+    );
+    for event in cdn_events {
+        assert_eq!(event.queue_depth, 0, "a pass-through station never queues");
+    }
+}
+
+#[test]
+fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
+    let report = example_report(run_inputs());
+    assert!(
+        !report.truncation.truncated,
+        "this fixture must retain every event so the walk covers the whole run"
+    );
+
+    for (index, station) in report.stations.iter().enumerate() {
+        let events: Vec<&azmuth_hld_simulation::TraceEvent> = report
+            .trace
+            .iter()
+            .filter(|event| event.station == index)
+            .collect();
+
+        // Walk the events and rebuild queue depth and busy count from the events alone.
+        let mut queue = 0_u64;
+        let mut busy = 0_u32;
+        let mut completions = 0_u64;
+        let mut arrivals = 0_u64;
+        let mut rejections = 0_u64;
+        let mut busy_ms = 0_u64;
+        let mut open: BTreeMap<u64, u64> = BTreeMap::new();
+        for event in &events {
+            match event.kind {
+                TraceKind::Arrival => arrivals += 1,
+                TraceKind::Enqueue => queue += 1,
+                TraceKind::ServiceStart => {
+                    queue = queue.saturating_sub(1);
+                    busy += 1;
+                    open.insert(event.request, event.time_ms);
+                }
+                TraceKind::ServiceEnd => {
+                    completions += 1;
+                    busy = busy.saturating_sub(1);
+                    if let Some(started) = open.remove(&event.request) {
+                        let end = event.time_ms.min(report.covered_ms);
+                        busy_ms += end.saturating_sub(started);
+                    }
+                }
+                TraceKind::Rejection => rejections += 1,
+                TraceKind::Route | TraceKind::JourneyEnd => {}
+            }
+            assert_eq!(
+                event.queue_depth, queue,
+                "{} queue depth at sequence {} disagrees with the events",
+                station.station_id, event.sequence
+            );
+            assert_eq!(
+                event.busy_servers, busy,
+                "{} busy servers at sequence {} disagrees with the events",
+                station.station_id, event.sequence
+            );
+            assert!(
+                busy <= station.servers.max(1),
+                "{} reports {busy} busy servers but owns {}",
+                station.station_id,
+                station.servers
+            );
+        }
+        // Any service still open at the observation boundary is clipped to it.
+        for started in open.values() {
+            busy_ms += report.covered_ms.saturating_sub(*started);
+        }
+
+        assert_eq!(
+            arrivals, station.arrivals,
+            "{} arrivals",
+            station.station_id
+        );
+        assert_eq!(
+            completions, station.completed,
+            "{} completions",
+            station.station_id
+        );
+        assert_eq!(
+            rejections, station.rejected,
+            "{} rejections",
+            station.station_id
+        );
+        assert_eq!(
+            busy_ms, station.busy_ms,
+            "{} busy time reconstructed from the trace",
+            station.station_id
+        );
+    }
+}
+
+#[test]
+fn completions_carry_station_and_end_to_end_latency() {
+    let report = example_report(run_inputs());
+    let samples: Vec<u64> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::ServiceEnd)
+        .filter_map(|event| event.station_latency_ms)
+        .collect();
+    assert!(!samples.is_empty());
+    // No jitter is declared, so every api completion takes exactly the declared 20ms.
+    let api_samples: Vec<u64> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::ServiceEnd && event.station_id == "api")
+        .filter_map(|event| event.station_latency_ms)
+        .collect();
+    assert!(api_samples.iter().all(|sample| *sample == 20));
+
+    // End-to-end latency is recorded for completions and journey ends, and is never below the sum of
+    // the station latencies it contains (it can only be larger, never smaller).
+    let journey_ends: Vec<u64> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::JourneyEnd)
+        .filter_map(|event| event.end_to_end_latency_ms)
+        .collect();
+    assert_eq!(journey_ends.len() as u64, report.network.completed);
+    assert_eq!(
+        report.network.end_to_end_latency.count(),
+        report.network.completed
+    );
+
+    // The per-station aggregate is the sample set the completions carry.
+    for station in &report.stations {
+        match &station.latency {
+            LatencyStats::Unavailable => assert_eq!(station.completed, 0),
+            LatencyStats::Available { count, .. } => {
+                assert_eq!(*count, station.completed, "{}", station.station_id)
+            }
+        }
+    }
+}
+
+#[test]
+fn buckets_are_declared_and_sum_to_the_aggregate_metrics() {
+    let report = example_report(run_inputs());
+
+    assert_eq!(report.bucket_width_ms, 100);
+    assert_eq!(report.bucket_count, 10);
+    assert_eq!(report.series.len(), report.stations.len());
+    for series in &report.series {
+        assert_eq!(series.buckets.len() as u64, report.bucket_count);
+        let station = report
+            .stations
+            .iter()
+            .find(|station| station.station == series.station)
+            .expect("series has a station");
+        let arrivals: u64 = series.buckets.iter().map(|bucket| bucket.arrivals).sum();
+        let completions: u64 = series.buckets.iter().map(|bucket| bucket.completions).sum();
+        let rejections: u64 = series.buckets.iter().map(|bucket| bucket.rejections).sum();
+        let busy: u64 = series.buckets.iter().map(|bucket| bucket.busy_ms).sum();
+        assert_eq!(arrivals, station.arrivals, "{}", station.station_id);
+        assert_eq!(completions, station.completed, "{}", station.station_id);
+        assert_eq!(rejections, station.rejected, "{}", station.station_id);
+        assert_eq!(busy, station.busy_ms, "{}", station.station_id);
+        for (index, bucket) in series.buckets.iter().enumerate() {
+            assert_eq!(bucket.index, index as u64);
+            assert_eq!(bucket.start_ms, index as u64 * 100);
+            assert_eq!(bucket.end_ms, (index as u64 + 1) * 100);
+            let expected_capacity_ms = if station.pass_through {
+                // A pass-through station owns no server, so it has no capacity in any bucket.
+                0
+            } else {
+                station.servers as u64 * 100
+            };
+            assert_eq!(bucket.capacity_ms, expected_capacity_ms);
+            if bucket.capacity_ms == 0 {
+                assert_eq!(bucket.utilisation_permille, None);
+            } else {
+                assert_eq!(
+                    bucket.utilisation_permille,
+                    Some((bucket.busy_ms * 1_000 / bucket.capacity_ms) as u32)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn truncation_reports_kept_and_dropped_counts_and_preserves_metrics() {
+    let mut inputs = run_inputs();
+    inputs.max_trace_events = 50;
+    let report = example_report(inputs);
+
+    assert!(report.truncation.truncated, "a cap of 50 must truncate");
+    assert_eq!(report.truncation.kept, 50);
+    assert_eq!(
+        report.truncation.dropped,
+        report.truncation.total - report.truncation.kept
+    );
+    assert!(report.truncation.dropped > 0);
+    assert_eq!(report.trace.len(), 50);
+    assert_eq!(
+        report.truncation.first_retained_sequence,
+        report.trace.first().map(|event| event.sequence)
+    );
+    assert_eq!(
+        report.truncation.last_retained_sequence,
+        report.trace.last().map(|event| event.sequence)
+    );
+    // One processed event can emit several typed trace events (an arrival also enqueues or is
+    // rejected; a completion also routes or ends a journey), so the trace total is at least the
+    // number of processed events, and is exactly what was kept plus what was dropped.
+    assert!(report.truncation.total >= report.events_processed);
+    assert_eq!(
+        report.truncation.total,
+        report.truncation.kept + report.truncation.dropped
+    );
+
+    // Aggregates are unaffected by the truncation, and conservation still holds.
+    let untruncated = example_report(run_inputs());
+    assert_eq!(report.network.arrivals, untruncated.network.arrivals);
+    assert_eq!(report.network.completed, untruncated.network.completed);
+    assert_eq!(report.network.rejected, untruncated.network.rejected);
+    assert_eq!(report.stations, untruncated.stations);
+    assert_eq!(report.series, untruncated.series);
+    assert!(report.network.conservation_holds());
+    // The retained window is contiguous: sequence numbers rise by one.
+    for pair in report.trace.windows(2) {
+        assert_eq!(pair[1].sequence, pair[0].sequence + 1);
+    }
+}
+
+#[test]
+fn the_same_inputs_replay_the_same_report_and_seeds_diverge() {
+    let first = example_report(run_inputs());
+    let second = example_report(run_inputs());
+    assert_eq!(first, second, "the same seed must replay byte for byte");
+    assert_eq!(first.trace, second.trace, "and the same trace");
+
+    let mut with_jitter = run_inputs();
+    with_jitter.jitter_ms = 5;
+    let jittered_first = example_report(with_jitter.clone());
+    let jittered_second = example_report(with_jitter.clone());
+    assert_eq!(jittered_first, jittered_second);
+
+    let mut other_seed = with_jitter;
+    other_seed.seed = 20_260_921;
+    let third = example_report(other_seed);
+    assert_ne!(
+        jittered_first.trace, third.trace,
+        "a different seed must produce a different trace when jitter is declared"
+    );
+}
+
+#[test]
+fn a_snapshot_resumes_to_the_same_report() {
+    let uninterrupted = example_report(run_inputs());
+
+    let mut engine = NetworkEngine::new(example_network(run_inputs())).expect("engine builds");
+    for _ in 0..25 {
+        assert!(engine.step().is_some());
+    }
+    let snapshot = engine.snapshot();
+    let stepped = engine.run();
+
+    let mut restored = snapshot.restore();
+    let resumed = restored.run();
+    assert_eq!(stepped, uninterrupted);
+    assert_eq!(resumed, uninterrupted);
+}
+
+/// One out-of-bounds case: the run input it should name and how to make it invalid.
+type OutOfBoundsCase = (&'static str, Box<dyn Fn(&mut RunInputs)>);
+
+#[test]
+fn run_inputs_out_of_bounds_are_refused_by_field() {
+    let cases: Vec<OutOfBoundsCase> = vec![
+        (
+            "id",
+            Box::new(|run: &mut RunInputs| run.id = " ".to_owned()),
+        ),
+        (
+            "duration_ms",
+            Box::new(|run: &mut RunInputs| run.duration_ms = 0),
+        ),
+        (
+            "arrival_interval_ms",
+            Box::new(|run: &mut RunInputs| run.arrival_interval_ms = 0),
+        ),
+        (
+            "jitter_ms",
+            Box::new(|run: &mut RunInputs| run.jitter_ms = u64::MAX),
+        ),
+        (
+            "bucket_ms",
+            Box::new(|run: &mut RunInputs| run.bucket_ms = 0),
+        ),
+        ("max_hops", Box::new(|run: &mut RunInputs| run.max_hops = 0)),
+        (
+            "max_events",
+            Box::new(|run: &mut RunInputs| run.max_events = 0),
+        ),
+        (
+            "max_sim_time_ms",
+            Box::new(|run: &mut RunInputs| run.max_sim_time_ms = 0),
+        ),
+        (
+            "max_trace_events",
+            Box::new(|run: &mut RunInputs| run.max_trace_events = 0),
+        ),
+        (
+            "queue_capacity",
+            Box::new(|run: &mut RunInputs| run.queue_capacity = Some(0)),
+        ),
+    ];
+    for (field, mutate) in cases {
+        let mut inputs = run_inputs();
+        mutate(&mut inputs);
+        match from_graph(ui_002_example(), inputs) {
+            Err(ModelError::RunInputOutOfBounds {
+                field: reported, ..
+            }) => {
+                assert_eq!(reported, field)
+            }
+            other => panic!("expected {field} to be out of bounds, got {other:?}"),
+        }
+    }
+
+    let mut inputs = run_inputs();
+    inputs.ingress = (0..=azmuth_hld_simulation::MAX_INGRESS)
+        .map(|index| format!("n{index}"))
+        .collect();
+    assert_eq!(
+        from_graph(ui_002_example(), inputs),
+        Err(ModelError::TooMuchIngress)
+    );
+}
+
+#[test]
+fn an_unmappable_graph_is_refused_with_a_typed_error() {
+    // No nodes.
+    assert_eq!(
+        from_graph(graph(Vec::new(), Vec::new()), run_inputs()),
+        Err(ModelError::NoNodes)
+    );
+
+    // A dependency cycle: every node has an incoming edge, so in-degree zero derives no ingress.
+    // Service->Service Calls is inside the relationship matrix, so the validator accepts the document
+    // and the refusal is the mapping's, which is what this case is about.
+    let nodes = vec![
+        node("a", NodeKind::Service, Default::default()),
+        node("b", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![
+        edge("a", Relationship::Calls, "b"),
+        Edge {
+            id: eid("e-b-a"),
+            source: id("b"),
+            target: id("a"),
+            relationship: Relationship::Calls,
+            behavior: EdgeBehavior::default(),
+        },
+    ];
+    assert_eq!(
+        from_graph(graph(nodes, edges), run_inputs()),
+        Err(ModelError::NoIngress)
+    );
+
+    // An ingress with no outgoing route cannot complete a request.
+    let nodes = vec![node("lonely", NodeKind::Cache, Default::default())];
+    assert_eq!(
+        from_graph(graph(nodes, Vec::new()), run_inputs()),
+        Err(ModelError::IngressWithoutRoute {
+            id: "lonely".to_owned()
+        })
+    );
+
+    // A named ingress that is not a node.
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["ghost".to_owned()];
+    assert_eq!(
+        from_graph(ui_002_example(), inputs),
+        Err(ModelError::UnknownIngress {
+            id: "ghost".to_owned()
+        })
+    );
+
+    // A worker may declare up to 1_000_000 of concurrency, more than the engine will size. No
+    // relationship in the matrix can target a worker, so the worker is an ingress with a route of its
+    // own; the document is valid and the refusal is the mapping's.
+    let nodes = vec![
+        node(
+            "wide",
+            NodeKind::Worker,
+            azmuth_hld_domain::NodeConfiguration {
+                concurrency: Some(1_000_000),
+                ..Default::default()
+            },
+        ),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let edges = vec![edge("wide", Relationship::WritesTo, "db")];
+    match from_graph(graph(nodes, edges), run_inputs()) {
+        Err(ModelError::TooManyServers { id, servers }) => {
+            assert_eq!(id, "wide");
+            assert_eq!(servers, 1_000_000);
+        }
+        other => panic!("expected TooManyServers, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_graph_the_validator_rejects_is_refused_before_it_can_be_run() {
+    // A dangling edge: the validator's DANGLING_EDGE, carried through as the validator's verdict.
+    let nodes = vec![node("svc", NodeKind::Service, Default::default())];
+    let edges = vec![edge("svc", Relationship::ReadsFrom, "missing")];
+    match from_graph(graph(nodes, edges), run_inputs()) {
+        Err(ModelError::ValidatorRejected { errors }) => {
+            assert!(!errors.is_empty());
+            assert!(
+                errors
+                    .iter()
+                    .any(|(code, path)| code == "DanglingEdge" && path.contains("/target")),
+                "{errors:?}"
+            );
+        }
+        other => panic!("expected ValidatorRejected, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_queue_bound_rejects_overload_and_still_conserves() {
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let edges = vec![edge("svc", Relationship::ReadsFrom, "db")];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["svc".to_owned()];
+    inputs.arrival_interval_ms = 10;
+    inputs.service_ms = vec![(NodeKind::Service, 200), (NodeKind::Database, 5)];
+    inputs.queue_capacity = Some(1);
+    let network = from_graph(graph(nodes, edges), inputs).expect("bounded queue maps");
+    let report = NetworkEngine::new(network).expect("engine builds").run();
+
+    assert!(report.network.conservation_holds());
+    let svc = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "svc")
+        .expect("svc station");
+    assert!(
+        svc.rejected > 0,
+        "a capacity-1 queue must reject under overload"
+    );
+    assert_eq!(svc.arrivals, svc.completed + svc.rejected + svc.in_system);
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Rejection)
+    );
+    // The bucket series carries the rejections too.
+    let series = report
+        .series
+        .iter()
+        .find(|series| series.station_id == "svc")
+        .expect("svc series");
+    let rejected: u64 = series.buckets.iter().map(|bucket| bucket.rejections).sum();
+    assert_eq!(rejected, svc.rejected);
+}
+
+#[test]
+fn an_event_budget_stops_early_and_still_conserves() {
+    let mut inputs = run_inputs();
+    inputs.max_events = 40;
+    let mut engine = NetworkEngine::new(example_network(inputs)).expect("engine builds");
+    let report = engine.run();
+
+    assert_eq!(
+        report.stop,
+        Some(azmuth_hld_simulation::StopReason::EventBudgetExhausted)
+    );
+    assert_eq!(report.events_processed, 40);
+    assert_eq!(report.covered_ms, engine.now().millis());
+    assert!(report.network.conservation_holds(), "{:?}", report.network);
+    // The trace cap is two million, far above what 40 processed events emit, so nothing was dropped.
+    assert!(!report.truncation.truncated);
+    assert_eq!(report.trace.len() as u64, report.truncation.total);
+}
+
+#[test]
+fn a_cyclic_route_ends_at_the_declared_hop_bound_rather_than_running_forever() {
+    // a -> b -> a is a legal contract graph (dependency cycles are permitted) and would route
+    // forever. The hop bound ends each journey and reports it.
+    let nodes = vec![
+        node(
+            "a",
+            NodeKind::Service,
+            azmuth_hld_domain::NodeConfiguration {
+                replicas: Some(1),
+                ..Default::default()
+            },
+        ),
+        node(
+            "b",
+            NodeKind::Service,
+            azmuth_hld_domain::NodeConfiguration {
+                replicas: Some(1),
+                ..Default::default()
+            },
+        ),
+    ];
+    let edges = vec![
+        Edge {
+            id: eid("e-a-b"),
+            source: id("a"),
+            target: id("b"),
+            relationship: Relationship::Calls,
+            behavior: EdgeBehavior::default(),
+        },
+        Edge {
+            id: eid("e-b-a"),
+            source: id("b"),
+            target: id("a"),
+            relationship: Relationship::Calls,
+            behavior: EdgeBehavior::default(),
+        },
+    ];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["a".to_owned()];
+    inputs.max_hops = 4;
+    inputs.duration_ms = 100;
+    inputs.arrival_interval_ms = 100;
+    inputs.bucket_ms = 100;
+    let network = from_graph(graph(nodes, edges), inputs).expect("cycle maps");
+    let report = NetworkEngine::new(network).expect("engine builds").run();
+
+    assert!(report.network.truncated_journeys > 0);
+    assert!(report.network.conservation_holds(), "{:?}", report.network);
+    assert_eq!(report.network.completed, report.network.truncated_journeys);
+}

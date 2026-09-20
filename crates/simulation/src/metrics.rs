@@ -3,8 +3,11 @@
 //! Every number here comes from an event the engine actually processed. Denominators are explicit, and an
 //! empty sample set is reported as unavailable rather than as zero.
 
+use serde::Serialize;
+
 /// Latency statistics over completed requests.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
 pub enum LatencyStats {
     /// No request completed inside the covered window, so no sample exists.
     Unavailable,
@@ -57,7 +60,8 @@ impl LatencyStats {
 }
 
 /// Why a run stopped.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum StopReason {
     /// The next scheduled event lies beyond the planned window.
     DurationReached,
@@ -69,6 +73,12 @@ pub enum StopReason {
     TimeBudgetExhausted,
     /// The caller cancelled the run.
     Cancelled,
+    /// A network run stopped at a declared work bound instead of at a time bound.
+    ///
+    /// The network engine raises this when the scheduler's sequence space or the modelled routing
+    /// depth would otherwise be exceeded, so the bound is reported rather than silently clamped. The
+    /// single-station engine never raises it.
+    Bounded,
 }
 
 /// Everything a run reports. All values derive from processed events.

@@ -75,6 +75,7 @@ version = "0.0.0"
 dependencies = [
  "axum",
  "azmuth-hld-domain",
+ "azmuth-hld-simulation",
  "serde",
  "serde_json",
  "tokio",
@@ -98,6 +99,8 @@ name = "azmuth-hld-simulation"
 version = "0.0.0"
 dependencies = [
  "azmuth-hld-domain",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

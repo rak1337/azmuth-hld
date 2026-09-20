@@ -418,7 +418,7 @@ fn metrics_echo_the_run_inputs_for_provenance() {
 
     assert_eq!(metrics.scenario_id, "provenance");
     assert_eq!(metrics.graph_revision, "graph-fixture-revision");
-    assert_eq!(metrics.model_version, "sim-0.2.0");
+    assert_eq!(metrics.model_version, "sim-0.3.0");
     assert_eq!(metrics.seed, 20_260_920);
     assert_eq!(metrics.planned_duration_ms, 500);
 }

@@ -1,0 +1,1236 @@
+//! Multi-station execution, the bounded event trace and the declared time buckets.
+//!
+//! The engine is a discrete-event scheduler whose ordering is strictly `(time, sequence)`, exactly as
+//! the single-station engine orders events. `sequence` is assigned when an event is scheduled, so an
+//! event scheduled earlier at the same timestamp is processed first, and a run replays exactly.
+//!
+//! Semantics a reviewer should be able to check from the code:
+//!
+//! - **One station per node**, derived by [`crate::model::from_graph`]. Each station owns its queue,
+//!   its server pool and its latency samples.
+//! - **A completed request routes to its successors.** Traffic is split equally, implemented as a
+//!   deterministic round-robin over the station's successor list in station order: the first request a
+//!   station completes goes to its first successor, the second to its second, and so on. This is the
+//!   equal-split assumption ADR-0011 declares, made reproducible rather than sampled. A route is one
+//!   request, not a fork: a station with `n` successors gives each of them one in every `n`
+//!   completions. A duplicated edge pair cannot inflate the count because the mapping deduplicated it
+//!   before the run.
+//! - **`external` stations are pass-through**: no queue, no server and no service time, so a request
+//!   crosses one in zero simulated time and occupies no capacity. Their capacity is zero, so
+//!   utilisation is reported as unavailable rather than as a percentage of nothing. A pass-through
+//!   with an outgoing edge forwards its demand like any other station; one without is terminal.
+//! - **End-to-end latency** is measured from the request's creation, which is the arrival instant at
+//!   the ingress station that created it, to the completion that ends its journey.
+//! - **The only randomness is SplitMix64**, seeded from the run inputs and drawn once per service
+//!   start to produce the jitter.
+//! - **The trace is a retained suffix.** When the retained count reaches `max_trace_events`, the
+//!   oldest event is dropped. Kept and dropped counts are always reported, so truncation is never
+//!   silent.
+//! - **Aggregates and buckets are accumulated as events happen**, not read back from the trace, so
+//!   truncating the trace never changes a metric or a bucket. Only the trace itself shrinks.
+//! - **The buckets are a declared reduction** of the same events by the same width: exact counts and
+//!   exact busy time, with queue depth as a declared time-weighted reduction over bucket boundaries.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use serde::Serialize;
+
+use crate::event::SimTime;
+use crate::metrics::{LatencyStats, StopReason};
+use crate::model::Network;
+use crate::rng::SplitMix64;
+
+/// Largest schedulable timestamp. Bounded so the scheduler's key arithmetic cannot overflow.
+pub const MAX_SCHEDULABLE_MS: u64 = (1 << 40) - 1;
+/// Largest schedulable sequence number.
+pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
+
+/// One entry of the bounded event trace.
+///
+/// Every field derives from an event the engine processed. `queue_depth` and `busy_servers` are the
+/// state **after** the event's action, so a frame rendered between two consecutive events is exact
+/// without the client inferring anything.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TraceEvent {
+    /// Global event sequence, in processing order.
+    pub sequence: u64,
+    /// Simulated time in whole milliseconds.
+    pub time_ms: u64,
+    /// Station index in the derived model's station order.
+    pub station: usize,
+    /// Node identifier of that station.
+    pub station_id: String,
+    /// Request identity.
+    pub request: u64,
+    /// What happened.
+    pub kind: TraceKind,
+    /// Waiting requests at this station after the event.
+    pub queue_depth: u64,
+    /// Occupied servers at this station after the event.
+    pub busy_servers: u32,
+    /// For a service completion: how long this request occupied this station.
+    pub station_latency_ms: Option<u64>,
+    /// For a service completion or a journey end: how long this request has been in the system.
+    pub end_to_end_latency_ms: Option<u64>,
+}
+
+impl TraceEvent {
+    /// Reports whether this event is a service completion.
+    pub fn is_completion(&self) -> bool {
+        matches!(self.kind, TraceKind::ServiceEnd)
+    }
+}
+
+/// What a trace event records.
+///
+/// The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
+/// diverging, so a client can key on either.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TraceKind {
+    /// A request enters a station.
+    Arrival,
+    /// A request joins a station's waiting line.
+    Enqueue,
+    /// A request begins service on one of a station's servers.
+    ServiceStart,
+    /// A request finishes service at a station.
+    ServiceEnd,
+    /// A request was refused because the station's queue was full.
+    Rejection,
+    /// A completed request leaves a station for its next station.
+    Route,
+    /// A request finished its journey and left the modelled system.
+    JourneyEnd,
+}
+
+impl TraceKind {
+    /// Stable wire name, used by every serialized form of the trace.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Arrival => "arrival",
+            Self::Enqueue => "enqueue",
+            Self::ServiceStart => "service_start",
+            Self::ServiceEnd => "service_end",
+            Self::Rejection => "rejection",
+            Self::Route => "route",
+            Self::JourneyEnd => "journey_end",
+        }
+    }
+}
+
+/// The request's own state, which is all a routing decision needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RequestState {
+    /// Simulated time the ingress arrival created it.
+    created_ms: u64,
+    /// Stations already traversed, which bounds a routing cycle.
+    hops: u32,
+    /// Set when the hop bound was reached, so the successor ends the journey on arrival.
+    end_on_arrival: bool,
+    /// Set when this request was created by an ingress stream rather than by a route.
+    ///
+    /// The engine allocates one identity per created request from a single counter, so this flag — not
+    /// a comparison against the current state length — is what makes an arrival an ingress arrival.
+    origin_ingress: bool,
+}
+
+/// One schedulable event. The network engine's own closed vocabulary; it deliberately does not extend
+/// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Scheduled {
+    Arrival {
+        station: usize,
+        request: u64,
+    },
+    ServiceStart {
+        station: usize,
+        request: u64,
+        server: usize,
+    },
+    ServiceEnd {
+        station: usize,
+        request: u64,
+        server: usize,
+    },
+}
+
+/// Bucketed series for one station.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Bucket {
+    /// Zero-based bucket index.
+    pub index: u64,
+    /// Inclusive start of the bucket, in whole milliseconds.
+    pub start_ms: u64,
+    /// Exclusive end of the bucket, in whole milliseconds.
+    pub end_ms: u64,
+    /// Time-weighted mean waiting-request count over the bucket, in whole requests.
+    pub mean_queue_depth: u64,
+    /// Largest waiting-request count observed inside the bucket.
+    pub max_queue_depth: u64,
+    /// Server time occupied inside the bucket, in milliseconds.
+    pub busy_ms: u64,
+    /// Server time available inside the bucket: `servers * (end_ms - start_ms)`.
+    pub capacity_ms: u64,
+    /// `busy_ms / capacity_ms` in whole per-mille, truncated. `None` when capacity is zero, which is
+    /// the case for a pass-through station.
+    pub utilisation_permille: Option<u32>,
+    /// Requests that arrived at this station inside the bucket.
+    pub arrivals: u64,
+    /// Requests that completed service at this station inside the bucket.
+    pub completions: u64,
+    /// Requests refused at this station inside the bucket.
+    pub rejections: u64,
+}
+
+/// Declared time buckets for one station.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StationSeries {
+    /// Station index.
+    pub station: usize,
+    /// Node identifier.
+    pub station_id: String,
+    /// Buckets in ascending time order.
+    pub buckets: Vec<Bucket>,
+}
+
+/// The truncation report. Truncation is never silent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Truncation {
+    /// Whether any trace event was dropped.
+    pub truncated: bool,
+    /// Trace events retained.
+    pub kept: u64,
+    /// Trace events dropped from the front of the retained window.
+    pub dropped: u64,
+    /// Total trace events the engine generated.
+    pub total: u64,
+    /// Global sequence of the first retained event, when any were retained.
+    pub first_retained_sequence: Option<u64>,
+    /// Global sequence of the last retained event, when any were retained.
+    pub last_retained_sequence: Option<u64>,
+}
+
+/// Per-station metrics. Every value derives from events the engine processed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StationMetrics {
+    /// Station index.
+    pub station: usize,
+    /// Node identifier.
+    pub station_id: String,
+    /// Node kind as its stable wire name.
+    pub kind: &'static str,
+    /// Server count the model derived.
+    pub servers: u32,
+    /// Whether the station is a pass-through and therefore has no capacity.
+    pub pass_through: bool,
+    /// Requests that arrived at this station.
+    pub arrivals: u64,
+    /// Requests that completed service here.
+    pub completed: u64,
+    /// Requests refused here because the queue was full.
+    pub rejected: u64,
+    /// Requests arrived, not completed and not rejected, when the run stopped.
+    pub in_system: u64,
+    /// Server time occupied, including service in progress at the boundary, clipped to it.
+    pub busy_ms: u64,
+    /// Server time available: `servers * covered_ms`.
+    pub capacity_ms: u64,
+    /// Busy time over capacity in whole per-mille, or `None` when capacity is zero.
+    pub utilisation_permille: Option<u32>,
+    /// Per-request latency through this station, over every completion it processed.
+    pub latency: LatencyStats,
+}
+
+/// Network totals and end-to-end metrics.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NetworkMetrics {
+    /// Requests that entered at an ingress.
+    pub ingress_arrivals: u64,
+    /// Request-arrivals summed over every station.
+    pub arrivals: u64,
+    /// Requests that finished their journey.
+    pub completed: u64,
+    /// Requests refused at a full queue.
+    pub rejected: u64,
+    /// Requests still in the system when the run stopped.
+    pub in_system: u64,
+    /// Journeys ended at the declared hop bound rather than by reaching a terminal station.
+    pub truncated_journeys: u64,
+    /// Server time occupied across the network.
+    pub busy_ms: u64,
+    /// Server time available across the network: `sum(servers) * covered_ms`.
+    pub capacity_ms: u64,
+    /// Busy time over capacity in whole per-mille, or `None` when capacity is zero.
+    pub utilisation_permille: Option<u32>,
+    /// End-to-end latency from ingress arrival to journey end.
+    pub end_to_end_latency: LatencyStats,
+}
+
+impl NetworkMetrics {
+    /// Reports whether every request-arrival is accounted for.
+    ///
+    /// The identity is `arrivals == completed + rejected + in_system`. A run that violates it has lost
+    /// or invented requests and must not be trusted.
+    pub fn conservation_holds(&self) -> bool {
+        self.arrivals == self.completed + self.rejected + self.in_system
+    }
+
+    /// Station the engine reports as the most utilised, or `None` when no station has capacity.
+    ///
+    /// Ties are broken by the lower station index, so the answer is deterministic.
+    pub fn bottleneck<'a>(&self, stations: &'a [StationMetrics]) -> Option<&'a StationMetrics> {
+        stations
+            .iter()
+            .filter(|station| station.utilisation_permille.is_some())
+            .max_by_key(|station| {
+                (
+                    station.utilisation_permille.unwrap_or(0),
+                    std::cmp::Reverse(station.station),
+                )
+            })
+    }
+}
+
+/// Everything one run reports.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SimulationReport {
+    /// The derived model the run executed.
+    pub model: Network,
+    /// Per-station metrics in station order.
+    pub stations: Vec<StationMetrics>,
+    /// Network totals and end-to-end metrics.
+    pub network: NetworkMetrics,
+    /// Declared time buckets, one series per station in station order.
+    pub series: Vec<StationSeries>,
+    /// Bucket width, in whole milliseconds, echoed.
+    pub bucket_width_ms: u64,
+    /// Bucket count, echoed.
+    pub bucket_count: u64,
+    /// The retained event trace.
+    pub trace: Vec<TraceEvent>,
+    /// Kept and dropped trace counts.
+    pub truncation: Truncation,
+    /// Why the run stopped, or `None` while it is still running.
+    pub stop: Option<StopReason>,
+    /// The observation boundary in milliseconds. Utilisation and bucket capacity use this.
+    pub covered_ms: u64,
+    /// Events processed, including any whose trace event was dropped.
+    pub events_processed: u64,
+}
+
+impl SimulationReport {
+    /// Reports whether this is a final report rather than a running snapshot.
+    pub fn is_final(&self) -> bool {
+        self.stop.is_some()
+    }
+}
+
+/// A snapshot of the whole network engine, enough to resume a run exactly.
+#[derive(Debug, Clone)]
+pub struct NetworkSnapshot {
+    engine: NetworkEngine,
+}
+
+impl NetworkSnapshot {
+    /// Rebuilds the engine at the snapshotted point.
+    pub fn restore(&self) -> NetworkEngine {
+        self.engine.clone()
+    }
+
+    /// Simulated time captured by the snapshot.
+    pub fn captured_at(&self) -> SimTime {
+        self.engine.now
+    }
+}
+
+/// The multi-station discrete-event engine.
+#[derive(Debug, Clone)]
+pub struct NetworkEngine {
+    model: Network,
+    rng: SplitMix64,
+    queue: BTreeMap<(u64, u64), Scheduled>,
+    next_sequence: u64,
+    now: SimTime,
+    /// Per station, when each server next becomes free.
+    servers_free_at: Vec<Vec<SimTime>>,
+    /// Per station, when each server last started the service it holds.
+    busy_since: Vec<Vec<Option<SimTime>>>,
+    /// Per station, waiting requests in arrival order.
+    waiting: Vec<VecDeque<u64>>,
+    state: Vec<RequestState>,
+    arrivals: Vec<u64>,
+    completions: Vec<u64>,
+    rejections: Vec<u64>,
+    busy_servers: Vec<u32>,
+    /// Per station and bucket: arrivals.
+    bucket_arrivals: Vec<Vec<u64>>,
+    /// Per station and bucket: requests that joined the waiting line.
+    ///
+    /// A pass-through station never enqueues, so this is the count the derived queue depth is built
+    /// from rather than `arrivals - rejections`, which would report queueing a pass-through never has.
+    bucket_enqueues: Vec<Vec<u64>>,
+    /// Per station and bucket: service completions.
+    bucket_completions: Vec<Vec<u64>>,
+    /// Per station and bucket: rejections.
+    bucket_rejections: Vec<Vec<u64>>,
+    /// Per station and bucket: service starts.
+    bucket_starts: Vec<Vec<u64>>,
+    /// Per station and bucket: server time occupied inside the bucket.
+    bucket_busy_ms: Vec<Vec<u64>>,
+    /// Per station and bucket: largest waiting-request count observed inside the bucket.
+    bucket_max_queue: Vec<Vec<u64>>,
+    /// Per station, latency of every completion it processed.
+    latency_samples: Vec<Vec<u64>>,
+    /// Per station, server time occupied by services that have already finished.
+    busy_done_ms: Vec<u64>,
+    ingress_arrivals: u64,
+    completed: u64,
+    rejected: u64,
+    truncated_journeys: u64,
+    end_to_end_samples: Vec<u64>,
+    /// Per station, completions so far. Drives the equal-split round-robin.
+    routed_from: Vec<u64>,
+    trace: VecDeque<TraceEvent>,
+    trace_sequence: u64,
+    trace_dropped: u64,
+    trace_total: u64,
+    events_processed: u64,
+    cancelled: bool,
+    stop: Option<StopReason>,
+}
+
+impl NetworkEngine {
+    /// Creates an engine and schedules every ingress arrival.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the model is structurally unusable or when the scheduler cannot hold
+    /// the run. A run whose budget is smaller than its schedule is not refused: the budget stops it
+    /// early and is reported as [`StopReason::EventBudgetExhausted`].
+    pub fn new(model: Network) -> Result<Self, String> {
+        model.audited()?;
+        if model.run.arrival_interval_ms == 0 {
+            return Err("arrival_interval_ms must be at least 1".to_owned());
+        }
+        if model.run.bucket_ms == 0 {
+            return Err("bucket_ms must be at least 1".to_owned());
+        }
+        if model.ingress.is_empty() {
+            return Err("model has no ingress".to_owned());
+        }
+        if model.run.duration_ms > MAX_SCHEDULABLE_MS {
+            return Err(format!(
+                "run window exceeds the schedulable range of {MAX_SCHEDULABLE_MS}ms"
+            ));
+        }
+        if model.run.max_sim_time_ms > MAX_SCHEDULABLE_MS {
+            return Err(format!(
+                "simulated-time budget exceeds the schedulable range of {MAX_SCHEDULABLE_MS}ms"
+            ));
+        }
+        let scheduled = model.scheduled_arrivals();
+        // `max_events` is a runtime budget, not a construction bound: when the run reaches it the
+        // engine stops and reports `EventBudgetExhausted`, exactly as the single-station path does.
+        // The hard construction guard is the scheduler's sequence space, which bounds how many
+        // arrivals can be scheduled at all; the transport layer caps arrivals per run separately.
+        if scheduled > MAX_SCHEDULER_SEQUENCE {
+            return Err(format!(
+                "run schedules {scheduled} arrivals, more than the scheduler's sequence space of {MAX_SCHEDULER_SEQUENCE}"
+            ));
+        }
+
+        let station_count = model.stations.len();
+        let bucket_count = model
+            .run
+            .duration_ms
+            .min(model.run.max_sim_time_ms)
+            .div_ceil(model.run.bucket_ms) as usize;
+        let mut servers_free_at = Vec::with_capacity(station_count);
+        let mut busy_since = Vec::with_capacity(station_count);
+        let mut waiting = Vec::with_capacity(station_count);
+        for station in &model.stations {
+            // A pass-through station never queues and never occupies a server, so it is sized as zero
+            // servers and its requests dispatch immediately. Its `servers` value stays one in the
+            // model because the document declares no capacity for it.
+            let capacity = if station.is_pass_through() {
+                0
+            } else {
+                station.servers as usize
+            };
+            servers_free_at.push(vec![SimTime::ZERO; capacity]);
+            busy_since.push(vec![None; capacity]);
+            waiting.push(VecDeque::new());
+        }
+
+        let mut engine = Self {
+            rng: SplitMix64::new(model.run.seed),
+            queue: BTreeMap::new(),
+            next_sequence: 0,
+            now: SimTime::ZERO,
+            servers_free_at,
+            busy_since,
+            waiting,
+            state: Vec::new(),
+            arrivals: vec![0; station_count],
+            completions: vec![0; station_count],
+            rejections: vec![0; station_count],
+            busy_servers: vec![0; station_count],
+            bucket_arrivals: vec![vec![0; bucket_count]; station_count],
+            bucket_enqueues: vec![vec![0; bucket_count]; station_count],
+            bucket_completions: vec![vec![0; bucket_count]; station_count],
+            bucket_rejections: vec![vec![0; bucket_count]; station_count],
+            bucket_starts: vec![vec![0; bucket_count]; station_count],
+            bucket_busy_ms: vec![vec![0; bucket_count]; station_count],
+            bucket_max_queue: vec![vec![0; bucket_count]; station_count],
+            latency_samples: vec![Vec::new(); station_count],
+            busy_done_ms: vec![0; station_count],
+            ingress_arrivals: 0,
+            completed: 0,
+            rejected: 0,
+            truncated_journeys: 0,
+            end_to_end_samples: Vec::new(),
+            routed_from: vec![0; station_count],
+            trace: VecDeque::new(),
+            trace_sequence: 0,
+            trace_dropped: 0,
+            trace_total: 0,
+            events_processed: 0,
+            cancelled: false,
+            stop: None,
+            model,
+        };
+        engine.rng = SplitMix64::new(engine.model.run.seed);
+        engine.schedule_ingress();
+        Ok(engine)
+    }
+
+    /// Allocates one request identity and its state.
+    ///
+    /// Every request — ingress or routed — takes its identity from this single counter, which is what
+    /// keeps an ingress stream's pre-scheduled identity from colliding with a routed request's.
+    fn create_request(
+        &mut self,
+        created_ms: u64,
+        hops: u32,
+        end_on_arrival: bool,
+        origin_ingress: bool,
+    ) -> u64 {
+        let request = self.state.len() as u64;
+        self.state.push(RequestState {
+            created_ms,
+            hops,
+            end_on_arrival,
+            origin_ingress,
+        });
+        request
+    }
+
+    /// Schedules every ingress arrival: at each ingress, one stream starting at time zero.
+    fn schedule_ingress(&mut self) {
+        let interval = self.model.run.arrival_interval_ms;
+        let count = self.model.run.duration_ms.div_ceil(interval);
+        let ingress = self.model.ingress.clone();
+        for tick in 0..count {
+            let time = tick.saturating_mul(interval);
+            for station in &ingress {
+                let request = self.create_request(time, 0, false, true);
+                self.schedule(
+                    time,
+                    Scheduled::Arrival {
+                        station: *station,
+                        request,
+                    },
+                );
+            }
+        }
+    }
+
+    /// Borrows the model this engine executes.
+    pub fn model(&self) -> &Network {
+        &self.model
+    }
+
+    /// Seed every random draw in this run uses.
+    pub fn seed(&self) -> u64 {
+        self.model.run.seed
+    }
+
+    /// Simulated time reached so far.
+    pub fn now(&self) -> SimTime {
+        self.now
+    }
+
+    /// Events processed, including any whose trace event was dropped.
+    pub fn events_processed(&self) -> u64 {
+        self.events_processed
+    }
+
+    /// The retained trace so far.
+    pub fn trace(&self) -> &VecDeque<TraceEvent> {
+        &self.trace
+    }
+
+    /// Asks the run to stop at the next step boundary.
+    pub fn cancel(&mut self) {
+        self.cancelled = true;
+    }
+
+    /// Reports whether cancellation was requested.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled
+    }
+
+    /// Captures the whole engine state for replay.
+    pub fn snapshot(&self) -> NetworkSnapshot {
+        NetworkSnapshot {
+            engine: self.clone(),
+        }
+    }
+
+    /// Processes exactly one event, returning the trace event it emitted.
+    pub fn step(&mut self) -> Option<TraceEvent> {
+        if self.stop.is_some() {
+            return None;
+        }
+        if self.cancelled {
+            self.stop = Some(StopReason::Cancelled);
+            return None;
+        }
+        if self.events_processed >= self.model.run.max_events {
+            self.stop = Some(StopReason::EventBudgetExhausted);
+            return None;
+        }
+        let Some((&(time_ms, _sequence), _)) = self.queue.iter().next() else {
+            self.stop = Some(StopReason::Drained);
+            return None;
+        };
+        if time_ms > self.cutoff_ms() {
+            // The next event lies past the observation boundary; it is left scheduled, not processed.
+            self.stop = Some(self.cutoff_stop());
+            return None;
+        }
+        let Some((_, kind)) = self.queue.pop_first() else {
+            self.stop = Some(StopReason::Drained);
+            return None;
+        };
+        self.now = SimTime::from_millis(time_ms);
+        self.events_processed = self.events_processed.saturating_add(1);
+        self.handle(kind);
+        self.trace.back().cloned()
+    }
+
+    /// Runs until a stop condition is reached and reports the result.
+    pub fn run(&mut self) -> SimulationReport {
+        while self.step().is_some() {}
+        self.report()
+    }
+
+    /// The observation cutoff: the earliest applicable boundary. An event exactly on it is processed.
+    pub fn cutoff_ms(&self) -> u64 {
+        self.model
+            .run
+            .duration_ms
+            .min(self.model.run.max_sim_time_ms)
+    }
+
+    /// The stop reason implied by reaching the cutoff. Ties go to the explicit time budget.
+    fn cutoff_stop(&self) -> StopReason {
+        if self.model.run.max_sim_time_ms <= self.model.run.duration_ms {
+            StopReason::TimeBudgetExhausted
+        } else {
+            StopReason::DurationReached
+        }
+    }
+
+    /// The boundary this report observes.
+    ///
+    /// Reaching the cutoff or draining the queue observes the whole cutoff window. A budget or a halt
+    /// that stops the run early observes only up to the last processed event, so its report is
+    /// partial by construction.
+    fn observation_ms(&self) -> u64 {
+        match self.stop {
+            Some(
+                StopReason::DurationReached | StopReason::TimeBudgetExhausted | StopReason::Drained,
+            ) => self.cutoff_ms(),
+            Some(
+                StopReason::EventBudgetExhausted | StopReason::Cancelled | StopReason::Bounded,
+            )
+            | None => self.now.millis(),
+        }
+    }
+
+    /// Bucket index one timestamp belongs to, clamped into the declared series.
+    ///
+    /// The last bucket is a partial bucket: it ends at the observation boundary when that boundary
+    /// does not fall on a bucket edge. An event exactly on the boundary therefore belongs to the last
+    /// bucket, which keeps the buckets summing to the aggregates.
+    fn bucket_of(&self, time_ms: u64) -> usize {
+        let width = self.model.run.bucket_ms.max(1);
+        let last = self
+            .bucket_arrivals
+            .first()
+            .map_or(0, Vec::len)
+            .saturating_sub(1);
+        ((time_ms / width) as usize).min(last)
+    }
+
+    /// Schedules one event under the total order `(time, sequence)`.
+    ///
+    /// The key and the event live in one map entry, so the order an event runs in cannot be separated
+    /// from the event itself. `sequence` is assigned at scheduling time, which is what makes a tie at
+    /// one timestamp replay identically.
+    fn schedule(&mut self, time_ms: u64, kind: Scheduled) {
+        if self.next_sequence > MAX_SCHEDULER_SEQUENCE {
+            // The sequence space is exhausted, so the run stops before an ordering tie could wrap.
+            self.stop = Some(StopReason::Bounded);
+            return;
+        }
+        let sequence = self.next_sequence;
+        self.next_sequence = self.next_sequence.saturating_add(1);
+        self.queue
+            .insert((time_ms.min(MAX_SCHEDULABLE_MS), sequence), kind);
+    }
+
+    /// Pushes a trace event, dropping the oldest when the retained cap is reached.
+    fn emit(
+        &mut self,
+        station: usize,
+        request: u64,
+        kind: TraceKind,
+        station_latency_ms: Option<u64>,
+        end_to_end_latency_ms: Option<u64>,
+    ) {
+        let cap = self.model.run.max_trace_events as usize;
+        let depth = self.waiting[station].len() as u64;
+        let index = self.bucket_of(self.now.millis());
+        if let Some(slot) = self
+            .bucket_max_queue
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *slot = (*slot).max(depth);
+        }
+        let event = TraceEvent {
+            sequence: self.trace_sequence,
+            time_ms: self.now.millis(),
+            station,
+            station_id: self.model.stations[station].id.clone(),
+            request,
+            kind,
+            queue_depth: depth,
+            busy_servers: self.busy_servers[station],
+            station_latency_ms,
+            end_to_end_latency_ms,
+        };
+        self.trace_total = self.trace_total.saturating_add(1);
+        self.trace_sequence = self.trace_sequence.saturating_add(1);
+        if cap == 0 {
+            self.trace_dropped = self.trace_dropped.saturating_add(1);
+            return;
+        }
+        if self.trace.len() >= cap {
+            self.trace.pop_front();
+            self.trace_dropped = self.trace_dropped.saturating_add(1);
+        }
+        self.trace.push_back(event);
+    }
+
+    /// Records a finished service interval: it joins the station total and the buckets it spans.
+    ///
+    /// The interval is split at bucket boundaries so every occupied millisecond lands in exactly one
+    /// bucket, and the station total is the sum of the finished intervals plus the still-running ones
+    /// clipped to the observation boundary.
+    fn account_busy(&mut self, station: usize, start_ms: u64, end_ms: u64) {
+        if end_ms <= start_ms {
+            return;
+        }
+        self.busy_done_ms[station] = self.busy_done_ms[station].saturating_add(end_ms - start_ms);
+        let width = self.model.run.bucket_ms.max(1);
+        split_busy(&mut self.bucket_busy_ms[station], width, start_ms, end_ms);
+    }
+
+    /// Server time occupied at `station` over the covered window.
+    ///
+    /// Finished intervals come from the accumulated total; a service still running at the boundary
+    /// contributes the part of its interval that falls inside the window, clipped to it. Reading this
+    /// repeatedly cannot double count because the running part is derived, never accumulated.
+    fn busy_ms_covered(&self, station: usize, covered_ms: u64) -> u64 {
+        let mut total = self.busy_done_ms[station];
+        for (index, started) in self.busy_since[station].iter().enumerate() {
+            let Some(started) = started else {
+                continue;
+            };
+            let end = self.servers_free_at[station][index]
+                .millis()
+                .min(covered_ms);
+            total = total.saturating_add(end.saturating_sub(started.millis()));
+        }
+        total
+    }
+
+    fn handle(&mut self, kind: Scheduled) {
+        match kind {
+            Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
+            Scheduled::ServiceStart {
+                station,
+                request,
+                server,
+            } => self.handle_service_start(station, request, server),
+            Scheduled::ServiceEnd {
+                station,
+                request,
+                server,
+            } => self.handle_service_end(station, request, server),
+        }
+    }
+
+    fn handle_arrival(&mut self, station: usize, request: u64) {
+        self.arrivals[station] = self.arrivals[station].saturating_add(1);
+        let index = self.bucket_of(self.now.millis());
+        if let Some(bucket) = self
+            .bucket_arrivals
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *bucket = bucket.saturating_add(1);
+        }
+        let state = self.state.get(request as usize).copied();
+        if state.is_some_and(|state| state.origin_ingress) {
+            // Only the ingress stream that created the request counts it; a routed request arriving
+            // downstream is a station arrival, not a new ingress arrival.
+            self.ingress_arrivals = self.ingress_arrivals.saturating_add(1);
+        }
+        self.emit(station, request, TraceKind::Arrival, None, None);
+
+        // A journey ended at the declared hop bound arrives only to be closed out, so conservation
+        // still counts the arrival it is closing.
+        if state.is_some_and(|state| state.end_on_arrival) {
+            let end_to_end = self.end_to_end_for(request);
+            self.finish_journey(station, request, end_to_end);
+            return;
+        }
+
+        // An `external` station is a pass-through demand source: no queue, no server, no service time.
+        if self.model.stations[station].is_pass_through() {
+            self.pass_through_cross(station, request);
+            return;
+        }
+
+        let full = match self.model.run.queue_capacity {
+            Some(capacity) => (self.waiting[station].len() as u32) >= capacity,
+            None => false,
+        };
+        if full {
+            self.rejections[station] = self.rejections[station].saturating_add(1);
+            self.rejected = self.rejected.saturating_add(1);
+            if let Some(bucket) = self
+                .bucket_rejections
+                .get_mut(station)
+                .and_then(|buckets| buckets.get_mut(index))
+            {
+                *bucket = bucket.saturating_add(1);
+            }
+            self.emit(station, request, TraceKind::Rejection, None, None);
+            return;
+        }
+        self.waiting[station].push_back(request);
+        if let Some(bucket) = self
+            .bucket_enqueues
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *bucket = bucket.saturating_add(1);
+        }
+        self.emit(station, request, TraceKind::Enqueue, None, None);
+        self.dispatch(station);
+    }
+
+    /// Crosses one request over a pass-through station.
+    ///
+    /// A pass-through station owns no server and never queues, so the crossing occupies no server
+    /// time and is recorded as an immediate zero-latency completion: an arrival, a completion that
+    /// carries the end-to-end latency, and then a route or a journey end. It emits no enqueue and no
+    /// service start, because neither a waiting line nor a server ever exists there.
+    fn pass_through_cross(&mut self, station: usize, request: u64) {
+        let index = self.bucket_of(self.now.millis());
+        self.completions[station] = self.completions[station].saturating_add(1);
+        self.latency_samples[station].push(0);
+        if let Some(bucket) = self
+            .bucket_completions
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *bucket = bucket.saturating_add(1);
+        }
+        let end_to_end = self.end_to_end_for(request);
+        self.emit(
+            station,
+            request,
+            TraceKind::ServiceEnd,
+            Some(0),
+            Some(end_to_end),
+        );
+        self.complete_and_route(station, request, end_to_end);
+    }
+
+    fn handle_service_start(&mut self, station: usize, request: u64, server: usize) {
+        let jitter = self.rng.range_inclusive(0, self.model.run.jitter_ms);
+        let duration = self.model.stations[station]
+            .service_ms
+            .saturating_add(jitter);
+        let end = self
+            .now
+            .millis()
+            .saturating_add(duration)
+            .min(MAX_SCHEDULABLE_MS);
+        let index = self.bucket_of(self.now.millis());
+        if let Some(bucket) = self
+            .bucket_starts
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *bucket = bucket.saturating_add(1);
+        }
+        if let Some(slot) = self.servers_free_at[station].get_mut(server) {
+            *slot = SimTime::from_millis(end);
+        }
+        if let Some(slot) = self.busy_since[station].get_mut(server) {
+            *slot = Some(self.now);
+        }
+        self.busy_servers[station] = self.busy_servers[station].saturating_add(1);
+        self.schedule(
+            end,
+            Scheduled::ServiceEnd {
+                station,
+                request,
+                server,
+            },
+        );
+        self.emit(station, request, TraceKind::ServiceStart, None, None);
+    }
+
+    fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
+        let started = self.busy_since[station]
+            .get_mut(server)
+            .and_then(Option::take);
+        if started.is_some() {
+            self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
+        }
+        let station_latency = started.map_or(0, |start| self.now.since(start));
+        if let Some(start) = started {
+            self.account_busy(station, start.millis(), self.now.millis());
+        }
+        self.completions[station] = self.completions[station].saturating_add(1);
+        let index = self.bucket_of(self.now.millis());
+        if let Some(bucket) = self
+            .bucket_completions
+            .get_mut(station)
+            .and_then(|buckets| buckets.get_mut(index))
+        {
+            *bucket = bucket.saturating_add(1);
+        }
+        self.latency_samples[station].push(station_latency);
+        let end_to_end = self.end_to_end_for(request);
+        self.emit(
+            station,
+            request,
+            TraceKind::ServiceEnd,
+            Some(station_latency),
+            Some(end_to_end),
+        );
+        self.complete_and_route(station, request, end_to_end);
+    }
+
+    /// Closes one request's stay at a station: route on, or end its journey.
+    ///
+    /// A station with no successors is terminal, so a completion there is a journey end. That rule
+    /// applies to a pass-through exactly as it does to a queueing station: an `external` node with an
+    /// outgoing edge forwards the demand it sources rather than swallowing it. Either way the
+    /// completion frees a server, so the next waiting request is dispatched — a terminal station's
+    /// backlog must drain exactly like any other station's.
+    fn complete_and_route(&mut self, station: usize, request: u64, end_to_end: u64) {
+        if self.model.stations[station].successors.is_empty() {
+            self.finish_journey(station, request, end_to_end);
+        } else {
+            self.emit(station, request, TraceKind::Route, None, None);
+            self.route_to_successors(station, request);
+        }
+        self.dispatch(station);
+    }
+
+    /// End-to-end latency for one request: now minus its creation instant.
+    fn end_to_end_for(&self, request: u64) -> u64 {
+        self.state.get(request as usize).map_or(0, |state| {
+            self.now.millis().saturating_sub(state.created_ms)
+        })
+    }
+
+    fn finish_journey(&mut self, station: usize, request: u64, end_to_end: u64) {
+        self.completed = self.completed.saturating_add(1);
+        self.end_to_end_samples.push(end_to_end);
+        self.emit(
+            station,
+            request,
+            TraceKind::JourneyEnd,
+            None,
+            Some(end_to_end),
+        );
+    }
+
+    /// Routes one completed request to its next station under the equal-split rule.
+    fn route_to_successors(&mut self, station: usize, request: u64) {
+        let successors = self.model.stations[station].successors.clone();
+        if successors.is_empty() {
+            return;
+        }
+        // Equal split, made reproducible: a station's completions rotate through its successor list in
+        // station order, so of `n` successors each receives one in every `n` completions.
+        let offset = self.routed_from[station] as usize;
+        let successor = successors[offset % successors.len()];
+        self.routed_from[station] = self.routed_from[station].saturating_add(1);
+
+        let hops = self
+            .state
+            .get(request as usize)
+            .map_or(0, |state| state.hops);
+        let next_hops = hops.saturating_add(1);
+        let created_ms = self
+            .state
+            .get(request as usize)
+            .map_or(0, |state| state.created_ms);
+        let end_on_arrival = next_hops >= self.model.run.max_hops;
+        if end_on_arrival {
+            self.truncated_journeys = self.truncated_journeys.saturating_add(1);
+        }
+        let next_request = self.create_request(created_ms, next_hops, end_on_arrival, false);
+        self.schedule(
+            self.now.millis(),
+            Scheduled::Arrival {
+                station: successor,
+                request: next_request,
+            },
+        );
+    }
+
+    fn dispatch(&mut self, station: usize) {
+        loop {
+            let Some(server) = self.servers_free_at[station]
+                .iter()
+                .position(|free_at| free_at.millis() <= self.now.millis())
+            else {
+                return;
+            };
+            let Some(request) = self.waiting[station].pop_front() else {
+                return;
+            };
+            // Reserve the server until the start event is processed.
+            self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
+            self.schedule(
+                self.now.millis(),
+                Scheduled::ServiceStart {
+                    station,
+                    request,
+                    server,
+                },
+            );
+        }
+    }
+
+    /// Builds the report from the events processed so far.
+    pub fn report(&self) -> SimulationReport {
+        let covered_ms = self.observation_ms();
+        let bucket_count = self
+            .model
+            .run
+            .duration_ms
+            .min(self.model.run.max_sim_time_ms)
+            .div_ceil(self.model.run.bucket_ms);
+        let mut stations = Vec::with_capacity(self.model.stations.len());
+        let mut series = Vec::with_capacity(self.model.stations.len());
+        let mut network_busy = 0_u64;
+        let mut total_servers = 0_u64;
+        for (index, station) in self.model.stations.iter().enumerate() {
+            let busy_ms = self.busy_ms_covered(index, covered_ms);
+            let capacity_ms = if station.is_pass_through() {
+                // A pass-through station owns no server, so it has no capacity to be utilised.
+                0
+            } else {
+                (station.servers as u64).saturating_mul(covered_ms)
+            };
+            let in_system = self.arrivals[index]
+                .saturating_sub(self.completions[index])
+                .saturating_sub(self.rejections[index]);
+            stations.push(StationMetrics {
+                station: index,
+                station_id: station.id.clone(),
+                kind: station.kind,
+                servers: station.servers,
+                pass_through: station.is_pass_through(),
+                arrivals: self.arrivals[index],
+                completed: self.completions[index],
+                rejected: self.rejections[index],
+                in_system,
+                busy_ms,
+                capacity_ms,
+                utilisation_permille: permille(busy_ms, capacity_ms),
+                latency: LatencyStats::from_samples(self.latency_samples[index].clone()),
+            });
+            series.push(StationSeries {
+                station: index,
+                station_id: station.id.clone(),
+                buckets: self.build_buckets(index, covered_ms, bucket_count),
+            });
+            network_busy = network_busy.saturating_add(busy_ms);
+            if !station.is_pass_through() {
+                total_servers = total_servers.saturating_add(station.servers as u64);
+            }
+        }
+
+        let arrivals: u64 = self.arrivals.iter().sum();
+        let capacity_ms = total_servers.saturating_mul(covered_ms);
+        let network = NetworkMetrics {
+            ingress_arrivals: self.ingress_arrivals,
+            arrivals,
+            completed: self.completed,
+            rejected: self.rejected,
+            in_system: arrivals
+                .saturating_sub(self.completed)
+                .saturating_sub(self.rejected),
+            truncated_journeys: self.truncated_journeys,
+            busy_ms: network_busy,
+            capacity_ms,
+            utilisation_permille: permille(network_busy, capacity_ms),
+            end_to_end_latency: LatencyStats::from_samples(self.end_to_end_samples.clone()),
+        };
+
+        SimulationReport {
+            model: self.model.clone(),
+            stations,
+            network,
+            series,
+            bucket_width_ms: self.model.run.bucket_ms,
+            bucket_count,
+            trace: self.trace.iter().cloned().collect(),
+            truncation: self.truncation(),
+            stop: self.stop,
+            covered_ms,
+            events_processed: self.events_processed,
+        }
+    }
+
+    /// Kept and dropped trace counts.
+    pub fn truncation(&self) -> Truncation {
+        Truncation {
+            truncated: self.trace_dropped > 0,
+            kept: self.trace.len() as u64,
+            dropped: self.trace_dropped,
+            total: self.trace_total,
+            first_retained_sequence: self.trace.front().map(|event| event.sequence),
+            last_retained_sequence: self.trace.back().map(|event| event.sequence),
+        }
+    }
+
+    /// Builds one station's declared buckets.
+    ///
+    /// Counts, busy time and queue depth are accumulated as the events happen, so truncating the
+    /// trace never changes a bucket. A service still running at the observation boundary contributes
+    /// its clipped occupied time here as well as to the aggregate, so the buckets always sum to the
+    /// aggregate they reduce. Queue depth at a bucket boundary is `enqueued - started`, both
+    /// accumulated per bucket, and the bucket's value is the declared time-weighted reduction of the
+    /// boundary samples. A pass-through station enqueues nothing and starts nothing, so its depth is
+    /// zero and its capacity is zero.
+    fn build_buckets(&self, station: usize, covered_ms: u64, bucket_count: u64) -> Vec<Bucket> {
+        let width = self.model.run.bucket_ms;
+        let servers = if self.model.stations[station].is_pass_through() {
+            0
+        } else {
+            self.model.stations[station].servers as u64
+        };
+        let mut busy_by_bucket = self.bucket_busy_ms[station].clone();
+        for (slot, started) in self.busy_since[station].iter().enumerate() {
+            let Some(started) = started else {
+                continue;
+            };
+            let end = self.servers_free_at[station][slot].millis().min(covered_ms);
+            split_busy(&mut busy_by_bucket, width.max(1), started.millis(), end);
+        }
+
+        let mut buckets = Vec::with_capacity(bucket_count as usize);
+        let mut previous_depth = 0_u64;
+        let mut enqueued_before = 0_u64;
+        let mut started_before = 0_u64;
+        for index in 0..bucket_count {
+            let start_ms = index.saturating_mul(width);
+            let end_ms = start_ms.saturating_add(width).min(covered_ms.max(start_ms));
+            let enqueued_here = self.bucket_enqueues[station][index as usize];
+            let started_here = self.bucket_starts[station][index as usize];
+            let depth = enqueued_before
+                .saturating_add(enqueued_here)
+                .saturating_sub(started_before.saturating_add(started_here));
+            let span = end_ms.saturating_sub(start_ms);
+            let mean = if span == 0 {
+                depth
+            } else {
+                let weighted = previous_depth.saturating_mul(span).saturating_add(
+                    (depth.saturating_sub(previous_depth)).saturating_mul(span) / 2,
+                );
+                weighted / span
+            };
+            let busy_ms = busy_by_bucket[index as usize];
+            let capacity_ms = servers.saturating_mul(span);
+            buckets.push(Bucket {
+                index,
+                start_ms,
+                end_ms,
+                mean_queue_depth: mean,
+                max_queue_depth: self.bucket_max_queue[station][index as usize],
+                busy_ms,
+                capacity_ms,
+                utilisation_permille: permille(busy_ms, capacity_ms),
+                arrivals: self.bucket_arrivals[station][index as usize],
+                completions: self.bucket_completions[station][index as usize],
+                rejections: self.bucket_rejections[station][index as usize],
+            });
+            enqueued_before = enqueued_before.saturating_add(enqueued_here);
+            started_before = started_before.saturating_add(started_here);
+            previous_depth = depth;
+        }
+        buckets
+    }
+}
+
+/// Adds one occupied interval to the buckets it spans, splitting it at bucket boundaries.
+///
+/// Every occupied millisecond lands in exactly one bucket: the first bucket gets `[start, edge)`, the
+/// middle buckets a full width each, and the last bucket the remainder. When an interval reaches past
+/// the declared range — an occupied server clipped to the observation boundary can only do so by
+/// ending exactly on it — the remainder stays in the last bucket, so nothing is counted twice and
+/// nothing is lost.
+fn split_busy(buckets: &mut [u64], width: u64, start_ms: u64, end_ms: u64) {
+    if width == 0 || end_ms <= start_ms || buckets.is_empty() {
+        return;
+    }
+    let last = buckets.len() - 1;
+    let mut cursor = start_ms;
+    while cursor < end_ms {
+        let index = ((cursor / width) as usize).min(last);
+        let edge = (index as u64).saturating_add(1).saturating_mul(width);
+        let chunk_end = if edge > cursor {
+            end_ms.min(edge)
+        } else {
+            end_ms
+        };
+        buckets[index] = buckets[index].saturating_add(chunk_end - cursor);
+        cursor = chunk_end;
+    }
+}
+
+/// `numerator / denominator` in whole per-mille, truncated, or `None` when the denominator is zero.
+fn permille(numerator: u64, denominator: u64) -> Option<u32> {
+    if denominator == 0 {
+        return None;
+    }
+    let value = (u128::from(numerator) * 1_000) / u128::from(denominator);
+    Some(u32::try_from(value).unwrap_or(u32::MAX))
+}

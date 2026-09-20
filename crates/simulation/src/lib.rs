@@ -1,24 +1,46 @@
 //! Azmuth HLD deterministic discrete-event simulation.
 //!
 //! This crate owns simulation semantics (ADR-0004): a seeded, integer-time event scheduler, a
-//! service/queue model, event-derived metrics, hard budgets, cancellation and snapshot/replay.
+//! service/queue model, event-derived metrics, hard budgets, cancellation and snapshot/replay. Since
+//! `sim-0.3.0` it also owns the mapping from a System Graph to a queueing network (ADR-0011) and the
+//! bounded event trace a browser replays (ADR-0012).
 //!
 //! It is pure by construction: no wall clock, no file system, no network, no operating-system entropy
 //! and no floating-point arithmetic. Every number it reports is derived from events it processed, with
 //! the seed, model version and covered window reported alongside so a result can be traced and replayed.
 //!
-//! Deliberately excluded from this spike: deriving a model from a System Graph (no mapping is specified
-//! yet), empirical or floating-point distributions, calibration, confidence intervals and persistence.
+//! Two execution paths exist and both are supported:
+//!
+//! - The single-station path from SIM-001: [`Scenario`], [`Engine`], [`Metrics`]. Its semantics and its
+//!   tests are unchanged.
+//! - The multi-station path from SIM-002: [`model::from_graph`] derives a [`model::Network`] from a
+//!   System Graph and run inputs, and [`NetworkEngine`] executes it, producing per-station metrics,
+//!   network metrics, a bounded [`TraceEvent`] trace and declared time buckets.
+//!
+//! Deliberately excluded: empirical or floating-point distributions, calibration, confidence
+//! intervals, persistence, timeout and retry execution, cache-hit modelling and any cost model.
 
 mod engine;
 mod event;
 mod metrics;
+pub mod model;
+mod network;
 mod rng;
 mod scenario;
 
 pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
+pub use model::{
+    DEFAULT_SERVICE_MS, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS,
+    ModelError, NOT_MODELLED, Network, Route, RunInputs, Station, StationRole, from_graph,
+    validate_run,
+};
+pub use network::{
+    Bucket, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics,
+    NetworkSnapshot, SimulationReport, StationMetrics, StationSeries, TraceEvent, TraceKind,
+    Truncation,
+};
 pub use rng::SplitMix64;
 pub use scenario::{
     ArrivalSpec, Limits, MAX_SERVERS, MAX_SERVICE_MS, MODEL_VERSION, QueueSpec, Scenario,
@@ -32,7 +54,7 @@ pub fn domain_contract_version() -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{MODEL_VERSION, domain_contract_version};
+    use super::{MODEL_VERSION, TraceKind, domain_contract_version};
 
     #[test]
     fn simulation_builds_against_the_domain_contract() {
@@ -41,6 +63,26 @@ mod tests {
 
     #[test]
     fn reports_a_versioned_model() {
-        assert_eq!(MODEL_VERSION, "sim-0.2.0");
+        assert_eq!(MODEL_VERSION, "sim-0.3.0");
+    }
+
+    #[test]
+    fn trace_kind_serializes_to_its_stable_wire_name() {
+        for kind in [
+            TraceKind::Arrival,
+            TraceKind::Enqueue,
+            TraceKind::ServiceStart,
+            TraceKind::ServiceEnd,
+            TraceKind::Rejection,
+            TraceKind::Route,
+            TraceKind::JourneyEnd,
+        ] {
+            let encoded = serde_json::to_value(kind).expect("a trace kind serializes");
+            assert_eq!(
+                encoded.as_str(),
+                Some(kind.as_str()),
+                "the serialized form and as_str must not diverge"
+            );
+        }
     }
 }

@@ -1,9 +1,12 @@
 //! Azmuth HLD API: transport and composition root.
 //!
-//! Domain semantics stay in `azmuth-hld-domain`; this crate owns transport, bounds and composition only
-//! (ADR-0003), and must not grow domain rules. Beyond the liveness endpoint it exposes one stateless
-//! route, `POST /graphs/validate`, which runs the authoritative validator so a browser never has to
-//! approximate the contract with a schema-shaped substitute.
+//! Domain semantics stay in `azmuth-hld-domain` and simulation semantics stay in
+//! `azmuth-hld-simulation`; this crate owns transport, bounds and composition only (ADR-0003), and
+//! must not grow domain or model rules. Beyond the liveness endpoint it exposes two stateless routes:
+//! `POST /graphs/validate`, which runs the authoritative validator so a browser never has to
+//! approximate the contract with a schema-shaped substitute, and `POST /graphs/simulate`, which derives
+//! and executes a queueing network from a graph plus explicit run inputs and returns every number the
+//! engine reported.
 
 use axum::body::Bytes;
 use axum::extract::DefaultBodyLimit;
@@ -13,6 +16,15 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
 use serde::Serialize;
+
+mod simulate;
+
+pub use simulate::{
+    AppliedCap, MAX_BUCKETS, MAX_RETAINED_TRACE_EVENTS, MAX_RUN_DURATION_MS,
+    MAX_SCHEDULED_ARRIVALS, Refusal, RefusalCode, SIMULATE_PATH, SIMULATION_REPORT_VERSION,
+    SimulateRequest, SimulationOutcome, SimulationResponse, TransportBounds, ValidatorFailure,
+    simulate_graph,
+};
 
 /// Service identifier reported by the liveness endpoint.
 pub const SERVICE_NAME: &str = "azmuth-hld-api";
@@ -50,7 +62,7 @@ pub async fn health() -> Json<HealthResponse> {
 }
 
 /// Reports whether the request declares a JSON body.
-fn is_json_content_type(headers: &HeaderMap) -> bool {
+pub(crate) fn is_json_content_type(headers: &HeaderMap) -> bool {
     headers
         .get(CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
@@ -106,12 +118,13 @@ pub async fn validate_graph(headers: HeaderMap, body: Bytes) -> Response {
 
 /// Builds the API router.
 ///
-/// Two routes exist: liveness and stateless validation. No graph storage, mutation or persistence route
-/// exists, and none is planned here.
+/// Three routes exist: liveness, stateless validation and stateless simulation. No graph storage,
+/// mutation or persistence route exists, and none is planned here.
 pub fn router() -> Router {
     Router::new()
         .route("/health", get(health))
         .route(VALIDATE_PATH, post(validate_graph))
+        .route(SIMULATE_PATH, post(simulate_graph))
         .layer(DefaultBodyLimit::max(MAX_DOCUMENT_BYTES))
         .layer(tower_http::trace::TraceLayer::new_for_http())
 }

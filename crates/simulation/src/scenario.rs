@@ -8,9 +8,13 @@ use std::fmt;
 
 /// Model version reported by every run. Changing engine semantics requires bumping this.
 ///
-/// `sim-0.2.0` changed utilisation semantics: busy time now includes service intervals that are still
-/// in progress at the observation boundary, clipped to that boundary.
-pub const MODEL_VERSION: &str = "sim-0.2.0";
+/// - `sim-0.2.0` changed utilisation semantics: busy time now includes service intervals that are
+///   still in progress at the observation boundary, clipped to that boundary.
+/// - `sim-0.3.0` added multi-station execution derived from a System Graph, the bounded event trace,
+///   the bucketed per-station series and end-to-end latency (ADR-0011, ADR-0012). The single-station
+///   `Scenario`/`Engine` semantics are unchanged, but every run of either path now reports `0.3.0`,
+///   because the crate's model version identifies the whole simulation model rather than one engine.
+pub const MODEL_VERSION: &str = "sim-0.3.0";
 
 /// Largest server count a scenario may declare.
 ///

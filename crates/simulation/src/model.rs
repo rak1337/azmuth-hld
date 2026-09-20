@@ -1,0 +1,717 @@
+//! Deriving a simulation model from a System Graph.
+//!
+//! This is the mapping ADR-0011 decides: a graph is a queueing network, one station per node, one
+//! route per distinct successor node. The document supplies structure only; demand and service times
+//! are explicit run inputs, because contract v0 declares no arrival rate and no service time. Nothing
+//! is invented for the user, and every assumption the mapping makes is recorded in
+//! [`Network::assumptions`] so a caller reading only the response body can see it.
+//!
+//! Mapping rules, all of which are covered by tests:
+//!
+//! - **Stations** are the graph's nodes, ordered by node identifier. Ordering by identifier rather
+//!   than by document position keeps the derived model identical for a graph whose nodes were
+//!   reordered, and keeps station indices stable across processes.
+//! - **Servers** come from the document: `configuration.replicas` for a `service`,
+//!   `configuration.concurrency` for a `worker`, one otherwise. An `external` station has one
+//!   pass-through server and no queue.
+//! - **Routing** is the graph's edges, deduplicated by successor node. Multiple edges between the
+//!   same ordered pair of nodes are one route; the duplication count is reported, not counted twice.
+//! - **Ingress** is derived: the nodes with in-degree zero. An explicit ingress set replaces the
+//!   derived one, and every named node must exist. An ingress that is not `external` and has no
+//!   outgoing route is refused, because such a run could never complete a request.
+//! - **Service time** is a run input, per node kind, with declared defaults. `external` is a
+//!   pass-through: no queueing and no service time, so a request takes zero simulated time to cross
+//!   it.
+//! - **Only the first declared edge behavior is kept** for a deduplicated route, and a run does not
+//!   yet execute `timeout_ms`, `retries` or `backoff_ms`. That is reported in [`NOT_MODELLED`], not
+//!   approximated.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use azmuth_hld_domain::{Graph, NodeKind};
+use serde::{Deserialize, Serialize};
+
+/// Declared default service time per node kind, in whole milliseconds.
+///
+/// These are run inputs with a documented default, not properties of the graph: the document carries
+/// no service time, and the response echoes the values that produced the numbers.
+pub const DEFAULT_SERVICE_MS: [(NodeKind, u64); 7] = [
+    (NodeKind::Service, 20),
+    (NodeKind::Worker, 50),
+    (NodeKind::Database, 10),
+    (NodeKind::Cache, 2),
+    (NodeKind::Queue, 5),
+    (NodeKind::LoadBalancer, 1),
+    (NodeKind::External, 0),
+];
+
+/// Longest uniform jitter a run may declare: one second.
+pub const MAX_JITTER_MS: u64 = 1_000;
+
+/// Most stations one run may derive, matching the domain's `MAX_NODES`.
+pub const MAX_STATIONS: usize = 5_000;
+
+/// Most distinct routes out of one station.
+pub const MAX_ROUTES_PER_STATION: usize = 1_000;
+
+/// Most explicit ingress nodes one run may name.
+pub const MAX_INGRESS: usize = 64;
+
+/// Statements about the model that must reach the caller.
+///
+/// Each is a declared assumption of the mapping, not a measurement of a real system.
+pub const NOT_MODELLED: &[&str] = &[
+    "declared edge timeout_ms is carried into the model but not executed",
+    "declared edge retries and backoff_ms are carried into the model but not executed",
+    "cache hit ratio and eviction are not modelled",
+    "database internals and replication lag are not modelled",
+    "network round-trip time between stations is not modelled",
+    "autoscaling is not modelled",
+    "payload size has no effect on service time",
+    "no cost model exists",
+];
+
+/// Run inputs that change the model derived from a graph.
+///
+/// Every field is explicit. The response echoes them beside the metrics they produced, so no number
+/// is presented as a property of the architecture when it is a property of the run.
+///
+/// The wire form uses these field names, so the inputs a caller sends are the inputs the response
+/// echoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and
+/// lets a kind appear at most once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunInputs {
+    /// Identifier echoed into the report so a run can be traced to its inputs.
+    pub id: String,
+    /// Seed for every random draw. The same graph, inputs and seed replay exactly.
+    pub seed: u64,
+    /// Planned simulated window in whole milliseconds.
+    pub duration_ms: u64,
+    /// Milliseconds between successive arrivals at each ingress. Must be at least 1.
+    pub arrival_interval_ms: u64,
+    /// Service time per node kind. A kind that is absent falls back to [`DEFAULT_SERVICE_MS`].
+    pub service_ms: Vec<(NodeKind, u64)>,
+    /// Uniform jitter drawn per service, in whole milliseconds.
+    pub jitter_ms: u64,
+    /// Waiting-request bound applied to every non-pass-through station; `None` is unbounded.
+    pub queue_capacity: Option<u32>,
+    /// Ingress nodes named explicitly, or empty to derive them from in-degree zero.
+    pub ingress: Vec<String>,
+    /// Width of one declustered reporting bucket, in whole milliseconds.
+    pub bucket_ms: u64,
+    /// Most stations one request may traverse before its journey is truncated.
+    pub max_hops: u32,
+    /// Hard budget on events processed.
+    pub max_events: u64,
+    /// Hard budget on simulated time.
+    pub max_sim_time_ms: u64,
+    /// Most trace events retained before the oldest are dropped.
+    pub max_trace_events: u64,
+}
+
+/// Why a graph could not be mapped, or the run inputs could not be accepted.
+///
+/// Each variant is a distinct typed refusal. None of them is ever reported as a successful run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModelError {
+    /// The authoritative validator rejected the document.
+    ValidatorRejected {
+        /// One entry per failure: the stable code and the document path.
+        errors: Vec<(String, String)>,
+    },
+    /// The document declares no nodes.
+    NoNodes,
+    /// In-degree zero derived no ingress and the run named none.
+    NoIngress,
+    /// An explicitly named ingress does not name a node.
+    UnknownIngress {
+        /// The identifier that did not resolve.
+        id: String,
+    },
+    /// A non-`external` ingress has no outgoing route.
+    IngressWithoutRoute {
+        /// Offending ingress identifier.
+        id: String,
+    },
+    /// The document has more nodes than [`MAX_STATIONS`].
+    TooManyStations,
+    /// A station has more distinct successors than [`MAX_ROUTES_PER_STATION`].
+    TooManyRoutes {
+        /// Offending station identifier.
+        id: String,
+    },
+    /// An edge names a node that is not in the document.
+    UnresolvableRoute {
+        /// Edge identifier.
+        edge: String,
+        /// The endpoint that did not resolve.
+        endpoint: String,
+    },
+    /// A node declares zero servers, which can never serve a request.
+    ZeroServers {
+        /// Offending station identifier.
+        id: String,
+    },
+    /// A node declares more servers than the engine will size its state from.
+    TooManyServers {
+        /// Offending station identifier.
+        id: String,
+        /// Declared server count.
+        servers: u32,
+    },
+    /// More explicit ingress nodes were named than [`MAX_INGRESS`] allows.
+    TooMuchIngress,
+    /// A run input is outside its declared bound.
+    RunInputOutOfBounds {
+        /// Offending input, named as it appears in the request.
+        field: &'static str,
+        /// What is wrong with it.
+        reason: &'static str,
+    },
+}
+
+impl std::fmt::Display for ModelError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ValidatorRejected { errors } => {
+                write!(
+                    formatter,
+                    "graph rejected by the validator: {} error(s)",
+                    errors.len()
+                )
+            }
+            Self::NoNodes => formatter.write_str("graph declares no nodes"),
+            Self::NoIngress => {
+                formatter.write_str("no node has in-degree zero and the run names no ingress")
+            }
+            Self::UnknownIngress { id } => write!(formatter, "ingress `{id}` is not a node"),
+            Self::IngressWithoutRoute { id } => {
+                write!(
+                    formatter,
+                    "ingress `{id}` has no outgoing route and cannot complete a request"
+                )
+            }
+            Self::TooManyStations => write!(formatter, "graph exceeds the station bound"),
+            Self::TooManyRoutes { id } => {
+                write!(formatter, "station `{id}` exceeds the route bound")
+            }
+            Self::UnresolvableRoute { edge, endpoint } => {
+                write!(
+                    formatter,
+                    "edge `{edge}` endpoint `{endpoint}` is not a node"
+                )
+            }
+            Self::ZeroServers { id } => write!(formatter, "station `{id}` declares zero servers"),
+            Self::TooManyServers { id, servers } => write!(
+                formatter,
+                "station `{id}` declares {servers} servers, more than the engine will size its state from"
+            ),
+            Self::TooMuchIngress => formatter.write_str("too many explicit ingress nodes"),
+            Self::RunInputOutOfBounds { field, reason } => {
+                write!(formatter, "run input `{field}` {reason}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ModelError {}
+
+/// How the model treats one node kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StationRole {
+    /// Queues and serves: the ordinary case.
+    Queueing,
+    /// `external`: demand source outside the boundary, pass-through, no queueing, no service time.
+    PassThrough,
+}
+
+/// One station: one graph node as the engine models it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Station {
+    /// Node identifier.
+    pub id: String,
+    /// Node kind, as its stable wire name.
+    pub kind: &'static str,
+    /// Queueing or pass-through.
+    pub role: StationRole,
+    /// Parallel servers. Always one for a pass-through station.
+    pub servers: u32,
+    /// Service time in whole milliseconds. Always zero for a pass-through station.
+    pub service_ms: u64,
+    /// Declared edge behavior for this route, carried but not executed.
+    pub timeout_ms: Option<u32>,
+    /// Declared edge behavior for this route, carried but not executed.
+    pub retries: Option<u16>,
+    /// Declared edge behavior for this route, carried but not executed.
+    pub backoff_ms: Option<u32>,
+    /// Distinct successor station indices, in station order.
+    pub successors: Vec<usize>,
+    /// Number of edge pairs collapsed into this station's routes.
+    pub deduplicated_edges: usize,
+}
+
+impl Station {
+    /// Reports whether requests pass straight through without queueing.
+    pub fn is_pass_through(&self) -> bool {
+        self.role == StationRole::PassThrough
+    }
+
+    /// Number of distinct routes out of this station.
+    pub fn route_count(&self) -> usize {
+        self.successors.len()
+    }
+}
+
+/// One route out of a station, with the edge that declared it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Route {
+    /// Source station index.
+    pub from: usize,
+    /// Target station index.
+    pub to: usize,
+    /// Edge identifier that declared the route.
+    pub edge_id: String,
+    /// Relationship as its stable wire name.
+    pub relationship: &'static str,
+    /// Declared `timeout_ms`, carried but not executed.
+    pub timeout_ms: Option<u32>,
+    /// Declared `retries`, carried but not executed.
+    pub retries: Option<u16>,
+    /// Declared `backoff_ms`, carried but not executed.
+    pub backoff_ms: Option<u32>,
+}
+
+/// The derived model: stations, servers, service times, routes and ingress.
+///
+/// The structure of this value is published in the response beside the metrics, so a caller can see
+/// exactly what was simulated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Network {
+    /// Graph identifier, echoed for provenance.
+    pub graph_id: String,
+    /// Graph revision, echoed for provenance.
+    pub revision: String,
+    /// Contract version of the document that produced the model.
+    pub contract_version: String,
+    /// Model version that will execute it.
+    pub model_version: &'static str,
+    /// Stations in station order.
+    pub stations: Vec<Station>,
+    /// Routes in `(from, to)` order.
+    pub routes: Vec<Route>,
+    /// Ingress station indices, in station order.
+    pub ingress: Vec<usize>,
+    /// Run inputs the model was derived from.
+    pub run: RunInputs,
+    /// Number of edge pairs collapsed by deduplication.
+    pub deduplicated_edges: usize,
+    /// Whether an unbounded queue was declared rather than a bounded one.
+    pub queue_unbounded: bool,
+    /// Whether ingress was derived from in-degree zero rather than named.
+    pub ingress_derived: bool,
+    /// Every assumption the mapping makes, stated for the caller.
+    pub assumptions: Vec<String>,
+}
+
+impl Network {
+    /// Station index for a node identifier.
+    pub fn index_of(&self, id: &str) -> Option<usize> {
+        self.stations.iter().position(|station| station.id == id)
+    }
+
+    /// Number of arrivals this model schedules for the declared window.
+    ///
+    /// Every ingress node has its own stream, so the total is
+    /// `ingress * ceil(duration / interval)`, matching the single-station arrival rule.
+    pub fn scheduled_arrivals(&self) -> u64 {
+        let per_ingress = self.run.duration_ms.div_ceil(self.run.arrival_interval_ms);
+        (self.ingress.len() as u64).saturating_mul(per_ingress)
+    }
+
+    /// Reports whether every route endpoint exists and every ingress has a route or is a source.
+    ///
+    /// This is a structural audit of a model already built by [`from_graph`]; it exists so a test can
+    /// assert the mapping's invariants directly instead of inferring them from a run.
+    pub fn audited(&self) -> Result<(), String> {
+        for (index, station) in self.stations.iter().enumerate() {
+            for successor in &station.successors {
+                if *successor >= self.stations.len() {
+                    return Err(format!("station {index} routes outside the station list"));
+                }
+            }
+            if station.role == StationRole::PassThrough
+                && (station.servers != 1 || station.service_ms != 0)
+            {
+                return Err(format!(
+                    "pass-through station `{}` has capacity",
+                    station.id
+                ));
+            }
+        }
+        for route in &self.routes {
+            if route.from >= self.stations.len() || route.to >= self.stations.len() {
+                return Err(format!(
+                    "route `{}` is outside the station list",
+                    route.edge_id
+                ));
+            }
+        }
+        if self.ingress.is_empty() {
+            return Err("model has no ingress".to_owned());
+        }
+        for ingress in &self.ingress {
+            let station = self
+                .stations
+                .get(*ingress)
+                .ok_or_else(|| format!("ingress station {ingress} does not exist"))?;
+            if !station.is_pass_through() && station.successors.is_empty() {
+                return Err(format!("ingress `{}` has no route", station.id));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Server count the document declares for a node.
+///
+/// `replicas` for a `service`, `concurrency` for a `worker`, one otherwise. An `external` node is
+/// pass-through and reports one server; the engine never queues at it.
+fn servers_for(node: &azmuth_hld_domain::Node) -> u32 {
+    match node.kind {
+        NodeKind::Service => node.configuration.replicas.unwrap_or(1),
+        NodeKind::Worker => node.configuration.concurrency.unwrap_or(1),
+        _ => 1,
+    }
+}
+
+/// Service time a run declares for a node kind, falling back to the declared default.
+fn service_ms_for(run: &RunInputs, kind: NodeKind) -> u64 {
+    run.service_ms
+        .iter()
+        .find(|(declared, _)| *declared == kind)
+        .map(|(_, millis)| *millis)
+        .unwrap_or_else(|| {
+            DEFAULT_SERVICE_MS
+                .iter()
+                .find(|(declared, _)| *declared == kind)
+                .map(|(_, millis)| *millis)
+                .unwrap_or(0)
+        })
+}
+
+/// Validates run inputs against their declared bounds.
+///
+/// # Errors
+///
+/// Returns [`ModelError::RunInputOutOfBounds`] for the first input outside its bound, and
+/// [`ModelError::TooMuchIngress`] when too many ingress nodes are named.
+pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
+    if run.id.trim().is_empty() {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "id",
+            reason: "must not be empty",
+        });
+    }
+    if run.duration_ms == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "duration_ms",
+            reason: "must be at least 1",
+        });
+    }
+    if run.arrival_interval_ms == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "arrival_interval_ms",
+            reason: "must be at least 1",
+        });
+    }
+    if run.jitter_ms > MAX_JITTER_MS {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "jitter_ms",
+            reason: "exceeds the supported jitter bound",
+        });
+    }
+    if run.bucket_ms == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "bucket_ms",
+            reason: "must be at least 1",
+        });
+    }
+    if run.max_hops == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "max_hops",
+            reason: "must be at least 1",
+        });
+    }
+    if run.max_events == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "max_events",
+            reason: "must be at least 1",
+        });
+    }
+    if run.max_sim_time_ms == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "max_sim_time_ms",
+            reason: "must be at least 1",
+        });
+    }
+    if run.max_trace_events == 0 {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "max_trace_events",
+            reason: "must be at least 1",
+        });
+    }
+    if run.queue_capacity == Some(0) {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "queue_capacity",
+            reason: "must be at least 1 when set; omit it for an unbounded queue",
+        });
+    }
+    for (_, millis) in &run.service_ms {
+        let longest = millis.saturating_add(run.jitter_ms);
+        if longest > super::MAX_SERVICE_MS {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "service_ms",
+                reason: "service_ms plus jitter_ms exceeds the supported service time",
+            });
+        }
+    }
+    if run.ingress.len() > MAX_INGRESS {
+        return Err(ModelError::TooMuchIngress);
+    }
+    Ok(())
+}
+
+/// Derives a queueing-network model from a System Graph and a set of run inputs.
+///
+/// # Errors
+///
+/// Returns a [`ModelError`] when the document fails authoritative validation, when it cannot be
+/// mapped under ADR-0011's rules, or when a run input is outside its bound. A refused graph never
+/// produces a model and is never partially run.
+pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
+    validate_run(&run)?;
+    let validated =
+        azmuth_hld_domain::validate(graph).map_err(|errors| ModelError::ValidatorRejected {
+            errors: errors
+                .iter()
+                .map(|error| (format!("{:?}", error.code), error.path.clone()))
+                .collect(),
+        })?;
+    let graph = validated.into_graph();
+
+    if graph.nodes.is_empty() {
+        return Err(ModelError::NoNodes);
+    }
+    if graph.nodes.len() > MAX_STATIONS {
+        return Err(ModelError::TooManyStations);
+    }
+
+    // Station order is node-identifier order, so a reordered document maps to the same model.
+    let mut ids: Vec<&str> = graph.nodes.iter().map(|node| node.id.as_str()).collect();
+    ids.sort_unstable();
+    let index_of: BTreeMap<&str, usize> = ids
+        .iter()
+        .enumerate()
+        .map(|(index, id)| (*id, index))
+        .collect();
+
+    let mut stations: Vec<Station> = Vec::with_capacity(graph.nodes.len());
+    for id in &ids {
+        let node = graph
+            .nodes
+            .iter()
+            .find(|node| node.id.as_str() == *id)
+            .ok_or_else(|| ModelError::UnresolvableRoute {
+                edge: String::new(),
+                endpoint: (*id).to_owned(),
+            })?;
+        let role = if node.kind == NodeKind::External {
+            StationRole::PassThrough
+        } else {
+            StationRole::Queueing
+        };
+        let servers = servers_for(node);
+        if role == StationRole::Queueing && servers == 0 {
+            return Err(ModelError::ZeroServers {
+                id: (*id).to_owned(),
+            });
+        }
+        // The engine sizes per-station server state from this value before any event runs, so the
+        // bound is refused here rather than clamped later.
+        if servers > super::MAX_SERVERS {
+            return Err(ModelError::TooManyServers {
+                id: (*id).to_owned(),
+                servers,
+            });
+        }
+        let service_ms = if role == StationRole::PassThrough {
+            0
+        } else {
+            service_ms_for(&run, node.kind)
+        };
+        stations.push(Station {
+            id: (*id).to_owned(),
+            kind: node.kind.as_str(),
+            role,
+            servers,
+            service_ms,
+            timeout_ms: None,
+            retries: None,
+            backoff_ms: None,
+            successors: Vec::new(),
+            deduplicated_edges: 0,
+        });
+    }
+
+    // Deduplicate edges by ordered pair. The first edge in document order declares the route and its
+    // behavior is carried; later edges between the same pair are counted as duplicates.
+    //
+    // Every relationship in the closed contract matrix is modellable as a route, so there is no
+    // unmodellable relationship to refuse here: the validator has already rejected anything outside
+    // the matrix, and the matrix has no member that maps to "cannot route".
+    let mut routes: Vec<Route> = Vec::new();
+    let mut seen_pairs: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut duplicated = 0_usize;
+    for edge in &graph.edges {
+        let from =
+            *index_of
+                .get(edge.source.as_str())
+                .ok_or_else(|| ModelError::UnresolvableRoute {
+                    edge: edge.id.to_string(),
+                    endpoint: edge.source.to_string(),
+                })?;
+        let to =
+            *index_of
+                .get(edge.target.as_str())
+                .ok_or_else(|| ModelError::UnresolvableRoute {
+                    edge: edge.id.to_string(),
+                    endpoint: edge.target.to_string(),
+                })?;
+        let pair = (edge.source.to_string(), edge.target.to_string());
+        if !seen_pairs.insert(pair) {
+            duplicated += 1;
+            stations[from].deduplicated_edges += 1;
+            continue;
+        }
+        stations[from].successors.push(to);
+        stations[from].timeout_ms = edge.behavior.timeout_ms;
+        stations[from].retries = edge.behavior.retries;
+        stations[from].backoff_ms = edge.behavior.backoff_ms;
+        routes.push(Route {
+            from,
+            to,
+            edge_id: edge.id.to_string(),
+            relationship: edge.relationship.as_str(),
+            timeout_ms: edge.behavior.timeout_ms,
+            retries: edge.behavior.retries,
+            backoff_ms: edge.behavior.backoff_ms,
+        });
+    }
+
+    for station in &mut stations {
+        station.successors.sort_unstable();
+        station.successors.dedup();
+        if station.successors.len() > MAX_ROUTES_PER_STATION {
+            return Err(ModelError::TooManyRoutes {
+                id: station.id.clone(),
+            });
+        }
+    }
+
+    for station in &stations {
+        if station.servers == 0 {
+            return Err(ModelError::ZeroServers {
+                id: station.id.clone(),
+            });
+        }
+    }
+
+    let ingress_derived = run.ingress.is_empty();
+    let ingress: Vec<usize> = if ingress_derived {
+        // ADR-0011 decision 3: the default ingress set is the nodes with in-degree zero. When every
+        // node has an incoming edge that set is empty, and the run is refused rather than guessed at.
+        let with_incoming: BTreeSet<usize> = routes.iter().map(|route| route.to).collect();
+        (0..stations.len())
+            .filter(|index| !with_incoming.contains(index))
+            .collect()
+    } else {
+        let mut named = Vec::with_capacity(run.ingress.len());
+        for id in &run.ingress {
+            let index = *index_of
+                .get(id.as_str())
+                .ok_or_else(|| ModelError::UnknownIngress { id: id.clone() })?;
+            named.push(index);
+        }
+        named.sort_unstable();
+        named.dedup();
+        named
+    };
+
+    if ingress.is_empty() {
+        return Err(ModelError::NoIngress);
+    }
+    for index in &ingress {
+        let station = &stations[*index];
+        if !station.is_pass_through() && station.successors.is_empty() {
+            return Err(ModelError::IngressWithoutRoute {
+                id: station.id.clone(),
+            });
+        }
+    }
+
+    let queue_unbounded = run.queue_capacity.is_none();
+    let assumptions = vec![
+        "traffic is split equally across a station's distinct successors".to_owned(),
+        format!(
+            "multiple edges between the same ordered pair are one route; {duplicated} edge pairing(s) were deduplicated"
+        ),
+        "an `external` node is a pass-through demand source: no queueing and no service time"
+            .to_owned(),
+        if queue_unbounded {
+            "the queue is unbounded; the run declared no capacity".to_owned()
+        } else {
+            format!(
+                "the queue holds {} waiting requests at every station",
+                run.queue_capacity.unwrap_or(0)
+            )
+        },
+        format!(
+            "service times, jitter, interval and seed are run inputs, not properties of the graph; the model version is {}",
+            super::MODEL_VERSION
+        ),
+        "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
+    ];
+
+    let network = Network {
+        graph_id: graph.graph_id.to_string(),
+        revision: graph.revision.clone(),
+        contract_version: graph.schema_version.clone(),
+        model_version: super::MODEL_VERSION,
+        stations,
+        routes,
+        ingress,
+        run,
+        deduplicated_edges: duplicated,
+        queue_unbounded,
+        ingress_derived,
+        assumptions,
+    };
+    network.audited().map_err(|_| ModelError::NoIngress)?;
+    Ok(network)
+}
+
+/// Breadth-first reachability from the ingress set, used by audits and tests.
+pub fn reachable_from_ingress(network: &Network) -> BTreeSet<usize> {
+    let mut seen: BTreeSet<usize> = network.ingress.iter().copied().collect();
+    let mut queue: VecDeque<usize> = network.ingress.iter().copied().collect();
+    while let Some(index) = queue.pop_front() {
+        for successor in &network.stations[index].successors {
+            if seen.insert(*successor) {
+                queue.push_back(*successor);
+            }
+        }
+    }
+    seen
+}
