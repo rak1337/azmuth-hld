@@ -28,12 +28,15 @@ function validFixtures(): string[] {
 }
 
 /**
- * Proves the browser side consumes the same bytes the Rust contract produces.
+ * Proves the browser side consumes the same committed bytes the Rust contract also consumes.
  *
- * The Rust tests already prove `fixture -> Rust -> JSON -> Rust` keeps semantic equality, and this
- * test proves the generated TypeScript types and the committed JSON Schema accept those exact files
- * and that a typed round-trip through the browser boundary is lossless. Together they close the
- * Rust -> JSON -> browser -> JSON -> Rust loop.
+ * The Rust tests prove `fixture -> Rust -> JSON -> Rust` keeps semantic equality; this test proves the
+ * committed JSON Schema and the generated TypeScript types accept those exact files and that a JSON
+ * parse/serialize through a typed value is lossless.
+ *
+ * The two suites share fixture bytes but do **not** exchange emitted bytes across processes, and this is
+ * not a cross-language round-trip of a runtime payload. Establishing that needs the transport boundary
+ * proposed for R07b in `docs/10-project/reviews/2026-09-20-codex-rereview-request.md`.
  */
 describe("generated System Graph contract types", () => {
   it("finds committed valid fixtures", () => {
