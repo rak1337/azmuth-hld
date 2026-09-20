@@ -1,0 +1,98 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-containers",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "region-eu",
+      "kind": "region",
+      "label": "Europe",
+      "configuration": {}
+    },
+    {
+      "id": "az-eu-1",
+      "kind": "availability_zone",
+      "label": "Europe zone 1",
+      "parent_id": "region-eu",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-app",
+      "kind": "virtual_network",
+      "label": "Application network",
+      "parent_id": "az-eu-1",
+      "configuration": {}
+    },
+    {
+      "id": "cluster-k8s",
+      "kind": "container_platform",
+      "label": "Application cluster",
+      "parent_id": "vnet-app",
+      "configuration": { "orchestrator": "kubernetes", "node_count": 3 }
+    },
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "parent_id": "cluster-k8s",
+      "configuration": { "replicas": 2 }
+    },
+    {
+      "id": "svc-orders",
+      "kind": "service",
+      "label": "Orders",
+      "parent_id": "cluster-k8s",
+      "configuration": { "replicas": 2 }
+    },
+    {
+      "id": "vm-bastion",
+      "kind": "virtual_machine",
+      "label": "Bastion host",
+      "parent_id": "vnet-app",
+      "configuration": { "os_family": "linux" }
+    },
+    {
+      "id": "region-us",
+      "kind": "region",
+      "label": "United States",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-edge",
+      "kind": "virtual_network",
+      "label": "Edge network",
+      "parent_id": "region-us",
+      "configuration": {}
+    },
+    {
+      "id": "svc-edge",
+      "kind": "service",
+      "label": "Edge API",
+      "parent_id": "vnet-edge",
+      "configuration": { "replicas": 1 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-api-calls-orders",
+      "source": "svc-api",
+      "target": "svc-orders",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-edge-calls-orders",
+      "source": "svc-edge",
+      "target": "svc-orders",
+      "relationship": "calls"
+    },
+    {
+      "id": "e-api-observes-bastion",
+      "source": "svc-api",
+      "target": "vm-bastion",
+      "relationship": "observes"
+    }
+  ],
+  "provenance": {
+    "note": "Containment added by GRAPH-003: region > availability_zone > virtual_network > cluster > service, plus region > virtual_network > service. parent_id rules (missing parent, cycle, depth) are unchanged."
+  }
+}

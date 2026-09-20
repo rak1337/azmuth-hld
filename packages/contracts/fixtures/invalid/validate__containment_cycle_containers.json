@@ -1,0 +1,25 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-containment-cycle-containers",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "region-a",
+      "kind": "region",
+      "label": "Region A",
+      "parent_id": "vnet-b",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-b",
+      "kind": "virtual_network",
+      "label": "Network B",
+      "parent_id": "region-a",
+      "configuration": {}
+    }
+  ],
+  "edges": [],
+  "provenance": {
+    "note": "Container kinds do not relax the containment rules: a region inside its own virtual network is still a cycle."
+  }
+}

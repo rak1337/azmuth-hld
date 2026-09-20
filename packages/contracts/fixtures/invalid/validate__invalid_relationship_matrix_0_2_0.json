@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-matrix-violation-0-2-0",
+  "revision": "rev-0001",
+  "nodes": [
+    {
+      "id": "svc-api",
+      "kind": "service",
+      "label": "Public API",
+      "configuration": {}
+    },
+    {
+      "id": "db-users",
+      "kind": "database",
+      "label": "Users",
+      "configuration": { "engine": "postgres" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-api-indexes-db",
+      "source": "svc-api",
+      "target": "db-users",
+      "relationship": "indexes"
+    }
+  ],
+  "provenance": {
+    "note": "`indexes` targets a search index or vector store, not a database; the derived matrix must reject it."
+  }
+}
