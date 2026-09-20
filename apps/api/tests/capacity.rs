@@ -22,7 +22,12 @@ use tower::ServiceExt;
 /// Version of the simulation model under test.
 const MODEL_VERSION: &str = "sim-0.3.0";
 /// Domain contract the service was compiled against.
-const CONTRACT_VERSION: &str = "0.1.0";
+/// `schema_version` of the submitted fixture document, not the contract this build implements.
+///
+/// These were one constant until the contract moved to 0.2.0: the envelope assertion then failed,
+/// because a 0.1.0 document is still accepted under major version 0 while the build reports the
+/// contract it actually implements. Keeping them separate is what makes that distinction visible.
+const SUBMITTED_SCHEMA_VERSION: &str = "0.1.0";
 
 fn fixture_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -146,7 +151,10 @@ async fn capacity(
 fn assert_envelope(response: &Value) {
     assert_eq!(response["report_version"], CAPACITY_REPORT_VERSION);
     assert_eq!(response["model_version"], MODEL_VERSION);
-    assert_eq!(response["contract_version"], CONTRACT_VERSION);
+    assert_eq!(
+        response["contract_version"],
+        azmuth_hld_domain::CONTRACT_VERSION
+    );
     assert_eq!(
         response["bounds"]["max_sweep_points"],
         MAX_CAPACITY_SWEEP_POINTS
@@ -209,7 +217,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
     assert_eq!(status, StatusCode::OK, "{response}");
     assert_envelope(&response);
     assert_eq!(response["outcome"], "completed");
-    assert_eq!(response["contract_version_seen"], CONTRACT_VERSION);
+    assert_eq!(response["contract_version_seen"], SUBMITTED_SCHEMA_VERSION);
     assert!(response.get("refusal").is_none());
 
     let result = &response["result"];

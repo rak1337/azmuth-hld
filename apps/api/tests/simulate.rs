@@ -21,7 +21,8 @@ use tower::ServiceExt;
 /// Version of the simulation response contract under test.
 const MODEL_VERSION: &str = "sim-0.3.0";
 /// Domain contract the service was compiled against.
-const CONTRACT_VERSION: &str = "0.1.0";
+/// `schema_version` of the submitted fixture document, not the contract this build implements.
+const SUBMITTED_SCHEMA_VERSION: &str = "0.1.0";
 
 fn fixture_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -168,7 +169,7 @@ async fn the_example_document_validates_and_simulates_end_to_end() {
     assert_eq!(status, StatusCode::OK, "{response}");
     assert_envelope(&response);
     assert_eq!(response["outcome"], "completed");
-    assert_eq!(response["contract_version_seen"], CONTRACT_VERSION);
+    assert_eq!(response["contract_version_seen"], SUBMITTED_SCHEMA_VERSION);
     assert!(response.get("refusal").is_none());
 
     let result = &response["result"];

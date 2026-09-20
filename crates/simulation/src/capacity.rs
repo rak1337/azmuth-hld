@@ -303,7 +303,18 @@ pub struct KindCapacity {
 /// ADR-0011 derives servers from `configuration.replicas` for a `service` and
 /// `configuration.concurrency` for a `worker`; no other kind declares a capacity field, so for those
 /// kinds the only modelled lever is the run's declared service time.
-pub const KIND_CAPACITY: [(NodeKind, KindCapacity); 7] = [
+/// Which capacity knob each station kind offers.
+///
+/// Every kind the contract declares has a row; the test `every_per_kind_parameter_is_a_table_row`
+/// fails if one is missing, which is how the vocabulary expansion to 34 kinds was caught.
+///
+/// `scalable` is deliberately narrow. It means the simulation model derives that station's server
+/// count from the named field, which today is true only of `service` (replicas) and `worker`
+/// (concurrency). The other kinds declare capacity-shaped fields — `node_count`, `shards`,
+/// `partitions`, `memory_mb`, `max_batch_size` — but the model does not use them yet, so guidance
+/// for those kinds is expressed as a service-time change instead. Marking them scalable here would
+/// let the analysis predict an improvement the re-simulation could not deliver.
+pub const KIND_CAPACITY: [(NodeKind, KindCapacity); 34] = [
     (
         NodeKind::Service,
         KindCapacity {
@@ -372,6 +383,276 @@ pub const KIND_CAPACITY: [(NodeKind, KindCapacity); 7] = [
             scalable: false,
             scale_field: None,
             expressed_as: "not scalable: an external node owns no capacity",
+        },
+    ),
+    (
+        NodeKind::Dns,
+        KindCapacity {
+            kind: NodeKind::Dns,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::Cdn,
+        KindCapacity {
+            kind: NodeKind::Cdn,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::Waf,
+        KindCapacity {
+            kind: NodeKind::Waf,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::NetworkLoadBalancer,
+        KindCapacity {
+            kind: NodeKind::NetworkLoadBalancer,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ApplicationLoadBalancer,
+        KindCapacity {
+            kind: NodeKind::ApplicationLoadBalancer,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ApiGateway,
+        KindCapacity {
+            kind: NodeKind::ApiGateway,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ReverseProxy,
+        KindCapacity {
+            kind: NodeKind::ReverseProxy,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ServerlessFunction,
+        KindCapacity {
+            kind: NodeKind::ServerlessFunction,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ContainerPlatform,
+        KindCapacity {
+            kind: NodeKind::ContainerPlatform,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::VirtualMachine,
+        KindCapacity {
+            kind: NodeKind::VirtualMachine,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::SearchIndex,
+        KindCapacity {
+            kind: NodeKind::SearchIndex,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ObjectStorage,
+        KindCapacity {
+            kind: NodeKind::ObjectStorage,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::DataWarehouse,
+        KindCapacity {
+            kind: NodeKind::DataWarehouse,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::TimeSeriesStore,
+        KindCapacity {
+            kind: NodeKind::TimeSeriesStore,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::VectorStore,
+        KindCapacity {
+            kind: NodeKind::VectorStore,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::EventStream,
+        KindCapacity {
+            kind: NodeKind::EventStream,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::PubSubTopic,
+        KindCapacity {
+            kind: NodeKind::PubSubTopic,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ModelInference,
+        KindCapacity {
+            kind: NodeKind::ModelInference,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::EmbeddingService,
+        KindCapacity {
+            kind: NodeKind::EmbeddingService,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::TrainingJob,
+        KindCapacity {
+            kind: NodeKind::TrainingJob,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::WebClient,
+        KindCapacity {
+            kind: NodeKind::WebClient,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::MobileClient,
+        KindCapacity {
+            kind: NodeKind::MobileClient,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::ExternalSystem,
+        KindCapacity {
+            kind: NodeKind::ExternalSystem,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::IdentityProvider,
+        KindCapacity {
+            kind: NodeKind::IdentityProvider,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::Region,
+        KindCapacity {
+            kind: NodeKind::Region,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::AvailabilityZone,
+        KindCapacity {
+            kind: NodeKind::AvailabilityZone,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
+        },
+    ),
+    (
+        NodeKind::VirtualNetwork,
+        KindCapacity {
+            kind: NodeKind::VirtualNetwork,
+            role: "queueing",
+            scalable: false,
+            scale_field: None,
+            expressed_as: "run service_ms",
         },
     ),
 ];
