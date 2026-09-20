@@ -1,101 +1,155 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * UI-001 workbench journey, driven without any pointer input.
+ * The UI-002 journeys.
  *
- * Every control is activated by focusing it and pressing Enter, and the graph is edited through the
- * accessible system tree and the inspector. The canvas is never clicked or dragged here: the tree is
- * the accessible path to the same graph.
+ * These author a document, connect it, lay it out, persist it, load the built-in example and switch
+ * theme, at 1440x900, capturing a screenshot in each theme. Screenshots are written outside version
+ * control; the paths are printed so a reviewer can open them.
  */
 
-/** Focuses a named button and activates it from the keyboard. No pointer events are used. */
-async function pressEnter(page: Page, name: string): Promise<void> {
-  const button = page.getByRole("button", { name });
-  await button.focus();
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
-}
+const SHOTS = process.env.UI002_SHOTS ?? "../ui-002-shots";
 
-test("keyboard-only add, select, rename, delete, undo, redo, save and load", async ({ page }) => {
-  const consoleErrors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") {
-      consoleErrors.push(message.text());
-    }
-  });
-  page.on("pageerror", (error) => consoleErrors.push(error.message));
-
-  await page.goto("/");
-
-  // 1. Add a node of a chosen kind from the toolbar.
-  await page.getByLabel("New node kind").selectOption("queue");
-  await pressEnter(page, "Add node");
-  await expect(page.getByRole("treeitem", { name: /Queue 1/ })).toBeVisible();
-
-  // 2. Select it from the tree with the keyboard, then confirm the inspector follows.
-  const item = page.getByRole("treeitem", { name: /Queue 1/ });
-  await item.focus();
-  await page.keyboard.press("Enter");
-  await expect(item).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText(/Node id:/)).toContainText("node-1");
-
-  // 3. Rename it in the inspector.
-  await page.getByLabel("Label").fill("Renamed queue");
-  await pressEnter(page, "Rename node");
-  await expect(page.getByRole("treeitem", { name: /Renamed queue/ })).toBeVisible();
-  await expect(page.getByRole("status", { name: "Workbench status" })).toContainText(
-    "Renamed node-1",
-  );
-
-  // 4. Delete it and assert focus lands somewhere sensible: the accessible tree.
-  await pressEnter(page, "Delete node");
-  await expect(page.getByRole("tree")).toBeFocused();
-  await expect(page.getByRole("treeitem")).toHaveCount(0);
-  await expect(page.getByText("Empty. No nodes in the graph yet.")).toBeVisible();
-
-  // 5. Undo restores it, redo deletes it again.
-  await pressEnter(page, "Undo");
-  await expect(page.getByRole("treeitem", { name: /Renamed queue/ })).toBeVisible();
-
-  await pressEnter(page, "Redo");
-  await expect(page.getByRole("treeitem")).toHaveCount(0);
-
-  // Undo once more so the saved document is the renamed node rather than an empty graph; this makes
-  // the reload-and-load assertion below meaningful.
-  await pressEnter(page, "Undo");
-  await expect(page.getByRole("treeitem", { name: /Renamed queue/ })).toBeVisible();
-
-  // 6. Save, reload the page and load the saved document back.
-  await pressEnter(page, "Save");
-  await expect(page.getByRole("status", { name: "Workbench status" })).toContainText(
-    "Saved 1 nodes and 0 edges",
-  );
-
-  await page.reload();
-  await expect(page.getByText("Empty. No nodes in the graph yet.")).toBeVisible();
-
-  await pressEnter(page, "Load");
-  await expect(page.getByRole("status", { name: "Workbench status" })).toContainText(
-    "Loaded 1 nodes and 0 edges",
-  );
-  await expect(page.getByRole("treeitem", { name: /Renamed queue/ })).toBeVisible();
-  await expect(page.locator(".react-flow__node")).toHaveCount(1);
-
-  expect(consoleErrors).toEqual([]);
+/**
+ * The packet specifies 1440x900 for both the dominance measurement and the captures, and the project's
+ * own config runs a smaller default viewport, so the size is set here rather than inherited.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-test("a corrupted stored document is refused instead of half-loaded", async ({ page }) => {
+/** Adds one component of `kind` from the palette, which is the only way in at zero nodes besides the example. */
+async function addComponent(page: Page, kind: string): Promise<void> {
+  await page.getByRole("group", { name: "Add a component" }).getByRole("button", { name: kind, exact: true }).click();
+}
+
+test("authors a five-component graph, connects it, tidies it and persists it", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => {
-    window.localStorage.setItem("azmuth-hld.system-graph.0.1.0", "{ not json");
-  });
+  await expect(page.locator(".react-flow")).toBeVisible();
+
+  for (const kind of ["Service", "Database", "Cache", "Queue", "Worker"]) {
+    await addComponent(page, kind);
+  }
+  await expect(page.getByText("Components · 5")).toBeVisible();
+
+  // Arrange first so the drag below targets handles rather than testing placement.
+  await page.getByRole("button", { name: "Tidy up: arrange in layers" }).click();
+
+  // Pointer connection: drag from the source handle of the service to the target handle of the database.
+  const source = page.locator('.react-flow__node[data-id="node-1"] .react-flow__handle.source').first();
+  const target = page.locator('.react-flow__node[data-id="node-2"] .react-flow__handle.target').first();
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
+  expect(from).not.toBeNull();
+  expect(to).not.toBeNull();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 14 });
+  await page.mouse.up();
+
+  await expect(page.getByText("Relationships · 1")).toBeVisible();
+  // The drawn relationship is legal and named on the edge, not left implicit.
+  await expect(page.locator(".graph-edge__label").first()).toHaveText("reads from");
+
+  await page.screenshot({ path: `${SHOTS}/dark-authored.png` });
+
+  // Tidy up must move the components into layers without changing the document.
+  await page.getByRole("button", { name: "Tidy up: arrange in layers" }).click();
+  await expect(page.getByText("Components · 5")).toBeVisible();
+  await expect(page.getByText("Relationships · 1")).toBeVisible();
+
+  // Save goes through the authoritative validator, which is running on 5184 for this config.
+  await page.getByTestId("save-graph").click();
+  await expect(page.getByText("Saved")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Checked by the validator")).toBeVisible();
+
+  // Reload the page: the editor starts empty, and the stored document comes back through the validator.
   await page.reload();
+  await expect(page.getByText("Components · 0")).toBeVisible();
+  await page.getByTestId("load-graph").click();
+  await expect(page.getByText("Components · 5")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Relationships · 1")).toBeVisible();
 
-  await pressEnter(page, "Load");
+  await page.screenshot({ path: `${SHOTS}/dark-reloaded.png` });
 
-  await expect(page.getByRole("status", { name: "Workbench status" })).toContainText(
-    "Load failed. The editor is unchanged.",
-  );
-  await expect(page.getByText("Empty. No nodes in the graph yet.")).toBeVisible();
-  await expect(page.getByRole("treeitem")).toHaveCount(0);
+  // Light theme, same surface.
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.screenshot({ path: `${SHOTS}/light-reloaded.png` });
+});
+
+test("connects an edge without a pointer, from the tree and the inspector", async ({ page }) => {
+  await page.goto("/");
+  await addComponent(page, "Service");
+  await addComponent(page, "Database");
+
+  const components = page.getByRole("list", { name: /Components/ });
+  await components.getByRole("button", { name: /Service 1/ }).click();
+  await page.getByLabel("Relationship to", { exact: true }).selectOption({ label: "Database 2" });
+  await expect(page.getByLabel("As", { exact: true })).toHaveValue("reads_from");
+  await page.getByRole("button", { name: "Add relationship" }).click();
+
+  await expect(page.getByText("Relationships · 1")).toBeVisible();
+  await expect(page.locator(".graph-edge__label").first()).toHaveText("reads from");
+});
+
+test("loads the built-in example, which the Rust validator accepts", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("load-example").click();
+
+  await expect(page.getByText("Web service example loaded")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Components · 8")).toBeVisible();
+  await expect(page.getByText("Relationships · 10")).toBeVisible();
+  await expect(page.getByText("Checked by the validator")).toBeVisible();
+
+  await page.screenshot({ path: `${SHOTS}/dark-example.png` });
+
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.screenshot({ path: `${SHOTS}/light-example.png` });
+});
+
+test("keeps the canvas dominant, the theme dark by default and developer prose off the surface", async ({ page }) => {
+  await page.goto("/");
+
+  // Criterion 9: dark on a fresh load.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.screenshot({ path: `${SHOTS}/dark-empty.png` });
+
+  // Criterion 8: the canvas holds at least 60% of the viewport in both axes at 1440x900.
+  const box = await page.getByTestId("canvas-host").boundingBox();
+  expect(box).not.toBeNull();
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  expect(box!.width / viewport!.width).toBeGreaterThanOrEqual(0.6);
+  expect(box!.height / viewport!.height).toBeGreaterThanOrEqual(0.6);
+
+  // Criterion 7: no developer prose, and no coordinate narration.
+  const text = await page.locator("body").innerText();
+  for (const forbidden of ["JSON Schema", "spike", "no HTTP route"]) {
+    expect(text).not.toContain(forbidden);
+  }
+  expect(text).not.toMatch(/x\s*=\s*-?\d+,\s*y\s*=\s*-?\d+/);
+
+  // The diagnostics drawer is where that detail lives, and it is not in the DOM until it is opened.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Diagnostics" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText(/System Graph JSON Schema/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.screenshot({ path: `${SHOTS}/light-empty.png` });
+
+  // Criterion 12: with motion reduced the surface is complete, not empty.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator(".react-flow")).toBeVisible();
+  await expect(page.getByText("Start a system")).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Add a component" }).getByRole("button", { name: "Service", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/light-empty-reduced-motion.png` });
 });

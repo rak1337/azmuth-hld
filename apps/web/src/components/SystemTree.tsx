@@ -7,7 +7,7 @@
  */
 
 import type { Edge, Node, NodeId } from "@azmuth-hld/contracts";
-import { Badge, Icon } from "@azmuth-hld/ui";
+import { Icon } from "@azmuth-hld/ui";
 
 import {
   configurationBadge,
@@ -49,8 +49,9 @@ export function SystemTree({ nodes, edges, selection, onSelect, containerRef }: 
               >
                 <Icon name={NODE_KIND_ICONS[node.kind]} size={14} />
                 <span className="tree__label">{node.label}</span>
-                <span className="tree__meta">{NODE_KIND_LABELS[node.kind]}</span>
-                {badge === null ? null : <Badge>{badge}</Badge>}
+                <span className="tree__meta">
+                  {badge === null ? NODE_KIND_LABELS[node.kind] : `${NODE_KIND_LABELS[node.kind]} · ${badge}`}
+                </span>
               </button>
             </li>
           );

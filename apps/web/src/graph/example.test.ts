@@ -65,6 +65,6 @@ describe("exampleGraph", () => {
     const head = first.nodes[0];
     expect(head).toBeDefined();
     head!.label = "changed";
-    expect(exampleGraph().nodes[0].label).not.toBe("changed");
+    expect(exampleGraph().nodes[0]?.label).not.toBe("changed");
   });
 });

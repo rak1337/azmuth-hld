@@ -255,9 +255,10 @@ p {
 }
 
 .tree__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-2);
+  column-gap: var(--space-2);
   width: 100%;
   padding: var(--space-1) var(--space-2);
   font: inherit;
@@ -284,8 +285,12 @@ p {
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
+.tree__row > svg {
+  grid-row: 1 / span 2;
+}
+
 .tree__label {
-  flex: 1;
+  grid-column: 2;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -293,9 +298,12 @@ p {
 }
 
 .tree__meta {
-  flex: none;
+  grid-column: 2;
+  overflow: hidden;
   font-size: var(--text-xs);
   color: var(--color-text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tree__relationship {
@@ -379,7 +387,7 @@ p {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: 184px;
+  width: 156px;
   min-height: 64px;
   padding: var(--space-2);
   background: var(--color-surface-raised);

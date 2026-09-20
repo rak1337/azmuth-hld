@@ -114,10 +114,21 @@ export function App() {
 
   const handleAddNode = useCallback(
     (kind: NodeKind) => {
-      const position = viewportCentreRef.current?.();
+      const centre = viewportCentreRef.current?.();
+      // Placed where the user is looking, but cascaded deterministically so a second node is never
+      // hidden exactly underneath the first.
+      const ordinal = editor.document.nodes.length;
+      const position =
+        centre === undefined
+          ? undefined
+          : {
+              // Spaced by more than a card, so a new component never covers an existing one's handles.
+              x: centre.x + (ordinal % 3) * 208,
+              y: centre.y + Math.floor(ordinal / 3) * 96,
+            };
       dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
     },
-    [],
+    [editor.document.nodes.length],
   );
 
   const handleConnect = useCallback(

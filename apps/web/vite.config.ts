@@ -6,6 +6,12 @@ import { defineConfig } from "vitest/config";
  * The API is reached through the dev-server proxy so the browser never needs a permissive CORS
  * policy, and no VITE_* variable carries a secret (see docs/09-engineering/SECURITY.md).
  */
+/**
+ * Where the dev server forwards `/api`. Defaults to the project's development API on 8080; a task can
+ * point it at its own instance so it never disturbs a preview someone else owns.
+ */
+const apiTarget = process.env.AZMUTH_HLD_API_PROXY_TARGET ?? "http://127.0.0.1:8080";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -14,7 +20,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8080",
+        target: apiTarget,
         changeOrigin: false,
         rewrite: (path) => path.replace(/^\/api/, ""),
       },

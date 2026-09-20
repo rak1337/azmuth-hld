@@ -4,51 +4,50 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Browser regressions for Codex review findings R04, R05 and R06.
+ * Regressions that must not come back.
  *
- * These exercise the triggers the reviewer reproduced in Chromium: a container deletion, a kind change
- * that would break the relationship matrix, and an unsubmitted kind draft leaking between nodes.
+ * R04, R05 and R06 are the Codex review findings this project already paid for; they are ported to the
+ * rebuilt surface rather than dropped. The rest are the measured UI-001 defects recorded in
+ * docs/10-project/reviews/2026-09-20-UI-001-failure-record.md.
  */
 
-/** Focuses a named button and activates it from the keyboard. No pointer events are used. */
-async function pressEnter(page: Page, name: string): Promise<void> {
-  const button = page.getByRole("button", { name });
-  await button.focus();
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
-}
+const STORAGE_KEY = "azmuth-hld.system-graph.0.1.0";
 
 /** Writes a document into the storage the Load control reads. */
 async function storeGraph(page: Page, graph: unknown): Promise<void> {
-  await page.evaluate((value) => {
-    window.localStorage.setItem("azmuth-hld.system-graph.0.1.0", JSON.stringify(value));
-  }, graph);
+  await page.evaluate(
+    ([key, value]) => {
+      window.localStorage.setItem(key as string, JSON.stringify(value));
+    },
+    [STORAGE_KEY, graph] as const,
+  );
 }
 
 function validFixture(name: string): unknown {
-  const path = fileURLToPath(
-    new URL(`../../packages/contracts/fixtures/valid/${name}`, import.meta.url),
-  );
+  const path = fileURLToPath(new URL(`../../packages/contracts/fixtures/valid/${name}`, import.meta.url));
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
 }
 
-test("R04 deleting a node that contains others is refused and nothing changes", async ({ page }) => {
+/** The component list, which is the accessible path to the document. */
+function components(page: Page) {
+  return page.getByRole("list", { name: /Components/ });
+}
+
+test("R04 deleting a component that contains others is refused and nothing changes", async ({ page }) => {
   await page.goto("/");
   await storeGraph(page, validFixture("hierarchy.json"));
-  await pressEnter(page, "Load");
+  await page.getByTestId("load-graph").click();
+  await expect(page.getByText("Components · 3")).toBeVisible({ timeout: 15_000 });
 
-  const container = page.getByRole("treeitem", { name: /Public API/ });
-  await container.focus();
-  await page.keyboard.press("Enter");
-  await expect(container).toHaveAttribute("aria-selected", "true");
+  await components(page).getByRole("button", { name: /Public API/ }).click();
+  await page.getByRole("button", { name: "Delete component" }).click();
+  await page.getByRole("button", { name: "Delete component" }).click();
 
-  await pressEnter(page, "Delete node");
-
-  await expect(page.getByRole("alert")).toContainText("MissingParent");
-  // The container and both contained nodes are still there.
-  await expect(container).toBeVisible();
-  await expect(page.getByRole("treeitem", { name: /Indexer/ })).toBeVisible();
-  await expect(page.getByRole("treeitem", { name: /Session cache/ })).toBeVisible();
+  // The refusal names the contract rule it would break, and nothing was removed.
+  await expect(page.getByText(/MissingParent/)).toBeVisible();
+  await expect(page.getByText("Components · 3")).toBeVisible();
+  await expect(components(page).getByRole("button", { name: /Indexer/ })).toBeVisible();
+  await expect(components(page).getByRole("button", { name: /Session cache/ })).toBeVisible();
 });
 
 test("R05 a kind change that would break the relationship matrix is refused", async ({ page }) => {
@@ -64,43 +63,82 @@ test("R05 a kind change that would break the relationship matrix is refused", as
     edges: [{ id: "e-a-b", source: "svc-a", target: "svc-b", relationship: "calls" }],
     provenance: {},
   });
-  await pressEnter(page, "Load");
+  await page.getByTestId("load-graph").click();
+  await expect(page.getByText("Components · 2")).toBeVisible({ timeout: 15_000 });
 
-  const target = page.getByRole("treeitem", { name: /Beta/ });
-  await target.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#inspector-kind")).toHaveValue("service");
+  await components(page).getByRole("button", { name: /Beta/ }).click();
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("service");
 
-  await page.locator("#inspector-kind").selectOption("queue");
-  await pressEnter(page, "Change kind");
+  await page.getByLabel("Kind", { exact: true }).selectOption("queue");
 
-  await expect(page.getByRole("alert")).toContainText("permitted matrix");
-  // The node is unchanged and its relationships were not reinterpreted.
-  await expect(page.locator("#inspector-kind")).toHaveValue("service");
-  await expect(page.getByText(/Kind:/)).toContainText("Service");
+  // The refusal names the matrix, the component keeps its kind, and the relationship is untouched.
+  await expect(page.getByText(/permitted matrix/)).toBeVisible();
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("service");
+  await expect(page.getByText("Relationships · 1")).toBeVisible();
+  await expect(page.locator(".graph-edge__label").first()).toHaveText("calls");
 });
 
-test("R06 an unsubmitted kind draft cannot leak to another node", async ({ page }) => {
+test("R06 a kind or name edit cannot leak from one component to another", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("group", { name: "Add a component" })
+    .getByRole("button", { name: "Service", exact: true })
+    .click();
 
-  // Node A, a service, becomes selected.
-  await page.getByLabel("New node kind").selectOption("service");
-  await pressEnter(page, "Add node");
-  await expect(page.locator("#inspector-kind")).toHaveValue("service");
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("service");
+  await page.getByLabel("Kind", { exact: true }).selectOption("queue");
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("queue");
 
-  // Choose Queue for A but deliberately do not submit it.
-  await page.locator("#inspector-kind").selectOption("queue");
-  await expect(page.locator("#inspector-kind")).toHaveValue("queue");
+  // An unsubmitted rename draft on the first component.
+  await page.getByLabel("Name", { exact: true }).fill("Renamed A");
 
-  // Node B is added and becomes the selection.
-  await pressEnter(page, "Add node");
-  await expect(page.getByText(/Node id:/)).toContainText("node-2");
+  // A second component becomes the selection.
+  await page
+    .getByRole("group", { name: "Add a component" })
+    .getByRole("button", { name: "Database", exact: true })
+    .click();
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("database");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Database 2");
 
-  // B's control must show B's real kind, not A's unsubmitted draft.
-  await expect(page.locator("#inspector-kind")).toHaveValue("service");
+  // Returning to the first shows its own committed kind, never the other component's.
+  await components(page).getByRole("button", { name: /Renamed A/ }).click();
+  await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("queue");
+});
 
-  // Submitting must not apply A's draft to B.
-  await pressEnter(page, "Change kind");
-  await expect(page.locator("#inspector-kind")).toHaveValue("service");
-  await expect(page.getByText(/Kind:/)).toContainText("Service");
+test("the canvas exists on a fresh load, before anything is created", async ({ page }) => {
+  await page.goto("/");
+  // The old surface rendered a paragraph instead of the flow surface when the document was empty.
+  await expect(page.locator(".react-flow")).toBeVisible();
+  await expect(page.getByText("Start a system")).toBeVisible();
+  await expect(page.getByText("Components · 0")).toBeVisible();
+});
+
+test("a relationship can be authored, which the old surface could not do at all", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Relationships · 0")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Add a component" })
+    .getByRole("button", { name: "Service", exact: true })
+    .click();
+  await expect(page.locator(".react-flow__handle.source")).toHaveCount(1);
+  await expect(page.locator(".react-flow__handle.target")).toHaveCount(1);
+});
+
+test("a refusal is explained rather than silently ignored", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("load-example").click();
+  await expect(page.getByText("Components · 8")).toBeVisible({ timeout: 15_000 });
+
+  await components(page).getByRole("button", { name: /Application tier/ }).click();
+  await page.getByLabel("Relationship to", { exact: true }).selectOption({ label: "Session cache" });
+
+  await expect(page.getByText(/already relates to/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add relationship" })).toBeDisabled();
+});
+
+test("the transport region states why it is inert instead of pretending", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("group", { name: "Simulation playback" })).toBeVisible();
+  await expect(page.getByText(/No run yet/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Play \(no run available\)/ })).toBeDisabled();
 });
