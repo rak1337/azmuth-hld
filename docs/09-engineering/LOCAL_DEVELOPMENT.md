@@ -1,7 +1,35 @@
-# Local development readiness
+# Local development
 
-The repository is Git-initialized. Repository integrity check: `python3 scripts/check_repo.py` (Python 3 only, no dependencies).
+Repository integrity check: `python3 scripts/check_repo.py` (Python 3 only, no dependencies).
 
-Implementation resumed at BOOT-001 (branch `deepseek/boot-001`, worktree `.worktrees/boot-001`). That candidate pins Rust 1.94.0 with rustfmt and Clippy, Node 26.8.2 and pnpm 12.5.1, creates the Cargo and pnpm workspaces, commits lockfiles, defines lint/type/unit/browser checks and proposes API port 8080 and web port 5173 after checking ownership. `3080` belongs to the local DSH Web GUI and must not be reused. No candidate command is integrated into `main` yet.
+## Pinned toolchain (BOOT-001 candidate)
 
-Environment variables are documented with owning service, sensitivity and defaults when a task introduces them. No secrets in VITE_* variables. No external account, remote repository, license or deployment target has been selected.
+| Tool | Pin | Source of truth |
+|---|---|---|
+| Rust | 1.94.0 with `rustfmt` and `clippy` | `rust-toolchain.toml` |
+| Node | 26.8.2 | `.nvmrc`, `package.json` engines |
+| pnpm | 12.5.1 | `package.json` packageManager |
+| Python | 3.x, integrity check only | — |
+
+pnpm is not bundled with this Node installation and `corepack` is absent here. Provision it with `npm install -g pnpm@12.5.1` (the method approved for this machine). Dependency versions are frozen by the committed `Cargo.lock` and `pnpm-lock.yaml`; changing a direct dependency requires re-review.
+
+## First run
+
+    pnpm install
+    cargo run -p visulog-api           # binds 127.0.0.1:8080
+    pnpm --filter @visulog/web dev     # binds 127.0.0.1:5173, proxies /api to the API
+
+Ports 8080 and 5173 were checked free when BOOT-001 was prepared. Re-check ownership before assuming any port is free or taken; an occupied port alone proves nothing about ownership. `3080` belongs to the local DSH Web GUI and must not be reused.
+
+## Environment variables
+
+| Variable | Owner | Default | Sensitivity |
+|---|---|---|---|
+| `VISULOG_API_ADDR` | API | `127.0.0.1:8080` | none — bind address |
+| `VISULOG_LOG` | API | `info` | none — log filter |
+
+No secret may be placed in a `VITE_*` variable or any browser-visible value.
+
+## Checks
+
+See [verification policy](TESTING.md). No candidate command is integrated into `main` yet; no external account, remote repository, license or deployment target has been selected, and no deployment check exists.

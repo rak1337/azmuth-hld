@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "@visulog/ui/tokens.css";
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.app-header,
+.app-footer {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-footer {
+  border-bottom: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.app-subtitle {
+  margin: var(--space-1) 0;
+  color: var(--color-text-muted);
+}
+
+.health {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+.workbench {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr);
+  grid-template-areas:
+    "tree canvas inspector"
+    "tree timeline inspector";
+  min-height: 60vh;
+}
+
+.pane {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.pane h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.pane p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.pane-tree {
+  grid-area: tree;
+}
+
+.pane-canvas {
+  grid-area: canvas;
+}
+
+.pane-inspector {
+  grid-area: inspector;
+}
+
+.pane-timeline {
+  grid-area: timeline;
+}
+
+@media (max-width: 900px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "canvas" "tree" "inspector" "timeline";
+  }
+}

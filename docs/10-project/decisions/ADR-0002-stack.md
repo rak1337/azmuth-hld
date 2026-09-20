@@ -3,6 +3,13 @@
 Status: Proposed except Rust (Accepted by user)
 Date: 2026-09-20
 
+## Implementation status (2026-09-20)
+
+BOOT-001 implements the Axum + React/TypeScript/Vite/Tailwind foundation described here, pinned to
+the versions recorded in `docs/10-project/tasks/BOOT-001.md`. React Flow and ELK remain uninstalled
+until the UI-001 spike. Implementing the proposed stack is not acceptance: this ADR still requires a
+review verdict, and the version pins were changed from the packet's proposal where tooling forced it.
+
 ## Context
 
 The user supplied the complete product blueprint, selected Rust and requested preparation without application implementation.

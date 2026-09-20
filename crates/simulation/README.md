@@ -1,5 +1,5 @@
 # crates/simulation
 
-Future deterministic Rust discrete-event engine. No implementation yet.
+Deterministic Rust discrete-event engine. BOOT-001 creates the crate skeleton only.
 
-Application implementation remains paused; this directory reserves ownership only.
+The scheduler, model definitions and metrics are owned by SIM-001 / M0.5 (ADR-0004) and must be reviewed before implementation. This crate stays pure: no wall clock, network, storage or UI dependency.

@@ -1,5 +1,5 @@
 # tests
 
-Future cross-boundary integration, browser, simulation and evaluation fixtures. Unit tests should live near owning modules. No application test suite exists.
+Cross-boundary tests. Unit tests live near their owning modules; this directory holds browser journeys.
 
-Application implementation remains paused; this directory reserves ownership only.
+BOOT-001 adds `tests/e2e/smoke.spec.ts`: Playwright starts the real Rust API and web dev server, asserts the shell's landmarks and empty states, verifies the browser reaches the API through the dev proxy, checks keyboard traversal and fails on console errors. Simulation, contract and combined integration fixtures belong to later tasks.

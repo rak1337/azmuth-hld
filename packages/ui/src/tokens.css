@@ -1,0 +1,67 @@
+/*
+ * VisuLog design tokens (BOOT-001 bootstrap set).
+ *
+ * Color carries defined meaning and is never the only signal: every status also ships text.
+ * Light and dark themes both rely on the same token names. Contrast is not yet audited — the UI-001
+ * spike owns measured contrast, motion and density checks.
+ */
+:root {
+  --color-surface: #f6f6f3;
+  --color-surface-raised: #ffffff;
+  --color-border: #d5d5cd;
+  --color-text: #1b1b19;
+  --color-text-muted: #5a5a53;
+  --color-accent: #1f5fbf;
+  --color-accent-contrast: #ffffff;
+  --color-status-ok: #1c6b3c;
+  --color-status-attention: #8a4b00;
+  --color-status-error: #a32118;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --motion-fast: 120ms;
+}
+
+[data-theme="dark"] {
+  --color-surface: #16161a;
+  --color-surface-raised: #1f1f24;
+  --color-border: #3a3a42;
+  --color-text: #f2f2ee;
+  --color-text-muted: #b4b4ac;
+  --color-accent: #7aa7f0;
+  --color-accent-contrast: #101014;
+  --color-status-ok: #7fd39b;
+  --color-status-attention: #e0ac63;
+  --color-status-error: #f08b83;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+  }
+}
+
+.visulog-button {
+  font: inherit;
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  transition: opacity var(--motion-fast) ease-out;
+}
+
+.visulog-button:hover {
+  opacity: 0.9;
+}
+
+.visulog-button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
