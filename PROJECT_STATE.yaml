@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui002_integrated_sim002_and_know001_in_progress"
+    "health": "ui002_and_know001_integrated_sim002_in_progress"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -130,10 +130,20 @@
       "branch": "deepseek/ui-002",
       "worktree": ".worktrees/ui-002",
       "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
-      "candidate_sha": "55080a77de09e39011393627e5aef6c4fff3807d",
+      "candidate_sha": "b988e5e46683fcbd0545777b548bb33b68f69a2f",
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
-      "note": "Workbench rebuild. Merged into main as 899b059 after the agent worked in a clone because its permission scope predated the policy change. Verified at the candidate and again on the merged tree."
+      "note": "Merged as 8743c25 then 71d9dc9. Verified on the merged tree. Honest gaps recorded in the packet Evidence: motion was not replayed at 10% in an Animations panel, and the packet's ingress count was wrong (three, not two).",
+      "tip_sha": "3db2d17afc6120c3174e60ab25550c660a5c462d"
+    },
+    "KNOW-001": {
+      "branch": "deepseek/know-001",
+      "worktree": ".worktrees/know-001",
+      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
+      "candidate_sha": "41b97781494bc6cee94df75596f22adb19669054",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Three deep sourced entries (PostgreSQL, Redis, Kafka), entry schema, comparison and scripts/check_knowledge.py. Merged as 22a61e0; the comparison's relative links were broken on merge and were repaired in 71d9dc9."
     }
   },
   "completed": [
@@ -155,7 +165,8 @@
     "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction",
     "Integrated the M0.2-M0.5 stack, GRAPH-002 and the rename into main as merge 2792681, after discovering main carried zero implementation code; 35 conflicts, all documentation and skills. Verified on the merged tree: cargo fmt, clippy -D warnings, cargo test --workspace, pnpm typecheck, lint, 85 unit tests, contracts:check and build",
     "main fast-forwarded to the integrated tree on 2026-09-20 (merge 2792681, integrator commits 98567c3 and ca705c1): 141 files and 15880 insertions of previously stranded implementation, verified with 77 Rust tests, 85 unit tests, clippy, fmt, the contracts drift gate and a production build",
-    "UI-002 workbench rebuild merged into main (899b059) on 2026-09-20: dark-first, canvas mounted at zero nodes, edge authoring by pointer and by keyboard, layered auto-layout, component palette, example web topology accepted by the Rust validator, toasts and a diagnostics drawer. Verified: typecheck, lint, 106 unit tests, 77 Rust tests, contracts drift gate, production build and 15 browser journeys including R04/R05/R06 and a regression asserting the canvas is dominant, the theme dark by default and developer prose absent from the surface"
+    "UI-002 workbench rebuild merged into main (899b059) on 2026-09-20: dark-first, canvas mounted at zero nodes, edge authoring by pointer and by keyboard, layered auto-layout, component palette, example web topology accepted by the Rust validator, toasts and a diagnostics drawer. Verified: typecheck, lint, 106 unit tests, 77 Rust tests, contracts drift gate, production build and 15 browser journeys including R04/R05/R06 and a regression asserting the canvas is dominant, the theme dark by default and developer prose absent from the surface",
+    "KNOW-001 knowledge spike merged into main (22a61e0): three deep sourced entries, an entry schema, a comparison and a validator that was verified adversarially - missing header field, stripped URLs, missing sections, an emptied section and broken claim linkage all exit 1"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -223,13 +234,13 @@
       "status": "in_progress",
       "note": "Worktree re-based from 3159597 onto the integrated main so it carries the packets and the warm build. Agent writes directly."
     },
-    "KNOW-001": {
-      "packet": null,
-      "branch": "deepseek/know-001",
-      "worktree": ".worktrees/know-001",
-      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
-      "status": "in_progress",
-      "note": "Authorized by the whole-blueprint direction. No packet exists; the agent writes one before implementing."
+    "UI-003": {
+      "packet": "docs/10-project/tasks/UI-003.md",
+      "branch": "deepseek/ui-003",
+      "worktree": ".worktrees/ui-003",
+      "base_sha": "71d9dc93478cd507bc9fc02d71fc628bd9fe1f6b",
+      "status": "authorized_blocked_on_SIM-002",
+      "note": "Not startable until SIM-002 returns a trace. UI-002 reserved the transport bar and a node state area for it."
     }
   }
 }

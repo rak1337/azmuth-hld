@@ -226,7 +226,7 @@
       ],
       "depends_on": [],
       "notes": "Workbench rebuild; building in a clone, delivers a bundle",
-      "candidate_sha": "55080a77de09e39011393627e5aef6c4fff3807d"
+      "candidate_sha": "b988e5e46683fcbd0545777b548bb33b68f69a2f"
     },
     {
       "task_id": "SIM-002",
@@ -249,8 +249,9 @@
       "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
       "branch": "deepseek/know-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/know-001",
-      "status": "in_progress",
-      "notes": "Knowledge spike; writes its own packet first"
+      "status": "integrated_unreviewed",
+      "notes": "Knowledge spike; writes its own packet first",
+      "candidate_sha": "41b97781494bc6cee94df75596f22adb19669054"
     }
   ],
   "mode": "manual_serialized_assignments",

@@ -12,10 +12,10 @@
 | SIM-001 Deterministic engine spike | P0 | REMEDIATED, awaiting re-review | `2e272b4d` on `deepseek/sim-001`; R01, R03, R08 fixed |
 | RENAME-001 Project rename | P0 | SUPERSEDED | The name was corrected by RENAME-002 and ADR-0010 |
 | RENAME-002 Corrected name Azmuth HLD | P0 | IMPLEMENTED, unreviewed | `3159597` on `deepseek/rename-azmuth` and `main` |
-| UI-002 Workbench rebuild | P0 | INTEGRATED, unreviewed | `55080a7` merged into main as `899b059`; see `tasks/UI-002.md` |
+| UI-002 Workbench rebuild | P0 | INTEGRATED, unreviewed | `b988e5e` merged as `8743c25`; see the packet's Evidence |
 | SIM-002 Multi-station model, trace and route | P0 | AUTHORIZED, not started | Base `3159597`; ADR-0011 and ADR-0012; `tasks/SIM-002.md` |
 | UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
-| KNOW-001 Three-entry knowledge spike | P1 | IN PROGRESS | `deepseek/know-001` in `.worktrees/know-001`; authorized by the whole-blueprint direction; packet, entry schema and validator being written |
+| KNOW-001 Three-entry knowledge spike | P1 | INTEGRATED, unreviewed | `41b9778` merged as `22a61e0`; validator green |
 
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are
 not automatically ready work.
