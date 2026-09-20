@@ -1,6 +1,6 @@
 # Preparation handoff — 2026-09-20
 
-Task: PREP-001. Owner: Codex preparation session. Worktree: `/Users/5thdimension/Documents/ChatGPT/Azmuth`. Branch: main. Base: empty initialized repository; preparation baseline is the commit adding this file (resolve with `git log --diff-filter=A --format=%H -- docs/10-project/HANDOFF.md`). No application candidate exists.
+Task: PREP-001. Owner: Codex preparation session. Worktree: `/Users/5thdimension/Documents/ChatGPT/VisuLog`. Branch: main. Base: empty initialized repository; preparation baseline is the commit adding this file (resolve with `git log --diff-filter=A --format=%H -- docs/10-project/HANDOFF.md`). No application candidate exists.
 
 ## Completed
 

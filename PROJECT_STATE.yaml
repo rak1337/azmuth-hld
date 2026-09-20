@@ -86,6 +86,15 @@
       "status": "implemented_unreviewed_awaiting_user_review",
       "integrated": false,
       "note": "Closes R07b under recorded user direction; review deferred by the user to later."
+    },
+    "RENAME-001": {
+      "branch": "deepseek/rename-azmuth",
+      "worktree": ".worktrees/rename-azmuth",
+      "base_sha": "321cf04019bea10aadaf6e7c8079605a6ae5151d",
+      "candidate_sha": "8fd487c0fec313d01e5539752bb4f8e5dc1bddcb",
+      "status": "implemented_unreviewed_awaiting_user_review",
+      "integrated": false,
+      "note": "Project renamed to Azmuth per ADR-0009. main also carries the main-owned half in df91ccf. The on-disk directory is not renamed; that is a user action."
     }
   },
   "completed": [
