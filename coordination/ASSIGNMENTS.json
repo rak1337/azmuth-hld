@@ -234,14 +234,15 @@
       "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
       "branch": "deepseek/sim-002",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/sim-002",
-      "status": "in_progress",
+      "status": "integrated_unreviewed",
       "reserved_paths": [
         "crates/simulation/src/**",
         "apps/api/src/**",
         "apps/api/tests/**"
       ],
       "depends_on": [],
-      "notes": "Multi-station model, trace and simulate route; writes directly"
+      "notes": "Multi-station model, trace and simulate route; writes directly",
+      "candidate_sha": "aee06b8b7798cb8d9b476a7872ac5623fe3cac9f"
     },
     {
       "task_id": "KNOW-001",

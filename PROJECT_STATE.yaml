@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui002_and_know001_integrated_sim002_in_progress"
+    "health": "ui002_sim002_know001_integrated_ui003_ready"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -144,6 +144,16 @@
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
       "note": "Three deep sourced entries (PostgreSQL, Redis, Kafka), entry schema, comparison and scripts/check_knowledge.py. Merged as 22a61e0; the comparison's relative links were broken on merge and were repaired in 71d9dc9."
+    },
+    "SIM-002": {
+      "branch": "deepseek/sim-002",
+      "worktree": ".worktrees/sim-002",
+      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
+      "candidate_sha": "aee06b8b7798cb8d9b476a7872ac5623fe3cac9f",
+      "tip_sha": "cf6233ec9016c239d8b2a0a8bd6a64e50fa511ba",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Multi-station queueing network per ADR-0011, bounded trace per ADR-0012, POST /graphs/simulate, model sim-0.3.0. Merged as 8f32d84; one handoffs-index conflict resolved by keeping both rows. Five of the eleven earlier test failures were real engine bugs."
     }
   },
   "completed": [
@@ -166,7 +176,8 @@
     "Integrated the M0.2-M0.5 stack, GRAPH-002 and the rename into main as merge 2792681, after discovering main carried zero implementation code; 35 conflicts, all documentation and skills. Verified on the merged tree: cargo fmt, clippy -D warnings, cargo test --workspace, pnpm typecheck, lint, 85 unit tests, contracts:check and build",
     "main fast-forwarded to the integrated tree on 2026-09-20 (merge 2792681, integrator commits 98567c3 and ca705c1): 141 files and 15880 insertions of previously stranded implementation, verified with 77 Rust tests, 85 unit tests, clippy, fmt, the contracts drift gate and a production build",
     "UI-002 workbench rebuild merged into main (899b059) on 2026-09-20: dark-first, canvas mounted at zero nodes, edge authoring by pointer and by keyboard, layered auto-layout, component palette, example web topology accepted by the Rust validator, toasts and a diagnostics drawer. Verified: typecheck, lint, 106 unit tests, 77 Rust tests, contracts drift gate, production build and 15 browser journeys including R04/R05/R06 and a regression asserting the canvas is dominant, the theme dark by default and developer prose absent from the surface",
-    "KNOW-001 knowledge spike merged into main (22a61e0): three deep sourced entries, an entry schema, a comparison and a validator that was verified adversarially - missing header field, stripped URLs, missing sections, an emptied section and broken claim linkage all exit 1"
+    "KNOW-001 knowledge spike merged into main (22a61e0): three deep sourced entries, an entry schema, a comparison and a validator that was verified adversarially - missing header field, stripped URLs, missing sections, an emptied section and broken claim linkage all exit 1",
+    "SIM-002 merged into main (8f32d84): the engine models a graph as a queueing network and returns a bounded event trace, exposed by POST /graphs/simulate with typed refusals and transport caps at model version sim-0.3.0. Verified: 107 Rust tests, fmt and clippy clean, and an end-to-end call confirming conservation, the primary bottleneck at 969 per-mille, pass-through utilisation None, honest truncation counts and byte-identical responses across separate HTTP calls"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -226,21 +237,13 @@
     }
   },
   "in_progress_tasks": {
-    "SIM-002": {
-      "packet": "docs/10-project/tasks/SIM-002.md",
-      "branch": "deepseek/sim-002",
-      "worktree": ".worktrees/sim-002",
-      "base_sha": "ca705c18d9b036eaeb4193d00ddad099db16a096",
-      "status": "in_progress",
-      "note": "Worktree re-based from 3159597 onto the integrated main so it carries the packets and the warm build. Agent writes directly."
-    },
     "UI-003": {
       "packet": "docs/10-project/tasks/UI-003.md",
       "branch": "deepseek/ui-003",
       "worktree": ".worktrees/ui-003",
-      "base_sha": "71d9dc93478cd507bc9fc02d71fc628bd9fe1f6b",
-      "status": "authorized_blocked_on_SIM-002",
-      "note": "Not startable until SIM-002 returns a trace. UI-002 reserved the transport bar and a node state area for it."
+      "base_sha": "8f32d84478550df77706e82ba359683eb55e5e36",
+      "status": "authorized_unblocked",
+      "note": "SIM-002's trace and route are integrated, so this is startable. UI-002 reserved the transport bar and a node state area for it."
     }
   }
 }

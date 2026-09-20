@@ -13,7 +13,7 @@
 | RENAME-001 Project rename | P0 | SUPERSEDED | The name was corrected by RENAME-002 and ADR-0010 |
 | RENAME-002 Corrected name Azmuth HLD | P0 | IMPLEMENTED, unreviewed | `3159597` on `deepseek/rename-azmuth` and `main` |
 | UI-002 Workbench rebuild | P0 | INTEGRATED, unreviewed | `b988e5e` merged as `8743c25`; see the packet's Evidence |
-| SIM-002 Multi-station model, trace and route | P0 | AUTHORIZED, not started | Base `3159597`; ADR-0011 and ADR-0012; `tasks/SIM-002.md` |
+| SIM-002 Multi-station model, trace and route | P0 | INTEGRATED, unreviewed | `aee06b8` merged as `8f32d84`; model `sim-0.3.0`; `tasks/SIM-002.md` |
 | UI-003 Live playback, traffic animation, drill-down | P0 | AUTHORIZED, blocked | Needs UI-002 and SIM-002; `tasks/UI-003.md` |
 | KNOW-001 Three-entry knowledge spike | P1 | INTEGRATED, unreviewed | `41b9778` merged as `22a61e0`; validator green |
 
