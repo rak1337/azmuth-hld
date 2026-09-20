@@ -1,5 +1,14 @@
 # crates/simulation
 
-Deterministic Rust discrete-event engine. BOOT-001 creates the crate skeleton only.
+Deterministic discrete-event simulation, implemented at SIM-001 (`model_version` `sim-0.1.0`).
 
-The scheduler, model definitions and metrics are owned by SIM-001 / M0.5 (ADR-0004) and must be reviewed before implementation. This crate stays pure: no wall clock, network, storage or UI dependency.
+Seeded SplitMix64, integer-millisecond time, strict `(time, sequence)` event ordering, a service/queue
+model with bounded or unbounded waiting, event-derived metrics, hard event/time budgets, cancellation and
+snapshot/replay. The crate is pure: no clock, file system, network, OS entropy or floating-point use.
+
+Deriving a model from a System Graph is **not** implemented — no mapping is specified yet. See
+`docs/04-simulation/CONTRACT.md` for the full contract and its explicit non-claims.
+
+Unreviewed: the user deferred Codex reviews on 2026-09-20.
+
+Commands: `cargo test -p visulog-simulation`.

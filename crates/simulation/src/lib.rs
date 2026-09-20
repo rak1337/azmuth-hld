@@ -1,22 +1,45 @@
-//! VisuLog deterministic discrete-event simulation semantics.
+//! VisuLog deterministic discrete-event simulation.
 //!
-//! GRAPH-001 provides the System Graph contract in `visulog-domain`. The event scheduler, model
-//! definitions and metrics are owned by SIM-001 / M0.5 (ADR-0004) and do not exist yet.
+//! This crate owns simulation semantics (ADR-0004): a seeded, integer-time event scheduler, a
+//! service/queue model, event-derived metrics, hard budgets, cancellation and snapshot/replay.
 //!
-//! This crate must stay pure: no wall clock, network, storage or UI dependency.
+//! It is pure by construction: no wall clock, no file system, no network, no operating-system entropy
+//! and no floating-point arithmetic. Every number it reports is derived from events it processed, with
+//! the seed, model version and covered window reported alongside so a result can be traced and replayed.
+//!
+//! Deliberately excluded from this spike: deriving a model from a System Graph (no mapping is specified
+//! yet), empirical or floating-point distributions, calibration, confidence intervals and persistence.
+
+mod engine;
+mod event;
+mod metrics;
+mod rng;
+mod scenario;
+
+pub use engine::{Engine, EngineSnapshot};
+pub use event::{Event, EventKind, SimTime};
+pub use metrics::{LatencyStats, Metrics, StopReason};
+pub use rng::SplitMix64;
+pub use scenario::{
+    ArrivalSpec, Limits, MODEL_VERSION, QueueSpec, Scenario, ScenarioError, ServiceSpec,
+};
 
 /// Reports the domain contract version this crate was compiled against.
-///
-/// Bootstrap wiring only: it proves the crate dependency edge compiles. It is not a model, a metric
-/// or a simulated quantity, and must not be used as a result.
 pub fn domain_contract_version() -> &'static str {
     visulog_domain::CONTRACT_VERSION
 }
 
 #[cfg(test)]
 mod tests {
+    use super::{MODEL_VERSION, domain_contract_version};
+
     #[test]
     fn simulation_builds_against_the_domain_contract() {
-        assert_eq!(super::domain_contract_version(), "0.1.0");
+        assert_eq!(domain_contract_version(), "0.1.0");
+    }
+
+    #[test]
+    fn reports_a_versioned_model() {
+        assert_eq!(MODEL_VERSION, "sim-0.1.0");
     }
 }
