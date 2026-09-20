@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "docs_and_skills_consolidated_over_authorized_revamp"
+    "health": "stack_integrated_into_main_unreviewed_revamp_authorized_not_started"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -115,6 +115,15 @@
       "status": "implemented_unreviewed_awaiting_user_review",
       "integrated": false,
       "note": "Corrected the name to Azmuth HLD per ADR-0010, which supersedes ADR-0009. Shares the rename branch with RENAME-001. The double-applied npm scope from the first pass is collapsed. The on-disk directory is still not renamed."
+    },
+    "INTEGRATION": {
+      "branch": "integration",
+      "worktree": ".worktrees/integration",
+      "base_sha": "5cb46a26ff67ea8b9b0f3d4d10f0e5c0b19a0a3a",
+      "candidate_sha": "2792681",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Merge of the implemented stack (3159597) with main. main was fast-forwarded to this commit."
     }
   },
   "completed": [
@@ -133,10 +142,11 @@
     "RENAME-001 renamed the project to Azmuth on main df91ccf and branch 8fd487c0",
     "RENAME-002 corrected the name to Azmuth HLD on main and branch 31595976",
     "Vendored the better-ui interface skill family (pinned at 267330e) and adopted docs/02-ui/DESIGN_STANDARD.md as binding for browser surfaces, under recorded user direction",
-    "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction"
+    "Project state corrected on 2026-09-20: ADR-0007-contract-generator and ADR-0008-validation-boundary were never missing, they existed on the candidate stack (3159597) and had simply never reached main. They were copied verbatim into main, replacing an erroneous reconstruction",
+    "Integrated the M0.2-M0.5 stack, GRAPH-002 and the rename into main as merge 2792681, after discovering main carried zero implementation code; 35 conflicts, all documentation and skills. Verified on the merged tree: cargo fmt, clippy -D warnings, cargo test --workspace, pnpm typecheck, lint, 85 unit tests, contracts:check and build"
   ],
   "in_progress": [
-    "UI-002 and SIM-002: authorized by the user on 2026-09-20 and not started; the older stack is built and still awaiting review."
+    "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
   ],
   "blocked": [
     "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"

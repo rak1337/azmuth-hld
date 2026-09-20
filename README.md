@@ -3,11 +3,7 @@
 A software-system intelligence platform connecting engineering knowledge, architecture design, behavioral
 simulation and evidence-based review through one System Graph.
 
-**Status: implementation in progress, nothing integrated.** The M0.2–M0.5 stack (GRAPH-001, UI-001,
-SIM-001), GRAPH-002 and the rename (RENAME-001/RENAME-002) are built on candidate branches and are
-unreviewed or awaiting re-review. The user rejected the UI-001 surface and authorized a full workbench
-rebuild — UI-002, SIM-002 and UI-003 — which is authorized and not started. No candidate is integrated
-into `main`, and no deployment exists. `PROJECT_STATE.yaml` is the live authorization index.
+**Status: the implemented stack is integrated into `main`, unreviewed.** The M0.2-M0.5 stack, GRAPH-002 and the rename are now integrated into `main` (merge `2792681`) **without a Codex verdict**, under the user's recorded review deferral. No task is DONE and nothing is deployed. The user rejected the UI-001 surface and authorized a full workbench rebuild — UI-002, SIM-002 and UI-003 — which is authorized and not started. `PROJECT_STATE.yaml` is the live authorization index. `PROJECT_STATE.yaml` is the live authorization index.
 
 ## Start here
 

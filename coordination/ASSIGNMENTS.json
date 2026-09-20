@@ -211,6 +211,36 @@
       "heartbeat_at": "2026-09-20T21:35:00Z",
       "status": "implemented_unreviewed_awaiting_user_review",
       "note": "ADR-0010 supersedes ADR-0009 without rewriting it. Shares the rename branch with RENAME-001; the branch name is kept because it is a real ref. Lockfiles and generated artifacts regenerated. The on-disk directory is still not renamed."
+    },
+    {
+      "task_id": "UI-002",
+      "owner": "session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "branch": "deepseek/ui-002",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/ui-002",
+      "status": "authorized_not_started",
+      "reserved_paths": [
+        "apps/web/src/**",
+        "packages/ui/src/**",
+        "apps/web/e2e/**"
+      ],
+      "depends_on": [],
+      "notes": "Workbench rebuild. Dark-first, design standard binding."
+    },
+    {
+      "task_id": "SIM-002",
+      "owner": "session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "3159597631ca1948b4fd4ad989dba38eaa9a4cfd",
+      "branch": "deepseek/sim-002",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/sim-002",
+      "status": "authorized_not_started",
+      "reserved_paths": [
+        "crates/simulation/src/**",
+        "apps/api/src/**",
+        "apps/api/tests/**"
+      ],
+      "depends_on": [],
+      "notes": "Multi-station model, bounded trace, POST /graphs/simulate."
     }
   ],
   "mode": "manual_serialized_assignments",

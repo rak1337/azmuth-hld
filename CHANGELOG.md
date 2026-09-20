@@ -1,6 +1,6 @@
 # Changelog
 
-**Status:** living. Nothing here is a release; no capability is integrated into `main` or deployed.
+**Status:** living. Nothing here is a release and nothing is deployed.
 
 ## Unreleased — 2026-09-20
 
@@ -24,4 +24,11 @@ Consolidated the documentation and skills: added the documentation map, per-dire
 headers and a machine-checked structure gate; replaced two ADRs that were cited but never written; merged
 twelve thin project skills into seven substantive ones.
 
-No product capability is released. No candidate is reviewed, integrated or DONE.
+Integrated the implemented stack into `main` (merge `2792681`), resolving 35 documentation and skill
+conflicts and no code conflicts. `main` had previously carried zero implementation code. Verified on the
+merged tree: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and
+`cargo test --workspace` clean; `pnpm typecheck`, `pnpm lint`, 85 unit tests, `pnpm contracts:check` and
+`pnpm build` all passing.
+
+No product capability is released. Nothing is deployed. No task is DONE, and the integration carries no
+Codex verdict: reviews remain deferred by the user.

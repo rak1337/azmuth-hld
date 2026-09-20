@@ -31,8 +31,11 @@ re-review; that verdict stays in force against the superseded SHAs and does not 
 authorized revamp work.
 
 `KNOW-001` and every deferred area (repository ingestion, telemetry, digital twin, 3D, billing,
-deployment) still require explicit user authorization. Do not create cloud resources or deploy. No
-candidate in this repository is reviewed, integrated or DONE.
+deployment) still require explicit user authorization. Do not create cloud resources or deploy.
+
+The M0.2-M0.5 stack, GRAPH-002 and the rename are integrated into `main` without a Codex verdict, under
+the recorded review deferral. Integration is not approval: no task is DONE and the standing verdict
+still applies to the reviewed SHAs.
 
 ## Authority
 
