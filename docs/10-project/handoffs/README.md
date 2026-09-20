@@ -7,7 +7,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 | Handoff | Task | State at handoff |
 |---|---|---|
 | [KNOW-002-handoff.md](KNOW-002-handoff.md) | KNOW-002 | Six reference architectures validated at `4446cf2`; criterion 2 (workbench layout) not run; unreviewed, not integrated |
-| [UI-005-handoff.md](UI-005-handoff.md) | UI-005 | **Current.** The request-first workbench — Trace, Pressure and Levers, two permanent regions, a template picker, a `?` sheet, canvas table stakes and inline design checks — implemented at `4697d7d`; unreviewed, not integrated |
+| [UI-005-handoff.md](UI-005-handoff.md) | UI-005 | **Current.** The request-first workbench — Trace, Pressure and Levers, two permanent regions, a template picker, a `?` sheet, canvas table stakes and inline design checks — implemented at `5bc757e`; unreviewed, not integrated |
 | [UI-004-handoff.md](UI-004-handoff.md) | UI-004 | Palette, tiered layout, interiors, request path and load sweep implemented at `b134cd0`; unreviewed, not integrated |
 | [GRAPH-003-handoff.md](GRAPH-003-handoff.md) | GRAPH-003 | Contract 0.2.0 vocabulary implemented at `39c3e75`; unreviewed, not integrated |
 | [SIM-003-handoff.md](SIM-003-handoff.md) | SIM-003 | Load scales, capacity analysis and `POST /graphs/capacity` implemented; unreviewed |

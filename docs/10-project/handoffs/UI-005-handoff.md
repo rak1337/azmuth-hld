@@ -5,9 +5,9 @@
 **Base:** `8a10cce` (`main`, "design(ui): the request is the protagonist"), which already carried UI-004's
 palette, tiers, interiors and request path, GRAPH-003's 34-kind contract, SIM-003's capacity route and
 UI-003's playback.
-**Candidate:** `4697d7d484c9744f802fcecabc280c06dd19a7e9` (`4697d7d`). Every tested change is in `4697d7d`
-and its ancestors; the only commits after it are this handoff and the packet's Evidence section, which
-change no code and no test.
+**Candidate:** `5bc757e` on `deepseek/ui-005`. Every tested change is in `5bc757e` and its ancestors; the
+only commit after it records this handoff and the packet's Evidence section, and changes no code and no
+test. (`git log -1 --format=%H` at review time is the authority if a further commit has landed.)
 **Status:** implemented, tested and evidenced. No DONE and no integration is claimed; review at the
 recorded SHA is the next gate.
 
