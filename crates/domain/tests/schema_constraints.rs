@@ -4,8 +4,9 @@
 //! checks weaker than the Rust validator without any test failing.
 
 use azmuth_hld_domain::{
-    MAX_BACKOFF_MS, MAX_CONCURRENCY, MAX_EDGES, MAX_LABEL_BYTES, MAX_NODES, MAX_REFERENCE_BYTES,
-    MAX_REPLICAS, MAX_RETRIES, MAX_TIMEOUT_MS, NodeKind, json_schema,
+    MAX_BACKOFF_MS, MAX_CONCURRENCY, MAX_DIMENSIONS, MAX_EDGES, MAX_LABEL_BYTES, MAX_NODES,
+    MAX_REFERENCE_BYTES, MAX_REPLICAS, MAX_RETRIES, MAX_SHARDS, MAX_TIMEOUT_MS,
+    MAX_TOKENS_PER_SECOND_LIMIT, MIN_MEMORY_MB, NodeKind, Relationship, json_schema,
 };
 use serde_json::json;
 
@@ -98,4 +99,51 @@ fn schema_encodes_a_configuration_rule_for_every_node_kind() {
         serde_json::Value::Null,
         "replicas is permitted for a service and must not be constrained"
     );
+}
+
+#[test]
+fn schema_encodes_the_0_2_0_vocabulary_and_bounds() {
+    let schema = json_schema();
+
+    let configuration = &schema["$defs"]["NodeConfiguration"]["properties"];
+    assert_eq!(configuration["shards"]["minimum"], json!(1));
+    assert_eq!(configuration["shards"]["maximum"], json!(MAX_SHARDS));
+    assert_eq!(configuration["memory_mb"]["minimum"], json!(MIN_MEMORY_MB));
+    assert_eq!(
+        configuration["dimensions"]["maximum"],
+        json!(MAX_DIMENSIONS)
+    );
+    assert_eq!(
+        configuration["tokens_per_second_limit"]["maximum"],
+        json!(MAX_TOKENS_PER_SECOND_LIMIT)
+    );
+
+    let kind_names = |definition: &str| -> Vec<String> {
+        schema["$defs"][definition]["oneOf"]
+            .as_array()
+            .unwrap_or_else(|| panic!("$defs.{definition} must be an enum"))
+            .iter()
+            .filter_map(|variant| variant["const"].as_str().map(str::to_owned))
+            .collect()
+    };
+
+    let kinds = kind_names("NodeKind");
+    assert_eq!(kinds.len(), NodeKind::ALL.len());
+    for kind in [
+        "application_load_balancer",
+        "vector_store",
+        "region",
+        "mobile_client",
+    ] {
+        assert!(kinds.iter().any(|name| name == kind), "missing kind {kind}");
+    }
+
+    let relationships = kind_names("Relationship");
+    assert_eq!(relationships.len(), Relationship::ALL.len());
+    for relationship in ["resolves_to", "indexes", "embeds_into", "serves_from"] {
+        assert!(
+            relationships.iter().any(|name| name == relationship),
+            "missing relationship {relationship}"
+        );
+    }
 }

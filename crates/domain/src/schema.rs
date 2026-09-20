@@ -17,24 +17,17 @@ use schemars::schema_for;
 use serde_json::{Map, Value, json};
 
 use crate::config::{
-    MAX_BACKOFF_MS, MAX_CONCURRENCY, MAX_REPLICAS, MAX_RETRIES, MAX_TIMEOUT_MS, NodeConfiguration,
+    CONFIGURATION_KEYS, MAX_BACKOFF_MS, MAX_BATCH_SIZE, MAX_CONCURRENCY, MAX_DIMENSIONS,
+    MAX_EPOCHS, MAX_MEMORY_MB, MAX_NODE_COUNT, MAX_PARTITIONS, MAX_REPLICAS, MAX_RETENTION_DAYS,
+    MAX_RETRIES, MAX_SHARDS, MAX_TIMEOUT_MS, MAX_TOKENS_PER_SECOND_LIMIT, MAX_TTL_SECONDS,
+    MIN_MEMORY_MB, NodeConfiguration,
 };
 use crate::graph::{Graph, MAX_EDGES, MAX_LABEL_BYTES, MAX_NODES, SUPPORTED_MAJOR};
 use crate::ids::MAX_ID_BYTES;
 use crate::kinds::NodeKind;
 use crate::provenance::MAX_REFERENCE_BYTES;
 
-/// Every configuration key the flat configuration struct can carry.
-const CONFIGURATION_KEYS: [&str; 6] = [
-    "replicas",
-    "concurrency",
-    "engine",
-    "eviction",
-    "ordering",
-    "algorithm",
-];
-
-/// Generates the JSON Schema that describes the v0 System Graph contract.
+/// Generates the JSON Schema that describes the System Graph contract.
 pub fn json_schema() -> Value {
     let mut schema = serde_json::to_value(schema_for!(Graph)).expect("schema serializes to JSON");
     inject_identifier_constraints(&mut schema);
@@ -148,6 +141,44 @@ fn inject_numeric_bounds(schema: &mut Value) {
 
     let node_concurrency = definition_property(schema, "NodeConfiguration", "concurrency");
     apply_bounds(node_concurrency, Some(1), Some(u64::from(MAX_CONCURRENCY)));
+
+    let shards = definition_property(schema, "NodeConfiguration", "shards");
+    apply_bounds(shards, Some(1), Some(u64::from(MAX_SHARDS)));
+
+    let partitions = definition_property(schema, "NodeConfiguration", "partitions");
+    apply_bounds(partitions, Some(1), Some(u64::from(MAX_PARTITIONS)));
+
+    let ttl = definition_property(schema, "NodeConfiguration", "ttl_seconds");
+    apply_bounds(ttl, Some(1), Some(u64::from(MAX_TTL_SECONDS)));
+
+    let node_count = definition_property(schema, "NodeConfiguration", "node_count");
+    apply_bounds(node_count, Some(1), Some(u64::from(MAX_NODE_COUNT)));
+
+    let memory = definition_property(schema, "NodeConfiguration", "memory_mb");
+    apply_bounds(
+        memory,
+        Some(u64::from(MIN_MEMORY_MB)),
+        Some(u64::from(MAX_MEMORY_MB)),
+    );
+
+    let dimensions = definition_property(schema, "NodeConfiguration", "dimensions");
+    apply_bounds(dimensions, Some(1), Some(u64::from(MAX_DIMENSIONS)));
+
+    let batch = definition_property(schema, "NodeConfiguration", "max_batch_size");
+    apply_bounds(batch, Some(1), Some(u64::from(MAX_BATCH_SIZE)));
+
+    let tokens = definition_property(schema, "NodeConfiguration", "tokens_per_second_limit");
+    apply_bounds(
+        tokens,
+        Some(1),
+        Some(u64::from(MAX_TOKENS_PER_SECOND_LIMIT)),
+    );
+
+    let epochs = definition_property(schema, "NodeConfiguration", "epochs");
+    apply_bounds(epochs, Some(1), Some(u64::from(MAX_EPOCHS)));
+
+    let retention = definition_property(schema, "NodeConfiguration", "retention_days");
+    apply_bounds(retention, Some(1), Some(u64::from(MAX_RETENTION_DAYS)));
 
     let timeout = definition_property(schema, "EdgeBehavior", "timeout_ms");
     apply_bounds(timeout, Some(1), Some(u64::from(MAX_TIMEOUT_MS)));

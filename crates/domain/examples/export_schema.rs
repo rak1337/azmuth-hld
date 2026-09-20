@@ -4,7 +4,9 @@
 //!
 //! Three artifacts are written, all derived from the Rust source rather than transcribed:
 //!
-//! - `system-graph-0.1.0.schema.json` — the JSON Schema (`schemars` plus derived constraint injection).
+//! - `system-graph-<SCHEMA_VERSION>.schema.json` — the JSON Schema (`schemars` plus derived constraint
+//!   injection). The file name follows [`SCHEMA_VERSION`], so a version bump cannot leave a
+//!   mislabelled artifact behind.
 //! - `relationship-matrix.json` — the permitted source-kind/relationship/target-kind triples, built by
 //!   calling `is_allowed` over every combination. Browsers must not re-implement this rule by hand.
 //! - `contract-limits.json` — the declared collection, document and text limits.
@@ -14,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use azmuth_hld_domain::{
     MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_ID_BYTES, MAX_LABEL_BYTES, MAX_NESTING_DEPTH, MAX_NODES,
-    MAX_REFERENCE_BYTES, NodeKind, Relationship, SCHEMA_VERSION, is_allowed,
+    MAX_REFERENCE_BYTES, NodeKind, REPORT_VERSION, Relationship, SCHEMA_VERSION, is_allowed,
 };
 use serde_json::json;
 
@@ -28,7 +30,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     write_json(
         &contracts
             .join("schema")
-            .join("system-graph-0.1.0.schema.json"),
+            .join(format!("system-graph-{SCHEMA_VERSION}.schema.json")),
         &azmuth_hld_domain::json_schema(),
     )?;
     write_json(
@@ -42,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     write_json(
         &contracts
             .join("schema")
-            .join("validation-report-0.1.0.schema.json"),
+            .join(format!("validation-report-{REPORT_VERSION}.schema.json")),
         &azmuth_hld_domain::validation_report_schema(),
     )?;
     Ok(())

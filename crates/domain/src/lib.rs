@@ -1,12 +1,12 @@
-//! Azmuth HLD System Graph contract v0 (`schema_version` 0.1.0).
+//! Azmuth HLD System Graph contract (`schema_version` 0.2.0).
 //!
 //! This crate is the canonical semantic source for the System Graph (ADR-0003). It owns the graph
 //! types, validation rules, serialization behaviour and the JSON Schema used to generate browser
 //! types. It must stay free of framework, transport, storage and clock dependencies.
 //!
-//! Deliberately excluded from v0: simulation semantics, view state, persistence and migrations,
-//! container node kinds, capacity/cost/runtime metadata, graph digests and the Engineering Knowledge
-//! Graph. See `docs/01-architecture/SYSTEM_GRAPH.md`.
+//! Deliberately excluded from the contract: simulation semantics, view state, persistence and
+//! migrations, capacity/cost/runtime metadata, graph digests and the Engineering Knowledge Graph. See
+//! `docs/01-architecture/SYSTEM_GRAPH.md` and `docs/10-project/decisions/ADR-0013-component-vocabulary.md`.
 
 mod config;
 mod error;
@@ -20,8 +20,12 @@ mod schema;
 mod validate;
 
 pub use config::{
-    DatabaseEngine, EdgeBehavior, EvictionPolicy, LoadBalancerAlgorithm, MAX_BACKOFF_MS,
-    MAX_CONCURRENCY, MAX_REPLICAS, MAX_RETRIES, MAX_TIMEOUT_MS, NodeConfiguration, QueueOrdering,
+    Accelerator, CONFIGURATION_KEYS, DatabaseEngine, DatabaseRole, DnsRecordType, EdgeBehavior,
+    EvictionPolicy, IdentityProtocol, LoadBalancerAlgorithm, MAX_BACKOFF_MS, MAX_BATCH_SIZE,
+    MAX_CONCURRENCY, MAX_DIMENSIONS, MAX_EPOCHS, MAX_MEMORY_MB, MAX_NODE_COUNT, MAX_PARTITIONS,
+    MAX_REPLICAS, MAX_RETENTION_DAYS, MAX_RETRIES, MAX_SHARDS, MAX_TIMEOUT_MS,
+    MAX_TOKENS_PER_SECOND_LIMIT, MAX_TTL_SECONDS, MIN_MEMORY_MB, NodeConfiguration, Orchestrator,
+    OsFamily, QueueOrdering, Runtime, SearchEngine, StorageClass, VectorMetric, WafMode,
 };
 pub use error::{ErrorCode, GraphError, IdError};
 pub use graph::{
@@ -36,15 +40,21 @@ pub use report::{REPORT_VERSION, ValidationOutcome, ValidationReport};
 pub use schema::{json_schema, validation_report_schema};
 pub use validate::{ValidGraph, validate};
 
-/// Semantic contract version implemented by this crate.
-pub const CONTRACT_VERSION: &str = SCHEMA_VERSION;
+/// Version of the System Graph contract that the graph-to-simulation mapping was written against.
+///
+/// Deliberately **not** [`SCHEMA_VERSION`]. GRAPH-003 raised the document contract to 0.2.0, but the
+/// simulation mapping (`sim-0.3.0`, SIM-002) still understands only the 0.1.0 vocabulary; mapping the
+/// 0.2.0 kinds is SIM-003. A consumer that reports this constant states which contract its *mapping*
+/// covers, not which contract this crate can parse, so the two are reconciled when SIM-003 lands.
+pub const CONTRACT_VERSION: &str = "0.1.0";
 
 #[cfg(test)]
 mod tests {
-    use super::{CONTRACT_VERSION, SUPPORTED_MAJOR};
+    use super::{CONTRACT_VERSION, SCHEMA_VERSION, SUPPORTED_MAJOR};
 
     #[test]
-    fn contract_version_identifies_v0() {
+    fn contract_versions_are_explicit() {
+        assert_eq!(SCHEMA_VERSION, "0.2.0");
         assert_eq!(CONTRACT_VERSION, "0.1.0");
         assert_eq!(SUPPORTED_MAJOR, 0);
     }

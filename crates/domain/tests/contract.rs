@@ -8,7 +8,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use azmuth_hld_domain::{ErrorCode, Graph, json_schema, validate};
+use azmuth_hld_domain::{ErrorCode, Graph, SCHEMA_VERSION, json_schema, validate};
 
 fn contracts_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -140,7 +140,7 @@ fn invalid_fixtures_fail_for_the_documented_reason() {
 fn committed_schema_matches_the_rust_source() {
     let path = contracts_dir()
         .join("schema")
-        .join("system-graph-0.1.0.schema.json");
+        .join(format!("system-graph-{SCHEMA_VERSION}.schema.json"));
     let committed = fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("{} must exist: {error}", path.display()));
     let mut expected = serde_json::to_string_pretty(&json_schema()).expect("schema serializes");

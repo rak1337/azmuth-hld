@@ -1,6 +1,6 @@
 {
   "generated_from": "crates/domain is_allowed",
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "triples": [
     {
       "relationship": "calls",
@@ -13,6 +13,56 @@
       "target": "external"
     },
     {
+      "relationship": "calls",
+      "source": "service",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "identity_provider"
+    },
+    {
       "relationship": "reads_from",
       "source": "service",
       "target": "database"
@@ -21,6 +71,31 @@
       "relationship": "reads_from",
       "source": "service",
       "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "service",
+      "target": "vector_store"
     },
     {
       "relationship": "writes_to",
@@ -36,6 +111,41 @@
       "relationship": "writes_to",
       "source": "service",
       "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "service",
+      "target": "pub_sub_topic"
     },
     {
       "relationship": "publishes_to",
@@ -43,9 +153,224 @@
       "target": "queue"
     },
     {
+      "relationship": "publishes_to",
+      "source": "service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "service",
+      "target": "pub_sub_topic"
+    },
+    {
       "relationship": "consumes_from",
       "source": "service",
       "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "service",
+      "target": "dns"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "service",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "service",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "service",
+      "target": "virtual_network"
     },
     {
       "relationship": "calls",
@@ -58,6 +383,56 @@
       "target": "external"
     },
     {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "identity_provider"
+    },
+    {
       "relationship": "reads_from",
       "source": "worker",
       "target": "database"
@@ -66,6 +441,31 @@
       "relationship": "reads_from",
       "source": "worker",
       "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "worker",
+      "target": "vector_store"
     },
     {
       "relationship": "writes_to",
@@ -81,6 +481,41 @@
       "relationship": "writes_to",
       "source": "worker",
       "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "worker",
+      "target": "pub_sub_topic"
     },
     {
       "relationship": "publishes_to",
@@ -88,9 +523,424 @@
       "target": "queue"
     },
     {
+      "relationship": "publishes_to",
+      "source": "worker",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "worker",
+      "target": "pub_sub_topic"
+    },
+    {
       "relationship": "consumes_from",
       "source": "worker",
       "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "worker",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "worker",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "worker",
+      "target": "dns"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "worker",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "worker",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "worker",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "worker",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "worker",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "worker",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "worker",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "database",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "database"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "cache"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "search_index"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "database",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "cache",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "database"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "cache"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "search_index"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "cache",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "load_balancer",
+      "target": "identity_provider"
     },
     {
       "relationship": "routes_to",
@@ -103,6 +953,241 @@
       "target": "external"
     },
     {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "load_balancer",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "load_balancer",
+      "target": "external_system"
+    },
+    {
       "relationship": "calls",
       "source": "external",
       "target": "service"
@@ -111,6 +1196,4041 @@
       "relationship": "calls",
       "source": "external",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "external",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "external",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "cdn",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "cdn",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "cdn",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "cdn",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "network_load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "network_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "network_load_balancer",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "network_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "application_load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "application_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "application_load_balancer",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "application_load_balancer",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "api_gateway",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "api_gateway",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "api_gateway",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "api_gateway",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "external_system"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "reverse_proxy",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "reverse_proxy",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "reverse_proxy",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "service"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "external"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "serves_from",
+      "source": "reverse_proxy",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "serverless_function",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "serverless_function",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "serverless_function",
+      "target": "queue"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "serverless_function",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "serverless_function",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "serverless_function",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "serverless_function",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "serverless_function",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "serverless_function",
+      "target": "dns"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "serverless_function",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "serverless_function",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "serverless_function",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "serverless_function",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "serverless_function",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "serverless_function",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "serverless_function",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "container_platform",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "container_platform",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "container_platform",
+      "target": "queue"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "container_platform",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "publishes_to",
+      "source": "container_platform",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "container_platform",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "container_platform",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "container_platform",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "container_platform",
+      "target": "dns"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "container_platform",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "container_platform",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "container_platform",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "container_platform",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "container_platform",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "container_platform",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "container_platform",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "search_index",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "database"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "cache"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "search_index"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "search_index",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "search_index",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "object_storage",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "data_warehouse",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "data_warehouse",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "data_warehouse",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "time_series_store",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "database"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "cache"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "search_index"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "time_series_store",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "time_series_store",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "database"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "cache"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "search_index"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "replicates_to",
+      "source": "vector_store",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "database"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "cache"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "search_index"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "shards_to",
+      "source": "vector_store",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "model_inference",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "model_inference",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "model_inference",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "embeds_into",
+      "source": "model_inference",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "embedding_service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "embedding_service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "embedding_service",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "embedding_service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "embedding_service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "embedding_service",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "embedding_service",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "embedding_service",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "embedding_service",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "embedding_service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "embedding_service",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "embeds_into",
+      "source": "embedding_service",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "database"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "cache"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "search_index"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "reads_from",
+      "source": "training_job",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "database"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "cache"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "queue"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "search_index"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "writes_to",
+      "source": "training_job",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "training_job",
+      "target": "queue"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "training_job",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "consumes_from",
+      "source": "training_job",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "training_job",
+      "target": "dns"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "training_job",
+      "target": "queue"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "training_job",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "streams_to",
+      "source": "training_job",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "indexes",
+      "source": "training_job",
+      "target": "search_index"
+    },
+    {
+      "relationship": "indexes",
+      "source": "training_job",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "training_job",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "service"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "worker"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "database"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "cache"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "queue"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "external"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "dns"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "cdn"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "waf"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "virtual_machine"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "search_index"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "object_storage"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "data_warehouse"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "time_series_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "event_stream"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "pub_sub_topic"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "training_job"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "external_system"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "region"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "availability_zone"
+    },
+    {
+      "relationship": "observes",
+      "source": "training_job",
+      "target": "virtual_network"
+    },
+    {
+      "relationship": "embeds_into",
+      "source": "training_job",
+      "target": "vector_store"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "web_client",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "web_client",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "mobile_client",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "mobile_client",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "resolves_to",
+      "source": "external_system",
+      "target": "dns"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "external_system",
+      "target": "identity_provider"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "identity_provider",
+      "target": "identity_provider"
     }
   ]
 }
