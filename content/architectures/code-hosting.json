@@ -75,9 +75,9 @@
     },
     {
       "id": "svc-webhook",
-      "kind": "service",
-      "label": "Event fan-out and webhook delivery",
-      "configuration": {}
+      "kind": "serverless_function",
+      "label": "Webhook delivery function",
+      "configuration": { "runtime": "python" }
     },
     {
       "id": "svc-codesearch",
