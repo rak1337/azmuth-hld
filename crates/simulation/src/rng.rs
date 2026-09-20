@@ -44,12 +44,15 @@ impl SplitMix64 {
     /// for integer jitter in this spike. Rejection sampling is deliberately left for a later task.
     pub fn range_inclusive(&mut self, min: u64, max: u64) -> u64 {
         assert!(min <= max, "range_inclusive requires min <= max");
-        let span = max - min + 1;
-        if span == 0 {
-            // The full u64 range was requested; every value is in range.
+        // `max - min` cannot overflow because `min <= max`. Computing the span this way, rather than
+        // `max - min + 1`, keeps a full-range request (`0, u64::MAX`) from overflowing before the
+        // full-range case can be recognised.
+        let span = max - min;
+        if span == u64::MAX {
+            // The entire u64 range was requested, so every draw is already in range.
             return self.next_u64();
         }
-        min + (self.next_u64() % span)
+        min + (self.next_u64() % (span + 1))
     }
 }
 
@@ -81,6 +84,33 @@ mod tests {
         for _ in 0..1_000 {
             let value = generator.range_inclusive(5, 9);
             assert!((5..=9).contains(&value), "value {value} escaped the range");
+        }
+    }
+
+    #[test]
+    fn single_value_range_is_exact() {
+        let mut generator = SplitMix64::new(11);
+        for _ in 0..8 {
+            assert_eq!(generator.range_inclusive(42, 42), 42);
+        }
+    }
+
+    #[test]
+    fn full_u64_range_does_not_overflow() {
+        // `max - min + 1` overflows here; the span must be computed without that addition.
+        let mut generator = SplitMix64::new(13);
+        for _ in 0..8 {
+            let _ = generator.range_inclusive(0, u64::MAX);
+        }
+    }
+
+    #[test]
+    fn near_maximum_range_does_not_overflow() {
+        let mut generator = SplitMix64::new(17);
+        let low = u64::MAX - 3;
+        for _ in 0..64 {
+            let value = generator.range_inclusive(low, u64::MAX);
+            assert!(value >= low, "value {value} escaped the range");
         }
     }
 

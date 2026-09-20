@@ -97,7 +97,11 @@ pub struct Metrics {
     pub in_system: u64,
     /// Events processed.
     pub events_processed: u64,
-    /// Total server time spent serving requests, in milliseconds.
+    /// Total server time occupied by requests, in milliseconds, **including any service still in
+    /// progress at the observation boundary**, clipped to that boundary.
+    ///
+    /// Completed-request latency excludes unfinished requests; utilisation does not, because an
+    /// occupied server is occupied whether or not the request finished inside the window.
     pub busy_ms: u64,
     /// Server time available over the covered window: `servers * covered_ms`.
     pub capacity_ms: u64,
@@ -105,11 +109,19 @@ pub struct Metrics {
     pub utilisation_permille: Option<u32>,
     /// Latency over completed requests.
     pub latency: LatencyStats,
-    /// Why the run stopped.
-    pub stop: StopReason,
+    /// Why the run stopped, or `None` while it is still running.
+    ///
+    /// A running report observes only up to its last processed event, so its numbers are partial by
+    /// construction. Use [`Metrics::is_final`] before presenting a result as a completed run.
+    pub stop: Option<StopReason>,
 }
 
 impl Metrics {
+    /// Reports whether this is a final report rather than a running snapshot.
+    pub fn is_final(&self) -> bool {
+        self.stop.is_some()
+    }
+
     /// Reports whether every request is accounted for.
     ///
     /// The identity is `arrivals == completed + rejected + in_system`. A run that violates it has lost or

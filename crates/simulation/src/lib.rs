@@ -21,7 +21,8 @@ pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use rng::SplitMix64;
 pub use scenario::{
-    ArrivalSpec, Limits, MODEL_VERSION, QueueSpec, Scenario, ScenarioError, ServiceSpec,
+    ArrivalSpec, Limits, MAX_SERVERS, MAX_SERVICE_MS, MODEL_VERSION, QueueSpec, Scenario,
+    ScenarioError, ServiceSpec,
 };
 
 /// Reports the domain contract version this crate was compiled against.
@@ -40,6 +41,6 @@ mod tests {
 
     #[test]
     fn reports_a_versioned_model() {
-        assert_eq!(MODEL_VERSION, "sim-0.1.0");
+        assert_eq!(MODEL_VERSION, "sim-0.2.0");
     }
 }

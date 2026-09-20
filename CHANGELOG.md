@@ -2,6 +2,40 @@
 
 ## Unreleased — 2026-09-20
 
+### Review remediation — SIM-001 (R01, R03, R08)
+
+- R01: busy time now includes every service interval that is still in progress at the observation
+  boundary, clipped to that boundary, so an overloaded system can no longer appear underutilised. It is
+  derived from the record of started services rather than accumulated per read, so repeated reads and
+  snapshot resumes cannot double count. Completed-request latency still excludes unfinished requests, and
+  the model version moved to `sim-0.2.0` because utilisation semantics changed. The backlog fixture now
+  asserts 950/950 rather than 780/950, and the two-server fixture 1900/2000.
+- R03: one observation cutoff, `min(planned window, simulated-time budget)`, bounds both event processing
+  and utilisation. Ties go to the time budget, and observation time is a property of the run rather than
+  of the last event that happened to occur, so a budget falling between two events is still reported as
+  the boundary. `Metrics.stop` is now optional and `Metrics::is_final` distinguishes a running snapshot
+  from a completed report.
+- R08: `range_inclusive` computes its span as `max - min` and handles the full-range request before any
+  `+ 1`, so no accepted range overflows in debug or release. Scenario validation now rejects unsupported
+  bounds explicitly — `MAX_SERVERS`, `MAX_SERVICE_MS`, and service times whose sum would overflow —
+  instead of letting the engine reach the generator or size an allocation from caller input.
+- Added regressions for unfinished intervals at the window, cancellation and event budgets mid-service,
+  repeated metrics reads, a running non-final report, cutoffs between events, both limits exceeded, equal
+  limits, events exactly on the cutoff, and the full-range and near-maximum generator ranges.
+
+### SIM-001 deterministic simulation engine (candidate, not integrated)
+
+- Pure seeded engine at model version `sim-0.2.0`: integer-millisecond `SimTime`, strict
+  `(time, sequence)` event ordering, SplitMix64 generator with a documented, bounded modulo bias, and a
+  single service/queue model with bounded or unbounded waiting and rejection as backpressure.
+- Metrics derived only from processed events, with explicit denominators, declared truncation, a covered
+  window distinct from the planned window, and nearest-rank latency whose empty case is `Unavailable`
+  rather than zero. Request conservation is asserted.
+- Hard event and simulated-time budgets, step-boundary cancellation, and snapshot/restore that continues
+  a run exactly.
+- Documented non-goals: deriving a model from a System Graph, empirical distributions, calibration,
+  confidence intervals and persistence.
+
 ### Review remediation — UI-001 (R02, R04–R07)
 
 - R02: id generation no longer interprets a loaded opaque id as a number. A counter is adopted only from

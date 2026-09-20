@@ -7,7 +7,20 @@ use std::error::Error;
 use std::fmt;
 
 /// Model version reported by every run. Changing engine semantics requires bumping this.
-pub const MODEL_VERSION: &str = "sim-0.1.0";
+///
+/// `sim-0.2.0` changed utilisation semantics: busy time now includes service intervals that are still
+/// in progress at the observation boundary, clipped to that boundary.
+pub const MODEL_VERSION: &str = "sim-0.2.0";
+
+/// Largest server count a scenario may declare.
+///
+/// The engine sizes its server state from this value at construction, so the bound exists before any
+/// allocation grows with caller input. It is a construction guard, not a measured memory budget.
+pub const MAX_SERVERS: u32 = 10_000;
+
+/// Longest total service time (`service_ms + jitter_ms`) a scenario may declare: one day of simulated
+/// time. The bound keeps scheduling arithmetic inside the declared unit and range.
+pub const MAX_SERVICE_MS: u64 = 86_400_000;
 
 /// Why a scenario was rejected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,10 +141,29 @@ impl Scenario {
                 reason: "must be at least 1",
             });
         }
+        if self.service.servers > MAX_SERVERS {
+            return Err(ScenarioError {
+                field: "service.servers",
+                reason: "exceeds the supported server count; the engine sizes its state from this value",
+            });
+        }
         if self.service.service_ms == 0 {
             return Err(ScenarioError {
                 field: "service.service_ms",
                 reason: "must be at least 1",
+            });
+        }
+        let Some(longest_service) = self.service.service_ms.checked_add(self.service.jitter_ms)
+        else {
+            return Err(ScenarioError {
+                field: "service.jitter_ms",
+                reason: "service_ms plus jitter_ms overflows a 64-bit millisecond count",
+            });
+        };
+        if longest_service > MAX_SERVICE_MS {
+            return Err(ScenarioError {
+                field: "service.jitter_ms",
+                reason: "service_ms plus jitter_ms exceeds the supported service time",
             });
         }
         if let Some(capacity) = self.queue.capacity
@@ -167,7 +199,7 @@ impl Scenario {
 
 #[cfg(test)]
 mod tests {
-    use super::{ArrivalSpec, Limits, QueueSpec, Scenario, ServiceSpec};
+    use super::{ArrivalSpec, Limits, MAX_SERVICE_MS, QueueSpec, Scenario, ServiceSpec};
 
     fn scenario() -> Scenario {
         Scenario {
@@ -227,5 +259,35 @@ mod tests {
         bad.limits.max_events = 5;
         let error = bad.validate().expect_err("must reject");
         assert_eq!(error.field, "arrivals.interval_ms");
+    }
+
+    #[test]
+    fn rejects_a_server_count_that_would_size_the_engine_from_caller_input() {
+        let mut bad = scenario();
+        bad.service.servers = u32::MAX;
+        let error = bad.validate().expect_err("must reject");
+        assert_eq!(error.field, "service.servers");
+    }
+
+    #[test]
+    fn rejects_a_service_time_that_overflows_or_exceeds_the_supported_range() {
+        let mut overflowing = scenario();
+        overflowing.service.service_ms = u64::MAX;
+        overflowing.service.jitter_ms = 1;
+        let error = overflowing.validate().expect_err("must reject");
+        assert_eq!(error.field, "service.jitter_ms");
+
+        let mut excessive = scenario();
+        excessive.service.service_ms = MAX_SERVICE_MS;
+        excessive.service.jitter_ms = 1;
+        assert!(excessive.validate().is_err());
+    }
+
+    #[test]
+    fn accepts_the_largest_supported_service_time() {
+        let mut boundary = scenario();
+        boundary.service.service_ms = MAX_SERVICE_MS;
+        boundary.service.jitter_ms = 0;
+        assert!(boundary.validate().is_ok());
     }
 }

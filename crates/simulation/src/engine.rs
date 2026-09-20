@@ -9,6 +9,10 @@
 //!   the tie rule easy to reason about. A scenario whose arrivals exceed the event budget is rejected.
 //! - A server is dispatched to a waiting request only through [`Engine::dispatch`], which never lets a
 //!   newly arrived request overtake a request that is already waiting.
+//! - One observation cutoff, `min(planned window, simulated-time budget)`, bounds both event processing
+//!   and utilisation. Ties go to the time budget, because an explicit resource bound is the tighter
+//!   statement of intent. Busy time is measured through that cutoff, so a service still running when
+//!   the window ends still counts as occupied.
 //! - Nothing is sampled from the clock, the file system or the network. The only entropy is the seed.
 
 use std::cmp::Reverse;
@@ -189,14 +193,9 @@ impl Engine {
             return None;
         };
 
-        if event.time.millis() > self.scenario.duration_ms {
+        if event.time.millis() > self.cutoff_ms() {
             self.queue.push(Reverse(event));
-            self.stop = Some(StopReason::DurationReached);
-            return None;
-        }
-        if event.time.millis() > self.scenario.limits.max_sim_time_ms {
-            self.queue.push(Reverse(event));
-            self.stop = Some(StopReason::TimeBudgetExhausted);
+            self.stop = Some(self.cutoff_stop());
             return None;
         }
 
@@ -212,24 +211,70 @@ impl Engine {
         self.metrics()
     }
 
+    /// The observation cutoff: the earliest applicable boundary.
+    ///
+    /// The planned window and the simulated-time budget both bound observation.
+    fn cutoff_ms(&self) -> u64 {
+        self.scenario
+            .duration_ms
+            .min(self.scenario.limits.max_sim_time_ms)
+    }
+
+    /// The stop reason implied by reaching the cutoff.
+    ///
+    /// Ties go to [`StopReason::TimeBudgetExhausted`]: an explicit resource budget is the tighter
+    /// statement of intent and must not be masked by the planned window.
+    fn cutoff_stop(&self) -> StopReason {
+        if self.scenario.limits.max_sim_time_ms <= self.scenario.duration_ms {
+            StopReason::TimeBudgetExhausted
+        } else {
+            StopReason::DurationReached
+        }
+    }
+
+    /// The boundary this report observes.
+    ///
+    /// Reaching the cutoff, exhausting the events or draining the queue all observe the whole cutoff
+    /// window, because nothing further happens inside it. An event budget or a cancellation that stops
+    /// the run early observes only up to the last processed event, and a running engine observes its
+    /// last processed event too, so its report is partial by construction.
+    fn observation_ms(&self) -> u64 {
+        match self.stop {
+            Some(
+                StopReason::DurationReached | StopReason::TimeBudgetExhausted | StopReason::Drained,
+            ) => self.cutoff_ms(),
+            Some(StopReason::EventBudgetExhausted | StopReason::Cancelled) | None => {
+                self.now.millis()
+            }
+        }
+    }
+
+    /// Time spent by services still in progress at `boundary_ms`, clipped to that boundary.
+    ///
+    /// Derived from the record of started services instead of being accumulated, so reading metrics
+    /// repeatedly, or resuming from a snapshot, cannot double count.
+    fn active_busy_ms(&self, boundary_ms: u64) -> u64 {
+        let mut total = 0_u64;
+        for (index, started) in self.busy_since.iter().enumerate() {
+            let Some(started) = started else {
+                continue;
+            };
+            let end = self.servers_free_at[index].millis().min(boundary_ms);
+            total = total.saturating_add(end.saturating_sub(started.millis()));
+        }
+        total
+    }
+
     /// Reports the metrics accumulated so far.
     pub fn metrics(&self) -> Metrics {
         let in_system = self.in_system();
-        let covered_ms = match self.stop {
-            Some(
-                StopReason::EventBudgetExhausted
-                | StopReason::TimeBudgetExhausted
-                | StopReason::Cancelled,
-            ) => self.now.millis(),
-            Some(StopReason::DurationReached | StopReason::Drained) | None => {
-                self.scenario.duration_ms
-            }
-        };
+        let covered_ms = self.observation_ms();
+        let busy_ms = self.busy_ms.saturating_add(self.active_busy_ms(covered_ms));
         let capacity_ms = (self.scenario.service.servers as u64).saturating_mul(covered_ms);
         let utilisation_permille = if capacity_ms == 0 {
             None
         } else {
-            let permille = (u128::from(self.busy_ms) * 1_000) / u128::from(capacity_ms);
+            let permille = (u128::from(busy_ms) * 1_000) / u128::from(capacity_ms);
             Some(u32::try_from(permille).unwrap_or(u32::MAX))
         };
         let mut samples = self.latency_samples.clone();
@@ -247,11 +292,11 @@ impl Engine {
             rejected: self.rejected,
             in_system,
             events_processed: self.events_processed,
-            busy_ms: self.busy_ms,
+            busy_ms,
             capacity_ms,
             utilisation_permille,
             latency: LatencyStats::from_samples(samples),
-            stop: self.stop.unwrap_or(StopReason::Drained),
+            stop: self.stop,
         }
     }
 
