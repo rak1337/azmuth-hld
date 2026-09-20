@@ -33,6 +33,8 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use serde::Serialize;
+
 use crate::event::SimTime;
 use crate::metrics::{LatencyStats, StopReason};
 use crate::model::Network;
@@ -48,7 +50,7 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// Every field derives from an event the engine processed. `queue_depth` and `busy_servers` are the
 /// state **after** the event's action, so a frame rendered between two consecutive events is exact
 /// without the client inferring anything.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TraceEvent {
     /// Global event sequence, in processing order.
     pub sequence: u64,
@@ -80,7 +82,11 @@ impl TraceEvent {
 }
 
 /// What a trace event records.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
+/// diverging, so a client can key on either.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TraceKind {
     /// A request enters a station.
     Arrival,
@@ -150,7 +156,7 @@ enum Scheduled {
 }
 
 /// Bucketed series for one station.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Bucket {
     /// Zero-based bucket index.
     pub index: u64,
@@ -178,7 +184,7 @@ pub struct Bucket {
 }
 
 /// Declared time buckets for one station.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StationSeries {
     /// Station index.
     pub station: usize,
@@ -189,7 +195,7 @@ pub struct StationSeries {
 }
 
 /// The truncation report. Truncation is never silent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Truncation {
     /// Whether any trace event was dropped.
     pub truncated: bool,
@@ -206,7 +212,7 @@ pub struct Truncation {
 }
 
 /// Per-station metrics. Every value derives from events the engine processed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StationMetrics {
     /// Station index.
     pub station: usize,
@@ -237,7 +243,7 @@ pub struct StationMetrics {
 }
 
 /// Network totals and end-to-end metrics.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NetworkMetrics {
     /// Requests that entered at an ingress.
     pub ingress_arrivals: u64,
@@ -287,7 +293,7 @@ impl NetworkMetrics {
 }
 
 /// Everything one run reports.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SimulationReport {
     /// The derived model the run executed.
     pub model: Network,

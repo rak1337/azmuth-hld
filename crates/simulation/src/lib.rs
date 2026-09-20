@@ -54,7 +54,7 @@ pub fn domain_contract_version() -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{MODEL_VERSION, domain_contract_version};
+    use super::{MODEL_VERSION, TraceKind, domain_contract_version};
 
     #[test]
     fn simulation_builds_against_the_domain_contract() {
@@ -64,5 +64,25 @@ mod tests {
     #[test]
     fn reports_a_versioned_model() {
         assert_eq!(MODEL_VERSION, "sim-0.3.0");
+    }
+
+    #[test]
+    fn trace_kind_serializes_to_its_stable_wire_name() {
+        for kind in [
+            TraceKind::Arrival,
+            TraceKind::Enqueue,
+            TraceKind::ServiceStart,
+            TraceKind::ServiceEnd,
+            TraceKind::Rejection,
+            TraceKind::Route,
+            TraceKind::JourneyEnd,
+        ] {
+            let encoded = serde_json::to_value(kind).expect("a trace kind serializes");
+            assert_eq!(
+                encoded.as_str(),
+                Some(kind.as_str()),
+                "the serialized form and as_str must not diverge"
+            );
+        }
     }
 }

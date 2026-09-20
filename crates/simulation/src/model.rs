@@ -29,6 +29,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use azmuth_hld_domain::{Graph, NodeKind};
+use serde::{Deserialize, Serialize};
 
 /// Declared default service time per node kind, in whole milliseconds.
 ///
@@ -74,7 +75,12 @@ pub const NOT_MODELLED: &[&str] = &[
 ///
 /// Every field is explicit. The response echoes them beside the metrics they produced, so no number
 /// is presented as a property of the architecture when it is a property of the run.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// The wire form uses these field names, so the inputs a caller sends are the inputs the response
+/// echoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and
+/// lets a kind appear at most once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RunInputs {
     /// Identifier echoed into the report so a run can be traced to its inputs.
     pub id: String,
@@ -212,7 +218,8 @@ impl std::fmt::Display for ModelError {
 impl std::error::Error for ModelError {}
 
 /// How the model treats one node kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum StationRole {
     /// Queues and serves: the ordinary case.
     Queueing,
@@ -221,7 +228,7 @@ pub enum StationRole {
 }
 
 /// One station: one graph node as the engine models it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Station {
     /// Node identifier.
     pub id: String,
@@ -258,7 +265,7 @@ impl Station {
 }
 
 /// One route out of a station, with the edge that declared it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Route {
     /// Source station index.
     pub from: usize,
@@ -280,7 +287,7 @@ pub struct Route {
 ///
 /// The structure of this value is published in the response beside the metrics, so a caller can see
 /// exactly what was simulated.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Network {
     /// Graph identifier, echoed for provenance.
     pub graph_id: String,
