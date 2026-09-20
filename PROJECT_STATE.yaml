@@ -38,8 +38,8 @@
     },
     "open": [
       "Codex re-review of the corrected candidates; no verdict exists yet",
-      "R07b focused plan needs pre-code review before any transport surface is built",
-      "cross-process contract round-trip evidence, which depends on R07b"
+      "R07b focused plan: packet prepared in docs/10-project/tasks/GRAPH-002.md; needs explicit user authorization for a transport surface and a Codex pre-code review before any code",
+      "cross-process contract round-trip evidence, which depends on GRAPH-002"
     ]
   },
   "candidates": {
@@ -99,8 +99,9 @@
     "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"
   ],
   "next": [
-    "When the user resumes reviews: review BOOT-001, GRAPH-001, UI-001 and SIM-001 at their recorded SHAs and integrate in dependency order",
-    "Any new scope, including deriving a simulation model from the System Graph and KNOW-001, requires an explicit user instruction"
+    "Codex re-review of the corrected candidates; integrate in dependency order only after a verdict",
+    "Authorize GRAPH-002 (docs/10-project/tasks/GRAPH-002.md) and review its packet if the R07 semantic-validation gap is to be closed",
+    "Any other new scope, including deriving a simulation model from the System Graph and KNOW-001, requires an explicit user instruction"
   ],
   "deferred": [
     "repository_ingestion",
