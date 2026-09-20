@@ -8,7 +8,7 @@ VisuLog helps engineers learn, design, simulate and review systems using a share
 
 ## Current scope gate
 
-The user resumed application implementation on 2026-09-20 with scope limited to BOOT-001 (executable foundation) and granted a recorded pre-code review override: `docs/10-project/reviews/BOOT-001-pre-code-override.md`. Work outside that scope — product features, GRAPH-001, UI-001, KNOW-001, SIM-001 and every deferred area — still requires explicit user authorization. Do not create cloud resources or deploy. Codex post-code review is required before integration and DONE, and is currently unavailable in the active harness. Treat `PROJECT_STATE.yaml` as the live authorization index and re-read it each session.
+The user authorized the M0.2–M0.5 chain (GRAPH-001, UI-001, SIM-001) on 2026-09-20, and a Codex stacked review was then recorded at `docs/10-project/reviews/2026-09-20-codex-stacked-review.md` with verdict **CHANGES_REQUESTED**; the response and plan are in `docs/10-project/reviews/2026-09-20-deepseek-review-response.md`. Remediation of findings R01–R09 is the only authorized work: no new product features, no new architecture surface (R07's semantic-validation bridge returns to pre-review), and no scope beyond GRAPH-001, UI-001 and SIM-001. KNOW-001 and every deferred area require explicit user authorization. Do not create cloud resources or deploy. Integration and DONE stay blocked until every finding is resolved or explicitly accepted under `REVIEW_POLICY.md` and Codex re-reviews the corrected candidates at their new SHAs. Treat `PROJECT_STATE.yaml` as the live authorization index and re-read it each session.
 
 ## Authority
 

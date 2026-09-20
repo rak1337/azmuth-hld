@@ -5,7 +5,8 @@
     "stage": "implementation_bootstrap",
     "current_release": "R0",
     "current_milestone": "M0.5",
-    "milestone_file": "docs/10-project/milestones/M0.1.md"
+    "milestone_file": "docs/10-project/milestones/M0.1.md",
+    "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
     "application_implementation": "AUTHORIZED_SCOPE_M0.2-M0.5",
