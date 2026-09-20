@@ -6,7 +6,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [UI-006-handoff.md](UI-006-handoff.md) | UI-006 | **Current.** Iconography, PNG/SVG/JSON/Mermaid export, share links, component presentation and the craft pass implemented at `48fe043`; unreviewed, not integrated |
+| [UI-006-handoff.md](UI-006-handoff.md) | UI-006 | **Current.** Iconography, PNG/SVG/JSON/Mermaid export, share links, component presentation and the craft pass implemented at `529067a`; unreviewed, not integrated |
 | [KNOW-002-handoff.md](KNOW-002-handoff.md) | KNOW-002 | Six reference architectures validated at `4446cf2`; criterion 2 (workbench layout) not run; unreviewed, not integrated |
 | [UI-004-handoff.md](UI-004-handoff.md) | UI-004 | Palette, tiered layout, interiors, request path and load sweep implemented at `b134cd0`; unreviewed, not integrated |
 | [GRAPH-003-handoff.md](GRAPH-003-handoff.md) | GRAPH-003 | Contract 0.2.0 vocabulary implemented at `39c3e75`; unreviewed, not integrated |

@@ -1,6 +1,6 @@
 # UI-006 handoff — craft parity: iconography, export, share, component presentation
 
-**Candidate:** `48fe043` on `deepseek/ui-006`, worktree `.worktrees/ui-006`, based on `main` at `e2c0974`.
+**Candidate:** `529067a` on `deepseek/ui-006`, worktree `.worktrees/ui-006`, based on `main` at `e2c0974`.
 **Status:** implemented and verified locally at the candidate SHA; **unreviewed, not integrated.**
 **Packet:** [../tasks/UI-006.md](../tasks/UI-006.md) — the Evidence section there is the full record.
 
