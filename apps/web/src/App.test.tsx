@@ -1,18 +1,57 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import { STORAGE_KEY } from "./graph/persistence";
 
-function stubFetchReachable() {
+/** A structurally valid document, used to drive the load and save paths. */
+const VALID_DOCUMENT = {
+  schema_version: "0.1.0",
+  graph_id: "graph-test",
+  revision: "rev-0001",
+  nodes: [{ id: "svc-a", kind: "service", label: "Alpha", configuration: {} }],
+  edges: [],
+  provenance: {},
+};
+
+/**
+ * Stubs both endpoints the shell talks to.
+ *
+ * The validator's answer is routed by URL so a test can exercise the accepted, rejected and
+ * unreachable cases without touching the health indicator.
+ */
+function stubApi(validator: () => unknown) {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ status: "ok", service: "visulog-api", version: "0.0.0" }),
+    vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/graphs/validate")) {
+        return Promise.resolve(validator());
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: "ok", service: "visulog-api", version: "0.0.0" }),
+      });
     }),
   );
+}
+
+function validReport() {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      report_version: "0.1.0",
+      contract_version_seen: "0.1.0",
+      outcome: "valid",
+      errors: [],
+    }),
+  };
+}
+
+function stubFetchReachable() {
+  stubApi(validReport);
 }
 
 /** Submits the form that owns the named button without relying on jsdom form navigation. */
@@ -181,19 +220,68 @@ describe("App editing", () => {
     expect(screen.getByText(/Empty\. No nodes in the graph yet/)).toBeInTheDocument();
   });
 
-  it("saves and then loads the document again", () => {
+  it("saves and then loads the document again", async () => {
     stubFetchReachable();
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(workbenchStatus()).toHaveTextContent(/Saved 1 nodes and 0 edges/);
+    await waitFor(() => {
+      expect(workbenchStatus()).toHaveTextContent(/Saved 1 nodes and 0 edges/);
+    });
+    expect(workbenchStatus()).toHaveTextContent(/authoritative validator accepted/);
 
     fireEvent.click(screen.getByRole("button", { name: "Delete node" }));
     expect(screen.queryByRole("treeitem")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    await waitFor(() => {
+      expect(workbenchStatus()).toHaveTextContent(/Loaded 1 nodes and 0 edges/);
+    });
     expect(screen.getByRole("treeitem", { name: /Service 1/ })).toBeInTheDocument();
-    expect(workbenchStatus()).toHaveTextContent(/Loaded 1 nodes and 0 edges/);
+  });
+
+  it("refuses a document the authoritative validator rejects", async () => {
+    stubApi(() => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        report_version: "0.1.0",
+        contract_version_seen: "0.1.0",
+        outcome: "invalid",
+        errors: [{ code: "DUPLICATE_ID", path: "/nodes/1/id", message: "duplicate" }],
+      }),
+    }));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(VALID_DOCUMENT));
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+
+    await waitFor(() => {
+      expect(workbenchStatus()).toHaveTextContent(/Load refused/);
+    });
+    expect(workbenchStatus()).toHaveTextContent(/DUPLICATE_ID \(\/nodes\/1\/id\)/);
+    // Nothing was applied: the editor is still empty.
+    expect(screen.getByText(/Empty\. No nodes in the graph yet/)).toBeInTheDocument();
+  });
+
+  it("never treats an unreachable validator as acceptance", async () => {
+    stubApi(() => Promise.reject(new Error("connection refused")));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(VALID_DOCUMENT));
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+
+    await waitFor(() => {
+      expect(workbenchStatus()).toHaveTextContent(/NOT verified/);
+    });
+    // Still empty: an unknown verdict must not replace the document.
+    expect(screen.getByText(/Empty\. No nodes in the graph yet/)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Load without semantic verification" }),
+    );
+    expect(workbenchStatus()).toHaveTextContent(/WITHOUT semantic verification/);
+    expect(screen.getByRole("treeitem", { name: /Alpha/ })).toBeInTheDocument();
   });
 });

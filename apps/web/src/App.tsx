@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import type { NodeId, NodeKind } from "@visulog/contracts";
+import type { Graph, NodeId, NodeKind } from "@visulog/contracts";
 import { Button } from "@visulog/ui";
 
 import { Canvas } from "./components/Canvas";
@@ -22,7 +22,20 @@ import {
 } from "./graph/model";
 import { UNCHECKED_SEMANTIC_RULES, loadStoredGraph, saveGraph } from "./graph/persistence";
 import { canRedo, canUndo, deleteRefusal, editorReducer, kindChangeRefusal } from "./graph/reducer";
+import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { fetchHealth, type HealthState } from "./health";
+
+/**
+ * An action the user asked for whose semantic validity could not be established.
+ *
+ * It is held until the user explicitly accepts it, so an unreachable validator can never be mistaken
+ * for an accepted document.
+ */
+interface UnverifiedAction {
+  readonly action: "load" | "save";
+  readonly graph: Graph;
+  readonly message: string;
+}
 
 /**
  * Reads `?benchmark=<n>`.
@@ -102,6 +115,7 @@ export function App() {
   const { state: health, recheck } = useHealth();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
   const [status, setStatus] = useState("No changes yet.");
+  const [unverified, setUnverified] = useState<UnverifiedAction | null>(null);
   const treeRef = useRef<HTMLUListElement | null>(null);
 
   const selectedNode =
@@ -176,14 +190,67 @@ export function App() {
     setStatus("Redid the last change.");
   };
 
-  const handleSave = (): void => {
-    // Persist the contract document only: positions and selection are view data and are dropped here.
-    const graph = toGraph(editor);
+  /**
+   * Applies a document only when the authoritative validator accepted it.
+   *
+   * Three outcomes, deliberately distinct: accepted (load), rejected (refuse and say why), and
+   * unknown (the validator is unreachable). Unknown is never treated as accepted.
+   */
+  const loadAfterValidation = async (graph: Graph): Promise<void> => {
+    setStatus("Asking the authoritative validator…");
+    const verdict = await validateWithDomain(graph);
+
+    if (verdict.kind === "invalid") {
+      setUnverified(null);
+      setStatus(
+        `Load refused. The validator rejected the stored document: ${summariseErrors(verdict.report)}. The editor is unchanged.`,
+      );
+      return;
+    }
+    if (verdict.kind === "unreachable") {
+      setUnverified({ action: "load", graph, message: verdict.message });
+      setStatus(
+        `The stored document is structurally valid, but the validator is unreachable (${verdict.message}), so semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}). Nothing was loaded.`,
+      );
+      return;
+    }
+
+    setUnverified(null);
+    dispatch({ type: "document/load", graph });
+    setStatus(
+      `Loaded ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges. The authoritative validator accepted the document (report ${verdict.report.report_version}).`,
+    );
+  };
+
+  /** Writes a document only after the authoritative validator accepted it. */
+  const persistAfterValidation = async (graph: Graph): Promise<void> => {
+    setStatus("Asking the authoritative validator…");
+    const verdict = await validateWithDomain(graph);
+
+    if (verdict.kind === "invalid") {
+      setUnverified(null);
+      setStatus(
+        `Save refused. The validator rejected the document: ${summariseErrors(verdict.report)}. Nothing was written.`,
+      );
+      return;
+    }
+    if (verdict.kind === "unreachable") {
+      setUnverified({ action: "save", graph, message: verdict.message });
+      setStatus(
+        `The document is structurally valid, but the validator is unreachable (${verdict.message}), so semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}). Nothing was written.`,
+      );
+      return;
+    }
+
+    setUnverified(null);
+    writeGraph(graph, verdict.report.report_version);
+  };
+
+  const writeGraph = (graph: Graph, reportVersion: string): void => {
     const result = saveGraph(graph);
     if (result.ok) {
       setStatus(
-        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges to local storage. ` +
-          `The structural JSON Schema check passed; Rust semantic rules were NOT verified (unchecked: ${UNCHECKED_SEMANTIC_RULES.join(", ")}).`,
+        `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges. The authoritative validator accepted the document (report ${reportVersion}).`,
       );
     } else {
       setStatus(
@@ -192,18 +259,48 @@ export function App() {
     }
   };
 
+  /**
+   * Performs the action the user explicitly asked for after an unreachable verdict.
+   *
+   * The status text states that verification did not happen, so the result is never presented as a
+   * validated document.
+   */
+  const applyWithoutVerification = (): void => {
+    if (unverified === null) {
+      return;
+    }
+    const { action, graph, message } = unverified;
+    setUnverified(null);
+
+    if (action === "load") {
+      dispatch({ type: "document/load", graph });
+      setStatus(
+        `Loaded ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges WITHOUT semantic verification (validator unreachable: ${message}). The document may be invalid.`,
+      );
+      return;
+    }
+
+    const result = saveGraph(graph);
+    setStatus(
+      result.ok
+        ? `Saved ${String(graph.nodes.length)} nodes and ${String(graph.edges.length)} edges WITHOUT semantic verification (validator unreachable: ${message}). The document may be invalid.`
+        : `Save failed. Nothing was written. ${result.message}`,
+    );
+  };
+
+  const handleSave = (): void => {
+    // Persist the contract document only: positions and selection are view data and are dropped here.
+    void persistAfterValidation(toGraph(editor));
+  };
+
   const handleLoad = (): void => {
     const result = loadStoredGraph();
-    if (result.ok) {
-      dispatch({ type: "document/load", graph: result.value.graph });
-      setStatus(
-        `Loaded ${String(result.value.graph.nodes.length)} nodes and ${String(result.value.graph.edges.length)} edges from local storage. ` +
-          `Structurally valid only: Rust semantic rules were NOT verified (unchecked: ${result.value.unchecked_rules.join(", ")}).`,
-      );
-    } else {
-      // A rejected document is never partially applied.
+    if (!result.ok) {
+      // A document the local structural check rejects is never sent anywhere or partially applied.
       setStatus(`Load failed. The editor is unchanged. ${result.message}`);
+      return;
     }
+    void loadAfterValidation(result.value.graph);
   };
 
   return (
@@ -276,6 +373,20 @@ export function App() {
           <div className="notice-text" role="alert" aria-label="Workbench notice">
             <p>{editor.notice}</p>
             <Button onClick={() => dispatch({ type: "notice/dismiss" })}>Dismiss</Button>
+          </div>
+        )}
+        {unverified === null ? null : (
+          <div className="notice-text" role="alert" aria-label="Unverified document warning">
+            <p>
+              Semantic rules were NOT verified because the validator is unreachable (
+              {unverified.message}). The structural JSON Schema check passed, but the six referential
+              rules it cannot express were not applied.
+            </p>
+            <Button onClick={applyWithoutVerification}>
+              {unverified.action === "load"
+                ? "Load without semantic verification"
+                : "Save without semantic verification"}
+            </Button>
           </div>
         )}
         <p role="status" aria-label="Workbench status">
