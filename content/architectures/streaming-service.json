@@ -1,0 +1,274 @@
+{
+  "schema_version": "0.2.0",
+  "graph_id": "graph-arch-streaming-service",
+  "revision": "know-002-streaming-service-0001",
+  "nodes": [
+    {
+      "id": "tv-client",
+      "kind": "web_client",
+      "label": "Smart TV app",
+      "configuration": {}
+    },
+    {
+      "id": "mobile-client",
+      "kind": "mobile_client",
+      "label": "Mobile app",
+      "configuration": {}
+    },
+    {
+      "id": "dns-public",
+      "kind": "dns",
+      "label": "Public name service",
+      "configuration": { "record_type": "cname" }
+    },
+    {
+      "id": "idp-subscribers",
+      "kind": "identity_provider",
+      "label": "Subscriber identity",
+      "configuration": { "identity_protocol": "oidc" }
+    },
+    {
+      "id": "region-primary",
+      "kind": "region",
+      "label": "Primary region",
+      "configuration": {}
+    },
+    {
+      "id": "vnet-app",
+      "kind": "virtual_network",
+      "label": "Application network",
+      "parent_id": "region-primary",
+      "configuration": {}
+    },
+    {
+      "id": "cdn-regional",
+      "kind": "cdn",
+      "label": "Regional delivery tier",
+      "parent_id": "region-primary",
+      "configuration": { "tls_termination": true }
+    },
+    {
+      "id": "alb-playback",
+      "kind": "application_load_balancer",
+      "label": "Playback front door",
+      "parent_id": "vnet-app",
+      "configuration": {
+        "algorithm": "least_connections",
+        "tls_termination": true,
+        "sticky_sessions": false
+      }
+    },
+    {
+      "id": "apigw-public",
+      "kind": "api_gateway",
+      "label": "Public API front door",
+      "parent_id": "vnet-app",
+      "configuration": { "tls_termination": true, "sticky_sessions": false }
+    },
+    {
+      "id": "svc-catalog",
+      "kind": "service",
+      "label": "Catalogue",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "svc-licence",
+      "kind": "service",
+      "label": "Playback licensing",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "svc-manifest",
+      "kind": "service",
+      "label": "Streaming session and manifest",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "svc-personalise",
+      "kind": "service",
+      "label": "Personalisation",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "svc-encode-orch",
+      "kind": "service",
+      "label": "Per-title encode orchestration",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "wrk-encode",
+      "kind": "worker",
+      "label": "Encoder worker",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "model-complexity",
+      "kind": "model_inference",
+      "label": "Title complexity model",
+      "parent_id": "vnet-app",
+      "configuration": { "accelerator": "gpu" }
+    },
+    {
+      "id": "db-catalog",
+      "kind": "database",
+      "label": "Catalogue system of record",
+      "parent_id": "vnet-app",
+      "configuration": { "engine": "postgres", "role": "primary" }
+    },
+    {
+      "id": "db-catalog-replica",
+      "kind": "database",
+      "label": "Catalogue read replica",
+      "parent_id": "vnet-app",
+      "configuration": { "engine": "postgres", "role": "replica" }
+    },
+    {
+      "id": "cache-session",
+      "kind": "cache",
+      "label": "Session and catalogue cache",
+      "parent_id": "vnet-app",
+      "configuration": { "eviction": "ttl" }
+    },
+    {
+      "id": "obj-masters",
+      "kind": "object_storage",
+      "label": "Mezzanine masters",
+      "parent_id": "vnet-app",
+      "configuration": { "storage_class": "standard" }
+    },
+    {
+      "id": "obj-encodes",
+      "kind": "object_storage",
+      "label": "Encoded renditions",
+      "parent_id": "vnet-app",
+      "configuration": { "storage_class": "infrequent_access" }
+    },
+    {
+      "id": "vec-titles",
+      "kind": "vector_store",
+      "label": "Title similarity index",
+      "parent_id": "vnet-app",
+      "configuration": { "vector_metric": "cosine" }
+    },
+    {
+      "id": "queue-encode",
+      "kind": "queue",
+      "label": "Encode work queue",
+      "parent_id": "vnet-app",
+      "configuration": { "ordering": "fifo" }
+    },
+    {
+      "id": "stream-playback-events",
+      "kind": "event_stream",
+      "label": "Playback event stream",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    },
+    {
+      "id": "ts-telemetry",
+      "kind": "time_series_store",
+      "label": "Operational telemetry",
+      "parent_id": "vnet-app",
+      "configuration": {}
+    }
+  ],
+  "edges": [
+    { "id": "e-tv-dns", "source": "tv-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-mobile-dns", "source": "mobile-client", "target": "dns-public", "relationship": "resolves_to" },
+    { "id": "e-tv-apigw", "source": "tv-client", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-mobile-apigw", "source": "mobile-client", "target": "apigw-public", "relationship": "calls" },
+    { "id": "e-tv-alb", "source": "tv-client", "target": "alb-playback", "relationship": "calls" },
+    { "id": "e-mobile-alb", "source": "mobile-client", "target": "alb-playback", "relationship": "calls" },
+    { "id": "e-tv-idp", "source": "tv-client", "target": "idp-subscribers", "relationship": "authenticates_with" },
+    { "id": "e-mobile-idp", "source": "mobile-client", "target": "idp-subscribers", "relationship": "authenticates_with" },
+    { "id": "e-apigw-idp", "source": "apigw-public", "target": "idp-subscribers", "relationship": "authenticates_with" },
+    { "id": "e-alb-idp", "source": "alb-playback", "target": "idp-subscribers", "relationship": "authenticates_with" },
+    { "id": "e-apigw-catalog", "source": "apigw-public", "target": "svc-catalog", "relationship": "routes_to" },
+    { "id": "e-apigw-personalise", "source": "apigw-public", "target": "svc-personalise", "relationship": "routes_to" },
+    { "id": "e-apigw-manifest", "source": "apigw-public", "target": "svc-manifest", "relationship": "routes_to" },
+    { "id": "e-apigw-licence", "source": "apigw-public", "target": "svc-licence", "relationship": "routes_to" },
+    { "id": "e-alb-manifest", "source": "alb-playback", "target": "svc-manifest", "relationship": "routes_to" },
+    { "id": "e-alb-licence", "source": "alb-playback", "target": "svc-licence", "relationship": "routes_to" },
+    { "id": "e-cdn-obj", "source": "cdn-regional", "target": "obj-encodes", "relationship": "serves_from" },
+    { "id": "e-cdn-manifest-route", "source": "cdn-regional", "target": "svc-manifest", "relationship": "routes_to" },
+    { "id": "e-cdn-manifest-call", "source": "cdn-regional", "target": "svc-manifest", "relationship": "calls" },
+    { "id": "e-manifest-cache-read", "source": "svc-manifest", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-manifest-cache-write", "source": "svc-manifest", "target": "cache-session", "relationship": "writes_to" },
+    { "id": "e-manifest-replica", "source": "svc-manifest", "target": "db-catalog-replica", "relationship": "reads_from" },
+    { "id": "e-manifest-events", "source": "svc-manifest", "target": "stream-playback-events", "relationship": "publishes_to" },
+    { "id": "e-licence-replica", "source": "svc-licence", "target": "db-catalog-replica", "relationship": "reads_from" },
+    { "id": "e-licence-cache", "source": "svc-licence", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-licence-db", "source": "svc-licence", "target": "db-catalog", "relationship": "writes_to" },
+    { "id": "e-catalog-replica", "source": "svc-catalog", "target": "db-catalog-replica", "relationship": "reads_from" },
+    { "id": "e-catalog-cache", "source": "svc-catalog", "target": "cache-session", "relationship": "reads_from" },
+    { "id": "e-catalog-db", "source": "svc-catalog", "target": "db-catalog", "relationship": "writes_to" },
+    { "id": "e-personalise-replica", "source": "svc-personalise", "target": "db-catalog-replica", "relationship": "reads_from" },
+    { "id": "e-personalise-vec", "source": "svc-personalise", "target": "vec-titles", "relationship": "reads_from" },
+    { "id": "e-personalise-model", "source": "svc-personalise", "target": "model-complexity", "relationship": "calls" },
+    { "id": "e-personalise-cache", "source": "svc-personalise", "target": "cache-session", "relationship": "writes_to" },
+    { "id": "e-orch-masters", "source": "svc-encode-orch", "target": "obj-masters", "relationship": "reads_from" },
+    { "id": "e-orch-replica", "source": "svc-encode-orch", "target": "db-catalog-replica", "relationship": "reads_from" },
+    { "id": "e-orch-queue", "source": "svc-encode-orch", "target": "queue-encode", "relationship": "publishes_to" },
+    { "id": "e-orch-db", "source": "svc-encode-orch", "target": "db-catalog", "relationship": "writes_to" },
+    { "id": "e-wrk-queue", "source": "wrk-encode", "target": "queue-encode", "relationship": "consumes_from" },
+    { "id": "e-wrk-masters", "source": "wrk-encode", "target": "obj-masters", "relationship": "reads_from" },
+    { "id": "e-wrk-encodes", "source": "wrk-encode", "target": "obj-encodes", "relationship": "writes_to" },
+    { "id": "e-wrk-db", "source": "wrk-encode", "target": "db-catalog", "relationship": "writes_to" },
+    { "id": "e-wrk-model", "source": "wrk-encode", "target": "model-complexity", "relationship": "calls" },
+    { "id": "e-model-vec", "source": "model-complexity", "target": "vec-titles", "relationship": "embeds_into" },
+    { "id": "e-db-replicate", "source": "db-catalog", "target": "db-catalog-replica", "relationship": "replicates_to" },
+    { "id": "e-ts-cdn", "source": "ts-telemetry", "target": "cdn-regional", "relationship": "observes" },
+    { "id": "e-ts-manifest", "source": "ts-telemetry", "target": "svc-manifest", "relationship": "observes" },
+    { "id": "e-ts-wrk", "source": "ts-telemetry", "target": "wrk-encode", "relationship": "observes" },
+    { "id": "e-ts-db", "source": "ts-telemetry", "target": "db-catalog", "relationship": "observes" },
+    { "id": "e-ts-queue", "source": "ts-telemetry", "target": "queue-encode", "relationship": "observes" }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "kind": "document",
+        "reference": "https://openconnect.netflix.com/en/",
+        "title": "Netflix | Open Connect",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://openconnect.netflix.com/en/appliances/",
+        "title": "Netflix | Open Connect Appliances",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://www.w3.org/TR/encrypted-media/",
+        "title": "Encrypted Media Extensions",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://github.com/Netflix/vmaf",
+        "title": "GitHub - Netflix/vmaf: Perceptual video quality assessment based on multi-method fusion.",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://docs.cloud.google.com/transcoder/docs/concepts/overview",
+        "title": "Overview of the Transcoder API",
+        "accessed": "2026-09-20"
+      },
+      {
+        "kind": "document",
+        "reference": "https://www.rfc-editor.org/rfc/rfc8216",
+        "title": "RFC 8216: HTTP Live Streaming",
+        "accessed": "2026-09-20"
+      }
+    ],
+    "note": "An informed reference architecture for a subscription streaming service. It is not a description of how Netflix or any other named company builds its systems; no internal detail and no internal metric is claimed. Every configuration value is a design declaration by this document, not a measurement.",
+    "recorded_at": "2026-09-20"
+  }
+}
