@@ -32,6 +32,22 @@ export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 /** The state of the run the surface is showing. */
 export type RunPhase = "empty" | "running" | "completed" | "refused" | "unreachable";
 
+/**
+ * Which lens the surface is showing.
+ *
+ * The object is a request; the lenses are three ways of looking at the same run. `trace` follows one
+ * request, `pressure` shows waiting as chip stacks and names the binding constraint, and `levers` puts a
+ * drag handle on the selected station's capacity. The lens is view state: it never reaches the engine.
+ */
+export type Lens = "trace" | "pressure" | "levers";
+
+/** The lenses, in the order the bar offers them. */
+export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
+  { id: "trace", label: "Trace", hint: "Follow one request through its hops" },
+  { id: "pressure", label: "Pressure", hint: "See waiting as chip stacks, and what binds" },
+  { id: "levers", label: "Levers", hint: "Drag a station's capacity and watch the jam drain" },
+];
+
 /** A refusal the surface can render, from the engine or from the transport. */
 export type RunFailure =
   | { readonly kind: "refusal"; readonly refusal: Refusal; readonly response: SimulationResponse }
@@ -71,6 +87,19 @@ export interface SimulationState {
    * its identity across a playback frame: React Flow re-measures a node it is handed anew.
    */
   readonly bottleneckStationId: string | null;
+  /** Which of the three lenses the canvas is showing. */
+  readonly lens: Lens;
+  /**
+   * The request the surface is following, by the trace's own identity, or `null`.
+   *
+   * This is the surface's organising object: the canvas fades everything except its path, the ribbon is
+   * drawn from its journey, and at or below `FOLLOW_MAX_SPEED` the playhead walks its hops.
+   */
+  readonly selectedRequest: number | null;
+  /** Whether the command palette is open. */
+  readonly paletteOpen: boolean;
+  /** Whether the keyboard shortcut sheet is open. */
+  readonly shortcutsOpen: boolean;
 }
 
 /** The actions the surface dispatches. A run is only ever dispatched by `run/start` or `document/changed`. */
@@ -105,7 +134,11 @@ export type SimulationAction =
   | { readonly type: "transport/loop"; readonly loop: boolean }
   | { readonly type: "station/select"; readonly stationId: string | null }
   | { readonly type: "timeline/select"; readonly sequence: number }
-  | { readonly type: "timeline/toggle" };
+  | { readonly type: "timeline/toggle" }
+  | { readonly type: "lens/set"; readonly lens: Lens }
+  | { readonly type: "request/select"; readonly request: number | null }
+  | { readonly type: "palette/set"; readonly open: boolean }
+  | { readonly type: "shortcuts/set"; readonly open: boolean };
 
 /** The initial state: no request, no report, nothing playing. */
 export const INITIAL_SIMULATION_STATE: SimulationState = {
@@ -125,6 +158,10 @@ export const INITIAL_SIMULATION_STATE: SimulationState = {
   timelineOpen: false,
   stale: false,
   bottleneckStationId: null,
+  lens: "trace",
+  selectedRequest: null,
+  paletteOpen: false,
+  shortcutsOpen: false,
 };
 
 /** Milliseconds one playback second advances the playhead at a speed. */
@@ -197,6 +234,14 @@ export function simulationReducer(
       }
       if (action.answer.kind === "completed") {
         const position = clampToReport(state.position, action.answer.response);
+        // A followed request whose identity the new trace does not hold is cleared here rather than
+        // left pointing at nothing: the surface would otherwise fade the graph to a path that is gone.
+        const stillThere =
+          state.selectedRequest !== null &&
+          (action.answer.response.result?.trace.some(
+            (event) => event.request === state.selectedRequest,
+          ) ??
+            false);
         return {
           ...state,
           report: action.answer.response,
@@ -205,6 +250,7 @@ export function simulationReducer(
           position,
           playing: false,
           bottleneckStationId: bottleneckOf(action.answer.response),
+          selectedRequest: stillThere ? state.selectedRequest : null,
         };
       }
       return {
@@ -311,6 +357,20 @@ export function simulationReducer(
 
     case "timeline/toggle":
       return { ...state, timelineOpen: !state.timelineOpen };
+
+    case "lens/set":
+      return { ...state, lens: action.lens };
+
+    case "request/select":
+      // Selecting a request is view state. It never dispatches a run, and it survives a re-run when the
+      // identity still exists in the new trace — which `run/settled` checks rather than assuming.
+      return { ...state, selectedRequest: action.request, selectedSequence: null };
+
+    case "palette/set":
+      return { ...state, paletteOpen: action.open, shortcutsOpen: action.open ? false : state.shortcutsOpen };
+
+    case "shortcuts/set":
+      return { ...state, shortcutsOpen: action.open, paletteOpen: action.open ? false : state.paletteOpen };
   }
 }
 
