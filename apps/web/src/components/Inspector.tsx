@@ -391,7 +391,7 @@ export function Inspector(props: InspectorProps) {
       <EmptyState
         icon="cursor"
         title="Nothing selected"
-        body="Select a component or a relationship to edit it. Everything on the canvas is also reachable from the system tree."
+        body="Select a component or a relationship. Everything on the canvas is also in the system tree."
       />
     );
   }

@@ -165,10 +165,11 @@ export function Canvas({
 
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
-          <EmptyState
+          <div className="canvas-host__empty-card">
+            <EmptyState
             icon="grid"
             title="Start a system"
-            body="Add your first component, or open the worked example: a web service with a CDN, a load balancer, an application tier, a cache, a primary database, a read replica, a job queue and a worker."
+            body="Add your first component, or open the worked example."
             actions={
               <>
                 <Button variant="primary" icon="plus" onClick={onAddNode}>
@@ -178,8 +179,9 @@ export function Canvas({
                   Load example
                 </Button>
               </>
-            }
-          />
+              }
+            />
+          </div>
         </div>
       ) : null}
     </div>

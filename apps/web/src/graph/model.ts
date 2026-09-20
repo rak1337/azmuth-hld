@@ -390,6 +390,22 @@ export function createSeededGraph(nodeCount: number): Graph {
   };
 }
 
+/**
+ * Short kind caption used on the canvas card.
+ *
+ * The tree and the inspector use the full name; the card has one line for the caption and its badge, so
+ * `load_balancer` is shortened there. It is a caption, never the contract's kind name.
+ */
+export const NODE_KIND_CAPTIONS: Record<NodeKind, string> = {
+  service: "Service",
+  worker: "Worker",
+  database: "Database",
+  cache: "Cache",
+  queue: "Queue",
+  load_balancer: "Balancer",
+  external: "External",
+};
+
 /** Icon per node kind. One icon set, one concept per icon; the kind name is always rendered as text too. */
 export const NODE_KIND_ICONS: Record<NodeKind, IconName> = {
   service: "service",

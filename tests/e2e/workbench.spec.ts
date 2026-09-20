@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -95,7 +97,12 @@ test("connects an edge without a pointer, from the tree and the inspector", asyn
 
 test("loads the built-in example, which the Rust validator accepts", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  // The validator's own answer is kept as evidence rather than paraphrased.
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => candidate.url().includes("/api/graphs/validate")),
+    page.getByTestId("load-example").click(),
+  ]);
+  writeFileSync(`${SHOTS}/example-validate-report.json`, await response.text());
 
   await expect(page.getByText("Web service example loaded")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Components · 8")).toBeVisible();

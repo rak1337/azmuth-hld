@@ -31,6 +31,7 @@ import type {
   Relationship,
 } from "@azmuth-hld/contracts";
 
+import { layeredLayout } from "./layout";
 import { allowedRelationships, isRelationshipAllowed } from "./matrix";
 import {
   BEHAVIOR_BOUNDS,
@@ -629,7 +630,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const loaded = createEditorState(action.graph);
       return commit(state, {
         document: loaded.document,
-        layout: loaded.layout,
+        // Layered rather than the index grid: a loaded system should read left to right at a legible
+        // zoom. "Reset layout" is still available when someone wants the plain grid back.
+        layout: layeredLayout(loaded.document.nodes, loaded.document.edges),
         counter: loaded.counter,
         selection: null,
       });
