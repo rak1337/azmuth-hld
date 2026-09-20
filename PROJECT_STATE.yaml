@@ -24,17 +24,22 @@
     "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "SIM-001_REMEDIATION",
+  "current_task": "AWAITING_CODEX_REREVIEW",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
-    "verdict": "CHANGES_REQUESTED",
+    "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
     "findings": "R01-R09",
     "response_and_plan": "docs/10-project/reviews/2026-09-20-deepseek-review-response.md",
-    "resolved": "none yet; no fix is claimed until verified and re-reviewed",
+    "rereview_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+    "disposition": {
+      "fixed_pending_re_review": ["R01", "R02", "R03", "R04", "R05", "R06", "R08", "R09"],
+      "partly_fixed_returned_to_review": ["R07 (R07a fixed; R07b transport boundary needs pre-code review)"],
+      "combined_candidate": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef"
+    },
     "open": [
-      "R01, R03, R08 in deepseek/sim-001",
-      "R07b semantic validation bridge returned to pre-review",
-      "disposition table and Codex re-review request not yet written"
+      "Codex re-review of the corrected candidates; no verdict exists yet",
+      "R07b focused plan needs pre-code review before any transport surface is built",
+      "cross-process contract round-trip evidence, which depends on R07b"
     ]
   },
   "candidates": {
@@ -59,7 +64,7 @@
       "branch": "deepseek/ui-001",
       "worktree": ".worktrees/ui-001",
       "base_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
-      "candidate_sha": "2414d2a1c0a77063100db27484826bdbe0f1a04c",
+      "candidate_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
       "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
       "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
       "integrated": false
@@ -67,9 +72,10 @@
     "SIM-001": {
       "branch": "deepseek/sim-001",
       "worktree": ".worktrees/sim-001",
-      "base_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
-      "candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
-      "status": "unreviewed_not_integrated",
+      "base_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "candidate_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "status": "remediated_R01_R03_R08_awaiting_re_review",
       "integrated": false
     }
   },

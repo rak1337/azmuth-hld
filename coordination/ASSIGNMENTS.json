@@ -31,16 +31,18 @@
         "pnpm 12.5.1 provisioning via npm global install (user-approved)"
       ],
       "started_at": "2026-09-20T11:40:00Z",
-      "heartbeat_at": "2026-09-20T12:10:00Z",
-      "status": "unreviewed_not_integrated",
-      "blocked_on": "Codex post-code review of candidate d20fb270a683e5b8838b0b9dc57f691824cb7d18; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+      "heartbeat_at": "2026-09-20T18:47:00Z",
+      "status": "approved_by_codex_for_the_bootstrap_only_not_integrated",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "note": "Review remediation did not modify this candidate, so its bootstrap approval is undisturbed. Integration still requires the stack review."
     },
     {
       "task_id": "GRAPH-001",
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
       "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
       "plan_revision": "3d66f320e7f88258f684177247cc7c1fd8e7b969",
-      "candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "candidate_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
+      "superseded_candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
       "branch": "deepseek/graph-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/graph-001",
       "reserved_paths": [
@@ -53,21 +55,22 @@
         "System Graph v0 transport contract"
       ],
       "dependencies": [
-        "BOOT-001 candidate d20fb27 (unreviewed, unintegrated)",
-        "User-granted pre-code override for GRAPH-001 (recorded)",
-        "New dependencies approved by that override: schemars, json-schema-to-typescript, ajv"
+        "BOOT-001 candidate d20fb27 (Codex-approved for the bootstrap, unintegrated)",
+        "Codex review requested changes R07a and R09, now remediated"
       ],
       "started_at": "2026-09-20T12:10:00Z",
-      "heartbeat_at": "2026-09-20T12:45:00Z",
-      "status": "unreviewed_not_integrated",
-      "blocked_on": "Codex post-code review of candidate f1bc74605b4c2d3f75cfa67f7f82472c5777e357; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R07a_R09_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
     },
     {
       "task_id": "UI-001",
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-      "base_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
+      "base_sha": "35e3a537e279b754ea4712c105491fa48021ac56",
       "plan_revision": "eccddc760387062d0fd213ae68df9a6d6fbaa51d",
-      "candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "candidate_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
+      "superseded_candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
       "branch": "deepseek/ui-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/ui-001",
       "reserved_paths": [
@@ -78,20 +81,23 @@
       ],
       "reserved_contracts": [],
       "dependencies": [
-        "GRAPH-001 candidate f1bc746 (unreviewed, unintegrated)",
-        "New web dependencies approved by the M0.2-M0.5 override: @xyflow/react 12.11.6, ajv 8.20.0"
+        "GRAPH-001 candidate 35e3a53 (remediated, awaiting re-review)",
+        "New web dependencies approved by the M0.2-M0.5 override: @xyflow/react 12.11.6, ajv 8.20.0",
+        "Codex review requested changes R02, R04-R07, now remediated"
       ],
       "started_at": "2026-09-20T12:55:00Z",
-      "heartbeat_at": "2026-09-20T13:10:00Z",
-      "status": "unreviewed_not_integrated",
-      "blocked_on": "Codex post-code review of candidate 7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
     },
     {
       "task_id": "SIM-001",
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-      "base_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "base_sha": "9a8fc23036ad5dac06299bd4b03b8cf9dd828b9a",
       "plan_revision": "957232a48107c4a23a7b602a80b2928be0595fa1",
-      "candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "candidate_sha": "2e272b4da3f1bc364d9d6e4c16ada4f622eb03ef",
+      "superseded_candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
       "branch": "deepseek/sim-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/sim-001",
       "reserved_paths": [
@@ -99,16 +105,19 @@
         "docs/04-simulation/CONTRACT.md"
       ],
       "reserved_contracts": [
-        "Simulation model semantics, sim-0.1.0"
+        "Simulation model semantics, sim-0.2.0"
       ],
       "dependencies": [
-        "UI-001 candidate 7ac12a0 (unreviewed, unintegrated)",
-        "No new dependencies: the engine uses only the standard library"
+        "UI-001 candidate 9a8fc230 (remediated, awaiting re-review)",
+        "No new dependencies: the engine uses only the standard library",
+        "Codex review requested changes R01, R03, R08, now remediated"
       ],
       "started_at": "2026-09-20T13:20:00Z",
-      "heartbeat_at": "2026-09-20T13:45:00Z",
-      "status": "unreviewed_not_integrated",
-      "blocked_on": "Codex post-code review of candidate 522caef0823ff07563ad200fc40c4cba1c38c443; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+      "heartbeat_at": "2026-09-20T19:05:00Z",
+      "status": "remediated_R01_R03_R08_awaiting_re_review",
+      "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+      "note": "Tip of the authorized stack; the combined candidate under re-review is this SHA."
     }
   ],
   "mode": "manual_serialized_assignments",
