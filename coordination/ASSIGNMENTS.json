@@ -85,6 +85,30 @@
       "heartbeat_at": "2026-09-20T13:10:00Z",
       "status": "unreviewed_not_integrated",
       "blocked_on": "Codex post-code review of candidate 7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
+    },
+    {
+      "task_id": "SIM-001",
+      "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+      "base_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "plan_revision": "957232a48107c4a23a7b602a80b2928be0595fa1",
+      "candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "branch": "deepseek/sim-001",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/sim-001",
+      "reserved_paths": [
+        "crates/simulation/",
+        "docs/04-simulation/CONTRACT.md"
+      ],
+      "reserved_contracts": [
+        "Simulation model semantics, sim-0.1.0"
+      ],
+      "dependencies": [
+        "UI-001 candidate 7ac12a0 (unreviewed, unintegrated)",
+        "No new dependencies: the engine uses only the standard library"
+      ],
+      "started_at": "2026-09-20T13:20:00Z",
+      "heartbeat_at": "2026-09-20T13:45:00Z",
+      "status": "unreviewed_not_integrated",
+      "blocked_on": "Codex post-code review of candidate 522caef0823ff07563ad200fc40c4cba1c38c443; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
     }
   ],
   "mode": "manual_serialized_assignments",

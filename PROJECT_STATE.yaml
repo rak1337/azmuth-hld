@@ -4,13 +4,13 @@
     "name": "VisuLog",
     "stage": "implementation_bootstrap",
     "current_release": "R0",
-    "current_milestone": "M0.2",
+    "current_milestone": "M0.5",
     "milestone_file": "docs/10-project/milestones/M0.1.md"
   },
   "authorization": {
     "application_implementation": "AUTHORIZED_SCOPE_M0.2-M0.5",
     "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, then 'yeah do it and continue rest of the implementation' extending scope to GRAPH-001, UI-001 and SIM-001 with reviews deferred.",
-    "scope": "BOOT-001, GRAPH-001 and UI-001 (all built, unreviewed, unintegrated) plus SIM-001. KNOW-001 and every deferred area are excluded.",
+    "scope": "BOOT-001, GRAPH-001, UI-001 and SIM-001 (all built, unreviewed, unintegrated). KNOW-001 and every deferred area are excluded.",
     "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "scope_override_record": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
     "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_AND_M0.2-M0.5_TASKS",
@@ -23,7 +23,7 @@
     "health": "unreviewed_stacked_implementation"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-  "current_task": "SIM-001",
+  "current_task": "NONE_AWAITING_USER_DIRECTION",
   "candidates": {
     "BOOT-001": {
       "branch": "deepseek/boot-001",
@@ -48,6 +48,14 @@
       "candidate_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
       "status": "unreviewed_not_integrated",
       "integrated": false
+    },
+    "SIM-001": {
+      "branch": "deepseek/sim-001",
+      "worktree": ".worktrees/sim-001",
+      "base_sha": "7ac12a0e37271dc0fc2ab979bb7926e3ada0b7b9",
+      "candidate_sha": "522caef0823ff07563ad200fc40c4cba1c38c443",
+      "status": "unreviewed_not_integrated",
+      "integrated": false
     }
   },
   "completed": [
@@ -60,17 +68,18 @@
     "GRAPH-001 System Graph contract decision packet prepared",
     "M0.2-M0.5 scope override and review deferral recorded",
     "GRAPH-001 System Graph contract v0 implemented on deepseek/graph-001 with executed evidence",
-    "UI-001 canvas and design spike implemented on deepseek/ui-001 with executed evidence"
+    "UI-001 canvas and design spike implemented on deepseek/ui-001 with executed evidence",
+    "SIM-001 deterministic simulation engine implemented on deepseek/sim-001 with executed evidence"
   ],
   "in_progress": [
-    "M0.2-M0.5 chain: GRAPH-001 and UI-001 built and unreviewed; SIM-001 not started"
+    "None: the authorized M0.2-M0.5 chain is built; every candidate is unreviewed and unintegrated"
   ],
   "blocked": [
     "Integration and DONE for every candidate: the user deferred Codex post-code reviews, so no candidate is reviewed or integrated and main stays at the bootstrap stage"
   ],
   "next": [
-    "Implement the SIM-001 deterministic engine spike on top of the GRAPH-001 contract",
-    "When the user resumes reviews: review BOOT-001, GRAPH-001, UI-001 and SIM-001 at their recorded SHAs and integrate in dependency order"
+    "When the user resumes reviews: review BOOT-001, GRAPH-001, UI-001 and SIM-001 at their recorded SHAs and integrate in dependency order",
+    "Any new scope, including deriving a simulation model from the System Graph and KNOW-001, requires an explicit user instruction"
   ],
   "deferred": [
     "repository_ingestion",
@@ -97,7 +106,7 @@
     "implementation_pre_review": null,
     "implementation_post_review": null
   },
-  "handoff": "docs/10-project/handoffs/UI-001-handoff.md",
+  "handoff": "docs/10-project/handoffs/SIM-001-handoff.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
