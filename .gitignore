@@ -25,3 +25,6 @@ __pycache__/
 # Local Rust registry cache used when the shared CARGO_HOME is not writable.
 .cargo-home/
 .pnpm-store/
+
+# UI-003 local scratch: recorded engine responses and server logs used while building
+.ui003/
