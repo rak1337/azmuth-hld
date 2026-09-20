@@ -1,33 +1,43 @@
 #!/usr/bin/env python3
-"""Check preparation integrity only; not an application test or review attestation."""
+"""Repository integrity check: project-state references, local Markdown links and skill adapters.
+
+This replaced the preparation-only guard when BOOT-001 resumed implementation; see
+docs/10-project/tasks/BOOT-001.md. It is not an application test and not a review attestation, and it
+cannot prove harness obedience.
+"""
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
+
+SKIP_PARTS = {".git", ".worktrees", "node_modules", "target", "dist", "coverage", ".venv", "__pycache__"}
+
 
 def require(condition, message):
     if not condition:
         errors.append(message)
 
+
 state = json.loads((ROOT / "PROJECT_STATE.yaml").read_text())
 require(state["schema_version"] == 1, "Unsupported project-state schema")
-require(state["authorization"]["application_implementation"] == "PAUSED",
-        "Preparation-only check must be replaced in the reviewed bootstrap when work resumes")
-require(state["metrics"]["application_tasks_done"] == 0, "Preparation must not claim implemented tasks")
-for link in [state["project"]["milestone_file"], state["reviews"]["preparation"]]:
-    require((ROOT / link).is_file(), f"Missing state reference: {link}")
-assignments = json.loads((ROOT / "coordination/ASSIGNMENTS.json").read_text())
-require(assignments["assignments"] == [], "Unexpected active application assignments during preparation")
-for base in ["apps", "crates", "packages"]:
-    for path in (ROOT / base).rglob("*"):
-        require(not path.is_file() or path.name == "README.md", f"Unexpected application artifact: {path.relative_to(ROOT)}")
-for name in ["Cargo.toml", "package.json"]:
-    require(not (ROOT / name).exists(), f"Unexpected application manifest: {name}")
+milestone_file = state["project"]["milestone_file"]
+require((ROOT / milestone_file).is_file(), f"Missing state reference: {milestone_file}")
+for name, reference in state.get("reviews", {}).items():
+    if isinstance(reference, str):
+        require((ROOT / reference).is_file(), f"Missing review reference {name}: {reference}")
+
+assignments = json.loads((ROOT / "coordination" / "ASSIGNMENTS.json").read_text())
+require(assignments["schema_version"] == 1, "Unsupported assignments schema")
+require(isinstance(assignments.get("assignments"), list), "Assignments must be a list")
+for assignment in assignments.get("assignments", []):
+    for field in ["task_id", "owner", "base_sha", "branch", "worktree", "status"]:
+        require(field in assignment, f"Assignment missing field: {field}")
+
 for path in ROOT.rglob("*.md"):
-    if ".git" in path.parts:
+    if SKIP_PARTS.intersection(path.parts):
         continue
     text = path.read_text()
     # Local Markdown links only; remote sources and blueprint code examples are not fetched.
@@ -37,6 +47,7 @@ for path in ROOT.rglob("*.md"):
             continue
         target = target.split("#")[0]
         require((path.parent / target).exists(), f"Broken link in {path.relative_to(ROOT)}: {target}")
+
 for folder in sorted((ROOT / "skills").iterdir()):
     if not folder.is_dir():
         continue
@@ -47,10 +58,12 @@ for folder in sorted((ROOT / "skills").iterdir()):
     for adapter in [".agents/skills", ".claude/skills"]:
         require((ROOT / adapter / folder.name).resolve() == folder.resolve(),
                 f"Broken skill adapter: {adapter}/{folder.name}")
+
 for adapter in ["CLAUDE.md", "DEEPSEEK.md", ".cursor/rules/visulog.mdc"]:
     require("AGENTS.md" in (ROOT / adapter).read_text(), f"Adapter missing canonical entry: {adapter}")
+
 if errors:
-    print("Preparation validation FAILED:\n" + "\n".join(f"- {error}" for error in errors))
+    print("Repository integrity FAILED:\n" + "\n".join(f"- {error}" for error in errors))
     sys.exit(1)
-print("Preparation validation passed: state, local links, skill adapters, and no application artifacts.")
-print("Not verified: app behavior, native harness discovery, live coordination, remote CI or branch protection.")
+print("Repository integrity passed: state references, local links, skill adapters and assignments.")
+print("Not a substitute for application checks or Codex review.")

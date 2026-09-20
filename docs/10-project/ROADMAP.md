@@ -4,7 +4,7 @@ The full acceptance scope is in blueprint sections 48–61. Sequential labels ar
 
 | Release | Outcome | Status |
 |---|---|---|
-| R0 | Foundation | IN_PROGRESS (preparation only) |
+| R0 | Foundation | IN_PROGRESS (BOOT-001 candidate; not reviewed or integrated) |
 | R1 | Explore | NOT_STARTED |
 | R2 | Design | NOT_STARTED |
 | R3 | Simulate | NOT_STARTED |

@@ -2,35 +2,45 @@
   "schema_version": 1,
   "project": {
     "name": "VisuLog",
-    "stage": "preparation",
+    "stage": "implementation_bootstrap",
     "current_release": "R0",
     "current_milestone": "M0.1",
     "milestone_file": "docs/10-project/milestones/M0.1.md"
   },
   "authorization": {
-    "application_implementation": "PAUSED",
-    "source": "User request 2026-09-20: do not begin implementation yet; prepare repository, setup, docs, skills and coordination",
-    "resume_requires": "Explicit user direction to begin, recorded with scope; Codex pre-code review still required"
+    "application_implementation": "AUTHORIZED_SCOPE_BOOT-001",
+    "source": "Pause: user request 2026-09-20 (repository, docs, policies and skills only). Resumption: explicit user instruction 'begin implementation' 2026-09-20, with scope confirmed as BOOT-001 and a user-granted pre-code review override.",
+    "scope": "BOOT-001 executable foundation only; non-goals in docs/10-project/tasks/BOOT-001.md",
+    "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
+    "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_ONLY",
+    "post_code_review": "REQUIRED_BEFORE_INTEGRATION_AND_DONE",
+    "resume_requires": "No further resumption needed for BOOT-001 scope; any scope change, new task, integration or DONE requires its own authorization and a Codex post-code review"
   },
   "status": {
     "last_updated": "2026-09-20",
-    "updated_by": "Codex",
-    "health": "planning_only"
+    "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+    "health": "implementation_bootstrap"
   },
-  "current_task": "PREP-001",
+  "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+  "current_task": "BOOT-001",
   "completed": [
     "Repository documentation and directory preparation",
     "Cross-harness instruction adapters and portable skills",
-    "Review and handoff policy"
+    "Review and handoff policy",
+    "PREP-001 preparation self-check",
+    "BOOT-001 task plan and pre-code packet"
   ],
-  "in_progress": [],
+  "in_progress": [
+    "BOOT-001 executable foundation on branch deepseek/boot-001 (worktree .worktrees/boot-001)"
+  ],
   "blocked": [
-    "Application implementation: user pause"
+    "BOOT-001 integration and DONE: no Codex post-code review of the exact candidate is recorded, and no Codex provider is configured in the active harness"
   ],
   "next": [
-    "User explicitly resumes application work",
-    "Prepare M0.1 implementation plan and obtain Codex pre-code review",
-    "Create pinned Rust/frontend workspaces and executable checks under approved plan"
+    "Complete BOOT-001 candidate with executed evidence for every claimed check",
+    "Obtain a recorded Codex post-code review of the candidate SHA",
+    "Integrate the reviewed candidate and reconcile this state as integrator",
+    "Prepare GRAPH-001 System Graph contract packet after BOOT-001 is integrated"
   ],
   "deferred": [
     "repository_ingestion",
@@ -50,12 +60,13 @@
   ],
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
+    "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "implementation_pre_review": null,
     "implementation_post_review": null
   },
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
-    "reason": "No misleading total-project percentage; roadmap not fully decomposed"
+    "reason": "No misleading total-project percentage; BOOT-001 is not done until its candidate is reviewed and integrated"
   }
 }

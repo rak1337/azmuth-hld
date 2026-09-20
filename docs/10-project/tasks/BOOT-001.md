@@ -1,8 +1,8 @@
 # BOOT-001 — Executable foundation
 
-Status: READY — held at the pre-code review gate. No application source has been created.
+Status: IN_PROGRESS on branch `deepseek/boot-001` (worktree `.worktrees/boot-001`). A user-granted pre-code override is recorded in `docs/10-project/reviews/BOOT-001-pre-code-override.md`; no Codex pre-code review exists.
 Release: R0; milestone M0.1; priority P0.
-Owner: implementer unassigned. Integrator: UNASSIGNED (`coordination/ASSIGNMENTS.json` has `integrator: null`).
+Owner: DeepSeek session `session-aa07373d-fb85-413b-b445-5ce57a3b4930`. Integrator: the same session (recorded in `coordination/ASSIGNMENTS.json`).
 Base SHA: `add2cfd78c4abd39b5364ed39a5a8e53365e05a3` (branch `main`, clean worktree at packet time).
 Plan revision: the commit that adds this file; resolve with
 `git log -1 --format=%H -- docs/10-project/tasks/BOOT-001.md`.
@@ -10,19 +10,17 @@ Plan revision: the commit that adds this file; resolve with
 ## Authorization
 
 The user issued an explicit instruction to begin implementation on 2026-09-20 in the active session
-("begin implementation"). That lifts the recorded application-implementation pause.
+("begin implementation"), then confirmed the exact scope as this packet and selected a recorded
+pre-code review override for BOOT-001 only.
 
-It does **not** lift the Codex pre-code review gate. `AGENTS.md` states that an instruction to begin
-records scope in state but is "not permission to bypass the pause or reviews", and
-`REVIEW_POLICY.md` requires a persisted Codex verdict before approved scope moves from READY to
-IN_PROGRESS. `PROJECT_STATE.yaml` still records `application_implementation: PAUSED`; only the
-designated integrator may change it.
+`AGENTS.md` states that an instruction to begin records scope in state but is "not permission to
+bypass the pause or reviews"; the override is what authorizes starting without a Codex pre-code
+review. It is valid only because the user granted it — `REVIEW_POLICY.md` forbids agents from
+authoring their own overrides. `PROJECT_STATE.yaml` and `coordination/ASSIGNMENTS.json` now record
+`AUTHORIZED_SCOPE_BOOT-001`, the integrator and this assignment.
 
-The user instruction named no scope beyond "begin implementation". This packet proposes the canonical
-next item already recorded in `docs/10-project/BACKLOG.md` (BOOT-001) and `M0.1.md`, and requires
-confirmation before coding.
-
-Recorded review override: none. No override may be authored by an agent.
+Recorded review override: `docs/10-project/reviews/BOOT-001-pre-code-override.md`. Codex post-code
+review remains required before integration and DONE.
 
 ## Goal
 
@@ -66,9 +64,9 @@ simulation tasks start from a verified base rather than an unverified scaffold.
     Playwright 1.63.0 smoke journey that starts both servers, asserts the shell and landmarks render,
     the health indicator reaches `ok`, no console errors occur, and keyboard traversal reaches the
     primary controls. Add `.github/workflows/ci.yml` and retire the preparation-only guard per
-    `TESTING.md` (convert `scripts/check_preparation.py` into a repo-integrity check that keeps link,
-    state-schema and skill-adapter validation and drops the "must be PAUSED / no app artifacts"
-    assertions).
+    `TESTING.md` (retire the preparation-only guard: `scripts/check_preparation.py` was replaced by
+    `scripts/check_repo.py`, keeping state-reference, link and skill-adapter validation and dropping
+    the "must be PAUSED / no app artifacts" assertions).
 11. **Documentation.** Update `README.md`, `LOCAL_DEVELOPMENT.md`, `TESTING.md`, `CHANGELOG.md` and
     the reserved-directory READMEs with exact commands, pins and ports. Propose ADR-0002 status moving
     `Proposed` → `Accepted` for the UI stack (Rust already accepted by the user).
@@ -133,7 +131,7 @@ lockfiles at execution; changing the direct dependency set requires re-review.
 | Web static | `pnpm -r typecheck && pnpm -r lint` | exit 0 |
 | Web unit | `pnpm -r test` | pass |
 | Browser | `pnpm exec playwright test` | pass, both servers real |
-| Repo integrity | `python3 scripts/check_preparation.py` (renamed/reworked) | pass |
+| Repo integrity | `python3 scripts/check_repo.py` | pass |
 | CI workflow | GitHub Actions | **NOT RUN** — no remote configured |
 
 Ports: `8080` (api) and `5173` (web) were free at packet time; `3080` is the local DSH Web GUI and must
@@ -169,10 +167,11 @@ not be used. Port ownership must be re-checked at execution and recorded.
 - Post-code: Codex review of the exact candidate SHA with acceptance evidence, before integration.
 - Integration and state reconciliation: designated integrator only.
 
-## Decisions required before coding starts
+## Decisions resolved at resumption (2026-09-20)
 
-1. Confirm this scope (or narrow/widen it explicitly).
-2. Choose the pre-code review route: recorded Codex review, or an explicit user-recorded override with
-   exact scope and date.
-3. Designate the integrator for `PROJECT_STATE.yaml`/backlog/milestone reconciliation.
-4. Approve the pnpm provisioning method.
+1. Scope confirmed: BOOT-001 as written in this packet.
+2. Pre-code review route: explicit user-granted override for BOOT-001 only, recorded in
+   `docs/10-project/reviews/BOOT-001-pre-code-override.md`. Post-code review is not overridden.
+3. Integrator: this DeepSeek session (`session-aa07373d-fb85-413b-b445-5ce57a3b4930`), recorded in
+   `coordination/ASSIGNMENTS.json`.
+4. pnpm provisioning: `npm install -g pnpm@12.5.1` (user-approved).

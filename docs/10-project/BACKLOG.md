@@ -3,7 +3,7 @@
 | Task | Priority | Status | Dependencies / next action |
 |---|---|---|---|
 | PREP-001 Documentation and coordination | P0 | DONE | Preparation evidence in reviews/PREP-001-self-check.md |
-| BOOT-001 Executable workspaces | P0 | BLOCKED | User resumption, pinned versions and Codex pre-code review |
+| BOOT-001 Executable workspaces | P0 | IN_PROGRESS | User resumption + recorded pre-code override; candidate on `deepseek/boot-001`; Codex post-code review required before integration |
 | GRAPH-001 System Graph contract | P0 | NOT_STARTED | BOOT-001, resolve draft contract decisions and review |
 | UI-001 Canvas/design spike | P0 | NOT_STARTED | GRAPH-001 and stack review |
 | KNOW-001 Three-entry knowledge spike | P1 | NOT_STARTED | Content contract review |

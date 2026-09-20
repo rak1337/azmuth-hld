@@ -8,7 +8,7 @@ VisuLog helps engineers learn, design, simulate and review systems using a share
 
 ## Current scope gate
 
-The user authorized repository, docs, directory structure, policies and skills only. Application implementation is paused. Do not run app scaffolders, add product source, install dependencies, start services, create cloud resources or deploy. Planning tooling is allowed. A later explicit instruction to begin lifts this pause; record its exact scope in state. READY means dependencies are satisfied, not permission to bypass the pause or reviews.
+The user resumed application implementation on 2026-09-20 with scope limited to BOOT-001 (executable foundation) and granted a recorded pre-code review override: `docs/10-project/reviews/BOOT-001-pre-code-override.md`. Work outside that scope — product features, GRAPH-001, UI-001, KNOW-001, SIM-001 and every deferred area — still requires explicit user authorization. Do not create cloud resources or deploy. Codex post-code review is required before integration and DONE, and is currently unavailable in the active harness. Treat `PROJECT_STATE.yaml` as the live authorization index and re-read it each session.
 
 ## Authority
 
@@ -26,9 +26,9 @@ Rust owns domain validation and simulation semantics. UI state/rendering stays s
 
 ## Verification and completion
 
-Current command: `python3 scripts/check_preparation.py`.
-Future Rust: format with `cargo fmt --all`, then check formatting, Clippy and relevant tests; future UI: typecheck, lint, unit tests, browser journeys and accessibility checks as scoped in the task. These commands are not runnable application checks yet.
+Repository integrity: `python3 scripts/check_repo.py` (the preparation-only guard was retired at BOOT-001).
+BOOT-001 candidate checks: format with `cargo fmt --all`, then `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`; UI: pinned pnpm typecheck, lint, unit tests and Playwright browser journeys as scoped in the task. These are verified only on the candidate branch until that candidate is reviewed and integrated.
 
 DONE requires applicable acceptance evidence, updated docs, resolved review findings and Codex post-code approval of the exact candidate. Distinguish passed, failed, not run and not applicable. Never call unexecuted browser/deployment checks verified.
 
-Before ending: create a handoff from `docs/10-project/templates/HANDOFF.md`, reconcile task/state via the integrator, and report completed work, changes, checks, decisions, known issues, blockers and next task. No app implementation until resumed.
+Before ending: create a handoff from `docs/10-project/templates/HANDOFF.md`, reconcile task/state via the integrator, and report completed work, changes, checks, decisions, known issues, blockers and next task. Implementation is authorized only within the scope recorded in `PROJECT_STATE.yaml`.
