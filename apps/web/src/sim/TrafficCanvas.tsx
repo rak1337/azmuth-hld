@@ -266,9 +266,9 @@ export function TrafficCanvas({ frame, layout, hostRef, reducedMotion, selectedS
           continue;
         }
         const at = screen(point);
-        const radius = particle.onEdge ? 3.4 : 2.6;
+        const radius = particle.onEdge ? 4.2 : 3;
         context.globalAlpha = selectedStationId === null || particle.stationId === selectedStationId ? 1 : 0.3;
-        const size = Math.max(2.4, radius * Math.min(1.6, Math.max(0.7, zoom)));
+        const size = Math.max(3.4, radius * Math.min(1.8, Math.max(0.8, zoom)));
         // A soft halo under the dot, so a single request reads as a moving particle rather than as a
         // speck of an edge label at fit zoom. It is decoration on the same reported position.
         context.fillStyle = current.canvas;

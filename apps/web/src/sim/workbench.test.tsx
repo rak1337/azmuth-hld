@@ -365,6 +365,22 @@ describe("truncation and buckets", () => {
     });
   });
 
+  it("renders a cancelled run as cancelled, never as a completed window", async () => {
+    const cancelled: SimulationResponse = JSON.parse(JSON.stringify(response)) as SimulationResponse;
+    if (cancelled.result !== undefined) {
+      (cancelled.result as { stop: unknown }).stop = "cancelled";
+      (cancelled.result as { covered_ms: number }).covered_ms = 250;
+    }
+    nextAnswer = cancelled;
+
+    await loadExample();
+    await waitForRun();
+    expect(screen.getByTestId("run-stop").textContent).toContain("cancelled");
+    expect(screen.getByTestId("run-cancelled").textContent).toContain("covers only the simulated time");
+    // Playback is bounded by what the engine actually covered, not by the declared duration.
+    expect(screen.getByTestId("transport-scrubber").getAttribute("max")).toBe("250");
+  });
+
   it("renders the engine's bucketed series as buckets, with the declared width", async () => {
     await loadExample();
     await waitForRun();

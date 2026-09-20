@@ -393,8 +393,20 @@ export function RunPanel({ document }: RunPanelProps) {
             </div>
             <div>
               <dt>Stop</dt>
-              <dd data-testid="run-stop">{report.stop ?? "still running"}</dd>
+              <dd data-testid="run-stop">
+                {report.stop === null
+                  ? "still running"
+                  : report.stop === "cancelled"
+                    ? "cancelled: the engine stopped this run early, so its window is partial"
+                    : report.stop}
+              </dd>
             </div>
+            {report.stop === "cancelled" ? (
+              <p className="sim-panel__stale" data-testid="run-cancelled">
+                This run was cancelled. Every figure above covers only the simulated time up to the stop,
+                not the declared window.
+              </p>
+            ) : null}
             <div>
               <dt>Runs completed</dt>
               <dd className="ui-tabular" data-testid="run-count">
