@@ -2,8 +2,8 @@
 
 **Task:** [UI-003](../tasks/UI-003.md) · **Branch:** `deepseek/ui-003` · **Worktree:** `.worktrees/ui-003`
 **Base:** `f0545d4` (the integrator's commit carrying the UI-002 workbench and SIM-002's multi-station
-engine) · **Candidate:** `d50b71a`, the tip of `deepseek/ui-003` at handoff. The final commit is the
-handoff documentation itself; every tested change is in `58f64f6` and its ancestors.
+engine) · **Candidate:** `4d1e5b7`, the tip of `deepseek/ui-003` at handoff. The commits after `58f64f6` are
+this handoff and the packet's evidence; every tested change is in `58f64f6` and its ancestors.
 **Status:** implemented, tested and evidenced. No DONE and no integration is claimed; review at the
 recorded SHA is the next gate.
 
