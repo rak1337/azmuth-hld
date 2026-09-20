@@ -105,6 +105,9 @@ export function PresentationMode({
           return;
         case "p":
         case "P":
+        case "Escape":
+          // Escape leaves, exactly as the card's own key hint says. Claimed in the capture phase so the
+          // workbench's Escape, which clears the selection, does not also run.
           event.preventDefault();
           event.stopPropagation();
           onExit();

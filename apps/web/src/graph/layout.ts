@@ -25,10 +25,24 @@ import type { Edge, EdgeId, Node, NodeId } from "@azmuth-hld/contracts";
 import { familyOf, NODE_FAMILIES } from "./families";
 import type { Point } from "./model";
 
-/** Node card width, matching the CSS. */
+/**
+ * Node card width, matching `--node-width` in `packages/ui/src/tokens.css`.
+ *
+ * `graph/card-geometry.test.ts` reads the token file and asserts these two constants and the tokens agree,
+ * because the router's geometry is only honest while the card it routes around is the size it measures, and
+ * a card whose content outgrows its declared height paints outside itself.
+ */
 export const NODE_WIDTH = 200;
-/** Node card height, matching the CSS. */
-export const NODE_HEIGHT = 220;
+/**
+ * Node card height, matching `--node-height`.
+ *
+ * Raised from 220 by UI-006. The card's caption is two lines — the family above the kind — because
+ * "CLIENT AND IDENTITY · EXTERNAL" measured 206px inside a 181px content box and painted 17px outside the
+ * card on three of the example's eight cards. Nothing in the card is ellipsised any more either, so the
+ * height also pays for a two-line component name and for a card carrying both a configuration badge and the
+ * engine's bottleneck badge: the worst case measures 245px of content against 248 available.
+ */
+export const NODE_HEIGHT = 264;
 
 /** Horizontal gap between one tier's cards and the next tier's. */
 export const COLUMN_GAP = 52;

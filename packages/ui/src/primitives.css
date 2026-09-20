@@ -15,7 +15,7 @@
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(var(--space-px) * -1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -66,11 +66,11 @@
 
 /* Optical alignment: the icon side takes 2px less padding than the text side. */
 .ui-button--icon-trailing {
-  padding-inline-end: calc(var(--space-3) - 2px);
+  padding-inline-end: calc(var(--space-3) - var(--space-half));
 }
 
 .ui-button--icon-leading {
-  padding-inline-start: calc(var(--space-3) - 2px);
+  padding-inline-start: calc(var(--space-3) - var(--space-half));
 }
 
 .ui-button--primary {
@@ -107,7 +107,7 @@
 
 .ui-button--sm {
   min-height: 26px;
-  padding: 2px var(--space-2);
+  padding: var(--space-half) var(--space-2);
   font-size: var(--text-sm);
 }
 
@@ -319,7 +319,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 1px var(--space-2);
+  padding: var(--space-px) var(--space-2);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   line-height: 1.5;
@@ -394,6 +394,40 @@
   color: var(--color-text-muted);
 }
 
+.ui-empty__steps {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 46ch;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+  text-align: start;
+}
+
+.ui-empty__steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
+.ui-empty__step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-full);
+}
+
 .ui-empty__actions {
   display: flex;
   flex-wrap: wrap;
@@ -433,7 +467,7 @@
 
 .ui-toast__icon {
   flex: none;
-  margin-top: 1px;
+  margin-top: var(--space-px);
 }
 
 .ui-toast__body {
@@ -596,7 +630,7 @@
 [data-tooltip]::after {
   position: absolute;
   z-index: var(--z-header);
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-1) + var(--space-half));
   left: 50%;
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-xs);

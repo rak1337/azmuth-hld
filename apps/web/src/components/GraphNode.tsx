@@ -122,7 +122,14 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
         </span>
       </div>
       <div className="graph-node__meta">
-        <span className="graph-node__kind">{`${FAMILY_LABELS[familyOf(data.kind)]} · ${NODE_KIND_CAPTIONS[data.kind]}`}</span>
+        {/*
+          * Two lines, not one. "Client and identity · External" measured 206px inside a 181px content box
+          * and painted 17px outside the card; the family gets the row to itself and the kind shares the next
+          * one with the badges. Neither is ever ellipsised, and a long family name wraps rather than
+          * overflowing.
+          */}
+        <span className="graph-node__family">{FAMILY_LABELS[familyOf(data.kind)]}</span>
+        <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         {data.badge === null ? null : <Badge>{data.badge}</Badge>}
         {bottleneck ? (
           <Badge tone="warn" dot title="The engine reports this station as the most utilised">
