@@ -216,6 +216,11 @@ test.describe("the canvas at 1440x900", () => {
           [".tree__label", "tree label"],
           [".tree__meta", "tree meta"],
           [".statusbar__figure", "status figure"],
+          // The first-run state is audited on its own pass below, before a document exists.
+          [".ui-empty__title", "empty title"],
+          [".ui-empty__body", "empty body"],
+          [".ui-empty__steps li", "empty step text"],
+          [".ui-empty__step-number", "empty step number"],
         ] as [string, string][]) {
           const element = document.querySelector(selector);
           if (element === null) continue;
@@ -240,9 +245,12 @@ test.describe("the canvas at 1440x900", () => {
     const readings: Record<string, { name: string; ratio: number }[]> = {};
     for (const theme of ["dark", "light"]) {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
+      // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
+      await expect(page.getByText("Start a system")).toBeVisible();
+      const empty = await audit();
       await loadExample(page);
-      readings[theme] = await audit();
+      readings[theme] = [...empty, ...(await audit())];
     }
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
 
