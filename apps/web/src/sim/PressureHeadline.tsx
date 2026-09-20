@@ -46,7 +46,13 @@ export function PressureHeadline() {
           <li key={entry.id} className="pressure__line" data-testid={`pressure-${entry.id}`}>
             <Icon name={entry.projection ? "info" : "check"} size={13} />
             <span>{entry.text}</span>
-            {entry.projection ? <Badge tone="warn">projection</Badge> : <Badge tone="ok">reported</Badge>}
+            {entry.source === "projection" ? (
+              <Badge tone="warn">projection</Badge>
+            ) : entry.source === "reported" ? (
+              <Badge tone="ok">reported</Badge>
+            ) : (
+              <Badge tone="neutral">not modelled</Badge>
+            )}
           </li>
         ))}
       </ul>

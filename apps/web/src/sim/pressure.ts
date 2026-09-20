@@ -26,6 +26,14 @@ export interface PressureEvidence {
   readonly text: string;
   /** Whether the line is a projection the engine re-simulated rather than a reported fact. */
   readonly projection: boolean;
+  /**
+   * What the line is, in one word, for the badge beside it.
+   *
+   * `reported` is a trace or response figure, `projection` is a re-simulated model result, and
+   * `not_modelled` is the absence of an answer — which is a different thing from either and says so
+   * rather than borrowing the badge of a fact.
+   */
+  readonly source: "reported" | "projection" | "not_modelled";
 }
 
 /** The binding constraint, named, with the evidence under it. */
@@ -310,6 +318,7 @@ function queueEvidence(growth: QueueGrowth | null): PressureEvidence {
       id: "queue-growth",
       text: "the trace retains no queue_depth event for this station, so its queue is not modelled here",
       projection: false,
+      source: "not_modelled",
     };
   }
   if (growth.maxDepth === growth.minDepth) {
@@ -317,12 +326,14 @@ function queueEvidence(growth: QueueGrowth | null): PressureEvidence {
       id: "queue-growth",
       text: `queue held at ${String(growth.maxDepth)} across the ${String(growth.atPositionMs)} ms observed, from the trace's queue_depth`,
       projection: false,
+      source: "reported",
     };
   }
   return {
     id: "queue-growth",
     text: `queue grew ${String(growth.minDepth)} → ${String(growth.maxDepth)} between ${String(growth.fromMs)} ms and ${String(growth.toMs)} ms, from the trace's queue_depth`,
     projection: false,
+    source: "reported",
   };
 }
 
@@ -333,6 +344,7 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
       id: "projection",
       text: "no capacity response yet: press the sweep in Levers, or P, and the engine will project what would help",
       projection: false,
+      source: "not_modelled",
     };
   }
   if (capacity.guidance.status !== "derived") {
@@ -340,6 +352,7 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
       id: "projection",
       text: `the capacity response derives no change: ${capacity.guidance.reason}`,
       projection: false,
+      source: "not_modelled",
     };
   }
   const candidate =
@@ -349,6 +362,7 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
       id: "projection",
       text: "the capacity response derived no candidate change for this constraint",
       projection: false,
+      source: "not_modelled",
     };
   }
   const change =
@@ -368,6 +382,7 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
     id: "projection",
     text: `${change} ${projected} — projection, not a promise${expressible}`,
     projection: true,
+    source: "projection",
   };
 }
 
@@ -378,6 +393,7 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
       id: "does-not-help",
       text: "what would not help is not modelled until a capacity sweep answers, because it names a station below the sweep's threshold",
       projection: false,
+      source: "not_modelled",
     };
   }
   if (thresholdPermille === null) {
@@ -385,6 +401,7 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
       id: "does-not-help",
       text: "the sweep reached no threshold, so the response names no station that would not help",
       projection: false,
+      source: "not_modelled",
     };
   }
   const pick = doesNotHelp(capacity);
@@ -393,6 +410,7 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
       id: "does-not-help",
       text: `every station the sweep reported is at or above the ${String(thresholdPermille)} ‰ threshold, so the response names none that would not help`,
       projection: false,
+      source: "not_modelled",
     };
   }
   const lever = pick.scalable
@@ -405,5 +423,6 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
     id: "does-not-help",
     text: `${lever} does not help — ${because}, so the constraint is not there — projection`,
     projection: true,
+    source: "projection",
   };
 }

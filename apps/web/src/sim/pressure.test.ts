@@ -67,6 +67,7 @@ describe("the binding constraint", () => {
     expect(line?.text).toContain(`${String(threshold)} ‰ threshold`);
     // And it is labelled what it is.
     expect(line?.projection).toBe(true);
+    expect(line?.source).toBe("projection");
     expect(line?.text).toContain("projection");
   });
 
@@ -139,6 +140,12 @@ describe("with no capacity response", () => {
     for (const entry of constraint?.evidence ?? []) {
       expect(entry.projection).toBe(false);
     }
+    // The queue's own history is still the trace's, and the two lines that need the capacity response say
+    // they are not modelled rather than borrowing the badge of a reported figure.
+    const byId = new Map((constraint?.evidence ?? []).map((entry) => [entry.id, entry]));
+    expect(byId.get("queue-growth")?.source).toBe("reported");
+    expect(byId.get("projection")?.source).toBe("not_modelled");
+    expect(byId.get("does-not-help")?.source).toBe("not_modelled");
     expect(constraint?.evidence.find((entry) => entry.id === "does-not-help")?.text).toContain("not modelled");
   });
 });

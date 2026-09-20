@@ -165,6 +165,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   } = simulation;
 
   const document = useMemo(() => toGraph(editor), [editor]);
+  /** Which of the three lenses the canvas is showing. */
+  const lens = simulationState.lens;
 
   // The run's only input is the document the editor holds. A new object identity per edit is what makes
   // the provider's debounced re-run fire exactly once per change.
@@ -618,7 +620,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     return queues;
   }, [ghostFrame]);
 
-  const lens = simulationState.lens;
+
+  /**
+   * Pressure is a lens on the whole system, so it clears a station selection.
+   *
+   * A card overlay anchored over the sentence that names the constraint is precisely the clutter this
+   * redesign removes — and the chip stacks are already the station-level reading in that lens. There is
+   * nothing to lose: the selection is one click away in either of the other two lenses.
+   */
   const traffic: CanvasTraffic | null =
     frame === null
       ? null
@@ -695,8 +704,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.document.nodes],
   );
 
+  /*
+   * Pressure is a lens on the whole system, so it does not show a card overlay: an anchored panel drawn
+   * over the sentence that names the constraint is the clutter this redesign removes, and the chip stacks
+   * are already the station-level reading in that lens. The *selection* is untouched, so switching back to
+   * Trace or Levers restores the overlay exactly where it was.
+   */
   const selectionOverlay =
-    editor.selection === null ? undefined : (
+    editor.selection === null || lens === "pressure" ? undefined : (
       <SelectionOverlay
         title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
         subtitle={

@@ -247,6 +247,17 @@ test.describe("pressure names the constraint and what would not help", () => {
     });
 
     await loadExampleAndRun(page);
+
+    // Pressure is a lens on the whole system: a card overlay anchored over the sentence that names the
+    // constraint is the clutter this redesign removes, so that lens shows none — and the selection it
+    // hides is restored, not cleared, when the reader goes back to Trace.
+    await canvasNode(page, "Primary database").click();
+    await expect(page.getByTestId("selection-overlay")).toBeVisible();
+    await page.keyboard.press("p");
+    await expect(page.getByTestId("selection-overlay")).toHaveCount(0, { timeout: 10_000 });
+    await page.keyboard.press("1");
+    await expect(page.getByTestId("selection-overlay")).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("p");
 
     // Criterion 4: the named constraint is the station the capacity response names as binding.

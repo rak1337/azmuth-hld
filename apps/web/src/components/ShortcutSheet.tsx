@@ -25,7 +25,7 @@ export const PLAYBACK_SHORTCUTS: readonly Shortcut[] = [
   { keys: "R", what: "jump to the next rejection" },
   { keys: "S", what: "jump to the next moment every server is busy" },
   { keys: "⌘/Ctrl Z", what: "undo a document edit" },
-  { keys: "⇧⌘/Ctrl Z", what: "redo it" },
+  { keys: "Shift+Ctrl/⌘ Z", what: "redo it" },
 ];
 
 /** The keys that change what is being looked at. */
