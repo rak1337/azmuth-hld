@@ -40,7 +40,7 @@
       "owner": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
       "base_sha": "d20fb270a683e5b8838b0b9dc57f691824cb7d18",
       "plan_revision": "3d66f320e7f88258f684177247cc7c1fd8e7b969",
-      "candidate_sha": null,
+      "candidate_sha": "f1bc74605b4c2d3f75cfa67f7f82472c5777e357",
       "branch": "deepseek/graph-001",
       "worktree": "/Users/5thdimension/Documents/ChatGPT/VisuLog/.worktrees/graph-001",
       "reserved_paths": [
@@ -58,8 +58,9 @@
         "New dependencies approved by that override: schemars, json-schema-to-typescript, ajv"
       ],
       "started_at": "2026-09-20T12:10:00Z",
-      "heartbeat_at": "2026-09-20T12:10:00Z",
-      "status": "in_progress"
+      "heartbeat_at": "2026-09-20T12:45:00Z",
+      "status": "unreviewed_not_integrated",
+      "blocked_on": "Codex post-code review of candidate f1bc74605b4c2d3f75cfa67f7f82472c5777e357; the user deferred reviews on 2026-09-20, so integration and DONE stay blocked"
     }
   ],
   "mode": "manual_serialized_assignments",
