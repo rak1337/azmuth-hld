@@ -69,6 +69,12 @@ pub enum StopReason {
     TimeBudgetExhausted,
     /// The caller cancelled the run.
     Cancelled,
+    /// A network run stopped at a declared work bound instead of at a time bound.
+    ///
+    /// The network engine raises this when the scheduler's sequence space or the modelled routing
+    /// depth would otherwise be exceeded, so the bound is reported rather than silently clamped. The
+    /// single-station engine never raises it.
+    Bounded,
 }
 
 /// Everything a run reports. All values derive from processed events.
