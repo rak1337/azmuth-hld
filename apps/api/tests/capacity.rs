@@ -205,7 +205,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
     assert_eq!(validation["outcome"], "valid", "{validation}");
 
     let (status, response) =
-        capacity(&graph, &run_inputs(), &sweep(10, 10, 6), &analysis(800)).await;
+        capacity(&graph, &run_inputs(), &sweep(10, 10, 10), &analysis(800)).await;
     assert_eq!(status, StatusCode::OK, "{response}");
     assert_envelope(&response);
     assert_eq!(response["outcome"], "completed");
@@ -225,7 +225,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
     assert_eq!(result["analysis"]["latency_budget_ms"], 5_000);
     assert_eq!(result["analysis"]["rejection_budget"], 0);
     assert_eq!(result["analysis"]["tolerance_permille"], 50);
-    assert_eq!(result["summary"]["points"], 6);
+    assert_eq!(result["summary"]["points"], 10);
     assert_eq!(
         result["summary"]["incomplete_points"]
             .as_array()
@@ -252,7 +252,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
 
     // Each point echoes the conversion it used and the effective aggregate rate.
     let points = result["points"].as_array().expect("points");
-    assert_eq!(points.len(), 6);
+    assert_eq!(points.len(), 10);
     assert_eq!(
         points[0]["load"],
         json!({ "value": 36_000, "unit": "per_hour" })
@@ -263,7 +263,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
             "kind": "range",
             "start": { "value": 10, "unit": "per_second" },
             "step": { "value": 10, "unit": "per_second" },
-            "count": 6
+            "count": 10
         }),
         "the declared sweep is echoed verbatim"
     );
@@ -346,6 +346,27 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
                 .as_u64()
                 .expect("budget")
     );
+
+    // Throughput saturation is where completed work stops rising, naming the peak station.
+    let throughput = &result["throughput_saturation"];
+    if throughput["status"] == "reached" {
+        assert_eq!(throughput["binding_metric"], "completed");
+        assert!(
+            throughput["observed_completed"]
+                .as_u64()
+                .expect("completed")
+                <= throughput["previous_completed"]
+                    .as_u64()
+                    .expect("previous completed")
+        );
+        assert!(
+            throughput["definition"]
+                .as_str()
+                .is_some_and(|definition| definition.contains("modelled"))
+        );
+    } else {
+        assert_eq!(throughput["status"], "not_reached");
+    }
 
     // Guidance is derived, re-simulated and labelled a model projection.
     let guidance = &result["guidance"];

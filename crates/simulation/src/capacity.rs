@@ -23,13 +23,13 @@
 //! Each point clones the model derived once from the graph and re-runs it at that point's interval.
 //! Per-point utilisation, queue depth, rejections and end-to-end latency percentiles are the engine's
 //! own aggregates. A point whose run stopped at an event or time budget rather than at the observation
-//! boundary is marked incomplete and is excluded from the saturation, collapse and headroom analysis,
+//! boundary is marked incomplete and is excluded from the saturation, throughput saturation and headroom analysis,
 //! because its denominator is not comparable with a complete point's.
 //!
 //! # A modelled knee is never presented as a measured one
 //!
 //! Saturation is the first swept load at which a station's utilisation **exceeds** the declared
-//! threshold. It is a property of the model and the threshold, and every saturation, collapse and
+//! threshold. It is a property of the model and the threshold, and every saturation, throughput saturation and
 //! headroom result carries the definition that produced it. Guidance is derived from the binding
 //! station's own measured arrivals and declared service time, is labelled a model projection, and is
 //! only reported after the change was re-simulated: when the re-run does not show the predicted
@@ -69,10 +69,10 @@ pub const SWEEP_POINT_TRACE_EVENTS: u64 = 1;
 /// The conversion rule, echoed wherever a conversion is reported.
 pub const LOAD_CONVERSION_RULE: &str = "interval_ms is the ceiling of unit_ms / value, so the modelled offered load never exceeds the requested rate; the effective rate follows from the interval";
 
-/// How a saturation, collapse or headroom result is defined, echoed beside it.
+/// How a saturation, throughput saturation or headroom result is defined, echoed beside it.
 pub const SATURATION_DEFINITION: &str = "the first swept load at which a station's utilisation_permille exceeds the declared threshold; a modelled knee, not a measurement of any production system";
-/// Definition echoed with a completion collapse.
-pub const COLLAPSE_DEFINITION: &str = "the first swept load at which the model completed no request inside the observation window; a modelled figure, not a measurement";
+/// Definition echoed with a throughput-saturation result.
+pub const THROUGHPUT_SATURATION_DEFINITION: &str = "the first swept load at which the network's completed count does not exceed the count at the load below it: the modelled point at which adding offered load stops adding completed work, so the network is completing at its ceiling; a modelled figure, not a measurement";
 /// Definition echoed with a headroom result.
 pub const HEADROOM_DEFINITION: &str = "the highest swept load that completed at least one request inside the declared end-to-end p95 latency budget and the declared rejection budget; a modelled figure, not a measurement";
 /// Definition echoed with a guidance result.
@@ -724,24 +724,34 @@ pub enum Saturation {
     },
 }
 
-/// The result of the completion-collapse search.
+/// The result of the throughput-saturation search: where the network stops completing more work.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
-pub enum CompletionCollapse {
-    /// The network completed nothing at this load.
+pub enum ThroughputSaturation {
+    /// Completed work stopped rising at this load.
     Reached {
-        /// Position of the collapse load in the sweep.
+        /// Position of the saturation load in the sweep.
         point_index: usize,
-        /// The collapse load.
+        /// The saturation load.
         load: LoadRate,
-        /// The arrival interval the collapse load converts to.
+        /// The arrival interval the saturation load converts to.
         interval_ms: u64,
-        /// How the collapse is defined.
+        /// Station the sweep reports as the peak-utilisation station at this load, when one exists.
+        binding_station: Option<String>,
+        /// Metric that makes it binding.
+        binding_metric: &'static str,
+        /// Requests the network completed at this load.
+        observed_completed: u64,
+        /// Requests it completed at the load below.
+        previous_completed: u64,
+        /// How the saturation is defined.
         definition: &'static str,
     },
-    /// Every complete point in the sweep completed at least one request.
+    /// Every complete point in the swept range completed more work than the point below it.
     NotReached {
-        /// How the collapse is defined.
+        /// Requests the network completed at the highest complete load.
+        highest_observed_completed: u64,
+        /// How the saturation is defined.
         definition: &'static str,
     },
 }
@@ -977,8 +987,8 @@ pub struct CapacityReport {
     pub points: Vec<LoadPoint>,
     /// The modelled saturation point.
     pub saturation: Saturation,
-    /// The modelled completion collapse.
-    pub completion_collapse: CompletionCollapse,
+    /// The modelled throughput saturation: where the network stops completing work it is offered.
+    pub throughput_saturation: ThroughputSaturation,
     /// The modelled headroom.
     pub headroom: Headroom,
     /// The derived scaling guidance.
@@ -1038,7 +1048,7 @@ pub fn analyse(
     };
 
     let saturation = saturation(&results, analysis.utilisation_threshold_permille);
-    let completion_collapse = completion_collapse(&results);
+    let throughput_saturation = throughput_saturation(&results);
     let headroom = headroom(&results, &analysis);
     let guidance = guidance(&network, &results, &saturation, &analysis);
 
@@ -1076,7 +1086,7 @@ pub fn analyse(
         LOAD_CONVERSION_RULE.to_owned(),
         "a range is expanded in requests per hour, so a step declared in one unit is added to a start declared in another without a hidden conversion".to_owned(),
         format!("each sweep point retains at most {SWEEP_POINT_TRACE_EVENTS} trace event because no point's trace is returned; aggregates and buckets are accumulated as events happen, so trace retention cannot change a metric (ADR-0012)"),
-        "a saturation point, a completion collapse and a headroom figure are modelled results at the declared thresholds, not measurements of a production system".to_owned(),
+        "a saturation point, a throughput saturation and a headroom figure are modelled results at the declared thresholds, not measurements of a production system".to_owned(),
         GUIDANCE_DEFINITION.to_owned(),
     ];
 
@@ -1093,7 +1103,7 @@ pub fn analyse(
         summary,
         points: results,
         saturation,
-        completion_collapse,
+        throughput_saturation,
         headroom,
         guidance,
         assumptions: capacity_assumptions,
@@ -1223,20 +1233,35 @@ fn saturation(points: &[LoadPoint], threshold_permille: u32) -> Saturation {
     }
 }
 
-/// Finds the first complete load at which the network completed nothing.
-fn completion_collapse(points: &[LoadPoint]) -> CompletionCollapse {
-    for point in points.iter().filter(|point| point.complete) {
-        if point.network.ingress_arrivals > 0 && point.network.completed == 0 {
-            return CompletionCollapse::Reached {
+/// Finds the first complete load at which the network's completed count stops rising.
+///
+/// A work-conserving network completes more work as offered load rises until a station becomes the
+/// ceiling; past that point the completed count plateaus while offered load keeps rising, and the
+/// remainder queues, is rejected or is still in flight. The plateau is the modelled point at which
+/// the network stops keeping up with the offered load. Comparing adjacent complete points keeps the
+/// definition derived from the engine's own totals rather than from a closed form.
+fn throughput_saturation(points: &[LoadPoint]) -> ThroughputSaturation {
+    let complete: Vec<&LoadPoint> = points.iter().filter(|point| point.complete).collect();
+    for pair in complete.windows(2) {
+        let (previous, point) = (pair[0], pair[1]);
+        if point.network.completed <= previous.network.completed {
+            return ThroughputSaturation::Reached {
                 point_index: point.index,
                 load: point.load,
                 interval_ms: point.conversion.interval_ms,
-                definition: COLLAPSE_DEFINITION,
+                binding_station: point
+                    .peak_station()
+                    .map(|(station, _)| station.station_id.clone()),
+                binding_metric: "completed",
+                observed_completed: point.network.completed,
+                previous_completed: previous.network.completed,
+                definition: THROUGHPUT_SATURATION_DEFINITION,
             };
         }
     }
-    CompletionCollapse::NotReached {
-        definition: COLLAPSE_DEFINITION,
+    ThroughputSaturation::NotReached {
+        highest_observed_completed: complete.last().map_or(0, |point| point.network.completed),
+        definition: THROUGHPUT_SATURATION_DEFINITION,
     }
 }
 

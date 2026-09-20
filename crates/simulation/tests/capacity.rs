@@ -13,7 +13,7 @@ use azmuth_hld_domain::{
 use azmuth_hld_simulation::{
     AnalysisInputs, CapacityError, CapacityReport, CapacityRunInputs, Guidance, Headroom,
     KIND_CAPACITY, LatencyStats, LoadRate, LoadSweep, LoadUnit, MAX_SWEEP_POINTS, Saturation,
-    analyse, kind_capacity,
+    ThroughputSaturation, analyse, kind_capacity,
 };
 
 /// Nearest-rank median of a latency sample set, or `None` when there is no sample.
@@ -295,11 +295,11 @@ fn the_example_sweep_rises_with_load_and_the_reported_knee_matches_the_first_cro
     let report = report_for(
         ui_002_example(),
         run_inputs(),
-        per_second_sweep(10, 10, 6),
+        per_second_sweep(10, 10, 10),
         analysis(800, Some(500), Some(0), 50),
     );
 
-    assert_eq!(report.points.len(), 6);
+    assert_eq!(report.points.len(), 10);
     assert_eq!(report.model.ingress_ids, ["cdn", "lb", "worker"]);
     assert_eq!(report.summary.incomplete_points, Vec::<usize>::new());
     for point in &report.points {
@@ -403,6 +403,54 @@ fn the_example_sweep_rises_with_load_and_the_reported_knee_matches_the_first_cro
             .iter()
             .any(|line| line.contains("modelled"))
     );
+
+    // The throughput saturation is where completed work stops rising: the modelled point at which the
+    // network completes at its ceiling and the remainder queues.
+    let ThroughputSaturation::Reached {
+        point_index: saturation_index,
+        binding_station: saturation_station,
+        binding_metric: saturation_metric,
+        observed_completed: saturation_completed,
+        previous_completed: saturation_previous,
+        definition: saturation_definition,
+        ..
+    } = &report.throughput_saturation
+    else {
+        panic!(
+            "the example must stop adding completed work by 100 requests per second: {:?} completed={:?}",
+            report.throughput_saturation,
+            report
+                .points
+                .iter()
+                .map(|point| (point.index, point.network.completed))
+                .collect::<Vec<_>>()
+        );
+    };
+    assert_eq!(*saturation_metric, "completed");
+    assert!(saturation_definition.contains("modelled"));
+    assert!(*saturation_completed <= *saturation_previous);
+    let saturation_point = &report.points[*saturation_index];
+    if let Some((_station, _)) = saturation_point.peak_station() {
+        assert!(saturation_station.is_some(), "a peak station is named");
+    }
+    // Every complete point below the reported saturation added completed work.
+    for earlier in report
+        .points
+        .iter()
+        .filter(|point| point.complete && point.index < *saturation_index)
+    {
+        let below = report
+            .points
+            .iter()
+            .rfind(|candidate| candidate.complete && candidate.index < earlier.index);
+        if let Some(below) = below {
+            assert!(
+                earlier.network.completed > below.network.completed,
+                "point {} did not add completed work, so the saturation should have been reported there",
+                earlier.index
+            );
+        }
+    }
 }
 
 #[test]
