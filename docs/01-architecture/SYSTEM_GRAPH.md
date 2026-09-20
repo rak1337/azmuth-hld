@@ -1,18 +1,26 @@
-# System Graph v0 contract
+# System Graph contract (0.2.0)
 
 Status: **implemented, UNREVIEWED.** GRAPH-001 implemented this contract in `crates/domain` and
-generated the browser types from it. The user deferred Codex reviews on 2026-09-20, so there is no
-review verdict: this document describes what the code does, not what an independent reviewer approved.
+generated the browser types from it; GRAPH-003 expanded the component and relationship vocabulary and
+raised the version to 0.2.0. The user deferred Codex reviews on 2026-09-20, so there is no review
+verdict: this document describes what the code does, not what an independent reviewer approved.
 Canonical source: Rust types in `crates/domain`. Generated artifacts:
-`packages/contracts/schema/system-graph-0.1.0.schema.json` and `packages/contracts/src/system-graph.ts`.
+`packages/contracts/schema/system-graph-0.2.0.schema.json` and `packages/contracts/src/system-graph.ts`.
+The vocabulary decision and its compatibility policy are ADR-0013.
 
 ## Version policy
 
-`schema_version` is `major.minor.patch`; v0 is `0.1.0`. A document whose **major** is not `0` fails with
-`UNKNOWN_MAJOR_VERSION`. Unknown keys anywhere in the document fail deserialization
-(`deny_unknown_fields`), so unknown semantic fields are never silently dropped. v0 publishes **no**
-digest and no canonical hash: `revision` is a caller-supplied opaque marker, and comparisons must not
-assume key order. Migration fixtures are required only when a second version exists.
+`schema_version` is `major.minor.patch`; the current contract is `0.2.0`. A document whose **major**
+is not `0` fails with `UNKNOWN_MAJOR_VERSION`, so a `0.1.0` document is still accepted: all seven
+0.1.0 kinds, all six 0.1.0 relationships and every field keep their meaning, and the 0.1.0
+sub-matrix is unchanged. Unknown keys anywhere in the document fail deserialization
+(`deny_unknown_fields`), so unknown semantic fields are never silently dropped. The contract publishes
+**no** digest and no canonical hash: `revision` is a caller-supplied opaque marker, and comparisons
+must not assume key order.
+
+`CONTRACT_VERSION` equals `SCHEMA_VERSION`. The two Rust tests that report the contract a build was
+compiled against assert against that constant rather than a literal, so a version bump cannot leave
+them stale.
 
 ## Envelope
 
@@ -31,36 +39,61 @@ Node ids are unique among nodes and edge ids among edges; the collections are se
 `id`, `kind`, `label` (non-empty, ≤ 256 bytes), optional `parent_id`, optional `technology`
 (`catalog_id` + `version`, referenced rather than copied), `configuration` and optional `source_refs`.
 
-Kinds: `service`, `worker`, `database`, `cache`, `queue`, `load_balancer`, `external`.
+Kinds, grouped (34):
 
-`parent_id` expresses generic containment only. Container kinds (region, cluster, system) are **not**
-part of v0; they need their own semantics and review.
+- Edge and routing: `dns`, `cdn`, `waf`, `network_load_balancer` (L4), `application_load_balancer`
+  (L7), `api_gateway`, `reverse_proxy`.
+- Compute: `service`, `worker`, `serverless_function`, `container_platform`, `virtual_machine`.
+- Data: `database`, `cache`, `search_index`, `object_storage`, `data_warehouse`, `time_series_store`,
+  `vector_store`.
+- Messaging: `queue`, `event_stream`, `pub_sub_topic`.
+- Machine learning: `model_inference`, `embedding_service`, `training_job`.
+- Clients and identity: `web_client`, `mobile_client`, `external_system`, `identity_provider`.
+- Containment: `region`, `availability_zone`, `virtual_network`.
+- Retained 0.1.0 names: `load_balancer` (the generic distributor; prefer the L4/L7 kinds) and
+  `external` (the 0.1.0 name for `external_system`). Both stay valid; removing them is reserved for
+  1.0.0.
 
-Configuration is a flat struct with a permitted key set per kind: `service` → `replicas` (1–10 000),
-`worker` → `concurrency` (1–1 000 000), `database` → `engine`, `cache` → `eviction`, `queue` →
-`ordering`, `load_balancer` → `algorithm`, `external` → none. A key present for the wrong kind is
-rejected with `CONFIG_KIND_MISMATCH`. The mismatch is detected rather than made unrepresentable,
-because a tagged union interacts badly with strict unknown-field rejection; that tradeoff is recorded
-in ADR-0007's scope notes and should be the first thing a reviewer revisits.
+`parent_id` expresses containment. Region, availability zone, virtual network, cluster
+(`container_platform`) and any other node can be a parent or a child, so a region containing an
+availability zone containing a virtual network containing a cluster containing services validates.
+The rules are unchanged: a missing parent fails with `MISSING_PARENT`, a containment cycle with
+`CONTAINMENT_CYCLE`, and nesting deeper than 8 with `NESTING_TOO_DEEP`.
+
+Configuration is one flat struct with a permitted key set per kind; a key present for the wrong kind
+is rejected with `CONFIG_KIND_MISMATCH` rather than ignored or clamped. The mismatch is detected
+rather than made unrepresentable, because a tagged union interacts badly with strict unknown-field
+rejection (ADR-0007 scope note, ADR-0013 decision). Units live in the field names
+(`ttl_seconds`, `memory_mb`, `retention_days`, `tokens_per_second_limit`) and every bound is an
+explicit constant mirrored into the schema. No field has a non-empty default; a value is a
+declaration the document makes, never a measured or benchmarked property.
+
+The permitted keys are `replicas` and `concurrency` (0.1.0 counts); `engine`, `eviction`, `ordering`,
+`algorithm` (0.1.0 family choices); and the 0.2.0 keys `role`, `shards`, `partitions`, `record_type`,
+`ttl_seconds`, `waf_mode`, `orchestrator`, `node_count`, `os_family`, `runtime`, `memory_mb`,
+`search_engine`, `storage_class`, `vector_metric`, `dimensions`, `accelerator`, `max_batch_size`,
+`tokens_per_second_limit`, `epochs`, `retention_days`, `identity_protocol`, `tls_termination` and
+`sticky_sessions`. `NodeConfiguration::permitted_keys` in `crates/domain/src/config.rs` is the single
+source for which kind permits which key, and the schema's per-kind rules are generated from it.
 
 ## Edge
 
 `id`, `source`, `target`, `relationship` and optional `behavior`. A label is not behaviour.
 
-Relationships: `calls`, `reads_from`, `writes_to`, `publishes_to`, `consumes_from`, `routes_to`.
-`replicates_to`, `authenticates_with`, `depends_on` and `stores_in` from the blueprint are deferred to
-v0.1 with their semantics.
+Relationships, 15: `calls`, `reads_from`, `writes_to`, `publishes_to`, `consumes_from`, `routes_to`,
+`resolves_to`, `replicates_to`, `shards_to`, `streams_to`, `indexes`, `authenticates_with`,
+`observes`, `serves_from`, `embeds_into`.
 
-Permitted matrix; any other triple yields `INVALID_RELATIONSHIP_MATRIX`:
+The matrix is **derived** in one Rust function, `is_allowed`, from declared per-kind capabilities
+(whether a kind issues or serves requests, reads or writes state, is a message channel, routes
+traffic, is a name resolver, is replicable or shardable, indexes, authenticates, observes, serves
+from an origin, or stores embeddings). There is no hand-listed pair table. The committed
+`relationship-matrix.json` holds all 1032 permitted triples, generated by calling `is_allowed` over
+every combination, so the browser reads the rule rather than re-implementing it; any other triple
+yields `INVALID_RELATIONSHIP_MATRIX`.
 
-| Relationship | Source kinds | Target kinds |
-|---|---|---|
-| `calls` | service, worker, external | service, external |
-| `reads_from` | service, worker | database, cache |
-| `writes_to` | service, worker | database, cache, queue |
-| `publishes_to` | service, worker | queue |
-| `consumes_from` | service, worker | queue |
-| `routes_to` | load_balancer | service, external |
+The 0.1.0 permitted triples are a strict subset: for the seven 0.1.0 kinds and six 0.1.0
+relationships the permitted set is exactly what 0.1.0 permitted, asserted exhaustively (7 × 6 × 7).
 
 Behaviour carries explicit units in the field names and explicit bounds: `timeout_ms` (1–3 600 000),
 `retries` (≤ 100), `backoff_ms` (≤ 60 000), `concurrency` (1–1 000 000) and `payload_bytes`.
@@ -93,12 +126,13 @@ partly replace the current graph.
 closed — adding one is a contract change because browsers may switch on it. Messages name the rule and
 the location and never contain source content, imported text or secrets.
 
-## Deliberately excluded from v0
+## Deliberately excluded
 
-Simulation semantics, events and metrics (SIM-001); view state, positions, selection and viewport
-(UI-001, outside semantic identity per ADR-0003); persistence and migrations; capacity, cost, runtime,
-deployment and telemetry metadata; container kinds; graph digests; the Engineering Knowledge Graph;
-repository ingestion; 3D.
+Simulation mapping for the 0.2.0 kinds (SIM-003); simulation semantics, events and metrics (SIM-001);
+view state, positions, selection and viewport (UI-001, outside semantic identity per ADR-0003);
+per-component interiors and presentation of the new vocabulary (UI-004); persistence and migrations;
+cost, capacity, runtime, deployment and telemetry metadata; graph digests; the Engineering Knowledge
+Graph; repository ingestion; 3D.
 
 ## What the generated schema enforces, and what only Rust enforces
 

@@ -210,7 +210,8 @@
     "ADR-0009",
     "ADR-0010",
     "ADR-0011",
-    "ADR-0012"
+    "ADR-0012",
+    "ADR-0013"
   ],
   "reviews": {
     "preparation": "docs/10-project/reviews/PREP-001-self-check.md",
