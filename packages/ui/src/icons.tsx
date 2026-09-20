@@ -95,8 +95,13 @@ export const ICON_NAMES = [
 /** An icon name. */
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** Path data per icon, in a 24x24 viewBox. */
-const PATHS: Record<IconName, readonly string[]> = {
+/**
+ * Path data per icon, in a 24x24 viewBox.
+ *
+ * Exported because the export of a document draws the same glyphs the surface does: an SVG or PNG that
+ * leaves the application with different pictures in it would be a second icon library in a file.
+ */
+export const ICON_PATHS: Record<IconName, readonly string[]> = {
   service: [
     "M4 4h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
     "M4 13h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
@@ -298,7 +303,7 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 
 /** Draws one icon from the workbench set. */
 export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
-  const paths = PATHS[name];
+  const paths = ICON_PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
   // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
   // than as a control; `stop` is filled for the same reason.
