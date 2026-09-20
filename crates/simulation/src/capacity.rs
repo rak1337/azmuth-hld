@@ -1113,7 +1113,10 @@ fn fallback_parameters() -> KindCapacity {
 }
 
 /// Arrivals one point schedules: `ingress * ceil(duration / interval)`.
-fn scheduled_arrivals(duration_ms: u64, interval_ms: u64, ingress_count: u64) -> u64 {
+///
+/// Exposed so the transport boundary can bound the work a sweep would demand before it derives a
+/// model, using the same arithmetic the analysis itself uses.
+pub fn scheduled_arrivals(duration_ms: u64, interval_ms: u64, ingress_count: u64) -> u64 {
     if interval_ms == 0 {
         return 0;
     }

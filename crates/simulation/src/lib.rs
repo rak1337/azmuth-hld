@@ -36,7 +36,7 @@ pub use capacity::{
     LOAD_CONVERSION_RULE, LoadPoint, LoadRate, LoadSweep, LoadUnit, MAX_LOAD_VALUE,
     MAX_SWEEP_POINTS, PointNetwork, PointStation, Projection, RateConversion,
     SATURATION_DEFINITION, SWEEP_POINT_TRACE_EVENTS, Saturation, SweepSummary, analyse,
-    kind_capacity,
+    kind_capacity, scheduled_arrivals,
 };
 pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
