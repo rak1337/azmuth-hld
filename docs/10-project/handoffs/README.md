@@ -7,6 +7,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 | Handoff | Task | State at handoff |
 |---|---|---|
 | [GRAPH-003-handoff.md](GRAPH-003-handoff.md) | GRAPH-003 | Contract 0.2.0 vocabulary implemented at `39c3e75`; unreviewed, not integrated |
+| [SIM-003-handoff.md](SIM-003-handoff.md) | SIM-003 | Load scales, capacity analysis and `POST /graphs/capacity` implemented; unreviewed |
 | [KNOW-001-handoff.md](KNOW-001-handoff.md) | KNOW-001 | Knowledge spike implemented and verified locally, unreviewed; not integrated |
 | [SIM-002-handoff.md](SIM-002-handoff.md) | SIM-002 | Multi-station model, bounded trace and `POST /graphs/simulate` implemented; unreviewed |
 | [UI-002-handoff.md](UI-002-handoff.md) | UI-002 | **Current.** Revamp authorized: UI-002, SIM-002, UI-003 |

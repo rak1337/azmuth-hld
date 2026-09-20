@@ -20,6 +20,7 @@
 //! Deliberately excluded: empirical or floating-point distributions, calibration, confidence
 //! intervals, persistence, timeout and retry execution, cache-hit modelling and any cost model.
 
+pub mod capacity;
 mod engine;
 mod event;
 mod metrics;
@@ -28,6 +29,15 @@ mod network;
 mod rng;
 mod scenario;
 
+pub use capacity::{
+    AnalysisInputs, Candidate, CapacityError, CapacityModel, CapacityReport, CapacityRunInputs,
+    CapacityStation, GUIDANCE_DEFINITION, Guidance, GuidanceInputs, HEADROOM_DEFINITION, Headroom,
+    KIND_CAPACITY, KindCapacity, LOAD_CONVERSION_RULE, LoadPoint, LoadRate, LoadSweep, LoadUnit,
+    MAX_LOAD_VALUE, MAX_SWEEP_POINTS, PointNetwork, PointStation, Projection, RateConversion,
+    SATURATION_DEFINITION, SWEEP_POINT_TRACE_EVENTS, Saturation, SweepSummary,
+    THROUGHPUT_SATURATION_DEFINITION, ThroughputSaturation, analyse, kind_capacity,
+    scheduled_arrivals,
+};
 pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};

@@ -117,6 +117,26 @@ pub enum RefusalCode {
     EngineRefused,
     /// The body could not be read as a simulate request.
     Unparseable,
+    /// The declared sweep is empty.
+    SweepEmpty,
+    /// The sweep declares more points than the transport allows.
+    SweepOverLimit,
+    /// The whole sweep would schedule more arrivals than the transport allows.
+    SweepArrivalsOverLimit,
+    /// A declared load rate is zero.
+    ZeroRate,
+    /// A range's step is zero.
+    ZeroStep,
+    /// A declared load rate exceeds the supported bound.
+    RateOutOfBounds,
+    /// A sweep is not strictly increasing in offered load.
+    SweepNotIncreasing,
+    /// The utilisation threshold is outside `1..=1000` per-mille.
+    ThresholdOutOfBounds,
+    /// The projection tolerance is outside `0..=1000` per-mille.
+    ToleranceOutOfBounds,
+    /// Neither a latency budget nor a rejection budget was declared.
+    NoBudgetDeclared,
 }
 
 /// One validator failure carried through a refusal: the stable code and the document path.
@@ -154,7 +174,7 @@ pub struct Refusal {
 
 impl Refusal {
     /// Builds a refusal with no cap and no validator detail.
-    fn new(code: RefusalCode, message: impl Into<String>) -> Self {
+    pub(crate) fn new(code: RefusalCode, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
@@ -167,7 +187,7 @@ impl Refusal {
     }
 
     /// Builds a refusal that names the transport cap which applied.
-    fn over_limit(
+    pub(crate) fn over_limit(
         code: RefusalCode,
         field: impl Into<String>,
         cap: &'static str,
@@ -318,7 +338,7 @@ impl SimulationResponse {
 ///
 /// The match is exhaustive, so a new domain refusal cannot reach a caller without a stable code being
 /// chosen for it here. The message is the domain's own, which names an identifier at most.
-fn refusal_from_model_error(error: &ModelError) -> Refusal {
+pub(crate) fn refusal_from_model_error(error: &ModelError) -> Refusal {
     match error {
         ModelError::ValidatorRejected { errors } => Refusal {
             code: RefusalCode::ValidatorRejected,
