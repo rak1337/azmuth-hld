@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-20",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui002_sim002_know001_integrated_ui003_ready"
+    "health": "graph003_sim003_ui002_sim002_know001_integrated_ui003_know002_in_progress"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -160,9 +160,20 @@
       "worktree": ".worktrees/graph-003",
       "base_sha": "51e55c2",
       "candidate_sha": "39c3e7541208c40e1d6d286317eeb15f8895caf0",
-      "status": "implemented_unreviewed_not_integrated",
-      "integrated": false,
-      "note": "Contract 0.2.0: 34 node kinds, 15 relationships, capability-derived matrix (1032 triples), 23 new configuration keys, container kinds, ADR-0013. All six acceptance criteria met; cargo and pnpm suites green; no Codex verdict exists."
+      "tip_sha": "fee76dadb5caa068806eb9867fdf0adbb6658a78",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Contract 0.2.0: 34 node kinds, 15 relationships, 1032 capability-derived matrix triples, 23 new config keys. Merged as d8ac2bb. The integrator confirmed the served palette still offered only 7 kinds because apps/web hand-writes NODE_KINDS; that defect is recorded in UI-004."
+    },
+    "SIM-003": {
+      "branch": "deepseek/sim-003",
+      "worktree": ".worktrees/sim-003",
+      "base_sha": "51e55c2",
+      "candidate_sha": "2370134b0f063d09d50fa7a3ecd73e1c85878b33",
+      "tip_sha": "7a64196c76946e15301940c0144ff6ac11cfa0ec",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Load per second/minute/hour, sweep, modelled saturation, throughput plateau, headroom and re-simulated scaling guidance behind POST /graphs/capacity. Merged as 52220e7. Merging it against the 34-kind contract failed four tests; all four were real and were fixed in 54d1571."
     }
   },
   "completed": [
@@ -186,7 +197,9 @@
     "main fast-forwarded to the integrated tree on 2026-09-20 (merge 2792681, integrator commits 98567c3 and ca705c1): 141 files and 15880 insertions of previously stranded implementation, verified with 77 Rust tests, 85 unit tests, clippy, fmt, the contracts drift gate and a production build",
     "UI-002 workbench rebuild merged into main (899b059) on 2026-09-20: dark-first, canvas mounted at zero nodes, edge authoring by pointer and by keyboard, layered auto-layout, component palette, example web topology accepted by the Rust validator, toasts and a diagnostics drawer. Verified: typecheck, lint, 106 unit tests, 77 Rust tests, contracts drift gate, production build and 15 browser journeys including R04/R05/R06 and a regression asserting the canvas is dominant, the theme dark by default and developer prose absent from the surface",
     "KNOW-001 knowledge spike merged into main (22a61e0): three deep sourced entries, an entry schema, a comparison and a validator that was verified adversarially - missing header field, stripped URLs, missing sections, an emptied section and broken claim linkage all exit 1",
-    "SIM-002 merged into main (8f32d84): the engine models a graph as a queueing network and returns a bounded event trace, exposed by POST /graphs/simulate with typed refusals and transport caps at model version sim-0.3.0. Verified: 107 Rust tests, fmt and clippy clean, and an end-to-end call confirming conservation, the primary bottleneck at 969 per-mille, pass-through utilisation None, honest truncation counts and byte-identical responses across separate HTTP calls"
+    "SIM-002 merged into main (8f32d84): the engine models a graph as a queueing network and returns a bounded event trace, exposed by POST /graphs/simulate with typed refusals and transport caps at model version sim-0.3.0. Verified: 107 Rust tests, fmt and clippy clean, and an end-to-end call confirming conservation, the primary bottleneck at 969 per-mille, pass-through utilisation None, honest truncation counts and byte-identical responses across separate HTTP calls",
+    "GRAPH-003 merged (d8ac2bb): contract 0.2.0 with 34 node kinds, 15 relationships and a capability-derived matrix of 1032 permitted triples",
+    "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -254,19 +267,6 @@
       "base_sha": "8f32d84478550df77706e82ba359683eb55e5e36",
       "status": "authorized_unblocked",
       "note": "SIM-002's trace and route are integrated, so this is startable. UI-002 reserved the transport bar and a node state area for it."
-    },
-    "GRAPH-003": {
-      "packet": "docs/10-project/tasks/GRAPH-003.md",
-      "branch": "deepseek/graph-003",
-      "worktree": ".worktrees/graph-003",
-      "base_sha": "51e55c2",
-      "candidate_sha": "39c3e7541208c40e1d6d286317eeb15f8895caf0",
-      "status": "implemented_unreviewed_not_integrated",
-      "note": "Contract 0.2.0 vocabulary implemented with ADR-0013; awaiting post-code review and integration. SIM-003 and UI-004 are unblocked."
-    },
-    "SIM-003": {
-      "packet": "docs/10-project/tasks/SIM-003.md",
-      "status": "authorized_not_started"
     },
     "UI-004": {
       "packet": "docs/10-project/tasks/UI-004.md",
