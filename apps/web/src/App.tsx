@@ -687,15 +687,28 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       { id: "delete", label: "Delete the selection", hint: "Delete", run: handleDeleteSelection, disabled: editor.selection === null },
       { id: "checks", label: "Show the design checks", hint: "the rules the document fails, named", run: () => setChecksOpen(true) },
       // UI-006's tools, re-homed: the palette is where UI-005 put every command the old toolbar carried.
-      ...EXPORT_ORDER.map((format) => ({
-        id: `export-${format}`,
-        label: `Export as ${EXPORT_LABELS[format]}`,
-        hint: EXPORT_NOTES[format],
-        disabled: (format === "png" || format === "svg") && editor.document.nodes.length === 0,
-        run: () => {
-          tools.exportNow(format);
-        },
-      })),
+      ...EXPORT_ORDER.map((format) => {
+        // A drawing export on a document with nothing to draw is disabled, and says why on the command
+        // itself rather than doing nothing. UI-006 stated the reason on the control; the command states it.
+        const nothingToDraw = (format === "png" || format === "svg") && editor.document.nodes.length === 0;
+        // The states UI-006's menu items defined — busy while a file is produced, and which one was last
+        // written — are on the command, which is now the control.
+        const busyHere = tools.busy === format;
+        const lastWritten = tools.lastProduced?.endsWith(`.${format === "mermaid" ? "mmd" : format}`) === true;
+        return {
+          id: `export-${format}`,
+          label: busyHere ? `Exporting ${EXPORT_LABELS[format]}…` : `Export as ${EXPORT_LABELS[format]}`,
+          hint: nothingToDraw
+            ? "Nothing to draw yet: the document declares no components"
+            : lastWritten
+              ? `${EXPORT_NOTES[format]} · last exported`
+              : EXPORT_NOTES[format],
+          disabled: nothingToDraw || tools.busy !== null,
+          run: () => {
+            tools.exportNow(format);
+          },
+        };
+      }),
       {
         id: "share",
         label: tools.copied ? "Share link copied" : "Copy a share link",

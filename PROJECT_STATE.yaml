@@ -19,9 +19,9 @@
     "resume_requires": "Any further scope, any deferred area, and every integration or DONE claim require a new explicit user instruction; when reviews resume, each candidate must be reviewed at its recorded SHA before integration"
   },
   "status": {
-    "last_updated": "2026-09-20",
+    "last_updated": "2026-09-21",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui006_integrated_ui005_verified_merge_blocked_on_two_files"
+    "health": "ui005_integrated_with_ui006_unreviewed_no_verdict_shell_geometry_green"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -201,6 +201,15 @@
       "status": "integrated_into_main_unreviewed_no_verdict",
       "integrated": true,
       "note": "Iconography (34 glyphs, 8 family hues), export (PNG/SVG/JSON/Mermaid), share links, component presentation mode, plus a craft pass that closed two HIGHs: a card caption painting 17px outside 3 of 8 cards, and presentation mode covering the presented component in 5 of 8 steps. Verified 11/11 gates by scripts/verify_candidate.sh. Criteria 2 and 6 were UI-005's by the work split and are recorded as not this task's."
+    },
+    "UI-005": {
+      "branch": "deepseek/ui-005",
+      "worktree": ".worktrees/ui-005",
+      "base_sha": "8a10cce",
+      "candidate_sha": "5bc757e72739a149cc9b02ac57495ae38a18d0f6",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "The request-first workbench: five permanent regions become two, the Trace ribbon follows one request, Pressure names the binding constraint and says what would not help, Levers drag capacity with the previous run kept as a ghost, and the palette, template picker, shortcut sheet, canvas table stakes and inline design checks replace the rails. Verified 11/11 gates stand-alone at candidate 5bc757e. Merged into main as b871197 by combining apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx by hand with UI-006; the merge head and the follow-up e717ec5 pass all 11 gates. No review verdict exists."
     }
   },
   "completed": [
@@ -229,7 +238,8 @@
     "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation",
     "UI-003 merged (f1bd818): live playback, traffic animation along real edges, per-station drill-down and a scrubbable causal timeline, with frame rate measured at every speed",
     "KNOW-002 merged (ad48f04): six validated reference architectures with sourced rationale and disclosed simplifications, and three vocabulary gaps recorded as GRAPH-004",
-    "UI-006 merged: craft parity \u2014 icons, export, share and presentation, with two measured HIGHs closed and the JSON export proven position-free and validator-accepted"
+    "UI-006 merged: craft parity \u2014 icons, export, share and presentation, with two measured HIGHs closed and the JSON export proven position-free and validator-accepted",
+    "UI-005 merged into main with UI-006 (merge b871197, follow-up e717ec5): the two-region request-first workbench, with apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx combined by hand so both agents' work survives; UI-006's export, share and presentation operations now live in useWorkbenchTools and are offered by the command palette and the selection overlay. The user-reported cut-off is closed: the 4007px rail and the 340px palette box are gone with the rail, the hidden tooltip box no longer inflates the document (900/900 and 720/720 at 1440x900 and 1280x720), and the status bar drops the graph identifier rather than clipping it. Verified 11/11 gates, 24 UI-005 browser journeys including four new layout gates at both sizes and both themes, and captures in docs/10-project/evidence/ui-005/12-merged-*"
   ],
   "in_progress": [
     "UI-002 and SIM-002: authorized, in progress in .worktrees/ui-002 and .worktrees/sim-002 on base 3159597."
@@ -299,13 +309,6 @@
       "packet": "docs/10-project/tasks/GRAPH-004.md",
       "status": "authorized_not_started",
       "note": "Three vocabulary gaps found by KNOW-002 drawing real systems: a WAF cannot be attached to what it protects, a columnar warehouse must say engine 'other', and client-to-CDN is inexpressible."
-    },
-    "UI-005": {
-      "packet": "docs/10-project/tasks/UI-005.md",
-      "branch": "deepseek/ui-005",
-      "worktree": ".worktrees/ui-005",
-      "status": "verified_awaiting_merge_resolution",
-      "note": "Candidate 5bc757e (tip e8418d3). All 11 gates pass stand-alone via scripts/verify_candidate.sh. The merge into main is BLOCKED on a two-file code conflict - apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx - because UI-006 restructured the same shell and canvas. Both agents' work must be combined by hand: an --ours or --theirs pick would silently destroy one side. The merge was attempted and aborted, so main is unchanged."
     }
   },
   "integration_plan": {
@@ -322,15 +325,6 @@
     ],
     "per_merge": "run the harness on the candidate, merge, then run it again on the merged tree before recording integration",
     "not_claimed": "No review verdict exists, so integration is recorded as integrated_into_main_unreviewed_no_verdict and no task is DONE.",
-    "blocked_on": {
-      "task": "UI-005",
-      "candidate": "5bc757e72739a149cc9b02ac57495ae38a18d0f6",
-      "files": [
-        "apps/web/src/App.tsx",
-        "apps/web/src/components/Canvas.tsx"
-      ],
-      "why": "Both UI-005 and UI-006 rewrote the shell and canvas. Resolution needs a session with context to combine them; the doctrine is that the merged tree must pass scripts/verify_candidate.sh before integration is recorded.",
-      "also_conflicting_but_easy": "docs/10-project/handoffs/README.md - both add an index row; keep both."
-    }
+    "resolved": "UI-005 and UI-006 are both integrated. The two-file conflict in apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx was combined by hand in merge b871197; the handoffs index keeps both rows. No merge is blocked."
   }
 }
