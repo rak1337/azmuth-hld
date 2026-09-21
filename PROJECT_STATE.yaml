@@ -21,7 +21,7 @@
   "status": {
     "last_updated": "2026-09-21",
     "updated_by": "DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930",
-    "health": "ui005_integrated_with_ui006_unreviewed_no_verdict_shell_geometry_green"
+    "health": "ten_workstreams_integrated_graph004_and_external_provisioning_remain"
   },
   "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
   "current_task": "UI-002_AND_SIM-002_AUTHORIZED_NOT_STARTED",
@@ -215,11 +215,15 @@
       "branch": "main",
       "worktree": ".",
       "base_sha": "651edaf",
-      "candidate_sha": "0ee8357",
-      "tip_sha": "e233047",
-      "status": "candidate_on_main_unreviewed_no_verdict",
-      "integrated": false,
-      "note": "The canvas clipping its own contents, measured and closed. React Flow marks its pane with the class `selection` when drag-selection is on, and the workbench's selection overlay had claimed `.selection` for a 336px panel with `max-height: min(74vh, 640px)` and `overflow: hidden`; the pane inherited it, so at 1440x900 the pane was 640px tall inside an 808px canvas and sliced the bottom card ('Read replica') through the middle at y=640, leaving a 168px empty band. The overlay classes are namespaced `selection-panel*` and the pane is pinned to the canvas box. The fit now comes from the document's layout and the canvas's client rect (apps/web/src/graph/fit.ts) with a fixed 16px gutter and a 48px band reserved for the run's status strip, which had been covering 22px of the bottom card; a container resize re-fits while the view is still the fit's. Measured zoom 0.868 -> 0.845 at 1440x900 and 0.675 -> 0.641 at 1280x720, every card whole at both sizes, both themes, after a load, a template and a resize in either direction. The empty ribbon strip is off the canvas (it read as a dead band and sat over the bottom card) and how to follow a request moved to the bar's own follow state; following one, Pressure and Levers are unchanged and their 23 UI-005 journeys still pass. UI-006's legibility MEDIUM is closed at 1440x900 (labels 11.0px, above the 10/13 floor derived from the type scale) and is out of reach at 1280x720 by arithmetic: 880px of cards cannot fit a 628px canvas above that floor, and tests/e2e/ui007-canvas-clip.spec.ts plus apps/web/src/graph/fit.test.ts state the shortfall rather than hiding it. No review verdict exists."
+      "candidate_sha": "0ee835700617d685039dc640cb11fe67489b5a40",
+      "tip_sha": "692f1275fa3e2c84d3da5ef14f79f8c92347184d",
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true,
+      "note": "Canvas clipping fix: the .selection class collision between the workbench overlay and React Flow's pane state made the pane 640px tall inside an 808px canvas. Fit policy moved to apps/web/src/graph/fit.ts. Verified 0 clipped cards at 1440x900 and 1280x720."
+    },
+    "UI-004": {
+      "status": "integrated_into_main_unreviewed_no_verdict",
+      "integrated": true
     }
   },
   "completed": [
@@ -311,11 +315,6 @@
     }
   },
   "in_progress_tasks": {
-    "UI-004": {
-      "packet": "docs/10-project/tasks/UI-004.md",
-      "status": "authorized_unblocked",
-      "note": "UI-003, GRAPH-003 and SIM-003 are all integrated, so the palette fix, per-component interiors and tiered layout are startable."
-    },
     "GRAPH-004": {
       "packet": "docs/10-project/tasks/GRAPH-004.md",
       "status": "authorized_not_started",
