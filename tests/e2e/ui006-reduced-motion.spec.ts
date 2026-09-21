@@ -16,6 +16,20 @@ async function loadExample(page: Page): Promise<void> {
   await expect.poll(async () => await page.locator(".interior__figure").count(), { timeout: 60_000 }).toBeGreaterThan(0);
 }
 
+/**
+ * Opens the command palette, which is where UI-006's header tools live now.
+ *
+ * UI-005 removed the header cluster, so the presentation walk is entered through the palette's `present`
+ * command rather than a header toggle. The walk itself, and the reduced-motion contract it keeps, are
+ * unchanged.
+ */
+async function startPresenting(page: Page): Promise<void> {
+  await page.getByTestId("open-palette").click();
+  await expect(page.getByTestId("command-palette")).toBeVisible();
+  await page.getByTestId("command-present").click();
+  await expect(page.locator(".present")).toBeVisible();
+}
+
 test.describe("reduced motion", () => {
   test("keeps every interior complete and legible", async ({ page }) => {
     await page.goto("/");
@@ -54,7 +68,7 @@ test.describe("reduced motion", () => {
   test("walks the document with the dimming intact and every duration collapsed", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
-    await page.getByTestId("present-toggle").click();
+    await startPresenting(page);
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
 
     // Motion is collapsed, not removed: the transition is still declared, at zero.
@@ -87,9 +101,10 @@ test.describe("reduced motion", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator(".present__ordinal")).toHaveText("5 of 8");
 
-    // Leaving restores the surface.
+    // Leaving restores the surface. The `aria-pressed` toggle is gone with the header; the card's own
+    // absence is the state that survives, and the dimming is still removed.
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("present-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".present")).toHaveCount(0);
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(0);
   });
 

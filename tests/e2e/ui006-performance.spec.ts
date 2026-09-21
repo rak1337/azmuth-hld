@@ -4,14 +4,14 @@ import { expect, test, type Page } from "@playwright/test";
  * Perceived smoothness, measured rather than asserted.
  *
  * 1. **No layout shift during playback or panel changes.** The browser's own `layout-shift` entries are
- *    collected while a run plays, while the export menu opens and closes, and across a full presentation walk.
- *    Anything the layout moves for is counted, whoever caused it. This is gated: a panel that overlays the
- *    canvas must not move it.
+ *    collected while a run plays, while the command palette opens and closes, and across a full presentation
+ *    walk. Anything the layout moves for is counted, whoever caused it. This is gated: a panel that overlays
+ *    the canvas must not move it.
  * 2. **No long tasks.** `longtask` entries over 50 ms are collected over the same window, and a single frame
  *    at 60 Hz is 16.7 ms. The number is printed and bounded rather than gated at zero, because it depends on
  *    how the surface is served: against this **dev server** — hundreds of separate unbundled ES modules —
  *    every state-changing interaction costs one 52–70 ms task, on controls UI-006 did not touch (clicking a
- *    card, toggling the rail, flipping the theme). Against the **production build** the same interactions
+ *    card, opening the palette, flipping the theme). Against the **production build** the same interactions
  *    produced zero. Both readings are recorded in the evidence; the gate is the bound, not the mode.
  * 3. **The frame rate is the surface's own.** The playback clock's probe is the only honest frame counter, as
  *    UI-003 recorded: a second loop in the test is throttled to the same cadence whether or not the surface
@@ -67,6 +67,24 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect.poll(async () => await page.locator(".interior__figure").count(), { timeout: 60_000 }).toBeGreaterThan(0);
 }
 
+/**
+ * Opens the command palette, which replaced UI-006's export menu as the command surface.
+ *
+ * UI-005 removed the header, so the panel changes this reading is about are palette opens rather than menu
+ * opens, and the walk is started from the palette's `present` command rather than a header toggle.
+ */
+async function openPalette(page: Page): Promise<void> {
+  await page.getByTestId("open-palette").click();
+  await expect(page.getByTestId("command-palette")).toBeVisible();
+}
+
+/** Runs one palette command; like the old menu items, clicking it closes the surface it ran from. */
+async function runCommand(page: Page, id: string): Promise<void> {
+  await openPalette(page);
+  await page.getByTestId(`command-${id}`).click();
+  await expect(page.getByTestId("command-palette")).toHaveCount(0);
+}
+
 /** Plays the whole covered window at `speed`, returning the surface's own reading. */
 async function playAt(page: Page, speed: string): Promise<{ fps: number; frames: number; longestFrameMs: number; drivenMs: number }> {
   if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
@@ -120,19 +138,20 @@ test.describe("perceived smoothness", () => {
     await loadExampleAndRun(page);
     await installProbes(page);
 
-    // Panel changes: the export menu, twice, and a full presentation walk.
-    await page.getByTestId("export-trigger").click();
-    await expect(page.getByTestId("export-menu")).toBeVisible();
+    // Panel changes: the command palette, which replaced the export menu, and a full presentation walk.
+    await openPalette(page);
     await page.keyboard.press("Escape");
-    await page.getByTestId("present-toggle").click();
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    await runCommand(page, "present");
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
     for (let step = 0; step < 8; step += 1) {
       await page.getByTestId("present-next").click();
       await page.waitForTimeout(300);
     }
-    await page.getByTestId("share-link").click();
+    // Share is a palette command now; running it is the third panel change, and Escape leaves the walk.
+    await runCommand(page, "share");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("present-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".present")).toHaveCount(0);
 
     const panel = await page.evaluate(() => {
       const state = (window as unknown as { __ui006: { shifts: number[]; longTasks: number[] } }).__ui006;
@@ -147,8 +166,8 @@ test.describe("perceived smoothness", () => {
 
     // A panel that overlays the canvas must not move it at all.
     expect(panel.cls).toBeLessThan(0.0005);
-    // Bounded, not zero: see the note at the top about the dev server. Three interactions in this window
-    // (menu, walk, share) may each pay one task; a regression the surface caused would show as many more.
+    // Bounded, not zero: see the note at the top about the dev server. The palette opening and closing, the
+    // walk and the share may each pay one task; a regression the surface caused would show as many more.
     expect(panel.longTasks).toBeLessThanOrEqual(4);
 
     // Playback: the same two readings, with a run playing.
@@ -184,7 +203,8 @@ test.describe("perceived smoothness", () => {
     }
 
     // And one reading with a component presented, so the reading is of the walk as well as of the run.
-    await page.getByTestId("present-toggle").click();
+    // The header's present toggle is gone; the palette command starts the same walk.
+    await runCommand(page, "present");
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
     const presented = await playAt(page, "1");
     await page.keyboard.press("Escape");

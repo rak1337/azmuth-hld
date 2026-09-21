@@ -33,13 +33,36 @@ async function loadExample(page: Page): Promise<void> {
     .toBeGreaterThan(0);
 }
 
-/** Produces one export through the menu and hands back the saved file. */
+/**
+ * Opens the command palette, which is where UI-006's chrome went.
+ *
+ * UI-005 removed the header cluster — Export's dropdown, Share and the present toggle — and made the palette
+ * the home of every command. The behaviours are UI-006's; only the entry points moved, so the journeys below
+ * drive the palette command where they used to drive the control.
+ */
+async function openPalette(page: Page): Promise<void> {
+  await page.getByTestId("open-palette").click();
+  await expect(page.getByTestId("command-palette")).toBeVisible();
+}
+
+/** Runs one palette command; like the old menu items, clicking it closes the surface it ran from. */
+async function runCommand(page: Page, id: string): Promise<void> {
+  await openPalette(page);
+  await page.getByTestId(`command-${id}`).click();
+  await expect(page.getByTestId("command-palette")).toHaveCount(0);
+}
+
+/**
+ * Produces one export through the palette and hands back the saved file.
+ *
+ * The export *dropdown* is one of the surfaces that genuinely no longer exists — the palette carries the
+ * four formats as `command-export-<format>` — so the file is produced by running the command.
+ */
 async function exportAs(page: Page, format: string): Promise<Download> {
-  await page.getByTestId("export-trigger").click();
-  await expect(page.getByTestId("export-menu")).toBeVisible();
+  await openPalette(page);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByTestId(`export-${format}`).click(),
+    page.getByTestId(`command-export-${format}`).click(),
   ]);
   const path = join(DOWNLOADS, download.suggestedFilename());
   await download.saveAs(path);
@@ -64,64 +87,92 @@ test.describe("the first-run state", () => {
     await expect(page.getByTestId("sim-overlay")).toBeHidden();
 
     // The drawing exports are disabled, and the reason is on the control rather than in a console.
-    await page.getByTestId("export-trigger").click();
-    await expect(page.getByTestId("export-png")).toBeDisabled();
-    await expect(page.getByTestId("export-svg")).toBeDisabled();
-    await expect(page.getByTestId("export-png")).toHaveAttribute("title", /nothing to draw/i);
-    await expect(page.getByTestId("export-png")).toContainText("Nothing to draw yet");
+    //
+    // UI-006 stated this on the dropdown's disabled item and its `title`. The dropdown is gone (UI-005 made
+    // the palette the one command surface), so the assertion moved to the closest surviving surface: the
+    // palette command's own disabled state and its hint, which is now where the reason is rendered.
+    await openPalette(page);
+    await expect(page.getByTestId("command-export-png")).toBeDisabled();
+    await expect(page.getByTestId("command-export-svg")).toBeDisabled();
+    await expect(page.getByTestId("command-export-png")).toContainText("Nothing to draw yet: the document declares no components");
     // The document exports are not: there is a document, it simply has nothing in it.
-    await expect(page.getByTestId("export-json")).toBeEnabled();
-    await expect(page.getByTestId("export-mermaid")).toBeEnabled();
+    await expect(page.getByTestId("command-export-json")).toBeEnabled();
+    await expect(page.getByTestId("command-export-mermaid")).toBeEnabled();
 
-    // Presenting an empty document states that there is no walk to take.
-    await page.getByTestId("present-toggle").click();
+    // Presenting an empty document states that there is no walk to take. The header's present toggle is gone;
+    // the palette command starts the same walk, and the empty card is unchanged.
+    await page.getByTestId("command-present").click();
     await expect(page.getByText("Nothing to present")).toBeVisible();
     await expect(page.getByText("This document declares no components, so there is no walk to take.")).toBeVisible();
     await page.getByRole("button", { name: "Leave presentation" }).click();
     await expect(page.getByText("Nothing to present")).toBeHidden();
   });
 
-  test("walks every state of the export menu, including the ones a pointer cannot reach", async ({ page }) => {
+  test("walks every state of the export command, including the ones a pointer cannot reach", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
-    const trigger = page.getByTestId("export-trigger");
-    const item = page.getByTestId("export-png");
 
-    // Closed, open, focused, and hovered, each with a distinct computed treatment.
-    await expect(page.getByTestId("export-menu")).toBeHidden();
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    // UI-006's export dropdown and its hover/focus/keyboard states are gone: UI-005 made the command palette
+    // the one command surface. Every state the menu carried — closed, open, hovered, focused — is read from
+    // the palette command that replaced the menu item, which is the closest surviving surface. The palette's
+    // own search field is focused on open, so a keyboard user is inside it without reaching for a pointer.
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    await openPalette(page);
+    await expect(page.getByTestId("palette-filter")).toBeFocused();
 
+    const item = page.getByTestId("command-export-png");
+    await item.scrollIntoViewIfNeeded();
     await item.hover();
     const hovered = await item.evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.mouse.move(0, 0);
     const resting = await item.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(hovered).not.toBe(resting);
 
-    // Focus-visible: a ring, from the shared focus token, not a colour change only.
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("export-menu")).toBeHidden();
-    await trigger.focus();
-    await expect(trigger).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page.getByTestId("export-menu")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("export-menu")).toBeHidden();
-    await expect(trigger).toBeFocused();
+    // Focus-visible: a ring, from the shared focus token, not a colour change only. Tabbing from the search
+    // field reaches a command by keyboard, and the ring the shared token gives it is measurable there.
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement
+        ? { id: active.getAttribute("data-testid"), outline: getComputedStyle(active).outlineStyle }
+        : null;
+    });
+    expect(focused?.id).toMatch(/^command-/);
+    expect(focused?.outline).not.toBe("none");
 
-    // The share button reports the copied state in words, so the toast is not the only cue.
-    await expect(page.getByTestId("share-link")).toHaveText("Share");
-    await page.getByTestId("share-link").click();
-    await expect(page.getByTestId("share-link")).toHaveText("Copied");
+    // Escape closes it, as it closed the menu.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
 
-    // Present is a toggle whose label states the mode, and whose pressed state is exposed.
-    const present = page.getByTestId("present-toggle");
-    await expect(present).toHaveAttribute("aria-pressed", "false");
+    // The share button's own "Copied" label is gone with the header. The copied state is still reported in
+    // words — on the palette command's label and in the toast — so the toast is not the only cue.
+    await runCommand(page, "share");
+    await expect(page.getByText("Share link copied")).toBeVisible();
+    await openPalette(page);
+    await expect(page.getByTestId("command-share")).toContainText("Share link copied");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+
+    // Present is a toggle. Its `aria-pressed` button is gone; the palette command states the mode in words,
+    // and the presentation card itself is the pressed state. Escape still leaves, as it did.
+    const present = page.getByTestId("command-present");
+    await openPalette(page);
+    await expect(present).toContainText("Present the components");
     await present.click();
-    await expect(present).toHaveAttribute("aria-pressed", "true");
-    await expect(present).toHaveText("Exit presentation");
+    await expect(page.locator(".present")).toBeVisible();
+    await expect(page.getByTestId("walk-total")).toHaveText("Walk: 8 components");
+    await openPalette(page);
+    await expect(present).toContainText("Exit component presentation");
+    // The palette's own field holds focus, so Escape closes the palette rather than leaving the walk; the
+    // next Escape, with the palette gone, is the one that leaves — exactly as the header toggle behaved.
+    await expect(page.getByTestId("palette-filter")).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(present).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".present")).toHaveCount(0);
+    await openPalette(page);
+    await expect(present).toContainText("Present the components");
+    await page.keyboard.press("Escape");
   });
 });
 
@@ -413,8 +464,10 @@ test.describe("the share link", () => {
     const requested: string[] = [];
     page.on("request", (request) => requested.push(request.url()));
 
-    await page.getByTestId("share-link").click();
-    await expect(page.getByTestId("share-link")).toHaveText("Copied");
+    // The share button's own "Copied" label went with the header; the copied state is reported in words by
+    // the toast, which is where UI-005 put it. The link in the clipboard is what the test is really about.
+    await runCommand(page, "share");
+    await expect(page.getByText("Share link copied")).toBeVisible();
     const url = await page.evaluate(async () => await navigator.clipboard.readText());
     expect(url).toContain("#d=");
     const value = url.slice(url.indexOf("#d=") + 3);
@@ -481,8 +534,11 @@ test.describe("component presentation", () => {
   test("walks every component without covering the one it is presenting", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
-    await page.getByTestId("present-toggle").click();
-    await expect(page.getByTestId("present-toggle")).toHaveAttribute("aria-pressed", "true");
+    // UI-006's header present toggle is gone; the palette command starts the same walk, at the first
+    // component, and the walk's own total is the state the surface now exposes.
+    await runCommand(page, "present");
+    await expect(page.locator(".present")).toBeVisible();
+    await expect(page.getByTestId("walk-total")).toHaveText("Walk: 8 components");
 
     const seen: string[] = [];
     for (let index = 0; index < 8; index += 1) {
@@ -529,18 +585,34 @@ test.describe("component presentation", () => {
     // The figures beside the card are the run's, marked as such.
     await expect(page.getByText("from the run")).toBeVisible();
 
-    // Escape leaves, the dimming is removed, and the viewport is restored.
+    // Escape leaves, the dimming is removed, and the viewport is restored. The `aria-pressed` toggle that
+    // used to report this is gone; the presentation card's own absence is the surviving state.
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("present-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".present")).toHaveCount(0);
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(0);
     await expect(page.locator(".canvas-host")).not.toHaveAttribute("data-presentation", "on");
+  });
+
+  test("presents the selected component from the selection overlay", async ({ page }) => {
+    await page.goto("/");
+    await loadExample(page);
+    // UI-006's present control was in the header; UI-005 put the selected component's own actions on the
+    // selection overlay, so "present this one" lives there now.
+    await page.locator(".graph-node", { hasText: "Primary database" }).click();
+    await expect(page.getByTestId("selection-overlay")).toBeVisible();
+    await page.getByTestId("selection-present").click();
+    await expect(page.locator(".present__title")).toHaveText("Primary database");
+    // While presentation is on, the selection overlay is not rendered.
+    await expect(page.getByTestId("selection-overlay")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".present")).toHaveCount(0);
   });
 
   test("stops the playhead moving while a walk is in progress", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
     const before = await page.getByTestId("transport-time").textContent();
-    await page.getByTestId("present-toggle").click();
+    await runCommand(page, "present");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("present-jump")).toHaveValue("2");
