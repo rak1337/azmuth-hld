@@ -35,3 +35,5 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | RENAME-001 | — | Superseded by RENAME-002 |
 
 New packets start from [../templates/TASK.md](../templates/TASK.md).
+
+- [UI-008 — canvas clarity](UI-008.md)

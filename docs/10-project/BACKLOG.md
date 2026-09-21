@@ -28,3 +28,5 @@
 
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are
 not automatically ready work.
+
+- UI-008: IN_PROGRESS — canvas clarity and interaction, Codex, user-authorized 2026-09-21.
