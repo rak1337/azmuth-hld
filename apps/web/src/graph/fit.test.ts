@@ -112,8 +112,8 @@ describe("the fitted view", () => {
 
   it("keeps a fixed gutter on the axis that binds, rather than a fraction of the window", () => {
     /*
-     * React Flow's `padding` is a fraction of the container, so the same document was inset by 22px in one
-     * window and 48px in another, and the example lost most of a tier's worth of zoom to it at 1280x720. A
+     * React Flow's `padding` is a fraction of the container, so the same document was inset by 22px at
+     * 1440x900 and by 17px at 1280x720, and a document at a third size would have got a third gutter. A
      * fixed gutter spends the same pixels in every window. Only the axis that binds is asserted: the other
      * axis has slack, and the document is centred in it.
      */

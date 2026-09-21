@@ -49,11 +49,11 @@ export interface Viewport {
  * The gutter kept between the document's bounding box and the canvas edge, in canvas pixels.
  *
  * It is a length rather than a fraction on purpose. React Flow's `padding` option is a fraction of the
- * container, so the same document was inset by a different number of pixels in every window, and at
- * 1280x720 the example spent more of the canvas on margin than the card it was pushing out of view. A
- * fixed gutter spends the same pixels everywhere. Sixteen is `--space-4` on the shell's own scale: enough
- * that a card's ring and its shadow are not against the edge, small enough that the fit stays the largest
- * unclipped zoom the canvas can hold.
+ * container, so the same document was inset by 22px at 1440x900 and by 17px at 1280x720 — a gutter whose
+ * size nobody chose and which changes when the window does. Sixteen is `--space-4` on the shell's own scale:
+ * enough that a card's ring and its shadow are not against the edge, small enough that the fit stays the
+ * largest unclipped zoom the canvas can hold. It is deliberately smaller than the 22px the old policy spent,
+ * so owning the fit does not cost the reader any zoom on the top and side gutters.
  */
 export const FIT_PADDING_PX = 16;
 
@@ -83,7 +83,7 @@ export const CANVAS_MAX_ZOOM = 2.5;
  * A card's name is `--text-md` (13px) at 1:1 and the scale's smallest step is `--text-2xs` (10px), so
  * 10 / 13 is the zoom under which a card's own name renders smaller than anything the design standard
  * allows to be printed at all. It is a *reference* constant, not a floor the fit may impose: forcing it on a
- * document that needs 0.68 to fit would hide the bottom tier, which is the cut-off the user reported in the
+ * document that needs 0.64 to fit would hide the bottom tier, which is the cut-off the user reported in the
  * first place. `fit.test.ts` measures the example against it at both gated sizes, so the shortfall is a
  * recorded fact — met at 1440x900, out of reach at 1280x720 by arithmetic — rather than an assumption.
  */
