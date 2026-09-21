@@ -44,6 +44,10 @@ export interface GraphNodeData extends Record<string, unknown> {
   /** Whether the engine reports this station as the most utilised in the run. */
   readonly bottleneck?: boolean;
   readonly state?: NodeStateSummary;
+  /** Whether the card is off the followed request's path, and is drawn at 4%. */
+  readonly dimmed?: boolean;
+  /** The named design checks this component fails, from the document alone. */
+  readonly lint?: readonly string[];
 }
 
 /** A canvas node in this workbench. */
@@ -109,7 +113,14 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   } as CSSProperties;
 
   return (
-    <div className="graph-node" data-selected={selected ? "true" : undefined} style={style}>
+    <div
+      className="graph-node"
+      data-selected={selected ? "true" : undefined}
+      data-dimmed={data.dimmed === true ? "true" : undefined}
+      /* The named checks this card fails, so a reader and a test can both see there is one. */
+      data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
+      style={style}
+    >
       <Handle type="target" position={Position.Left} />
       <div className="graph-node__head">
         <span className="graph-node__icon">
@@ -136,6 +147,17 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
             bottleneck
           </Badge>
         ) : null}
+        {(data.lint ?? []).length === 0 ? null : (
+          // A design check, inline on the card that fails it, naming the rule it implements. It is the
+          // document's own conclusion, not a run's, so it is here before anything is simulated.
+          <Badge
+            tone="warn"
+            dot
+            title={(data.lint ?? []).join("\n")}
+          >
+            {`${String((data.lint ?? []).length)} check${(data.lint ?? []).length === 1 ? "" : "s"}`}
+          </Badge>
+        )}
       </div>
       <div className="graph-node__state" data-state-area={live === undefined ? "reserved" : "filled"}>
         {live === undefined ? (

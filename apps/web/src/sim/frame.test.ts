@@ -26,6 +26,7 @@ import {
   stationMetrics,
   stationSeries,
   traceKindCounts,
+  lifeSegmentAt,
   utilisationBand,
   type FrameParticle,
   type SimulationFrame,
@@ -356,8 +357,8 @@ describe("run inputs and their provenance", () => {
 });
 
 describe("the reducer keeps playback and the engine apart", () => {
-  it("offers exactly the six declared speeds", () => {
-    expect([...PLAYBACK_SPEEDS]).toEqual([0.25, 0.5, 1, 2, 4, 8]);
+  it("offers exactly the eight declared speeds, from 0.05x to 8x", () => {
+    expect([...PLAYBACK_SPEEDS]).toEqual([0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8]);
   });
 
   it("does nothing at all without a report", () => {
@@ -471,5 +472,78 @@ describe("following one request end to end", () => {
 
   it("returns nothing for a request the trace never reported", () => {
     expect(journeyOf(traceOnly, 10_000_000)).toBeNull();
+  });
+});
+
+describe("the per-run index", () => {
+  const positions = [0, 1, 20, 99, 250, 500, 750, 999, 1000];
+
+  it("holds one life per request identity, with contiguous segments", () => {
+    const identities = new Set(report.trace.map((event) => event.request));
+    expect(index.lives.length).toBe(identities.size);
+    for (const life of index.lives) {
+      expect(life.segments.length).toBeGreaterThan(0);
+      for (let at = 1; at < life.segments.length; at += 1) {
+        // Every boundary is a trace timestamp, and each segment ends where the next begins.
+        expect(life.segments[at]!.startMs).toBeGreaterThanOrEqual(life.segments[at - 1]!.startMs);
+        expect(life.segments[at - 1]!.endMs).toBe(life.segments[at]!.startMs);
+      }
+      // Only the last segment can be open, and a terminal segment carries both terminals' kinds.
+      const last = life.segments[life.segments.length - 1]!;
+      for (const segment of life.segments.slice(0, -1)) {
+        expect(segment.endMs).not.toBeNull();
+      }
+      expect(last.terminal === null || last.terminal === "journey_end" || last.terminal === "rejection").toBe(true);
+    }
+  });
+
+  it("agrees with the trace's own last-event rule at every sampled position", () => {
+    for (const position of positions) {
+      // The rule the frame index has to reproduce: present when the last event at or before the
+      // position is not a journey_end or a rejection.
+      const traced = new Map<number, boolean>();
+      for (const event of report.trace) {
+        if (event.time_ms > position) {
+          break;
+        }
+        traced.set(event.request, event.kind !== "journey_end" && event.kind !== "rejection");
+      }
+      const derived = new Set<number>();
+      for (const life of index.lives) {
+        if (lifeSegmentAt(life, position) !== null) {
+          derived.add(life.request);
+        }
+      }
+      const expected = [...traced.entries()].filter(([, present]) => present).map(([request]) => request).sort((a, b) => a - b);
+      expect([...derived].sort((a, b) => a - b), `at ${String(position)} ms`).toEqual(expected);
+    }
+  });
+
+  it("gives every on-edge particle the route key of a hop the trace reported", () => {
+    for (const position of positions) {
+      const frame = buildFrame(index, position);
+      for (const particle of frame.particles) {
+        if (!particle.onEdge) {
+          continue;
+        }
+        // The polyline the canvas draws is looked up by this key, so an unresolvable key would be a
+        // particle drawn on a route the trace never reported.
+        const key = `${particle.stationId}->${String(particle.toStationId)}`;
+        expect(index.edgeStarts.has(key) || index.edges.some((edge) =>
+          `${index.stationIds[edge.fromIndex] ?? ""}->${index.stationIds[edge.toIndex] ?? ""}` === key,
+        )).toBe(true);
+        expect(particle.untilMs).not.toBeNull();
+        expect(particle.untilMs ?? 0).toBeGreaterThanOrEqual(particle.sinceMs);
+      }
+    }
+  });
+
+  it("finds every journey start the trace reports, and nothing else", () => {
+    for (const request of index.journeyStarts) {
+      expect(index.hopByArrival.has(request)).toBe(false);
+      expect(index.visitEvents.get(request)?.arrivalMs).not.toBeNull();
+    }
+    // Every journey the trace reports starts at one of them.
+    expect(index.journeyStarts.length).toBeGreaterThan(0);
   });
 });

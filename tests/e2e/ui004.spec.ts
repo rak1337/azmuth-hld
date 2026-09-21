@@ -20,6 +20,26 @@ const EVIDENCE = "docs/10-project/evidence/ui-004";
 const NODE_WIDTH = 200;
 const NODE_HEIGHT = 220;
 
+/**
+ * Opens the command palette.
+ *
+ * UI-005 moved the component vocabulary behind one search box and the run panel behind a drawer, so the
+ * journey opens what it is about. The assertions themselves are UI-004's and are unchanged.
+ */
+async function openPalette(page: Page): Promise<void> {
+  // The key is only heard once the surface exists; `goto` resolves before the first effect.
+  await expect(page.getByTestId("canvas-host")).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("command-palette")).toBeVisible();
+}
+
+/** Opens the run panel drawer, which is where the engine's own figures are now read. */
+async function openRunPanel(page: Page): Promise<void> {
+  await expect(page.getByTestId("canvas-host")).toBeVisible();
+  await page.getByTestId("open-run").click();
+  await expect(page.getByTestId("run-panel")).toBeVisible();
+}
+
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
@@ -49,6 +69,7 @@ function canvasNode(page: Page, label: string) {
 test.describe("the palette offers the contract's whole vocabulary", () => {
   test("renders 34 kinds in eight families and all 15 relationships", async ({ page }) => {
     await page.goto("/");
+    await openPalette(page);
 
     await expect(page.getByTestId("palette-count")).toHaveText("34 of 34 components shown");
     await expect(page.locator("[data-kind]")).toHaveCount(34);
@@ -76,8 +97,11 @@ test.describe("the palette offers the contract's whole vocabulary", () => {
     await page.getByTestId("palette-kind-training_job").click();
     await expect(page.locator(".react-flow__node", { hasText: "Training job" })).toHaveCount(1);
 
-    // And every relationship is selectable where the matrix permits it.
+    // And every relationship is selectable where the matrix permits it. Adding a component closes the
+    // palette and selects the new card, so the relationship list is reopened over that selection.
+    await openPalette(page);
     await page.getByTestId("palette-kind-service").click();
+    await openPalette(page);
     await expect(page.getByTestId("palette-relationship-calls")).toBeEnabled();
     await expect(page.getByTestId("palette-relationship-calls")).toHaveAttribute("aria-pressed", "false");
     await page.getByTestId("palette-relationship-calls").click();
@@ -269,6 +293,7 @@ test.describe("the capacity route answers a load sweep", () => {
     });
 
     await loadExampleAndRun(page);
+    await openRunPanel(page);
     await page.getByTestId("capacity-shell").locator("summary").click();
     await expect(page.getByTestId("capacity-panel")).toBeVisible();
 
@@ -308,6 +333,7 @@ test.describe("the capacity route answers a load sweep", () => {
     await loadExampleAndRun(page);
     // A day-long window at 100 ms buckets asks for 864 000 buckets, past the route's declared cap. The
     // engine refuses rather than clamping, and the panel shows the refusal instead of a sweep.
+    await openRunPanel(page);
     await page.getByTestId("run-duration").fill("86400000");
     // Wait for the run's own re-request to settle, so the sweep below is the only thing in flight.
     await expect(page.getByTestId("run-panel")).toContainText("refused", { timeout: 30_000 });
@@ -416,12 +442,15 @@ test.describe("the surface is captured at 1440x900", () => {
     await useTheme(page, "dark");
     await page.screenshot({ path: `${EVIDENCE}/01-run-dark-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/02-canvas-dark-1440x900.png` });
-    await page.locator(".app__rail").screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
+    await openPalette(page);
+    await page.screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
+    await page.keyboard.press("Escape");
 
     await useTheme(page, "light");
     await page.screenshot({ path: `${EVIDENCE}/09-run-light-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/10-canvas-light-1440x900.png` });
-    await page.locator(".app__rail").screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
+    await page.screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
+    await page.keyboard.press("Escape");
     await useTheme(page, "dark");
 
     // A single card at reading size, so the interior is inspected and not guessed at.
@@ -436,21 +465,25 @@ test.describe("the surface is captured at 1440x900", () => {
 
     // The sweep, with the engine's answer on screen. The rail scrolls, so the capture is clipped to the
     // rail's own box after the result is brought into view.
+    await openRunPanel(page);
     await page.getByTestId("capacity-shell").locator("summary").click();
     await page.getByTestId("capacity-run").click();
     await expect(page.getByTestId("capacity-result")).toBeVisible({ timeout: 60_000 });
     await page.getByTestId("capacity-saturation").scrollIntoViewIfNeeded();
-    const railBox = await page.locator(".app__rail").boundingBox();
-    if (railBox !== null) {
-      await page.screenshot({ path: `${EVIDENCE}/07-capacity-dark.png`, clip: railBox });
+    // The sweep lives in the run panel's drawer now, so the capture is of the drawer.
+    const panelBox = await page.locator(".ui-drawer__panel").boundingBox();
+    if (panelBox !== null) {
+      await page.screenshot({ path: `${EVIDENCE}/07-capacity-dark.png`, clip: panelBox });
     }
     await page.getByTestId("capacity-points").scrollIntoViewIfNeeded();
-    if (railBox !== null) {
-      await page.screenshot({ path: `${EVIDENCE}/08-capacity-points-dark.png`, clip: railBox });
+    if (panelBox !== null) {
+      await page.screenshot({ path: `${EVIDENCE}/08-capacity-points-dark.png`, clip: panelBox });
     }
 
     // The station drill-down and one request followed end to end, so the run, the interior and the
-    // sweep read as one surface.
+    // sweep read as one surface. The sweep's drawer is modal, so it closes first.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("run-panel")).toHaveCount(0);
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("drill-panel")).toBeVisible();
     await page.screenshot({ path: `${EVIDENCE}/12-drilldown-dark-1440x900.png` });
@@ -465,7 +498,8 @@ test.describe("the surface is captured at 1440x900", () => {
       }
     }
     await page.getByTestId("drill-path").scrollIntoViewIfNeeded();
-    const inspectorBox = await page.locator(".app__inspector").boundingBox();
+    // UI-005: the inspector is an overlay on the selection, not a rail.
+    const inspectorBox = await page.getByTestId("selection-overlay").boundingBox();
     if (inspectorBox !== null) {
       await page.screenshot({ path: `${EVIDENCE}/13-request-path-dark.png`, clip: inspectorBox });
     }

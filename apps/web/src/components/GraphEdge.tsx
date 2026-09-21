@@ -21,6 +21,8 @@ import { orthogonalPath, orthogonalPoints, routeLabelPoint, type EdgeRoute } fro
 export interface GraphEdgeRoute extends Record<string, unknown> {
   readonly route: EdgeRoute;
   readonly label: string;
+  /** Whether the edge is off the followed request's path, and is drawn at 4%. */
+  readonly dimmed?: boolean;
 }
 
 /** One relationship edge. */
@@ -45,12 +47,14 @@ export function GraphEdge({
         path={path}
         className="graph-edge__path"
         data-selected={selected ? "true" : undefined}
+        data-dimmed={data?.dimmed === true ? "true" : undefined}
         markerEnd="url(#azmuth-hld-arrow)"
       />
       <EdgeLabelRenderer>
         <div
           className="graph-edge__label"
           data-selected={selected ? "true" : undefined}
+          data-dimmed={data?.dimmed === true ? "true" : undefined}
           data-relationship={data?.label ?? ""}
           style={{ transform: `translate(-50%, -50%) translate(${String(label.x)}px, ${String(label.y)}px)` }}
         >

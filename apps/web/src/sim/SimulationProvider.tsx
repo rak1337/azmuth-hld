@@ -29,8 +29,14 @@ import {
 
 import type { Graph } from "@azmuth-hld/contracts";
 
+import { capacity } from "./capacityClient";
+import { DEFAULT_CAPACITY_SETTINGS, analysisOf, sweepOf } from "./CapacityPanel";
+import type { CapacityReport } from "./capacityTypes";
 import { simulate } from "./client";
 import { attachFrameProbe, createFrameProbe, type FrameProbeWindow } from "./frameProbe";
+import { followDwellMs, followStep, followStops, isFollowSpeed, stopAt, type FollowStop } from "./follow";
+import { journeyOf, type RequestJourney } from "./frame";
+import { ribbonOf, longestWaitingJourney, slowestJourney, type Ribbon } from "./ribbon";
 import {
   buildFrame,
   buildFrameIndex,
@@ -49,11 +55,18 @@ import {
   simulationReducer,
   transportAvailable,
   type FigureDelta,
+  type Lens,
   type PlaybackSpeed,
   type RunFailure,
   type SimulationState,
 } from "./playback";
-import { buildRunRequest, defaultRunSettings, settingsEqual, type RunSettings } from "./runInputs";
+import {
+  buildRunRequest,
+  defaultRunSettings,
+  settingsEqual,
+  toCapacityRunInputs,
+  type RunSettings,
+} from "./runInputs";
 import type { SimulationReport, StationMetrics, StationSeries } from "./types";
 
 /** How long after the last edit a re-run is sent. One interaction, one run. */
@@ -98,6 +111,35 @@ export interface SimulationContextValue {
   readonly nextRejectionMs: number | null;
   /** Milliseconds of the first saturation after the playhead, or `null` when there is none. */
   readonly nextSaturationMs: number | null;
+  /** Which lens the canvas is showing. */
+  readonly lens: Lens;
+  readonly setLens: (lens: Lens) => void;
+  /** The request being followed, its journey, its ribbon and the follow plan. */
+  readonly selectedRequest: number | null;
+  readonly selectedJourney: RequestJourney | null;
+  readonly ribbon: Ribbon | null;
+  readonly followPlan: readonly FollowStop[];
+  /** The stop the playhead is sitting on, or `null` between stops. */
+  readonly followStop: FollowStop | null;
+  /** Stations on the followed request's path, so the canvas can fade everything else. */
+  readonly pathStationIds: ReadonlySet<string>;
+  /** Whether playback is currently following the selected request rather than running the whole graph. */
+  readonly following: boolean;
+  /** Wall-clock milliseconds the current hop is held at the current speed. */
+  readonly followDwell: number;
+  readonly selectRequest: (request: number | null, options?: { readonly seek: boolean }) => void;
+  /** Follows the request the trace reports as slowest, and puts the playhead at its arrival. */
+  readonly followSlowest: () => void;
+  /** Follows the request that waited longest, and puts the playhead at its arrival. */
+  readonly followLongestWaiting: () => void;
+  readonly setPaletteOpen: (open: boolean) => void;
+  readonly setShortcutsOpen: (open: boolean) => void;
+  /** The previous run's frame at the current position, drawn as the ghost the change is read against. */
+  readonly ghostFrame: SimulationFrame | null;
+  /** The last capacity response for this document, or `null`. */
+  readonly capacity: CapacityReport | null;
+  readonly capacityPhase: "idle" | "running" | "completed" | "refused" | "unreachable";
+  readonly runSweep: () => void;
 }
 
 const SimulationContext = createContext<SimulationContextValue | null>(null);
@@ -141,6 +183,19 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   const [state, dispatch] = useReducer(simulationReducer, INITIAL_SIMULATION_STATE);
   const [settings, setSettingsState] = useState<RunSettings>(defaultRunSettings);
   const [runCount, setRunCount] = useState(0);
+  /**
+   * The capacity response the Pressure sentence reads, and its own phase.
+   *
+   * It is asked for once per document revision while a lens that needs it is showing, because the
+   * binding constraint and the "what would not help" line are fields of the capacity response and the
+   * run report does not carry them. Nothing else here is derived from it.
+   */
+  const [sweep, setSweep] = useState<{
+    readonly phase: "idle" | "running" | "completed" | "refused" | "unreachable";
+    readonly report: CapacityReport | null;
+    readonly revision: string;
+  }>({ phase: "idle", report: null, revision: "" });
+  const sweepAbortRef = useRef<AbortController | null>(null);
   const reducedMotion = useReducedMotion();
   const inFlightRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -157,6 +212,17 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   const positionRef = useRef(0);
   speedRef.current = state.speed;
   positionRef.current = state.position;
+  /**
+   * The follow plan and whether it is active, read by the clock without restarting it.
+   *
+   * The clock's effect depends on `playing` alone, for the reason UI-003 recorded: an effect that
+   * depended on the whole state tore down and rebuilt the animation frame loop on every advance, and
+   * silently reset the frame-rate probe with it.
+   */
+  const followRef = useRef<{ readonly active: boolean; readonly stops: readonly FollowStop[] }>({
+    active: false,
+    stops: [],
+  });
 
   useEffect(() => {
     attachFrameProbe(probeRef.current, window as unknown as FrameProbeWindow);
@@ -228,6 +294,11 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   // The speed is read from a ref rather than from the effect's dependencies, because the effect must run
   // exactly once per play/pause. Depending on the whole state would tear the loop down and rebuild it on
   // every advance — which is also what silently reset the frame-rate probe on every frame.
+  //
+  // At or below `FOLLOW_MAX_SPEED` with a request selected, the clock stops being a clock: it asks the
+  // pure follow plan where the next reported hop boundary is, lands there and holds for the dwell. The
+  // position it asks for is tracked locally (`asked`) so a frame that runs before React has committed the
+  // previous one cannot advance twice.
   useEffect(() => {
     if (!state.playing) {
       return;
@@ -235,11 +306,33 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     probeRef.current.reset(positionRef.current);
     let frameHandle = 0;
     let previous = performance.now();
+    let holdUntil = 0;
+    let asked: number | null = null;
     const tick = (now: number) => {
       const elapsed = now - previous;
       previous = now;
       probeRef.current.record(elapsed);
-      dispatch({ type: "transport/advance", position: elapsed * speedRef.current });
+      const follow = followRef.current;
+      if (follow.active && follow.stops.length > 0) {
+        const base = asked ?? positionRef.current;
+        const step = followStep({
+          positionMs: base,
+          nowMs: now,
+          holdUntilMs: holdUntil,
+          speed: speedRef.current,
+          stops: follow.stops,
+        });
+        holdUntil = step.holdUntilMs;
+        if (step.moved) {
+          asked = step.positionMs;
+          dispatch({ type: "transport/advance", position: step.positionMs - base });
+        } else if (step.atEnd) {
+          dispatch({ type: "transport/pause" });
+        }
+      } else {
+        asked = null;
+        dispatch({ type: "transport/advance", position: elapsed * speedRef.current });
+      }
       frameHandle = window.requestAnimationFrame(tick);
     };
     frameHandle = window.requestAnimationFrame(tick);
@@ -257,6 +350,41 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     () => (frameIndex === null ? null : buildFrame(frameIndex, state.position)),
     [frameIndex, state.position],
   );
+
+  /**
+   * The previous run's frame at the same position.
+   *
+   * This is the ghost a Levers change is read against: the same instant of the run before the one on
+   * screen, drawn behind the current chip stacks. It is a frame of the previous report and never a
+   * client-side estimate of what the change did.
+   */
+  const previousIndex = useMemo(
+    () => (state.previousReport?.result === undefined ? null : buildFrameIndex(state.previousReport.result)),
+    [state.previousReport],
+  );
+  const ghostFrame = useMemo(
+    () => (previousIndex === null ? null : buildFrame(previousIndex, state.position)),
+    [previousIndex, state.position],
+  );
+
+  const selectedJourney = useMemo(
+    () => (frameIndex === null || state.selectedRequest === null ? null : journeyOf(frameIndex, state.selectedRequest)),
+    [frameIndex, state.selectedRequest],
+  );
+  const ribbon = useMemo(() => (selectedJourney === null ? null : ribbonOf(selectedJourney)), [selectedJourney]);
+  const followPlan = useMemo(() => (ribbon === null ? [] : followStops(ribbon)), [ribbon]);
+  const following =
+    isFollowSpeed(state.speed) && state.selectedRequest !== null && followPlan.length > 0;
+  followRef.current = { active: following, stops: followPlan };
+  const followStopNow = useMemo(() => stopAt(followPlan, state.position), [followPlan, state.position]);
+
+  const pathStationIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const visit of selectedJourney?.visits ?? []) {
+      ids.add(visit.stationId);
+    }
+    return ids;
+  }, [selectedJourney]);
 
   const report = state.report?.result ?? null;
   const previous = state.previousReport?.result ?? null;
@@ -313,6 +441,98 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       ? report.network.end_to_end_latency.median_ms
       : null,
   );
+
+  /**
+   * Asks the capacity route for a sweep of this document.
+   *
+   * The body is the run panel's own inputs without an arrival interval — each swept point supplies its
+   * own — and the analysis budgets the sweep ships with. A refusal and an unreachable service are kept
+   * apart from a report exactly as the run is.
+   */
+  const runSweep = useCallback(() => {
+    const request = {
+      graph: document,
+      run: toCapacityRunInputs(settings),
+      sweep: sweepOf(DEFAULT_CAPACITY_SETTINGS),
+      analysis: analysisOf(DEFAULT_CAPACITY_SETTINGS),
+    };
+    sweepAbortRef.current?.abort();
+    const controller = new AbortController();
+    sweepAbortRef.current = controller;
+    setSweep((current) => ({ ...current, phase: "running" }));
+    void capacity(request, controller.signal).then((attempt) => {
+      if (attempt.outcome === "completed") {
+        setSweep({ phase: "completed", report: attempt.report, revision: attempt.report.revision });
+        return;
+      }
+      if (attempt.outcome === "unreachable") {
+        setSweep({ phase: "unreachable", report: null, revision: "" });
+        return;
+      }
+      setSweep({ phase: "refused", report: null, revision: "" });
+    });
+  }, [document, settings]);
+
+  // One sweep per document revision, and only while a lens that reads it is showing. The capacity
+  // response names the binding station and what would not help; without it the Pressure sentence falls
+  // back to the run's own aggregate and says so.
+  const sweepWanted = state.lens === "pressure" || state.lens === "levers";
+  useEffect(() => {
+    if (!sweepWanted || state.phase !== "completed" || report === null) {
+      return;
+    }
+    if (sweep.phase === "running" || sweep.revision === document.revision) {
+      return;
+    }
+    const handle = window.setTimeout(() => {
+      runSweep();
+    }, RERUN_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(handle);
+    };
+  }, [document.revision, report, runSweep, state.phase, sweep.phase, sweep.revision, sweepWanted]);
+
+  /**
+   * Follows one request: the canvas fades to its path, the ribbon is drawn from its journey, and at a
+   * follow speed the playhead walks its hops.
+   *
+   * `seek` is only passed by the keyboard picks, which name a request the reader cannot see yet; a click
+   * on a moving dot must not move the playhead under the pointer.
+   */
+  const selectRequest = useCallback(
+    (request: number | null, options?: { readonly seek: boolean }) => {
+      dispatch({ type: "request/select", request });
+      if (request === null || options?.seek !== true || frameIndex === null) {
+        return;
+      }
+      const journey = journeyOf(frameIndex, request);
+      const start = journey?.visits[0]?.arrivalMs;
+      if (start !== undefined) {
+        dispatch({ type: "transport/seek", position: start });
+      }
+    },
+    [frameIndex],
+  );
+
+  const followSlowest = useCallback(() => {
+    if (frameIndex === null) {
+      return;
+    }
+    const pick = slowestJourney(frameIndex);
+    if (pick !== null) {
+      selectRequest(pick.request, { seek: true });
+    }
+  }, [frameIndex, selectRequest]);
+
+  const followLongestWaiting = useCallback(() => {
+    if (frameIndex === null) {
+      return;
+    }
+    const pick = longestWaitingJourney(frameIndex);
+    if (pick !== null) {
+      selectRequest(pick.request, { seek: true });
+    }
+  }, [frameIndex, selectRequest]);
 
   const updateSettings = useCallback((change: Partial<RunSettings>) => {
     setSettingsState((current) => ({ ...current, ...change }));
@@ -391,6 +611,31 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       },
       nextRejectionMs,
       nextSaturationMs,
+      lens: state.lens,
+      setLens: (lens: Lens) => {
+        dispatch({ type: "lens/set", lens });
+      },
+      selectedRequest: state.selectedRequest,
+      selectedJourney,
+      ribbon,
+      followPlan,
+      followStop: followStopNow,
+      pathStationIds,
+      following,
+      followDwell: followDwellMs(state.speed),
+      selectRequest,
+      followSlowest,
+      followLongestWaiting,
+      setPaletteOpen: (open: boolean) => {
+        dispatch({ type: "palette/set", open });
+      },
+      setShortcutsOpen: (open: boolean) => {
+        dispatch({ type: "shortcuts/set", open });
+      },
+      ghostFrame,
+      capacity: sweep.report,
+      capacityPhase: sweep.phase,
+      runSweep,
     }),
     [
       state,
@@ -415,6 +660,18 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       selectEvent,
       nextRejectionMs,
       nextSaturationMs,
+      selectedJourney,
+      ribbon,
+      followPlan,
+      followStopNow,
+      pathStationIds,
+      following,
+      selectRequest,
+      followSlowest,
+      followLongestWaiting,
+      ghostFrame,
+      sweep,
+      runSweep,
     ],
   );
 

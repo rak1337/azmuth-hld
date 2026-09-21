@@ -14,7 +14,7 @@ test("applies the example only after the validator accepts it", async ({ page })
 
   await expect(page.getByText("Web service example loaded")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Checked by the validator")).toBeVisible();
-  await expect(page.getByText("Components · 8")).toBeVisible();
+  await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible();
 });
 
 test("holds a document back when the validator cannot be reached", async ({ page }) => {
@@ -26,20 +26,22 @@ test("holds a document back when the validator cannot be reached", async ({ page
   await expect(page.getByText("Validator unreachable, so nothing was applied")).toBeVisible();
   await expect(page.getByText("Validator unreachable, not checked")).toBeVisible();
   // Nothing was applied while the answer was unknown.
-  await expect(page.getByText("Components · 0")).toBeVisible();
+  await expect(page.locator(".bar").getByText("0 components", { exact: true })).toBeVisible();
 
   // Only the explicit acceptance applies it, and the surface says it is unverified.
   await page.getByRole("button", { name: "Apply unverified" }).click();
-  await expect(page.getByText("Components · 8")).toBeVisible();
+  await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible();
   await expect(page.getByText("Applied without semantic verification")).toBeVisible();
 });
 
 test("refuses to save while the validator cannot be reached", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("load-example").click();
-  await expect(page.getByText("Components · 8")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible({ timeout: 15_000 });
 
   await page.route("**/api/graphs/validate", (route) => route.abort());
-  await page.getByTestId("save-graph").click();
+  await expect(page.getByTestId("canvas-host")).toBeVisible();
+  await page.keyboard.press("/");
+  await page.getByTestId("command-save").click();
   await expect(page.getByText("Save refused: the validator is unreachable")).toBeVisible();
 });

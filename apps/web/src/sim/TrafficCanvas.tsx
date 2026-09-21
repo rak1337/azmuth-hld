@@ -7,15 +7,23 @@
  *
  * What is drawn, and what it is drawn from:
  *
- * - **Particles**: one per request the trace shows in flight at the playback position, on the edge that
- *   request actually took. Its position along that edge is the fraction of its own reported interval
- *   that has elapsed. With motion reduced the same particles are drawn at the position the trace reports
- *   for this instant, with no interpolation, so the surface loses movement and no information.
+ * - **Particles**: one per request the trace shows at the playback position. A request on a hop is drawn
+ *   along the polyline the relationship is drawn with, at the fraction of its own reported interval that
+ *   has elapsed; a request at a station sits on the card's outgoing side. With motion reduced the same
+ *   particles are drawn at the position the trace reports for this instant, with no interpolation, so the
+ *   surface loses movement and no information.
+ * - **The followed request**: while one request is selected every other particle and every edge not on
+ *   its path is drawn at 4%, and the followed particle is drawn with a ring, so "what happened to this
+ *   one" is answerable at a glance rather than by reading a list.
+ * - **Chip stacks** (Pressure): the waiting requests at each station, drawn as a stack of chips that grows.
+ *   The chip count is the frame's own `queueDepth` field, which is the trace's `queue_depth`; when more
+ *   requests wait than the stack draws, the number beside it states the count the cap left out.
+ * - **The ghost** (Levers): the previous run's waiting count at the same instant, drawn as outlined chips
+ *   behind the current stack, so a change is read against its baseline rather than in isolation.
  * - **Edge traffic**: the width and colour of each edge band come from the number of `route` events the
  *   trace reports crossing it up to the position. The figure is printed as a number on the edge too,
  *   because motion and width are never the only cue.
- * - **Rejections**: a rejection is drawn where the trace puts it, at the station that reported it, with
- *   the count beside it.
+ * - **Rejections**: drawn where the trace puts them, at the station that reported one, with the count.
  *
  * Every station gauge (`queue N`, `N/M`) is a number on the node card, filled by the same frame.
  */
@@ -58,6 +66,12 @@ const PALETTE_TOKENS = {
 
 /** The palette keys, so a caller can assert the set without reading the drawing code. */
 export const CANVAS_PALETTE_KEYS = Object.keys(PALETTE_TOKENS) as readonly (keyof typeof PALETTE_TOKENS)[];
+
+/** How far the graph fades when one request is being followed: the design's 4%. */
+export const FADED_ALPHA = 0.04;
+
+/** Most chips one station's stack draws. The reported count is printed beside it whatever the cap. */
+export const MAX_DRAWN_CHIPS = 14;
 
 /** Keeps the last palette on screen if a token lookup is ever incomplete, rather than crashing a frame. */
 let lastGoodPalette: CanvasPalette | null = null;
@@ -107,6 +121,16 @@ export interface TrafficCanvasProps {
   readonly hostRef: RefObject<HTMLElement | null>;
   readonly reducedMotion: boolean;
   readonly selectedStationId: string | null;
+  /** Whether to draw waiting as chip stacks. */
+  readonly pressure: boolean;
+  /** Whether to draw the previous run's waiting behind them. */
+  readonly ghost: ReadonlyMap<string, number> | null;
+  /** Stations on the followed request's path, or `null` when nothing is followed. */
+  readonly pathStationIds: ReadonlySet<string> | null;
+  /** The request being followed, so its own particle is drawn last and ringed. */
+  readonly followedRequest: number | null;
+  /** The station the playhead is dwelling at while following, so the camera's target is marked. */
+  readonly followStationId: string | null;
 }
 
 /** The polyline a hop is drawn along, or a straight line when the route is unknown. */
@@ -163,6 +187,40 @@ export function particlePoint(
   return pointAlongRoute(points, reducedMotion ? 0.5 : (particle.progress ?? 0));
 }
 
+/**
+ * The request nearest a point in flow coordinates, or `null` when none is within `radius`.
+ *
+ * This is what makes "selecting is one click on a moving dot" true without the overlay taking pointer
+ * events: the canvas hit-tests the same positions it drew, and the click that selects is the pane click
+ * React Flow already delivers. A station particle and an edge particle for the same request are both
+ * candidates, and the nearest wins.
+ */
+export function particleAtPoint(
+  frame: SimulationFrame,
+  layout: Readonly<Record<NodeId, Point>>,
+  hopRoutes: ReadonlyMap<string, readonly Point[]>,
+  point: Point,
+  radius: number,
+  reducedMotion: boolean,
+): FrameParticle | null {
+  let best: { particle: FrameParticle; distance: number } | null = null;
+  const limit = frame.particles.length - frame.particlesNotDrawn;
+  for (const particle of frame.particles.slice(0, Math.max(0, limit))) {
+    const at = particlePoint(particle, layout, hopRoutes, reducedMotion);
+    if (at === null) {
+      continue;
+    }
+    const distance = Math.hypot(at.x - point.x, at.y - point.y);
+    if (distance > radius) {
+      continue;
+    }
+    if (best === null || distance < best.distance || (distance === best.distance && particle.request < best.particle.request)) {
+      best = { particle, distance };
+    }
+  }
+  return best?.particle ?? null;
+}
+
 /** Colour of a particle, by the stage the trace reports. */
 function particleColour(particle: FrameParticle, palette: CanvasPalette): string {
   switch (particle.stage) {
@@ -182,6 +240,14 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
   }
 }
 
+/** Whether a particle or an edge is on the followed request's path. */
+function onPath(from: string, to: string | null, path: ReadonlySet<string> | null): boolean {
+  if (path === null) {
+    return true;
+  }
+  return path.has(from) && (to === null || path.has(to));
+}
+
 /** The overlay. Renders nothing at all when there is no run, rather than an empty drawing surface. */
 export function TrafficCanvas({
   frame,
@@ -190,6 +256,11 @@ export function TrafficCanvas({
   hostRef,
   reducedMotion,
   selectedStationId,
+  pressure,
+  ghost,
+  pathStationIds,
+  followedRequest,
+  followStationId,
 }: TrafficCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewport = useViewport();
@@ -252,6 +323,7 @@ export function TrafficCanvas({
         x: panX + point.x * zoom,
         y: panY + point.y * zoom,
       });
+      const scale = Math.min(1.8, Math.max(0.8, zoom));
 
       // Edge bands: width and colour by the traffic the trace reports crossing them, drawn along the
       // same orthogonal route the relationship edge uses.
@@ -265,7 +337,8 @@ export function TrafficCanvas({
           selectedStationId === null ||
           edge.fromStationId === selectedStationId ||
           edge.toStationId === selectedStationId;
-        context.globalAlpha = incident ? 0.5 : 0.16;
+        const path = onPath(edge.fromStationId, edge.toStationId, pathStationIds);
+        context.globalAlpha = path ? (incident ? 0.5 : 0.16) : FADED_ALPHA;
         context.strokeStyle = edge.crossings === 0 ? current.borderStrong : current.ok;
         context.lineWidth = Math.max(1, 1 + share * 5);
         context.beginPath();
@@ -282,9 +355,9 @@ export function TrafficCanvas({
         // The edge's traffic also reads as a number, so width is never the only cue. It sits at the
         // length midpoint of the route, which is never where the relationship's own label is placed.
         const label = screen(pointAlongRoute(points, 0.5));
-        context.globalAlpha = incident ? 0.95 : 0.4;
+        context.globalAlpha = path ? (incident ? 0.95 : 0.4) : FADED_ALPHA;
         context.fillStyle = current.textMuted;
-        context.font = `${String(Math.round(10 * Math.min(1.4, Math.max(0.8, zoom))))}px ${current.fontFamily}`;
+        context.font = `${String(Math.round(10 * scale))}px ${current.fontFamily}`;
         context.textAlign = "center";
         context.fillText(
           `${String(edge.crossings)}${edge.inFlight > 0 ? ` · ${String(edge.inFlight)} flying` : ""}`,
@@ -293,17 +366,76 @@ export function TrafficCanvas({
         );
       }
 
-      // Particles, in the deterministic order the frame derived them.
+      // Chip stacks: the waiting requests each station reports, as a physical jam. Nothing here is
+      // animated: the stack is the frame's own queue depth, and the ghost is the previous run's.
+      if (pressure && ghost !== null) {
+        context.globalAlpha = 0.5;
+        context.strokeStyle = current.borderStrong;
+        context.lineWidth = 1;
+        for (const station of frame.stations) {
+          const place = layout[station.id];
+          const waiting = ghost.get(station.id) ?? 0;
+          if (place === undefined || waiting === 0) {
+            continue;
+          }
+          // Screen coordinates, like every other mark on this surface: the chips sit on the card's own
+          // top-right corner whatever the pan and zoom are.
+          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
+          const drawn = Math.min(waiting, MAX_DRAWN_CHIPS);
+          for (let at = 0; at < drawn; at += 1) {
+            context.strokeRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
+          }
+        }
+      }
+
+      if (pressure) {
+        context.globalAlpha = 1;
+        for (const station of frame.stations) {
+          const place = layout[station.id];
+          if (place === undefined || station.queueDepth === 0) {
+            continue;
+          }
+          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
+          const drawn = Math.min(station.queueDepth, MAX_DRAWN_CHIPS);
+          context.fillStyle = station.band === "saturated" ? current.error : current.warn;
+          for (let at = 0; at < drawn; at += 1) {
+            context.fillRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
+          }
+          // The count is always a number, and the ghost is always a comparison rather than the only cue.
+          context.fillStyle = current.text;
+          context.textAlign = "right";
+          context.font = `${String(Math.round(11 * scale))}px ${current.fontFamily}`;
+          const ghostDepth = ghost?.get(station.id) ?? null;
+          const comparison = ghostDepth === null || ghostDepth === station.queueDepth ? "" : ` (was ${String(ghostDepth)})`;
+          context.fillText(
+            `${String(station.queueDepth)} waiting${station.queueDepth > drawn ? ` · ${String(drawn)} drawn` : ""}${comparison}`,
+            corner.x,
+            corner.y - 14 - drawn * 5,
+          );
+        }
+      }
+
+      // Particles, in the deterministic order the frame derived them. The followed request is drawn last
+      // so it is never buried under the traffic it is being read against.
       const drawn = frame.particles.slice(0, Math.max(0, frame.particles.length - frame.particlesNotDrawn));
-      for (const particle of drawn) {
+      const ordered = followedRequest === null
+        ? drawn
+        : [...drawn.filter((particle) => particle.request !== followedRequest), ...drawn.filter((particle) => particle.request === followedRequest)];
+      for (const particle of ordered) {
         const point = particlePoint(particle, layout, hopRoutes, reducedMotion);
         if (point === null) {
           continue;
         }
+        const followed = followedRequest !== null && particle.request === followedRequest;
         const at = screen(point);
         const radius = particle.onEdge ? 4.2 : 3;
-        context.globalAlpha = selectedStationId === null || particle.stationId === selectedStationId ? 1 : 0.3;
-        const size = Math.max(3.4, radius * Math.min(1.8, Math.max(0.8, zoom)));
+        const path = onPath(particle.stationId, particle.toStationId, pathStationIds);
+        context.globalAlpha = path
+          ? selectedStationId === null || particle.stationId === selectedStationId
+            ? 1
+            : 0.3
+          : FADED_ALPHA;
+        const size = Math.max(3.4, radius * scale);
         // A soft halo under the dot, so a single request reads as a moving particle rather than as a
         // speck of an edge label at fit zoom. It is decoration on the same reported position.
         context.fillStyle = current.canvas;
@@ -314,6 +446,39 @@ export function TrafficCanvas({
         context.beginPath();
         context.arc(at.x, at.y, size, 0, Math.PI * 2);
         context.fill();
+        if (followed) {
+          // The followed request carries a ring and its identity, so it is identifiable without colour.
+          context.globalAlpha = 1;
+          context.strokeStyle = current.accent;
+          context.lineWidth = 2;
+          context.beginPath();
+          context.arc(at.x, at.y, size + 5, 0, Math.PI * 2);
+          context.stroke();
+          context.fillStyle = current.text;
+          context.textAlign = "left";
+          context.font = `${String(Math.round(11 * scale))}px ${current.fontFamily}`;
+          context.fillText(`#${String(particle.request)}`, at.x + size + 8, at.y + 4);
+        }
+      }
+
+      // The station the playhead is dwelling at while following: a ring on the card itself, so a dwell
+      // is visible as state rather than inferred from the ribbon.
+      if (followStationId !== null) {
+        const place = layout[followStationId];
+        if (place !== undefined) {
+          const at = screen({ x: place.x + NODE_WIDTH / 2, y: place.y + NODE_HEIGHT / 2 });
+          context.globalAlpha = 1;
+          context.strokeStyle = current.accent;
+          context.lineWidth = 2;
+          context.setLineDash([6, 5]);
+          context.strokeRect(
+            at.x - (NODE_WIDTH / 2) * zoom - 4,
+            at.y - (NODE_HEIGHT / 2) * zoom - 4,
+            NODE_WIDTH * zoom + 8,
+            NODE_HEIGHT * zoom + 8,
+          );
+          context.setLineDash([]);
+        }
       }
 
       // Rejections: a ring at the station that reported one, never a particle with no event behind it.
@@ -357,7 +522,22 @@ export function TrafficCanvas({
         queueRef.current = 0;
       }
     };
-  }, [frame, hopRoutes, hostRef, layout, maxCrossings, palette, reducedMotion, selectedStationId, viewport]);
+  }, [
+    frame,
+    followStationId,
+    followedRequest,
+    ghost,
+    hopRoutes,
+    hostRef,
+    layout,
+    maxCrossings,
+    palette,
+    pathStationIds,
+    pressure,
+    reducedMotion,
+    selectedStationId,
+    viewport,
+  ]);
 
   if (frame === null) {
     return null;
@@ -369,7 +549,8 @@ export function TrafficCanvas({
       className="traffic-canvas"
       data-testid="traffic-canvas"
       aria-hidden="true"
-      // The overlay never takes a pointer event: the graph underneath stays fully interactive.
+      // The overlay never takes a pointer event: the graph underneath stays fully interactive, and the
+      // click that selects a moving dot is hit-tested against the same positions this canvas drew.
       style={{ pointerEvents: "none" }}
     />
   );

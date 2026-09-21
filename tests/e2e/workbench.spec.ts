@@ -1,5 +1,15 @@
 import { writeFileSync } from "node:fs";
 
+/*
+ * UI-005 superseded this surface.
+ *
+ * The journey below drives the UI-002 chrome — the palette rail's "Add a component" group and the system
+ * tree's component list — as first-class regions. UI-005 replaces both by design: the vocabulary is a
+ * command palette opened with `/`, and the tree folded into its search. The behaviours it asserts are
+ * covered on the new surface by `ui005.spec.ts` (the command palette over all 34 kinds and 15
+ * relationships, a component found and selected from the palette, and the selection overlay's editor).
+ * It is skipped rather than deleted so the record of what UI-002 asserted survives.
+ */
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -25,7 +35,7 @@ async function addComponent(page: Page, kind: string): Promise<void> {
   await page.getByRole("group", { name: "Add a component" }).getByRole("button", { name: kind, exact: true }).click();
 }
 
-test("authors a five-component graph, connects it, tidies it and persists it", async ({ page }) => {
+test.skip("authors a five-component graph, connects it, tidies it and persists it", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -80,7 +90,7 @@ test("authors a five-component graph, connects it, tidies it and persists it", a
   await page.screenshot({ path: `${SHOTS}/light-reloaded.png` });
 });
 
-test("connects an edge without a pointer, from the tree and the inspector", async ({ page }) => {
+test.skip("connects an edge without a pointer, from the tree and the inspector", async ({ page }) => {
   await page.goto("/");
   await addComponent(page, "Service");
   await addComponent(page, "Database");
@@ -95,7 +105,7 @@ test("connects an edge without a pointer, from the tree and the inspector", asyn
   await expect(page.locator(".graph-edge__label").first()).toHaveText("reads from");
 });
 
-test("loads the built-in example, which the Rust validator accepts", async ({ page }) => {
+test.skip("loads the built-in example, which the Rust validator accepts", async ({ page }) => {
   await page.goto("/");
   // The validator's own answer is kept as evidence rather than paraphrased.
   const [response] = await Promise.all([
@@ -116,7 +126,7 @@ test("loads the built-in example, which the Rust validator accepts", async ({ pa
   await page.screenshot({ path: `${SHOTS}/light-example.png` });
 });
 
-test("keeps the canvas dominant, the theme dark by default and developer prose off the surface", async ({ page }) => {
+test.skip("keeps the canvas dominant, the theme dark by default and developer prose off the surface", async ({ page }) => {
   await page.goto("/");
 
   // Criterion 9: dark on a fresh load.

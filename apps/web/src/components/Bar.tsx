@@ -1,0 +1,277 @@
+/**
+ * The one bar.
+ *
+ * The design cuts five permanent regions to two, and this is the second: the canvas, and one bar. It
+ * carries the brand, the lens switch, the whole transport, the document's own counts and verdict, and the
+ * two dialogs (commands and keys). Everything else — the palette, the inspector, the system tree, the
+ * timeline, the sweep — appears when it is relevant and leaves when it is not.
+ *
+ * The transport is unchanged in what it may do: every control here moves the playhead or changes what is
+ * drawn, and no control in this file can start a run. That stays a structural property of the reducer.
+ */
+
+import { Icon, IconButton } from "@azmuth-hld/ui";
+
+import { useSimulation } from "../sim/SimulationProvider";
+import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
+import { formatMs } from "../sim/runInputs";
+import { StatusBar, type ValidationState } from "./StatusBar";
+import { ThemeToggle } from "./ThemeToggle";
+import type { Graph } from "@azmuth-hld/contracts";
+
+import type { ReactNode } from "react";
+
+import type { Selection } from "../graph/model";
+import type { Theme } from "../theme";
+
+/** Props for the bar. */
+export interface BarProps {
+  readonly document: Graph;
+  readonly selection: Selection | null;
+  readonly validation: ValidationState;
+  readonly theme: Theme;
+  readonly onToggleTheme: () => void;
+  readonly onOpenDiagnostics: () => void;
+  /** Opens the run panel: the assumptions every figure rests on, on demand. */
+  readonly onOpenRun: () => void;
+  /** How many named design checks the document fails, so the bar can say so. */
+  readonly checkCount: number;
+  readonly documentChecks: readonly string[];
+  readonly onOpenChecks: () => void;
+  /**
+   * UI-006's export/share/present cluster, rendered into the bar.
+   *
+   * A node rather than a prop per tool: the bar does not need to know what the cluster is, and the cluster
+   * runs the same `useWorkbenchTools` controller the palette commands do.
+   */
+  readonly tools?: ReactNode;
+}
+
+/** The single permanent bar. */
+export function Bar({
+  document,
+  selection,
+  validation,
+  theme,
+  onToggleTheme,
+  onOpenDiagnostics,
+  onOpenRun,
+  checkCount,
+  documentChecks,
+  onOpenChecks,
+  tools,
+}: BarProps) {
+  const {
+    frame,
+    report,
+    state,
+    playable,
+    settings,
+    toggle,
+    seek,
+    setSpeed,
+    step,
+    nextRejection,
+    nextSaturation,
+    nextRejectionMs,
+    nextSaturationMs,
+    setLoop,
+    setLens,
+    selectedRequest,
+    ribbon,
+    setPaletteOpen,
+    setShortcutsOpen,
+  } = useSimulation();
+
+  const covered = report?.covered_ms ?? 0;
+  const position = frame?.position ?? 0;
+  const playing = state.playing;
+  const traceLength = report?.trace.length ?? 0;
+
+  return (
+    <footer className="bar" role="group" aria-label="Simulation playback and lenses">
+      <div className="bar__row bar__row--head">
+      <div className="bar__brand">
+        <span className="bar__mark" aria-hidden="true">
+          <Icon name="grid" size={15} />
+        </span>
+        {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
+        <h1 className="bar__title">Azmuth HLD</h1>
+      </div>
+
+      <fieldset className="bar__lenses" data-testid="lens-switch">
+        <legend className="ui-visually-hidden">Lens</legend>
+        {LENSES.map((lens) => (
+          <button
+            key={lens.id}
+            type="button"
+            className="bar__lens"
+            aria-pressed={state.lens === lens.id}
+            data-testid={`lens-${lens.id}`}
+            title={lens.hint}
+            onClick={() => {
+              setLens(lens.id);
+            }}
+          >
+            {lens.label}
+          </button>
+        ))}
+      </fieldset>
+
+      <div className="bar__doc">
+        <StatusBar document={document} selection={selection} validation={validation} />
+      </div>
+
+      <button
+        type="button"
+        className="bar__checks"
+        data-testid="bar-checks"
+        data-count={checkCount}
+        title={documentChecks.length === 0 ? "Design checks" : documentChecks.join("\n")}
+        onClick={onOpenChecks}
+      >
+        <Icon name={checkCount === 0 ? "check" : "alert"} size={13} />
+        {checkCount === 0 ? "checks pass" : `${String(checkCount)} check${checkCount === 1 ? "" : "s"}`}
+      </button>
+
+      <button type="button" className="bar__run" data-testid="open-run" onClick={onOpenRun}>
+        <Icon name="play" size={13} /> Run…
+      </button>
+      <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
+        <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
+      </button>
+      {tools}
+      <IconButton icon="keyboard" label="Keyboard shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} />
+      <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
+      </div>
+
+      <div className="bar__row bar__row--transport">
+      <div className="bar__transport">
+        <IconButton
+          icon={playing ? "pause" : "play"}
+          label={playing ? "Pause" : "Play"}
+          aria-pressed={playing}
+          data-testid="transport-play"
+          disabled={!playable}
+          onClick={toggle}
+        />
+        <IconButton
+          icon="skipBack"
+          label="Step back one event"
+          data-testid="transport-step-back"
+          disabled={!playable}
+          onClick={() => {
+            step(-1);
+          }}
+        />
+        <IconButton
+          icon="skipForward"
+          label="Step forward one event"
+          data-testid="transport-step"
+          disabled={!playable}
+          onClick={() => {
+            step(1);
+          }}
+        />
+        <IconButton
+          icon="warn"
+          label={
+            nextRejectionMs === null
+              ? "No rejection after this point"
+              : `Jump to the next rejection at ${formatMs(nextRejectionMs)}`
+          }
+          data-testid="transport-next-rejection"
+          disabled={!playable || nextRejectionMs === null}
+          onClick={nextRejection}
+        />
+        <IconButton
+          icon="stop"
+          label={
+            nextSaturationMs === null
+              ? "No saturation after this point"
+              : `Jump to the next saturation at ${formatMs(nextSaturationMs)}`
+          }
+          data-testid="transport-next-saturation"
+          disabled={!playable || nextSaturationMs === null}
+          onClick={nextSaturation}
+        />
+        <IconButton
+          icon="loop"
+          label="Loop playback"
+          aria-pressed={state.loop}
+          data-testid="transport-loop"
+          disabled={!playable}
+          onClick={() => {
+            setLoop(!state.loop);
+          }}
+        />
+      </div>
+
+      <label className="bar__scrub">
+        <span className="ui-visually-hidden">Simulated time</span>
+        <input
+          id="transport-playhead"
+          className="bar__range"
+          type="range"
+          min={0}
+          max={Math.max(1, covered)}
+          step={1}
+          value={Math.round(position)}
+          data-testid="transport-scrubber"
+          disabled={!playable}
+          aria-valuetext={`${formatMs(Math.round(position))} of ${formatMs(covered)} covered`}
+          onChange={(event) => {
+            seek(Number(event.target.value));
+          }}
+        />
+      </label>
+
+      <span className="bar__time ui-tabular" data-testid="transport-time">
+        {`${String(Math.round(position))} ms`}
+      </span>
+      <span className="bar__window ui-tabular" data-testid="transport-window">
+        {report === null
+          ? "no window"
+          : `covered ${String(covered)} ms · ${String(traceLength)} events${report.truncation.truncated ? " (truncated)" : ""}`}
+      </span>
+
+      <fieldset className="bar__speeds" disabled={!playable}>
+        <legend className="ui-visually-hidden">Speed</legend>
+        {PLAYBACK_SPEEDS.map((speed) => (
+          <button
+            key={speed}
+            type="button"
+            className="bar__speed"
+            aria-pressed={state.speed === speed}
+            data-testid={`transport-speed-${String(speed)}`}
+            disabled={!playable}
+            onClick={() => {
+              setSpeed(speed);
+            }}
+          >
+            {`${String(speed)}\u00d7`}
+          </button>
+        ))}
+      </fieldset>
+
+      <span className="bar__follow ui-tabular" data-testid="bar-follow">
+        {selectedRequest === null
+          ? "no request followed"
+          : `following #${String(selectedRequest)}${ribbon === null ? "" : ` · ${String(ribbon.totalMs)} ms`}`}
+      </span>
+
+      {playable ? null : (
+        <span className="bar__note" data-testid="transport-note">
+          <Icon name="info" size={13} />
+          {state.phase === "running"
+            ? "Running the simulation"
+            : state.phase === "empty"
+              ? `No run yet: ${String(settings.arrivalIntervalMs)} ms interval`
+              : "No playable trace: the run did not complete"}
+        </span>
+      )}
+      </div>
+    </footer>
+  );
+}

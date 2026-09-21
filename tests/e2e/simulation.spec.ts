@@ -13,6 +13,19 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+/** Opens the run panel drawer, where the engine's own figures are read after UI-005. */
+async function openRunPanel(page: Page): Promise<void> {
+  await page.getByTestId("open-run").click();
+  await expect(page.getByTestId("run-panel")).toBeVisible();
+}
+
+/** Opens the causal timeline drawer, which UI-005 moved behind the command palette. */
+async function openTimeline(page: Page): Promise<void> {
+  await page.keyboard.press("/");
+  await page.getByTestId("command-timeline").click();
+  await expect(page.getByTestId("timeline-facts")).toBeVisible();
+}
+
 /** The example the run is produced from. */
 const EXAMPLE_LABEL = "Primary database";
 
@@ -43,6 +56,7 @@ test.describe("a run becomes something watchable", () => {
     });
 
     await loadExampleAndRun(page);
+    await openRunPanel(page);
 
     // The engine's own figures, on the surface.
     await expect(page.getByTestId("bottleneck-station")).toHaveText("primary");
@@ -51,6 +65,9 @@ test.describe("a run becomes something watchable", () => {
     await expect(page.getByTestId("transport-window")).toContainText("1851 events");
     await expect(page.getByTestId("run-ingress")).toHaveText("cdn, lb, worker");
     await expect(page.getByTestId("run-stop")).toHaveText("duration_reached");
+    // The run panel is a modal drawer: close it before driving the transport underneath.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("run-panel")).toHaveCount(0);
 
     // Traffic is animating: one drawing surface, and particles the trace reports.
     await expect(page.getByTestId("traffic-canvas")).toBeVisible();
@@ -85,12 +102,16 @@ test.describe("a run becomes something watchable", () => {
     expect(inside).toBeGreaterThan(0);
 
     // The causal timeline, scrubbable, honest about the trace it holds.
-    await page.getByTestId("transport-timeline").click();
+    await openTimeline(page);
     await expect(page.getByTestId("timeline-facts")).toContainText("100 ms buckets");
     await expect(page.getByTestId("timeline-complete")).toContainText("all 1851 events retained");
     await expect(page.getByTestId("timeline-host").locator("canvas")).toBeVisible();
 
-    // Change a parameter: one debounced re-run, and the delta between the two reports.
+    // Change a parameter: one debounced re-run, and the delta between the two reports. The timeline's
+    // drawer is modal, so it closes before the run panel's opens.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("timeline")).toHaveCount(0);
+    await openRunPanel(page);
     await page.getByTestId("run-arrival-interval").fill("40");
     await expect(page.getByTestId("bottleneck-delta")).toContainText("previous run", { timeout: 30_000 });
     await expect(page.getByTestId("bottleneck-delta")).toContainText("969 ‰");

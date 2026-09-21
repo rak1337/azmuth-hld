@@ -6,7 +6,9 @@
  * says what the component is, what it declares, what it is connected to, and what the run reports about it.
  *
  * The two modes are distinct and so are their keys. Trace lives on the transport: the playhead, `r` for the
- * next rejection and `s` for the next saturation, which UI-005 owns. **Presentation is on `p`.**
+ * next rejection and `s` for the next saturation, which UI-005 owns. **Presentation is on `w`** — UI-005 had
+ * already claimed `p` for the Pressure lens, so the walk took the next free letter rather than shadowing a
+ * documented key.
  *
  * While presenting, the arrow keys walk components rather than stepping the playhead, and that is a
  * deliberate trade the card states in words: a walk has to be walkable by the keys a reader reaches for. The
@@ -103,8 +105,8 @@ export function PresentationMode({
         case "End":
           walk(total - 1);
           return;
-        case "p":
-        case "P":
+        case "w":
+        case "W":
         case "Escape":
           // Escape leaves, exactly as the card's own key hint says. Claimed in the capture phase so the
           // workbench's Escape, which clears the selection, does not also run.
