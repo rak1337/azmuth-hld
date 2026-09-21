@@ -41,7 +41,6 @@ import { Inspector } from "./components/Inspector";
 import { ShortcutSheet } from "./components/ShortcutSheet";
 import { type ValidationState } from "./components/StatusBar";
 import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
-import { WorkbenchTools } from "./tools/WorkbenchTools";
 import { EXPORT_NOTES, EXPORT_ORDER, useWorkbenchTools } from "./tools/useWorkbenchTools";
 import { layeredLayout } from "./graph/layout";
 import { lintDocument } from "./graph/lint";
@@ -65,6 +64,7 @@ import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/re
 import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { PressureHeadline } from "./sim/PressureHeadline";
+import { PresentationMode } from "./presentation/PresentationMode";
 import { Ribbon } from "./components/Ribbon";
 import { Levers } from "./sim/Levers";
 import { SelectionOverlay } from "./sim/SelectionOverlay";
@@ -868,7 +868,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
         onOpenChecks={() => setChecksOpen(true)}
-        tools={<WorkbenchTools document={editor.document} layout={editor.layout} tools={tools} />}
       />
 
       <CommandPalette
@@ -923,6 +922,51 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           )}
         </div>
       </Drawer>
+
+      {/*
+       * A share link the clipboard refused. UI-006 showed it under the toolbar; the toolbar is gone, so it
+       * is a drawer like the run inputs and the checks — the reader can select the link from a field, and
+       * nothing about it is ever sent to a server.
+       */}
+      <Drawer open={tools.shareFallback !== null} onClose={tools.dismissShareFallback} title="Share link">
+        <div className="share-fallback" data-testid="share-fallback">
+          <p className="share-fallback__note">
+            The clipboard was refused, so the link is here instead. It carries the document in the address
+            fragment and is never sent to a server.
+          </p>
+          <label className="share-fallback__label" htmlFor="share-fallback-field">
+            {`Share link (${String(tools.shareFallback?.length ?? 0)} characters)`}
+          </label>
+          <input
+            id="share-fallback-field"
+            className="share-fallback__field"
+            readOnly
+            value={tools.shareFallback ?? ""}
+            onFocus={(event) => event.currentTarget.select()}
+            data-testid="share-field"
+          />
+        </div>
+      </Drawer>
+
+      {/*
+       * UI-006's presentation walk. The card is a fixed overlay at the foot of the canvas, the bar cannot
+       * hold it, and the palette is closed by the time it opens, so it is rendered here.
+       */}
+      {tools.presenting ? (
+        <PresentationMode
+          document={editor.document}
+          layout={editor.layout}
+          stepIndex={tools.stepIndex}
+          onStepIndexChange={tools.setStepIndex}
+          onExit={tools.closePresenting}
+        />
+      ) : null}
+
+      {/*
+       * The walk's length, readable by a test and by assistive technology. Worded distinctly from the status
+       * bar's own "N components" figure, so an exact text query is not ambiguous.
+       */}
+      <span className="ui-visually-hidden" data-testid="walk-total">{`Walk: ${String(tools.walkTotal)} components`}</span>
 
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
       <DiagnosticsDrawer open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} document={editor.document} />

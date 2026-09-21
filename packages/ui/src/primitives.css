@@ -638,7 +638,17 @@
   color: var(--color-text);
   white-space: nowrap;
   pointer-events: none;
-  content: attr(data-tooltip);
+  /*
+   * A tooltip that is not shown does not exist.
+   *
+   * `content: attr(...)` with `opacity: 0` still lays the box out, and a tooltip on a control near the
+   * bottom or the right edge of the window then extends past it: with `body { overflow: hidden }` that
+   * inflates `scrollHeight`/`scrollWidth` with pixels the reader can neither see nor reach. Measured on
+   * the workbench's own bar at 1440x900: 103 against a 91px client box, and 1457 wide against 1440.
+   * Creating the box only while it is shown removes the phantom overflow at both 1440x900 and 1280x720
+   * while leaving the hover and focus-visible tooltip exactly as it was.
+   */
+  content: none;
   background: var(--color-surface-overlay);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-overlay);
@@ -651,6 +661,7 @@
 
 [data-tooltip]:hover::after,
 [data-tooltip]:focus-visible::after {
+  content: attr(data-tooltip);
   opacity: 1;
   transform: translate(-50%, 0);
 }

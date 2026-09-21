@@ -19,8 +19,6 @@ import { StatusBar, type ValidationState } from "./StatusBar";
 import { ThemeToggle } from "./ThemeToggle";
 import type { Graph } from "@azmuth-hld/contracts";
 
-import type { ReactNode } from "react";
-
 import type { Selection } from "../graph/model";
 import type { Theme } from "../theme";
 
@@ -38,13 +36,6 @@ export interface BarProps {
   readonly checkCount: number;
   readonly documentChecks: readonly string[];
   readonly onOpenChecks: () => void;
-  /**
-   * UI-006's export/share/present cluster, rendered into the bar.
-   *
-   * A node rather than a prop per tool: the bar does not need to know what the cluster is, and the cluster
-   * runs the same `useWorkbenchTools` controller the palette commands do.
-   */
-  readonly tools?: ReactNode;
 }
 
 /** The single permanent bar. */
@@ -59,7 +50,6 @@ export function Bar({
   checkCount,
   documentChecks,
   onOpenChecks,
-  tools,
 }: BarProps) {
   const {
     frame,
@@ -140,7 +130,6 @@ export function Bar({
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
       </button>
-      {tools}
       <IconButton icon="keyboard" label="Keyboard shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} />
       <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
