@@ -50,7 +50,7 @@ if [ -f tests/e2e/smoke.spec.ts ] && [ "$WANT_E2E" = "--e2e" ]; then
 fi
 
 # The candidate's own Playwright config, if it shipped one, needs its own ports and is run by hand.
-for cfg in playwright.ui005.config.ts playwright.ui006.config.ts; do
+for cfg in playwright.ui005.config.ts playwright.ui006.config.ts playwright.ui007.config.ts; do
   [ -f "$cfg" ] && printf '  NOTE  %s present; run it deliberately with: pnpm exec playwright test --config %s\n' "$cfg" "$cfg"
 done
 

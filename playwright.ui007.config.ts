@@ -10,9 +10,10 @@ import { defineConfig, devices } from "@playwright/test";
  * the wrong trade, and stopping the user's preview to measure a fix to it would have been worse.
  *
  * The webServer entries build nothing: the API binary and the web dependencies are built before this config
- * runs, so a journey exercises committed code rather than a rebuild mid-run. The binary is reached at
- * `./target/debug/` because this gate runs from the repository root on `main`, rather than from a task
- * worktree two levels down where the sibling configs' `../../target` resolves to the same directory.
+ * runs, so a journey exercises committed code rather than a rebuild mid-run. The binary is found through
+ * `git rev-parse --git-common-dir`, which resolves to the same `target/debug` from the repository root and
+ * from a linked worktree such as `.worktrees/verify-candidate` — the sibling configs' literal `../../target`
+ * only works from the latter.
  */
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -40,7 +41,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "AZMUTH_HLD_API_ADDR=127.0.0.1:5178 ./target/debug/azmuth-hld-api",
+      command:
+        'AZMUTH_HLD_API_ADDR=127.0.0.1:5178 "$(git rev-parse --git-common-dir)/../target/debug/azmuth-hld-api"',
       url: "http://127.0.0.1:5178/health",
       reuseExistingServer: true,
       stdout: "pipe",
