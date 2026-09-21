@@ -858,9 +858,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         />
         {lens === "pressure" ? <PressureHeadline /> : null}
         {/*
-         * The ribbon is a function of a run, so it is not on a canvas that has nothing to replay — and it
-         * never covers the empty state, which is the one screen a first-time visitor has to be able to
-         * click through.
+         * The ribbon is a function of a *followed request*, so it is not on a canvas before one is followed:
+         * an empty strip across the bottom of the drawing reads as a dead band, not as an instruction. It
+         * never covers the empty state either, which is the one screen a first-time visitor has to be able
+         * to click through. How to follow one is in the bar's note, next to the state it belongs to.
          */}
         {frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
         <SimulationOverlay />

@@ -34,7 +34,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, EmptyState, Icon } from "@azmuth-hld/ui";
@@ -42,12 +42,20 @@ import { Button, EmptyState, Icon } from "@azmuth-hld/ui";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import { kindColorVar } from "../graph/families";
+import {
+  CANVAS_MAX_ZOOM,
+  CANVAS_MIN_ZOOM,
+  contentBounds,
+  fitViewport,
+  reanchorViewport,
+  type CanvasSize,
+} from "../graph/fit";
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, tieredLayout } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
-import { particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
+import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 import { TemplateList } from "./TemplatePicker";
@@ -225,6 +233,16 @@ export function Canvas({
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  /**
+   * The viewport this canvas last set, and whether the reader has moved it since.
+   *
+   * Both exist so a resize can be answered correctly. While the view is still the one the fit produced, a
+   * resize is re-fitted, because a reader who has not touched the view expects the document to stay whole.
+   * Once the reader has panned or zoomed, the resize only re-anchors their view: moving it back under them
+   * would be the canvas arguing with a deliberate gesture.
+   */
+  const lastAppliedViewportRef = useRef<Viewport | null>(null);
+  const userMovedViewportRef = useRef(false);
   const [menu, setMenu] = useState<
     | { readonly kind: "pane"; readonly x: number; readonly y: number }
     | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
@@ -241,6 +259,94 @@ export function Canvas({
       }
     };
   }, [nearestRequestRef, viewportCentreRef, fitViewRef]);
+
+  /**
+   * Moves the viewport, and remembers that the canvas is the one who moved it.
+   *
+   * Every programmatic move goes through here — the fit, the presentation walk's pan and its restore — so
+   * `onMove` can tell a deliberate gesture from the canvas's own motion and only the former stops a resize
+   * from re-fitting.
+   */
+  const programmaticMovesRef = useRef(0);
+  const applyViewport = useCallback((viewport: Viewport, duration = 0) => {
+    const instance = instanceRef.current;
+    if (instance === null) {
+      return;
+    }
+    lastAppliedViewportRef.current = viewport;
+    programmaticMovesRef.current += 1;
+    void Promise.resolve(instance.setViewport(viewport, duration === 0 ? undefined : { duration })).finally(() => {
+      programmaticMovesRef.current -= 1;
+    });
+  }, []);
+
+  /**
+   * Fits the whole document into the canvas.
+   *
+   * The bounds come from the layout and the size from the canvas's own client rect, so this does not depend
+   * on React Flow having measured the cards yet: calling it in the frame a document lands is exact, not
+   * approximate. `graph/fit.ts` holds the policy; the numbers are asserted in `fit.test.ts`.
+   */
+  const applyFit = useCallback(() => {
+    const instance = instanceRef.current;
+    const host = hostRef.current;
+    if (instance === null || host === null) {
+      return;
+    }
+    const bounds = contentBounds(Object.values(layout));
+    if (bounds === null) {
+      return;
+    }
+    const rect = host.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      // Before the shell has a box there is nothing to fit into; the resize observer fits once it has one.
+      return;
+    }
+    applyViewport(fitViewport(bounds, { width: rect.width, height: rect.height }));
+  }, [applyViewport, layout]);
+
+  // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
+  const applyFitRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    applyFitRef.current = applyFit;
+  }, [applyFit]);
+
+  /**
+   * A resize never leaves a card cut.
+   *
+   * React Flow keeps its transform across a container resize, so a canvas shrunk from 1440x900 to 1280x720
+   * used to hold the 1440x900 fit and lose the bottom card off the edge. While the view is still the fit's,
+   * the fit is redone for the new box; once the reader has moved the view themselves it is re-anchored
+   * around the canvas centre instead, so their zoom and their subject survive the resize.
+   */
+  useEffect(() => {
+    const host = hostRef.current;
+    if (host === null) {
+      return;
+    }
+    let previous: CanvasSize = { width: 0, height: 0 };
+    const observer = new ResizeObserver(() => {
+      const next: CanvasSize = { width: host.clientWidth, height: host.clientHeight };
+      if (next.width === previous.width && next.height === previous.height) {
+        return;
+      }
+      const before = previous;
+      previous = next;
+      const instance = instanceRef.current;
+      if (instance === null) {
+        return;
+      }
+      if (!userMovedViewportRef.current) {
+        applyFitRef.current?.();
+        return;
+      }
+      applyViewport(reanchorViewport(instance.getViewport(), before, next));
+    });
+    observer.observe(host);
+    return () => {
+      observer.disconnect();
+    };
+  }, [applyViewport]);
 
   /**
    * The canvas nodes.
@@ -333,7 +439,7 @@ export function Canvas({
       const saved = savedViewportRef.current;
       savedViewportRef.current = null;
       if (saved !== null) {
-        void instance.setViewport(saved, { duration });
+        applyViewport(saved, duration);
       }
       return;
     }
@@ -350,14 +456,14 @@ export function Canvas({
     const width = node.measured?.width ?? NODE_WIDTH;
     const height = node.measured?.height ?? NODE_HEIGHT;
     const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
-    void instance.setViewport(
+    applyViewport(
       {
         x: rect.width / 2 - centre.x * viewport.zoom,
         // The upper third: below the header, clear of the presentation card at the bottom.
         y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * viewport.zoom,
         zoom: viewport.zoom,
       },
-      { duration },
+      duration,
     );
   }, [presentedNodeId]);
 
@@ -413,20 +519,37 @@ export function Canvas({
    *
    * It is a ref rather than state so the answer is always the current frame's, and it hit-tests with the
    * same function the click uses, so `T` and a click can never disagree about which dot is nearest.
+   *
+   * The radius is the click's, not the key's. Requiring a dot within 14px of the pointer made `T` a key
+   * that silently did nothing whenever the pointer happened to be a card's width from a dot — and a
+   * keyboard reader has no pointer at all. So the radius is tried first, and when it finds nothing the
+   * key answers with the nearest dot there is, measured from the pointer (or from the middle of the canvas
+   * when the pointer has never been over it). That is what the key says it does: follow the nearest.
    */
   useEffect(() => {
     if (nearestRequestRef === undefined) {
       return;
     }
     nearestRequestRef.current = () => {
-      const pointer = pointerRef.current;
       const instance = instanceRef.current;
-      if (pointer === null || instance === null || traffic === null) {
+      if (instance === null || traffic === null) {
         return null;
       }
-      const flow = instance.screenToFlowPosition(pointer);
+      const pointer = pointerRef.current;
+      const rect = hostRef.current?.getBoundingClientRect();
+      const origin =
+        pointer ??
+        (rect === undefined ? null : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+      if (origin === null) {
+        return null;
+      }
+      const flow = instance.screenToFlowPosition(origin);
       const radius = PICK_RADIUS_PX / Math.max(0.15, instance.getZoom());
-      return particleAtPoint(traffic.frame, layout, hopRoutes, flow, radius, traffic.reducedMotion)?.request ?? null;
+      const near = particleAtPoint(traffic.frame, layout, hopRoutes, flow, radius, traffic.reducedMotion);
+      if (near !== null) {
+        return near.request;
+      }
+      return nearestParticleRequest(traffic.frame, layout, hopRoutes, flow, traffic.reducedMotion);
     };
   }, [hopRoutes, layout, nearestRequestRef, traffic]);
 
@@ -469,10 +592,8 @@ export function Canvas({
         edges={flowEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        minZoom={0.15}
-        maxZoom={2.5}
-        fitView
-        fitViewOptions={{ padding: 0.06, maxZoom: 1 }}
+        minZoom={CANVAS_MIN_ZOOM}
+        maxZoom={CANVAS_MAX_ZOOM}
         nodesConnectable
         deleteKeyCode={null}
         // A drawing surface without these reads as unfinished; all of them are view state.
@@ -503,8 +624,25 @@ export function Canvas({
             };
           };
           fitViewRef.current = () => {
-            void instance.fitView({ padding: 0.06, maxZoom: 1 });
+            applyFitRef.current?.();
           };
+        }}
+        // A move the canvas made itself is not the reader moving the view; see `applyViewport`. React Flow
+        // reports a programmatic `setViewport`/`setCenter` with a null event and a gesture with a real one.
+        onMove={(event, viewport) => {
+          if (event === null || programmaticMovesRef.current > 0) {
+            return;
+          }
+          const applied = lastAppliedViewportRef.current;
+          if (
+            applied !== null &&
+            Math.abs(applied.zoom - viewport.zoom) < 1e-4 &&
+            Math.abs(applied.x - viewport.x) < 0.5 &&
+            Math.abs(applied.y - viewport.y) < 0.5
+          ) {
+            return;
+          }
+          userMovedViewportRef.current = true;
         }}
         onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
         onEdgeClick={(_event, edge) => onSelect({ kind: "edge", id: edge.id })}

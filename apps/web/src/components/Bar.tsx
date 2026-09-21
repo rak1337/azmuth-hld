@@ -245,8 +245,15 @@ export function Bar({
       </fieldset>
 
       <span className="bar__follow ui-tabular" data-testid="bar-follow">
+        {/*
+         * The ribbon is off the canvas until a request is followed — an empty strip across the bottom of the
+         * drawing read as a dead band rather than as an instruction — so what that strip said lives here,
+         * on the state it describes. It is only offered when there is a trace to follow on.
+         */}
         {selectedRequest === null
-          ? "no request followed"
+          ? playable
+            ? "no request followed · press T, F or X to follow one"
+            : "no request followed"
           : `following #${String(selectedRequest)}${ribbon === null ? "" : ` · ${String(ribbon.totalMs)} ms`}`}
       </span>
 

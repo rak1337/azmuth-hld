@@ -518,19 +518,6 @@ p {
   box-shadow: var(--shadow-overlay);
 }
 
-.ribbon--empty {
-  padding: var(--space-2) var(--space-3);
-}
-
-.ribbon__prompt {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.ribbon__prompt kbd,
 .shortcuts kbd {
   padding: 0 var(--space-1);
   font-family: var(--font-mono);
@@ -811,7 +798,7 @@ p {
   width: 336px;
 }
 
-.selection {
+.selection-panel {
   display: flex;
   flex-direction: column;
   max-height: min(74vh, 640px);
@@ -821,7 +808,7 @@ p {
   box-shadow: var(--shadow-overlay);
 }
 
-.selection__head {
+.selection-panel__head {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -829,21 +816,21 @@ p {
   border-block-end: 1px solid var(--color-border);
 }
 
-.selection__titles {
+.selection-panel__titles {
   min-width: 0;
 }
 
-.selection__title {
+.selection-panel__title {
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
-.selection__subtitle {
+.selection-panel__subtitle {
   font-size: var(--text-xs);
   color: var(--color-text-faint);
 }
 
-.selection__close {
+.selection-panel__close {
   margin-inline-start: auto;
   padding: var(--space-half);
   color: var(--color-text-muted);
@@ -853,12 +840,12 @@ p {
   cursor: pointer;
 }
 
-.selection__close:hover {
+.selection-panel__close:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
 }
 
-.selection__checks {
+.selection-panel__checks {
   display: flex;
   flex-direction: column;
   gap: var(--space-half);
@@ -870,13 +857,13 @@ p {
   background: var(--color-error-soft, transparent);
 }
 
-.selection__checks li {
+.selection-panel__checks li {
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
 }
 
-.selection__body {
+.selection-panel__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1453,6 +1440,22 @@ p {
   background-image: radial-gradient(var(--color-border-strong) 1px, transparent 1px);
   background-size: 24px 24px;
   overflow: hidden;
+}
+
+/*
+ * React Flow marks the pane with the class `selection` whenever drag-selection is enabled, and `selection`
+ * is a general enough name to be styled by accident. It was: the selection overlay's own `.selection` rule
+ * (a 336px panel with `max-height: min(74vh, 640px)`, `overflow: hidden`, a radius and a drop shadow) was
+ * applied to the pane, so at 1440x900 the pane was 640px tall inside an 808px canvas and its
+ * `overflow: hidden` sliced the bottom card in half, leaving an unpainted dead band below it. The overlay's
+ * classes are now namespaced (`selection-panel`), and the pane is pinned to the canvas box so no future
+ * collision can clamp it again. `tests/e2e/ui007-canvas-clip.spec.ts` measures both.
+ */
+.canvas-host .react-flow__pane {
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
 .canvas-host__defs {

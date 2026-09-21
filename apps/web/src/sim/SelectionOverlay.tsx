@@ -34,18 +34,18 @@ export interface SelectionOverlayProps {
 /** The floating card beside the selected component or relationship. */
 export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onClose, children }: SelectionOverlayProps) {
   return (
-    <aside className="selection" data-testid="selection-overlay" aria-label={`Selection: ${title}`}>
-      <header className="selection__head">
-        <div className="selection__titles">
-          <p className="selection__title" data-testid="selection-title">
+    <aside className="selection-panel" data-testid="selection-overlay" aria-label={`Selection: ${title}`}>
+      <header className="selection-panel__head">
+        <div className="selection-panel__titles">
+          <p className="selection-panel__title" data-testid="selection-title">
             {title}
           </p>
-          <p className="selection__subtitle">{subtitle}</p>
+          <p className="selection-panel__subtitle">{subtitle}</p>
         </div>
         {onPresent === undefined ? null : (
           <button
             type="button"
-            className="selection__present"
+            className="selection-panel__present"
             data-testid="selection-present"
             title="Walk the graph one component at a time, starting here"
             onClick={onPresent}
@@ -53,12 +53,12 @@ export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onCl
             <Icon name="present" size={14} /> Present
           </button>
         )}
-        <button type="button" className="selection__close" data-testid="selection-close" aria-label="Clear the selection" onClick={onClose}>
+        <button type="button" className="selection-panel__close" data-testid="selection-close" aria-label="Clear the selection" onClick={onClose}>
           <Icon name="close" size={14} />
         </button>
       </header>
       {checks.length === 0 ? null : (
-        <ul className="selection__checks" data-testid="selection-checks">
+        <ul className="selection-panel__checks" data-testid="selection-checks">
           {checks.map((check) => (
             <li key={check}>
               <Icon name="alert" size={13} />
@@ -67,7 +67,7 @@ export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onCl
           ))}
         </ul>
       )}
-      <div className="selection__body ui-scroll" data-testid="inspector-scroll">
+      <div className="selection-panel__body ui-scroll" data-testid="inspector-scroll">
         {children}
       </div>
     </aside>

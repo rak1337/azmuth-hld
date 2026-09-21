@@ -203,6 +203,35 @@ export function particleAtPoint(
   radius: number,
   reducedMotion: boolean,
 ): FrameParticle | null {
+  return nearestParticle(frame, layout, hopRoutes, point, radius, reducedMotion);
+}
+
+/**
+ * The request nearest a point, however far away it is.
+ *
+ * The `T` key is a keyboard key: a reader who has not pointed at a dot has still asked for "the nearest",
+ * and the only honest answer is the nearest one the trace drew. A click keeps its radius, because there
+ * "nothing near where I clicked" has to mean "clear the selection"; a key has no such reading.
+ */
+export function nearestParticleRequest(
+  frame: SimulationFrame,
+  layout: Readonly<Record<NodeId, Point>>,
+  hopRoutes: ReadonlyMap<string, readonly Point[]>,
+  point: Point,
+  reducedMotion: boolean,
+): number | null {
+  return nearestParticle(frame, layout, hopRoutes, point, null, reducedMotion)?.request ?? null;
+}
+
+/** The nearest drawn particle to a point, optionally within a radius. Ties break on the request id. */
+function nearestParticle(
+  frame: SimulationFrame,
+  layout: Readonly<Record<NodeId, Point>>,
+  hopRoutes: ReadonlyMap<string, readonly Point[]>,
+  point: Point,
+  radius: number | null,
+  reducedMotion: boolean,
+): FrameParticle | null {
   let best: { particle: FrameParticle; distance: number } | null = null;
   const limit = frame.particles.length - frame.particlesNotDrawn;
   for (const particle of frame.particles.slice(0, Math.max(0, limit))) {
@@ -211,7 +240,7 @@ export function particleAtPoint(
       continue;
     }
     const distance = Math.hypot(at.x - point.x, at.y - point.y);
-    if (distance > radius) {
+    if (radius !== null && distance > radius) {
       continue;
     }
     if (best === null || distance < best.distance || (distance === best.distance && particle.request < best.particle.request)) {

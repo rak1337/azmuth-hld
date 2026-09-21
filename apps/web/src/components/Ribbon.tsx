@@ -44,15 +44,15 @@ export function Ribbon() {
   const [inspected, setInspected] = useState<number | null>(null);
 
   if (ribbon === null) {
-    return (
-      <div className="ribbon ribbon--empty" data-testid="ribbon">
-        <p className="ribbon__prompt">
-          <Icon name="cursor" size={13} />
-          Click a moving dot, or press <kbd>T</kbd> for the nearest, <kbd>F</kbd> for the slowest,{" "}
-          <kbd>X</kbd> for the one that waited longest, and its whole life is drawn here.
-        </p>
-      </div>
-    );
+    /*
+     * Nothing to draw until a request is followed.
+     *
+     * This used to be a full-width strip explaining how to follow one, and on a canvas nobody had touched
+     * it read as a dead band across the bottom of the drawing rather than as an instruction. What it said
+     * now lives in the bar's own "no request followed" state, and the canvas keeps its whole surface until
+     * there is a life to draw on it.
+     */
+    return null;
   }
 
   const position = frame?.position ?? 0;
