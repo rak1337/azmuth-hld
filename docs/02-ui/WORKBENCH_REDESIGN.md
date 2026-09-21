@@ -155,3 +155,43 @@ less. The gap is not taste, it is table stakes:
    copy/paste, undo/redo.
 
 Items 1, 3, 5 and 6 are the ones that change a first impression. They are scoped as **UI-006**.
+
+## Visual correction, from looking at the reference UIs rather than their feature lists
+
+Captured 2026-09-20 from `ozers/system-design-canvas` (`canvas-dark.png`, the closest comparable: React
+Flow, dark, same genre), `mingrammer/diagrams` (the AWS example) and `mallahyari/system-design-visualizer`.
+Copies for comparison are outside version control in `.agent-runtime/refs/`.
+
+**What they actually look like.** Their nodes are **small** — roughly 60px tall: a coloured icon chip, the
+name, and a one-line technology subtitle. Nothing else. Their edges are **thin, low-contrast, gently
+curved or orthogonal**, and a relationship label appears as a **small pill, one per edge**, legible
+because the graph is sparse. `mingrammer` carries **no edge labels at all** and reads instantly because the
+icons are recognisable (nginx, Redis, Postgres, Kafka, Spark, Prometheus) and there is generous
+whitespace. `system-design-canvas` groups related nodes in soft rounded containers, and its chrome is a
+thin top bar, a collapsible searchable library, a floating `+ Add` toolbar and a minimap.
+
+**What this workbench looks like.** Cards are **264px tall** and carry the family, the kind, the
+configuration badges **and a full interior** — six or more labelled rows of live figures plus a
+"not modelled" list. Every edge carries a relationship label. Eight cards and ten edges therefore fill
+the canvas with text, and the relationship labels crowd into the one place the reader needs calm.
+
+**The mistake was mine.** UI-004's brief asked for "a distinct interior per component family" and did not
+say where it should live, so it went on the card. The reference tool answers that question: **detail lives
+in a panel, not on the canvas.** Interiors are good; putting them on every card at all times is what makes
+the surface unreadable.
+
+### The correction
+
+1. **Cards shrink to a name, a kind glyph, and at most one status cue.** Target roughly 96-120px tall
+   including the family colour, not 264. The interior moves into the selection overlay, which already
+   exists and already opens on click.
+2. **One number maximum on a card, and only while a run is loaded** — a thin utilisation bar or a state
+   dot. No tables on the canvas.
+3. **Edges calm down.** Thinner and lower contrast at rest; a label only on the selected node's edges, or
+   on hover. Never every label at once.
+4. **Group by tier in soft rounded containers**, as the reference does, so the structure reads before the
+   detail does.
+5. **Whitespace over density.** Fewer elements on screen at once, larger gaps, smaller type with higher
+   contrast.
+6. **Smoothness.** At rest the canvas must be still: no per-frame React work, no layout shift, transitions
+   only on interaction.

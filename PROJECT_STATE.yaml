@@ -319,6 +319,11 @@
       "packet": "docs/10-project/tasks/GRAPH-004.md",
       "status": "authorized_not_started",
       "note": "Three vocabulary gaps found by KNOW-002 drawing real systems: a WAF cannot be attached to what it protects, a columnar warehouse must say engine 'other', and client-to-CDN is inexpressible."
+    },
+    "UI-008": {
+      "packet": "docs/10-project/tasks/UI-008.md",
+      "status": "authorized_not_started",
+      "note": "The user rejected the surface again as over the top with crowded relationships. Reference captures show ~60px cards with an icon, name and subtitle, and mostly unlabelled edges; ours are 264px cards carrying a full interior table and a label on every edge. The interior brief was mine; the fix is to move detail into the overlay."
     }
   },
   "integration_plan": {
