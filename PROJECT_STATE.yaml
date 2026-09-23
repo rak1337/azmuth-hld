@@ -25,7 +25,7 @@
     "health": "reviewed_canvas_and_overlap_recovery_integrated; earlier_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "CURRENT_STACK_REVIEW_AND_NEXT_UI_QUALITY",
+  "current_task": "UI-010_DIAGRAM_REBUILD_AND_CURRENT_STACK_REVIEW",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -245,6 +245,24 @@
       "status": "integrated_into_main_scoped_review_not_done",
       "integrated": true,
       "review": "docs/10-project/reviews/2026-09-23-ui009-post-code.md"
+    },
+    "REPO-001": {
+      "branch": "codex/repo-audit",
+      "worktree": ".worktrees/codex-repo-audit",
+      "base_sha": "bf1885900fdd100cbb7e18f8a0d9b2d6bed42c43",
+      "candidate_sha": "71f58a5912ad5aad83ae96f94a60f21266d43bd2",
+      "integrated_sha": "2fe05479050ce425b624e783a3c26919b7009ebf",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "integrated": true,
+      "review": "docs/10-project/reviews/2026-09-23-repo001-post-code.md"
+    },
+    "UI-010": {
+      "branch": "codex/ui-rebuild",
+      "worktree": ".worktrees/codex-ui-rebuild",
+      "base_sha": "bf1885900fdd100cbb7e18f8a0d9b2d6bed42c43",
+      "status": "implementation_in_progress_not_reviewed",
+      "integrated": false,
+      "pre_code_review": "docs/10-project/reviews/2026-09-23-ui010-pre-code.md"
     }
   },
   "completed": [
@@ -320,7 +338,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-23-ui009-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-23-repo001-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -342,6 +360,16 @@
       "packet": "docs/10-project/tasks/UI-009.md",
       "status": "integrated_into_main_scoped_review_not_done",
       "note": "Overlap hint and keyboard Arrange recovery reviewed at 2e250cd, integrated at 7cf2163, and validated on main with 381 unit and 12 targeted browser tests."
+    },
+    "REPO-001": {
+      "packet": "docs/10-project/tasks/REPO-001.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Repository map, stale setup correction and three dead component deletions integrated at 2fe0547; transport audit records CPU work inside async handlers."
+    },
+    "UI-010": {
+      "packet": "docs/10-project/tasks/UI-010.md",
+      "status": "implementation_in_progress_not_reviewed",
+      "note": "Diagram-first workbench in codex/ui-rebuild; task-owned preview web 5195/API 8095. Full historical browser suite requires rebaseline."
     }
   },
   "integration_plan": {
