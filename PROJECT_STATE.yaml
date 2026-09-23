@@ -22,10 +22,10 @@
   "status": {
     "last_updated": "2026-09-23",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "reviewed_canvas_integrated; earlier_stack_review_open"
+    "health": "reviewed_canvas_and_overlap_recovery_integrated; earlier_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "CURRENT_STACK_REVIEW_AND_UI_QUALITY",
+  "current_task": "CURRENT_STACK_REVIEW_AND_NEXT_UI_QUALITY",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -235,6 +235,16 @@
       "integrated": true,
       "integrated_sha": "9fa547245e6177bd5031d4ae3448f74f3a5936e6",
       "review": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
+    },
+    "UI-009": {
+      "branch": "codex/overlap-hint",
+      "worktree": ".worktrees/codex-overlap",
+      "base_sha": "39ea25e",
+      "candidate_sha": "2e250cda2bbbf0161c6532ee27fd7aa8118a04b7",
+      "integrated_sha": "7cf2163519cc0224377c121407b356ef99a43f83",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "integrated": true,
+      "review": "docs/10-project/reviews/2026-09-23-ui009-post-code.md"
     }
   },
   "completed": [
@@ -268,13 +278,14 @@
     "UI-007 committed to main (0ee8357, unreviewed): the canvas no longer clips its own contents. The pane was being clamped to 640px inside an 808px canvas by the selection overlay's `.selection` class, which React Flow also puts on its pane, and the run's status strip was covering 22px of the bottom card. Both are fixed; the fit is now computed from the document's layout and the canvas's rect, and a resize re-fits or re-anchors. 12 new browser journeys in tests/e2e/ui007-canvas-clip.spec.ts and 8 unit tests in apps/web/src/graph/fit.test.ts; the 23 UI-005 journeys and the 21 UI-006 journeys still pass. Captures in docs/10-project/evidence/ui-007/"
   ],
   "in_progress": [
-    "Codex auditing R01-R09 on current main; no DeepSeek session is assigned new work."
+    "Codex owns the next scoped current-stack review and UI quality work; no DeepSeek session is assigned new work."
   ],
   "blocked": [
     "Earlier R01-R09 findings await a distinct current-stack re-review; UI-008 approval does not close them."
   ],
   "next": [
-    "Complete the current-main R01-R09 audit and prepare the next bounded UI/interaction task."
+    "Review the current combined application beyond the R01-R09 trigger audit, including the explicit unverified-import path and transport limits.",
+    "Prepare the next bounded UI or GRAPH-004 implementation packet within authorized scope."
   ],
   "deferred": [
     "repository_ingestion",
@@ -309,7 +320,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-23-codex-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-23-ui009-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -326,6 +337,11 @@
       "packet": "docs/10-project/tasks/UI-008.md",
       "status": "integrated_into_main_scoped_review_no_done_claim",
       "note": "Reviewed product code 8cc9ad1 fast-forwarded to main at 9fa5472 on 2026-09-23. The intervening commits changed documentation and ownership records only. Main repository, Rust, UI unit, contract and build checks passed; main browser journeys were not rerun. DeepSeek UI-008 remains preserved as an unselected alternative, including its dirty worktree."
+    },
+    "UI-009": {
+      "packet": "docs/10-project/tasks/UI-009.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Overlap hint and keyboard Arrange recovery reviewed at 2e250cd, integrated at 7cf2163, and validated on main with 381 unit and 12 targeted browser tests."
     }
   },
   "integration_plan": {
@@ -334,6 +350,6 @@
     "method": "fast-forward main; product code must remain byte-identical to approved 8cc9ad1",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly. Do not use verify_candidate.sh: it force-removes a scratch worktree currently containing untracked files.",
-    "next": "Current-stack R01-R09 audit against main, then the next bounded UI quality task."
+    "next": "The trigger audit is recorded; continue combined application review and the next authorized implementation packet."
   }
 }

@@ -20,7 +20,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-005 | [UI-005.md](UI-005.md) | Authorized, not started; request-first redesign per the workbench redesign document |
 | UI-006 | [UI-006.md](UI-006.md) | Authorized, not started; templates, presentation mode, export, iconography, canvas table stakes |
 | UI-008 | [UI-008.md](UI-008.md) | Scoped review; integrated into main at `9fa5472`, not DONE |
-| UI-009 | [UI-009.md](UI-009.md) | Scoped candidate approved; integration pending |
+| UI-009 | [UI-009.md](UI-009.md) | Scoped review; integrated into main at `7cf2163`, not DONE |
 | KNOW-001 | [KNOW-001.md](KNOW-001.md) | Implemented on `deepseek/know-001`, unreviewed; packet states the delegated authorization |
 
 ## Closed or awaiting review

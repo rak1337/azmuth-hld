@@ -1,0 +1,15 @@
+# UI-009 integration and Codex ownership
+
+**Status:** current handoff, 2026-09-23.
+
+Task UI-009. Owner, reviewer and integrator: Codex desktop. Main worktree `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`, branch `main`. Branch `codex/overlap-hint` in `.worktrees/codex-overlap`. Base `39ea25e`; plan commit `63fdc0f`; reviewed product/evidence candidate `2e250cda2bbbf0161c6532ee27fd7aa8118a04b7`; reviewed metadata tip and main integration SHA `7cf2163519cc0224377c121407b356ef99a43f83`. Subsequent reconciliation commit changes records only.
+
+User authorized continued implementation under sole Codex ownership. The UI-008 [review](../reviews/2026-09-23-codex-canvas-review.md) named overlapping-card recovery as C05. [UI-009](../tasks/UI-009.md) and the [pre-code review](../reviews/2026-09-23-ui009-pre-code.md) bound the scope. The [post-code review](../reviews/2026-09-23-ui009-post-code.md) approves the exact candidate with a P3 large-graph performance follow-up. No contract, Rust, simulation or dependency changes were made.
+
+Delivered: pure positive-area rectangle detection, a static overlap notice with Arrange, and a correction to the global Enter shortcut so focused controls activate with the keyboard. The notice disappears when Arrange separates the example cards. The UI shows the issue without claiming every overlap can be fixed by Arrange. Four screenshots and a design table are in [evidence](../evidence/ui-009/README.md).
+
+Candidate checks passed: TypeScript typecheck, lint, 381 unit tests, production build, contract drift, repository integrity and 12 targeted Chromium journeys. The four UI-009 journeys covered 1280x720 and 1440x900 in both themes; dark used reduced motion. Main recheck at `7cf2163` passed repository integrity, typecheck, lint, 381 unit tests and the same 12 browser journeys from task-owned web 5192/API 8092. The branch build retains the existing ~949 kB chunk warning. Rust checks were not rerun for UI-009 because Rust did not change; they passed on main at the preceding UI-008 integration. Failed: none at the final candidate. Initial browser failures exposed the Enter issue and were fixed before the reviewed candidate. Not run: 10%-speed Animations-panel replay, mobile/touch, Safari/Firefox, screen reader, arbitrary dense-graph benchmark, remote CI or deployment. No whole-product DONE claim.
+
+Preserve the pre-existing untracked `apps/web/src/styles 2.css` on main and the dirty historical `deepseek/ui-008` worktree. Do not run `scripts/verify_candidate.sh`, which removes an occupied scratch worktree. The isolated UI-009 browser servers shut down after Playwright; the UI-008 preview at 5187/API 8087 remains owned by `.worktrees/codex-canvas` and must not be restarted without process checks.
+
+Next: review current combined application beyond the [R01–R09 trigger audit](../reviews/2026-09-23-current-stack-audit.md), including explicit unverified import and transport limits, then plan the next authorized UI or GRAPH-004 task. Codex remains receiving owner; no other agent has an active reservation.

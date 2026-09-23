@@ -285,6 +285,22 @@
       "status": "integrated_scoped_review_not_done",
       "integrated_sha": "9fa547245e6177bd5031d4ae3448f74f3a5936e6",
       "reservation_state": "released_after_fast_forward"
+    },
+    {
+      "task_id": "UI-009",
+      "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
+      "base_sha": "39ea25e",
+      "candidate_sha": "2e250cda2bbbf0161c6532ee27fd7aa8118a04b7",
+      "integrated_sha": "7cf2163519cc0224377c121407b356ef99a43f83",
+      "branch": "codex/overlap-hint",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/codex-overlap",
+      "reserved_paths": ["apps/web/src/", "tests/e2e/", "docs/10-project/"],
+      "reserved_contracts": [],
+      "dependencies": ["UI-008 C05 follow-up", "UI-009 scoped pre-code approval"],
+      "started_at": "2026-09-23",
+      "heartbeat_at": "2026-09-23",
+      "status": "integrated_scoped_review_not_done",
+      "reservation_state": "released_after_fast_forward"
     }
   ],
   "mode": "manual_serialized_assignments",
