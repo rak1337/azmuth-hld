@@ -282,7 +282,9 @@
       ],
       "started_at": "2026-09-23T04:46:04.584046+00:00",
       "heartbeat_at": "2026-09-23T04:46:04.584046+00:00",
-      "status": "integrating_approved_candidate"
+      "status": "integrated_scoped_review_not_done",
+      "integrated_sha": "9fa547245e6177bd5031d4ae3448f74f3a5936e6",
+      "reservation_state": "released_after_fast_forward"
     }
   ],
   "mode": "manual_serialized_assignments",

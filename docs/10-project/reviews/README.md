@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-23-current-stack-audit.md](2026-09-23-current-stack-audit.md) | Current-main R01–R09 trigger audit; no whole-stack verdict |
 | [2026-09-23-codex-canvas-review.md](2026-09-23-codex-canvas-review.md) | UI-008 bounded candidate approval, implementation guidance and overlap warning |
 | [PREP-001-self-check.md](PREP-001-self-check.md) | Preparation-stage self-check |
 | [BOOT-001-pre-code-override.md](BOOT-001-pre-code-override.md) | Recorded user override of the BOOT-001 pre-code review |

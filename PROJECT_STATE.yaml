@@ -22,10 +22,10 @@
   "status": {
     "last_updated": "2026-09-23",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "reviewed_canvas_selected_for_main_integration; earlier_stack_review_open"
+    "health": "reviewed_canvas_integrated; earlier_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "UI-008_CODEX_INTEGRATION",
+  "current_task": "CURRENT_STACK_REVIEW_AND_UI_QUALITY",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -231,8 +231,9 @@
       "worktree": ".worktrees/codex-canvas",
       "base_sha": "065d038720d2413e31c4273b64d9d48e317a2586",
       "candidate_sha": "8cc9ad13089e2969a1744412cce08820779e3a06",
-      "status": "approved_pending_fast_forward",
-      "integrated": false,
+      "status": "integrated_into_main_scoped_review_not_done",
+      "integrated": true,
+      "integrated_sha": "9fa547245e6177bd5031d4ae3448f74f3a5936e6",
       "review": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
     }
   },
@@ -267,14 +268,13 @@
     "UI-007 committed to main (0ee8357, unreviewed): the canvas no longer clips its own contents. The pane was being clamped to 640px inside an 808px canvas by the selection overlay's `.selection` class, which React Flow also puts on its pane, and the run's status strip was covering 22px of the bottom card. Both are fixed; the fit is now computed from the document's layout and the canvas's rect, and a resize re-fits or re-anchors. 12 new browser journeys in tests/e2e/ui007-canvas-clip.spec.ts and 8 unit tests in apps/web/src/graph/fit.test.ts; the 23 UI-005 journeys and the 21 UI-006 journeys still pass. Captures in docs/10-project/evidence/ui-007/"
   ],
   "in_progress": [
-    "Codex integrating the reviewed UI-008 candidate; no DeepSeek session is assigned new work."
+    "Codex auditing R01-R09 on current main; no DeepSeek session is assigned new work."
   ],
   "blocked": [
     "Earlier R01-R09 findings await a distinct current-stack re-review; UI-008 approval does not close them."
   ],
   "next": [
-    "Integrate the reviewed UI-008 candidate without code changes and validate main.",
-    "Codex audits the outstanding current-stack findings and prepares the next bounded UI/interaction task."
+    "Complete the current-main R01-R09 audit and prepare the next bounded UI/interaction task."
   ],
   "deferred": [
     "repository_ingestion",
@@ -309,7 +309,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-23-codex-ownership.md",
+  "handoff": "docs/10-project/handoffs/2026-09-23-codex-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -324,8 +324,8 @@
     },
     "UI-008": {
       "packet": "docs/10-project/tasks/UI-008.md",
-      "status": "codex_approved_pending_fast_forward",
-      "note": "Use codex/canvas-clarity. DeepSeek UI-008 is preserved as an unselected alternative, including its dirty worktree."
+      "status": "integrated_into_main_scoped_review_no_done_claim",
+      "note": "Reviewed product code 8cc9ad1 fast-forwarded to main at 9fa5472 on 2026-09-23. The intervening commits changed documentation and ownership records only. Main repository, Rust, UI unit, contract and build checks passed; main browser journeys were not rerun. DeepSeek UI-008 remains preserved as an unselected alternative, including its dirty worktree."
     }
   },
   "integration_plan": {
@@ -334,6 +334,6 @@
     "method": "fast-forward main; product code must remain byte-identical to approved 8cc9ad1",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly. Do not use verify_candidate.sh: it force-removes a scratch worktree currently containing untracked files.",
-    "next": "Current-stack review before new feature expansion."
+    "next": "Current-stack R01-R09 audit against main, then the next bounded UI quality task."
   }
 }
