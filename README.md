@@ -1,27 +1,51 @@
 # Azmuth HLD
 
-A software-system intelligence platform connecting engineering knowledge, architecture design, behavioral
-simulation and evidence-based review through one System Graph.
+An experimental workbench for drawing a System Graph and running bounded, deterministic system simulations against it. The browser uses the Rust API for validation and simulation; graph layout stays in browser view state. Nothing is deployed.
 
-**Status: the implemented stack is integrated into `main`, unreviewed.** The M0.2-M0.5 stack, GRAPH-002 and the rename are now integrated into `main` (merge `2792681`) **without a Codex verdict**, under the user's recorded review deferral. No task is DONE and nothing is deployed. The user rejected the UI-001 surface and authorized a full workbench rebuild — UI-002, SIM-002 and UI-003 — which is authorized and not started. `PROJECT_STATE.yaml` is the live authorization index. `PROJECT_STATE.yaml` is the live authorization index.
+## Repository map
 
-## Start here
+| Path | Responsibility |
+|---|---|
+| `apps/web` | React/Vite frontend: canvas, editor state, playback, export and local share links |
+| `apps/api` | Rust/Axum HTTP backend: health, graph validation, simulation and capacity routes |
+| `crates/domain` | Rust System Graph types and authoritative semantic validation |
+| `crates/simulation` | Rust deterministic model and trace generation |
+| `packages/contracts` | Versioned JSON Schemas and generated TypeScript transport types |
+| `packages/ui` | Shared frontend tokens and reusable UI controls |
+| `tests/e2e` | Playwright browser journeys against the live frontend and API |
+| `docs/10-project` | Task packets, decisions, reviews, evidence and handoffs; review history is retained |
 
-1. [Agent contract](AGENTS.md)
-2. [Project state](PROJECT_STATE.yaml)
-3. [Documentation map](docs/README.md)
-4. [Current handoff](docs/10-project/handoffs/UI-002-handoff.md)
-5. [Skills](skills/INDEX.md)
+## Run locally
 
-## Run it locally
+Use Rust 1.94.0, Node 26.8.2 and pnpm 12.5.1 (pins are in `rust-toolchain.toml`, `.nvmrc` and `package.json`). From the repository root:
 
-- Repository integrity and documentation structure: `python3 scripts/check_repo.py`
-- Rust: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
-  `cargo test --workspace`
-- Web: the pinned pnpm scripts for typecheck, lint, unit tests and Playwright journeys
-- See [local development](docs/09-engineering/LOCAL_DEVELOPMENT.md). The DSH GUI owns port 3080; never reuse it.
+```sh
+pnpm install
+cargo run -p azmuth-hld-api
+```
 
-`scripts/check_repo.py` is not application testing and not review approval.
+In another terminal:
 
-[Blueprint](docs/00-product/BLUEPRINT.md) · [Roadmap](docs/10-project/ROADMAP.md) ·
-[Backlog](docs/10-project/BACKLOG.md) · [Design standard](docs/02-ui/DESIGN_STANDARD.md)
+```sh
+pnpm dev:web
+```
+
+Open `http://127.0.0.1:5173`. The API listens at `127.0.0.1:8080` by default; Vite proxies browser API requests to it. Check port ownership before using the defaults. See [local development](docs/09-engineering/LOCAL_DEVELOPMENT.md) for alternate ports and failure behavior.
+
+## Checks and current status
+
+```sh
+python3 scripts/check_repo.py
+pnpm contracts:check
+pnpm typecheck
+pnpm lint
+pnpm test
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+pnpm e2e
+```
+
+The workbench is undergoing another UI rebuild; consult [project state](PROJECT_STATE.yaml) and its named handoff for exact candidate and review status. Earlier combined-stack review findings remain open. `check_repo.py` checks repository links and records, not application behavior or review approval.
+
+[Agent contract](AGENTS.md) · [Documentation map](docs/README.md) · [Blueprint](docs/00-product/BLUEPRINT.md) · [Design standard](docs/02-ui/DESIGN_STANDARD.md)

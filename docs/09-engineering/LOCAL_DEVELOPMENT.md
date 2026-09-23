@@ -21,7 +21,7 @@ pnpm is not bundled with this Node installation and `corepack` is absent here. P
     cargo run -p azmuth-hld-api           # binds 127.0.0.1:8080
     pnpm --filter @azmuth-hld/web dev     # binds 127.0.0.1:5173, proxies /api to the API
 
-Ports 8080 and 5173 were checked free when BOOT-001 was prepared. Re-check ownership before assuming any port is free or taken; an occupied port alone proves nothing about ownership. `3080` belongs to the local DSH Web GUI and must not be reused.
+Ports 8080 and 5173 are defaults, not reservations. Re-check ownership before using either; an occupied port alone proves nothing about ownership. `3080` belongs to the local DSH Web GUI and must not be reused. For a task-owned instance, set `AZMUTH_HLD_API_ADDR=127.0.0.1:<api-port>` and `AZMUTH_HLD_API_PROXY_TARGET=http://127.0.0.1:<api-port>` for `pnpm --filter @azmuth-hld/web dev --port <web-port>`.
 
 ## Semantic validation
 
@@ -40,9 +40,10 @@ than accepting it. Validation can be exercised directly:
 |---|---|---|---|
 | `AZMUTH_HLD_API_ADDR` | API | `127.0.0.1:8080` | none — bind address |
 | `AZMUTH_HLD_LOG` | API | `info` | none — log filter |
+| `AZMUTH_HLD_API_PROXY_TARGET` | Vite dev server | `http://127.0.0.1:8080` | none — local API target |
 
 No secret may be placed in a `VITE_*` variable or any browser-visible value.
 
 ## Checks
 
-See [verification policy](TESTING.md). No candidate command is integrated into `main` yet; no external account, remote repository, license or deployment target has been selected, and no deployment check exists.
+See [verification policy](TESTING.md). The stack is integrated into `main`, with scoped UI work and an open combined review. No external account or deployment target has been selected, and no deployment check exists.
