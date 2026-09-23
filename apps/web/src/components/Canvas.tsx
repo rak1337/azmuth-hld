@@ -1,3 +1,5 @@
+import { familyOf, FAMILY_LABELS } from "../graph/families";
+import { readableRoutes } from "../graph/readableRoutes";
 /**
  * The canvas.
  *
@@ -26,7 +28,7 @@ import {
   MiniMap,
   ReactFlow,
   useReactFlow,
-  useViewport,
+  ViewportPortal,
   type Connection,
   type Edge as FlowEdge,
   type Node as FlowNode,
@@ -52,7 +54,7 @@ import {
 } from "../graph/fit";
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
-import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, tieredLayout } from "../graph/layout";
+import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, tieredLayout } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
@@ -163,43 +165,14 @@ function CameraFollow({ stationId, layout }: { readonly stationId: string | null
       return;
     }
     lastRef.current = stationId;
-    void instance.setCenter(at.x + NODE_WIDTH / 2, at.y + NODE_HEIGHT / 2, { zoom: 1, duration: 220 });
+    void instance.setCenter(at.x + NODE_WIDTH / 2, at.y + NODE_HEIGHT / 2, { zoom: 1, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 });
   }, [instance, layout, stationId]);
   return null;
 }
 
-/** Places its children beside the selected card, in screen coordinates. */
-function OverlayAnchor({
-  layout,
-  nodeId,
-  children,
-}: {
-  readonly layout: Readonly<Record<NodeId, Point>>;
-  readonly nodeId: NodeId | null;
-  readonly children: ReactNode;
-}) {
-  const { x: panX, y: panY, zoom } = useViewport();
-  if (nodeId === null) {
-    return null;
-  }
-  const at = layout[nodeId];
-  if (at === undefined) {
-    return null;
-  }
-  // Beside the card, or on its other side when the card is near the right edge: an overlay that runs off
-  // the canvas is a panel the reader cannot reach.
-  const WIDTH = 336;
-  const right = panX + (at.x + NODE_WIDTH + 16) * zoom;
-  const left = right + WIDTH > window.innerWidth - 8 ? panX + at.x * zoom - WIDTH - 16 : right;
-  const top = panY + at.y * zoom;
-  return (
-    <div
-      className="selection-anchor"
-      style={{ left: `${String(Math.max(8, left))}px`, top: `${String(Math.max(12, top))}px` }}
-    >
-      {children}
-    </div>
-  );
+/** Keeps the selected detail panel stable while the canvas pans or zooms. */
+function OverlayAnchor({ children }: { readonly children: ReactNode }) {
+  return children === undefined ? null : <div className="selection-anchor">{children}</div>;
 }
 
 /** The canvas region. */
@@ -273,6 +246,7 @@ export function Canvas({
     if (instance === null) {
       return;
     }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) duration = 0;
     lastAppliedViewportRef.current = viewport;
     programmaticMovesRef.current += 1;
     void Promise.resolve(instance.setViewport(viewport, duration === 0 ? undefined : { duration })).finally(() => {
@@ -287,6 +261,8 @@ export function Canvas({
    * on React Flow having measured the cards yet: calling it in the frame a document lands is exact, not
    * approximate. `graph/fit.ts` holds the policy; the numbers are asserted in `fit.test.ts`.
    */
+  const routes = useMemo(() => readableRoutes(edges, layout), [edges, layout]);
+
   const applyFit = useCallback(() => {
     const instance = instanceRef.current;
     const host = hostRef.current;
@@ -302,8 +278,18 @@ export function Canvas({
       // Before the shell has a box there is nothing to fit into; the resize observer fits once it has one.
       return;
     }
-    applyViewport(fitViewport(bounds, { width: rect.width, height: rect.height }));
-  }, [applyViewport, layout]);
+    const vertices = edges.flatMap(edge => {
+      const a = layout[edge.source], b = layout[edge.target], route = routes.get(edge.id);
+      return a === undefined || b === undefined || route === undefined ? [] : orthogonalPoints(
+        { x: a.x + NODE_WIDTH, y: a.y + NODE_HEIGHT / 2 }, { x: b.x, y: b.y + NODE_HEIGHT / 2 }, route);
+    });
+    const left = Math.min(bounds.x - 16, ...vertices.map(p => p.x));
+    const top = Math.min(bounds.y - 40, ...vertices.map(p => p.y));
+    const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
+    const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
+    applyViewport(fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
+      { width: rect.width, height: rect.height }));
+  }, [applyViewport, layout, edges, routes]);
 
   // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
   const applyFitRef = useRef<(() => void) | null>(null);
@@ -391,7 +377,6 @@ export function Canvas({
    * stay the editor's, which is what makes a manual drag win.
    */
   const tiers = useMemo(() => tieredLayout(nodes, edges), [nodes, edges]);
-  const routes = useMemo(() => routeEdges(edges, tiers), [nodes, edges, tiers]);
 
   /**
    * The relationships touching the presented component, so the spotlight can keep them lit.
@@ -508,6 +493,7 @@ export function Canvas({
         data: {
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
+          focused: selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target),
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),
@@ -600,7 +586,8 @@ export function Canvas({
         snapToGrid
         snapGrid={SNAP_GRID as unknown as [number, number]}
         selectionOnDrag
-        panOnDrag={[1, 2]}
+        panOnDrag={[0, 1, 2]}
+        selectionKeyCode="Shift"
         panOnScroll
         zoomOnDoubleClick={false}
         multiSelectionKeyCode="Shift"
@@ -699,6 +686,21 @@ export function Canvas({
           }
         }}
       >
+        <ViewportPortal>
+          <div className="canvas-groups" aria-hidden="true">
+            {tiers.tiers.map((ids, index) => {
+              const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
+              const first = nodes.find((node) => node.id === ids[0]);
+              if (points.length === 0 || first === undefined) return null;
+              const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
+              const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
+              const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
+              return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - 40, width: right - left + 32, height: bottom - top + 56 }}>
+                <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
+              </div>;
+            })}
+          </div>
+        </ViewportPortal>
         <Controls showInteractive={false} position="bottom-left" />
         <MiniMap
           position="bottom-right"
@@ -725,7 +727,7 @@ export function Canvas({
           />
         )}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
-        <OverlayAnchor layout={layout} nodeId={selection?.kind === "node" ? selection.id : null}>
+        <OverlayAnchor>
           {selectionOverlay}
         </OverlayAnchor>
       </ReactFlow>
@@ -835,18 +837,21 @@ export function Canvas({
         </div>
       )}
 
+      {nodes.length === 0 ? null : (
+        <div className="canvas-actions" role="toolbar" aria-label="Canvas actions">
+          <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
+          <span className="canvas-actions__divider" />
+          <Button icon="grid" onClick={onTidy}>Arrange</Button>
+          <Button icon="search" onClick={() => fitViewRef.current?.()}>Fit view</Button>
+        </div>
+      )}
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <div className="canvas-host__empty-card">
             <EmptyState
               icon="grid"
               title="Start a system"
-              body="Add your first component, or open the worked example. Everything you draw is submitted to the engine's validator before it is applied."
-              steps={[
-                "Add components, and name them the way your team names them",
-                "Draw a relationship between two of them; the permitted kind is inferred from the contract",
-                "Run the model: every figure the surface then shows comes from the run's own trace",
-              ]}
+              body="Give your architecture room to think. Start from a component or explore an example."
               actions={
                 <>
                   <Button variant="primary" icon="plus" onClick={onAddNode}>
@@ -864,10 +869,6 @@ export function Canvas({
              */}
             <div className="templates" data-testid="template-picker">
               <p className="templates__title">Or open a reference architecture</p>
-              <p className="templates__note">
-                Each one is checked by the same authoritative validator the example goes through, and its
-                components and relationships are the engine&apos;s own contract kinds.
-              </p>
               <TemplateList onOpen={onOpenTemplate} />
             </div>
           </div>

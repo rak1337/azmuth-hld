@@ -27,7 +27,7 @@ import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-const EVIDENCE = join(process.cwd(), "docs", "10-project", "evidence", "ui-007");
+const EVIDENCE = join(process.cwd(), "test-results", "ui-007");
 
 const VIEWPORTS = [
   { name: "1440x900", width: 1440, height: 900 },
@@ -223,7 +223,7 @@ for (const viewport of VIEWPORTS) {
 
         // The class the pane collided with belongs to React Flow and to nobody else.
         expect(measured.selectionOverlayClasses).toEqual([]);
-        expect(measured.elementsClaimingSelectionClass).toEqual(["div.react-flow__pane selection"]);
+        expect(measured.elementsClaimingSelectionClass).toEqual(["div.react-flow__pane draggable selection"]);
 
         await page.screenshot({
           path: join(EVIDENCE, `01-example-${viewport.name}-${theme}.png`),

@@ -34,6 +34,7 @@ import { RunPanel } from "./sim/RunPanel";
 import { EXPORT_LABELS } from "./export";
 
 import { Bar } from "./components/Bar";
+import { SelectedInterior } from "./sim/SelectedInterior";
 import { Canvas, type AlignCommand, type CanvasTraffic } from "./components/Canvas";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
@@ -806,6 +807,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             <StationDrilldown />
           </div>
         )}
+        {selectedNode === undefined ? null : <SelectedInterior node={selectedNode} />}
         <Inspector
           document={editor.document}
           selection={editor.selection}

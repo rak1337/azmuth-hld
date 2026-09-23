@@ -149,21 +149,10 @@ describe("the legibility constant against the example", () => {
     const wide = fitViewport(bounds, canvasFor(1440, 808));
     expect(wide.zoom).toBeGreaterThanOrEqual(READABLE_ZOOM);
 
-    /*
-     * At 1280x720 it is not, and no fit can make it so. The example is three tiers of 264px cards with two
-     * 44px lanes: 880px of document that has to land in a 628px canvas. Even with no gutter at all the
-     * ceiling is 628 / 880 = 0.714, where the card's 13px name renders at 9.3px. READABLE_ZOOM would put
-     * 880 * (10/13) = 677px of cards in that 628px canvas — 49px of the bottom tier outside it, which is
-     * exactly the cut-off the user reported. The fit therefore stays at the largest zoom that shows every
-     * card, and this test records the shortfall rather than hiding it: closing it needs a shorter card or
-     * shorter chrome, not a different fit.
-     */
+    // Compact cards keep the same architecture readable at laptop size.
     const narrow = fitViewport(bounds, canvasFor(1280, 628));
-    expect(narrow.zoom).toBeLessThan(READABLE_ZOOM);
-    expect(narrow.zoom).toBeGreaterThan(0.6);
-    const ceilingWithNoGutter = 628 / bounds.height;
-    expect(ceilingWithNoGutter).toBeLessThan(READABLE_ZOOM);
-    expect(bounds.height * READABLE_ZOOM).toBeGreaterThan(628);
+    expect(narrow.zoom).toBeGreaterThanOrEqual(READABLE_ZOOM);
+
   });
 });
 

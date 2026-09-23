@@ -155,7 +155,7 @@ p {
 
 .bar__lens[aria-pressed="true"],
 .bar__speed[aria-pressed="true"] {
-  color: var(--color-accent-contrast, var(--color-text));
+  color: var(--color-accent);
   background: var(--color-accent-soft);
   font-weight: var(--weight-semibold);
 }
@@ -1516,120 +1516,41 @@ p {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  /* The tokens, not literals: NODE_WIDTH / NODE_HEIGHT in graph/layout.ts are the same numbers and
-   * graph/card-geometry.test.ts fails the build when the two disagree. The router's geometry is only honest
-   * while the card it routes around is the size it measures. */
+  justify-content: center;
+  gap: var(--space-2);
   width: var(--node-width);
   height: var(--node-height);
-  padding: var(--space-2);
+  padding: var(--space-3);
   background: var(--color-surface-raised);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-border);
-  border-left: 3px solid var(--node-accent, var(--color-border-strong));
-  transition-property: box-shadow, background-color;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-standard);
+  transition: box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
 }
-
-.graph-node:hover {
-  box-shadow: var(--shadow-border-hover);
-}
-
+.graph-node:hover { box-shadow: var(--shadow-border-hover); }
 .graph-node[data-selected="true"] {
-  box-shadow: var(--shadow-raised);
   outline: 2px solid var(--node-accent, var(--color-accent));
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
-
-.graph-node__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
+.graph-node__head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .graph-node__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--node-accent, var(--color-text-muted));
-  background: var(--node-accent-soft, var(--color-surface-hover));
-  border-radius: var(--radius-xs);
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: var(--radius-sm);
+  color: var(--node-accent); background: var(--node-accent-soft);
 }
-
-/*
- * The label wraps rather than ellipsising. A name the reader cannot finish is not a name, and the card's
- * geometry now has room for two lines; a single unbreakable token breaks anywhere rather than running out of
- * the card.
- */
+.graph-node__identity { display: flex; flex-direction: column; min-width: 0; gap: var(--space-half); }
 .graph-node__label {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
+  font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-
-/*
- * The card's caption: the family on its own row, the kind below it beside the badges.
- *
- * Deliberately not a single "Family · Kind" line. That line measured 206px inside a 181px content box and
- * painted 17px outside the card on three of the example's eight cards. Nothing here is ellipsised: a caption
- * wider than the card wraps, and the card's geometry has the room to absorb it.
- */
-.graph-node__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-half) var(--space-2);
-  min-width: 0;
-}
-
-.graph-node__family {
-  flex: 1 0 100%;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.graph-node__kind {
-  flex: none;
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-faint);
-  white-space: nowrap;
-}
-
-/*
- * A badge hugs its label. `.graph-node__state` is a column flex container, so a badge inside it stretched to
- * the card's full width and a four-character state drew a 181px band.
- */
-.graph-node__state > .ui-badge {
-  align-self: flex-start;
-}
-
-.graph-node__state {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: 0;
-}
-
-.graph-node__state:empty {
-  display: none;
-}
-
-.graph-node__reserved {
-  font-size: var(--text-xs);
-  color: var(--color-text-faint);
-}
+.graph-node__kind { font-size: var(--text-xs); color: var(--color-text-muted); }
+.graph-node__summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 14px; }
+.graph-node__detail { font-size: var(--text-xs); color: var(--color-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-node__check { color: var(--color-warn); }
+.graph-node__live { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; }
+.graph-node__dot { width: 5px; height: 5px; border-radius: var(--radius-full); background: var(--color-ok); }
+.graph-node__live[data-band="saturated"] .graph-node__dot { background: var(--color-error); }
+.graph-node__live[data-band="busy"] .graph-node__dot { background: var(--color-warn); }
+.selected-interior { padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); }
 
 /*
  * The interior.
@@ -3322,3 +3243,59 @@ p {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
 }
+
+/* UI-008: compact architecture, detail on demand, discoverable editing actions. */
+.app { grid-template-rows: minmax(0, 1fr); padding-block: var(--workbench-bar-height); }
+.bar { display: contents; }
+.bar__row--head, .bar__row--transport {
+  position: absolute; inset-inline: 0; height: var(--workbench-bar-height);
+  padding-inline: var(--space-4); background: var(--color-surface); z-index: var(--z-header);
+}
+.bar__row--head { top: 0; border-bottom: 1px solid var(--color-border); gap: var(--space-3); }
+.bar__row--transport { bottom: 0; border-top: 1px solid var(--color-border); }
+.bar__doc .statusbar__group:first-child .statusbar__figure:last-child { display: none; }
+.bar__doc .statusbar__group:nth-child(2) > :first-child { display: none; }
+.bar__brand { margin-inline-end: var(--space-3); }
+.bar__run { background: var(--color-accent); color: var(--color-accent-contrast); }
+.bar__run:hover { background: var(--color-accent); color: var(--color-accent-contrast); }
+.canvas-host { background-image: radial-gradient(var(--color-border) 1px, transparent 1px); }
+.canvas-actions {
+  position: absolute; z-index: 5; top: var(--space-4); left: var(--space-4);
+  display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
+  border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-raised);
+}
+.canvas-actions__divider { height: 20px; width: 1px; background: var(--color-border); margin-inline: var(--space-1); }
+.canvas-groups { position: absolute; pointer-events: none; z-index: -1; }
+.canvas-group {
+  position: absolute; border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--color-surface) 40%, transparent);
+  padding: var(--space-3) var(--space-4); color: var(--color-text-muted);
+  font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: var(--tracking-caps);
+}
+.graph-edge__path { stroke: var(--color-text-faint); stroke-width: 1; opacity: 0.65; }
+.graph-edge__path[data-selected="true"], .react-flow__edge:hover .graph-edge__path { opacity: 1; stroke-width: 1.5; }
+.graph-edge__label { padding: var(--space-half) var(--space-2); font-size: var(--text-xs); border-radius: var(--radius-full); }
+.canvas-host .react-flow__minimap { width: 130px; height: 85px; border-radius: var(--radius-sm); overflow: hidden; }
+.selection-anchor { position: absolute; right: var(--space-4); top: var(--space-4); left: auto; z-index: 8; }
+.selection-panel { max-height: calc(100vh - 168px); }
+.canvas-host__empty-card { background: transparent; box-shadow: none; width: min(620px, 100%); }
+.templates { border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+@media (max-width: 1100px) {
+  .bar__doc .statusbar__group:first-child { display: none; }
+  .bar__brand { margin-inline-end: auto; }
+  .bar__follow { display: none; }
+}
+@media (max-width: 700px) {
+  .bar__checks, .bar__lenses, .bar__window { display: none; }
+  .bar__row--head { gap: var(--space-1); }
+  .canvas-actions { top: var(--space-2); left: var(--space-2); }
+  .selection-panel { width: min(336px, calc(100vw - 32px)); }
+}
+
+.graph-edge__label { pointer-events: none; }
+
+/* Reserve figure widths so the centred status strip does not move during playback. */
+.sim-overlay__strip [data-testid="overlay-flying"],
+.sim-overlay__strip [data-testid="overlay-in-system"] { min-inline-size: 14ch; }
+.sim-overlay__strip [data-testid="overlay-window"] { min-inline-size: 22ch; }
+.bar__time { inline-size: 10ch; text-align: end; }

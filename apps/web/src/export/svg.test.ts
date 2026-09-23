@@ -7,7 +7,7 @@ import { exampleGraph } from "../graph/example";
 import { NODE_KIND_ICONS } from "../graph/families";
 import { layeredLayout } from "../graph/layout";
 import { NODE_KINDS, NODE_KIND_LABELS } from "../graph/model";
-import { LabelTooLongError, annotationBox, documentToSvg, fitLabel, wrapLabel } from "./svg";
+import { exportPositions, LabelTooLongError, annotationBox, documentToSvg, fitLabel, wrapLabel } from "./svg";
 import type { ExportPalette } from "./palette";
 
 /**
@@ -252,10 +252,10 @@ describe("the SVG export", () => {
     expect(svg).toContain(">routes to<");
 
     // Every drawn vertex is either on the boundary of a card or outside every card rectangle.
-    const layout = layeredLayout(graph.nodes, graph.edges);
+    const layout = exportPositions(layeredLayout(graph.nodes, graph.edges));
     const rects = graph.nodes.map((node) => {
       const at = layout[node.id] ?? { x: 0, y: 0 };
-      return { left: at.x, top: at.y, right: at.x + 200, bottom: at.y + 220 };
+      return { left: at.x, top: at.y, right: at.x + 200, bottom: at.y + 264 };
     });
     const polyline = /<path d="M ([^"]+)" \/>/g;
     let match = polyline.exec(relationshipGroup);

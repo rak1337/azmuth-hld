@@ -30,12 +30,13 @@ export const PLAYBACK_SHORTCUTS: readonly Shortcut[] = [
 
 /** The keys that change what is being looked at. */
 export const LENS_SHORTCUTS: readonly Shortcut[] = [
+  { keys: "Drag canvas", what: "pan the view; use Shift-drag to select components" },
   { keys: "/ or space", what: "open the command palette: commands, components, all 34 kinds" },
   { keys: "T", what: "follow the request nearest the pointer" },
   { keys: "F", what: "follow the slowest request the trace reports" },
   { keys: "X", what: "follow the request that waited longest" },
   { keys: "P", what: "the Pressure lens: waiting as chip stacks, and what binds" },
-  { keys: "L", what: "the Levers lens: drag capacity on the selected station's card" },
+  { keys: "L", what: "the Levers lens: adjust capacity in the selected component panel" },
   { keys: "W", what: "present the components: the graph, walked one component at a time" },
   { keys: "1", what: "back to the Trace lens" },
   { keys: "Esc", what: "close this, or clear the selection" },

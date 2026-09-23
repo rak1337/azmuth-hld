@@ -171,10 +171,11 @@ describe("the type and spacing scales", () => {
 
   it("does not stack a metric behind an ellipsis", () => {
     // A figure or identifier a reader cannot finish reading is not a figure. Nothing on this surface
-    // ellipsises; a long label wraps or the container scrolls.
+    // ellipsises metrics; compact card names/config summaries have a full title and inspector.
     const css = readFileSync(join(REPO_ROOT, "apps", "web", "src", "styles.css"), "utf8");
     const offenders: string[] = [];
-    for (const { line, text } of declarationLines(css)) {
+    const metricsCss = css.replace(ruleFor(css, ".graph-node__label"), "").replace(ruleFor(css, ".graph-node__detail"), "");
+    for (const { line, text } of declarationLines(metricsCss)) {
       if (/text-overflow:\s*ellipsis/.test(text)) {
         offenders.push(`apps/web/src/styles.css:${String(line)} ${text.trim()}`);
       }

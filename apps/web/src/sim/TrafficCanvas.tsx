@@ -367,9 +367,9 @@ export function TrafficCanvas({
           edge.fromStationId === selectedStationId ||
           edge.toStationId === selectedStationId;
         const path = onPath(edge.fromStationId, edge.toStationId, pathStationIds);
-        context.globalAlpha = path ? (incident ? 0.5 : 0.16) : FADED_ALPHA;
+        context.globalAlpha = path ? (incident ? (pressure ? 0.5 : 0.24) : 0.08) : FADED_ALPHA;
         context.strokeStyle = edge.crossings === 0 ? current.borderStrong : current.ok;
-        context.lineWidth = Math.max(1, 1 + share * 5);
+        context.lineWidth = 1 + share * (pressure ? 5 : 1.5);
         context.beginPath();
         points.forEach((point, index) => {
           const at = screen(point);
@@ -383,6 +383,7 @@ export function TrafficCanvas({
 
         // The edge's traffic also reads as a number, so width is never the only cue. It sits at the
         // length midpoint of the route, which is never where the relationship's own label is placed.
+        if (selectedStationId === null || !incident) continue;
         const label = screen(pointAlongRoute(points, 0.5));
         context.globalAlpha = path ? (incident ? 0.95 : 0.4) : FADED_ALPHA;
         context.fillStyle = current.textMuted;

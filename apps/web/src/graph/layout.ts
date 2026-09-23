@@ -32,22 +32,14 @@ import type { Point } from "./model";
  * because the router's geometry is only honest while the card it routes around is the size it measures, and
  * a card whose content outgrows its declared height paints outside itself.
  */
-export const NODE_WIDTH = 200;
-/**
- * Node card height, matching `--node-height`.
- *
- * Raised from 220 by UI-006. The card's caption is two lines — the family above the kind — because
- * "CLIENT AND IDENTITY · EXTERNAL" measured 206px inside a 181px content box and painted 17px outside the
- * card on three of the example's eight cards. Nothing in the card is ellipsised any more either, so the
- * height also pays for a two-line component name and for a card carrying both a configuration badge and the
- * engine's bottleneck badge: the worst case measures 245px of content against 248 available.
- */
-export const NODE_HEIGHT = 264;
+export const NODE_WIDTH = 208;
+/** Compact card height, matching --node-height. Full details live in the inspector. */
+export const NODE_HEIGHT = 96;
 
 /** Horizontal gap between one tier's cards and the next tier's. */
-export const COLUMN_GAP = 52;
+export const COLUMN_GAP = 88;
 /** Vertical gap between two cards in the same tier, and the height of one routing lane. */
-export const ROW_GAP = 44;
+export const ROW_GAP = 64;
 
 const ORIGIN_X = 40;
 const ORIGIN_Y = 40;
@@ -374,6 +366,9 @@ export interface EdgeRoute {
   readonly channelY: number;
   /** Horizontal run before the first turn, distinct per lane so parallel legs never overlap. */
   readonly stub: number;
+  readonly midX?: number;
+  /** Obstacle-avoiding detour, shared by SVG edges and trace particles. */
+  readonly points?: readonly Point[];
 }
 
 /**
@@ -455,8 +450,9 @@ function withoutRepeats(points: readonly Point[]): Point[] {
  * and enter the target's left side, which is the invariant the canvas relies on.
  */
 export function orthogonalPoints(source: Point, target: Point, route: EdgeRoute): readonly Point[] {
+  if (route.points !== undefined) return route.points;
   if (!route.usesChannel) {
-    const midX = (source.x + target.x) / 2;
+    const midX = route.midX ?? (source.x + target.x) / 2;
     return withoutRepeats([source, { x: midX, y: source.y }, { x: midX, y: target.y }, target]);
   }
   const laneSourceX = source.x + route.stub;

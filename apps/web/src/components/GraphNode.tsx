@@ -14,12 +14,10 @@ import { Handle, Position, type NodeProps, type Node as FlowNode } from "@xyflow
 import type { CSSProperties } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
-import { Badge, Icon } from "@azmuth-hld/ui";
+import { Icon } from "@azmuth-hld/ui";
 
 import { NODE_KIND_CAPTIONS } from "../graph/model";
-import { familyOf, FAMILY_LABELS, kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
-import { stationMetrics, stationSeries } from "../sim/frame";
-import { ComponentInterior } from "../sim/ComponentInterior";
+import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
 import { useSimulation } from "../sim/SimulationProvider";
 import type { FrameStation } from "../sim/frame";
 
@@ -82,18 +80,8 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * keeps the canvas node list stable and the figures live.
  */
 export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
-  const { frame, report, state: simulationState } = useSimulation();
+  const { frame, state: simulationState } = useSimulation();
   const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
-  /*
-   * The interior's run-wide figures.
-   *
-   * These are read from the report rather than passed through the React Flow node list, for the reason
-   * UI-003 recorded: a node object rebuilt on every animation frame is re-adopted and rendered hidden
-   * until it is measured again. The card reads its own figures, so the node list depends only on the
-   * document, the layout and the selection.
-   */
-  const metrics = report === null ? null : stationMetrics(report, id);
-  const series = report === null ? null : stationSeries(report, id);
   const live: NodeStateSummary | undefined =
     station === null
       ? undefined
@@ -105,7 +93,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
           // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
           lowerBound: station.lowerBound,
         };
-  const bottleneck = simulationState.bottleneckStationId === data.id;
+  const bottleneck = simulationState.bottleneckStationId === id;
 
   const style = {
     "--node-accent": `var(${kindColorVar(data.kind)})`,
@@ -123,62 +111,19 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
     >
       <Handle type="target" position={Position.Left} />
       <div className="graph-node__head">
-        <span className="graph-node__icon">
-          {/* 2, not the default 1.5: the glyph sits beside the semibold label, and DESIGN_STANDARD
-              matches the stroke to the adjacent text weight. */}
-          <Icon name={NODE_KIND_ICONS[data.kind]} size={14} strokeWidth={2} />
-        </span>
-        <span className="graph-node__label" title={data.label}>
-          {data.label}
-        </span>
+        <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
+        <div className="graph-node__identity">
+          <span className="graph-node__label" title={data.label}>{data.label}</span>
+          <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
+        </div>
       </div>
-      <div className="graph-node__meta">
-        {/*
-          * Two lines, not one. "Client and identity · External" measured 206px inside a 181px content box
-          * and painted 17px outside the card; the family gets the row to itself and the kind shares the next
-          * one with the badges. Neither is ever ellipsised, and a long family name wraps rather than
-          * overflowing.
-          */}
-        <span className="graph-node__family">{FAMILY_LABELS[familyOf(data.kind)]}</span>
-        <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
-        {data.badge === null ? null : <Badge>{data.badge}</Badge>}
-        {bottleneck ? (
-          <Badge tone="warn" dot title="The engine reports this station as the most utilised">
-            bottleneck
-          </Badge>
-        ) : null}
-        {(data.lint ?? []).length === 0 ? null : (
-          // A design check, inline on the card that fails it, naming the rule it implements. It is the
-          // document's own conclusion, not a run's, so it is here before anything is simulated.
-          <Badge
-            tone="warn"
-            dot
-            title={(data.lint ?? []).join("\n")}
-          >
-            {`${String((data.lint ?? []).length)} check${(data.lint ?? []).length === 1 ? "" : "s"}`}
-          </Badge>
-        )}
-      </div>
-      <div className="graph-node__state" data-state-area={live === undefined ? "reserved" : "filled"}>
-        {live === undefined ? (
-          <span className="graph-node__reserved">No run yet, so nothing inside is reported.</span>
-        ) : (
-          <>
-            <Badge
-              tone={live.band === "saturated" ? "error" : live.band === "busy" ? "warn" : "ok"}
-              dot
-              title={`live server state: ${live.band}`}
-            >
-              {live.band}
-            </Badge>
-            <ComponentInterior
-              kind={data.kind}
-              station={station}
-              metrics={metrics}
-              series={series}
-              positionMs={frame?.position ?? 0}
-            />
-          </>
+      <div className="graph-node__summary">
+        <span className="graph-node__detail" title={data.badge ?? undefined}>{data.badge ?? ""}</span>
+        {live === undefined ? ((data.lint ?? []).length === 0 ? null :
+          <span className="graph-node__check" title={(data.lint ?? []).join("\n")} aria-label="Design checks available"><Icon name="alert" size={13} /></span>) : (
+          <span className="graph-node__live ui-tabular" data-band={live.band} title={bottleneck ? "Most utilised station in this run" : "Busy servers at the playhead"}>
+            <span className="graph-node__dot" />{live.lowerBound ? "≥ " : ""}{live.busyServers}/{live.servers} busy
+          </span>
         )}
       </div>
       <Handle type="source" position={Position.Right} />

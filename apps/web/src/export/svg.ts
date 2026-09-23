@@ -26,17 +26,21 @@ import { ICON_PATHS } from "@azmuth-hld/ui";
 
 import { FAMILY_LABELS, NODE_KIND_ICONS, familyOf, type NodeFamily } from "../graph/families";
 import {
-  NODE_HEIGHT,
-  NODE_WIDTH,
   orthogonalPoints,
-  routeEdges,
   routeLabelPoint,
-  tieredLayout,
   type EdgeRoute,
 } from "../graph/layout";
+import { readableRoutes } from "../graph/readableRoutes";
+import { NODE_HEIGHT as CANVAS_HEIGHT, ROW_GAP } from "../graph/layout";
 import { INTERIOR_LABELS, INTERIOR_QUANTITIES, interiorOf } from "../graph/interiors";
 import { NODE_KIND_CAPTIONS, RELATIONSHIP_LABELS, configurationBadge, type Point } from "../graph/model";
 import type { ExportPalette } from "./palette";
+
+// Export retains the full document-detail card, independently of compact interactive cards.
+export const EXPORT_NODE_WIDTH = 200;
+const NODE_WIDTH = EXPORT_NODE_WIDTH;
+export const EXPORT_NODE_HEIGHT = 264;
+const NODE_HEIGHT = EXPORT_NODE_HEIGHT;
 
 /** Everything a drawing needs. */
 export interface CanvasDrawingInput {
@@ -366,10 +370,9 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
   const positions: Record<NodeId, Point> =
     nodes.length === 0 || nodes.some((node) => layout[node.id] === undefined)
       ? gridPositions(nodes)
-      : (layout as Record<NodeId, Point>);
+      : exportPositions(layout);
 
-  const tiers = tieredLayout(nodes, edges);
-  const routes = routeEdges(edges, tiers);
+  const routes = readableRoutes(edges, positions, { width: NODE_WIDTH, height: NODE_HEIGHT });
 
   const cards: Card[] = nodes.map((node) => {
     const position = positions[node.id] ?? { x: 0, y: 0 };
@@ -498,6 +501,13 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
   ].join("\n");
 
   return { svg, width, height };
+}
+
+/** Expand the vertical view spacing to accommodate the export's detailed cards. */
+export function exportPositions(layout: Readonly<Record<NodeId, Point>>): Record<NodeId, Point> {
+  return Object.fromEntries(Object.entries(layout).map(([id, p]) => [id, {
+    x: p.x, y: p.y * (NODE_HEIGHT + ROW_GAP) / (CANVAS_HEIGHT + ROW_GAP),
+  }]));
 }
 
 /** Deterministic grid positions, used only when the canvas has no position for a node. */

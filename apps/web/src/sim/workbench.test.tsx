@@ -159,13 +159,16 @@ describe("a run on the example graph", () => {
     // drill-down reports, read from the frame and the report rather than from the node list.
     fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
     const primary = canvasNode("Primary database") as HTMLElement;
-    expect(within(primary).getByTestId("interior-family").textContent).toBe("Durable state");
-    expect(within(primary).getByTestId("interior-figure-waiting").textContent).toBe("4");
-    expect(within(primary).getByTestId("interior-figure-in_service").textContent).toBe("1");
-    expect(within(primary).getByTestId("interior-figure-utilisation").textContent).toBe("969 ‰");
+    expect(within(primary).queryByTestId("interior-family")).toBeNull();
+    fireEvent.click(primary);
+    const detail = screen.getByRole("region", { name: "Component interior" });
+    expect(within(detail).getByTestId("interior-family").textContent).toBe("Durable state");
+    expect(within(detail).getByTestId("interior-figure-waiting").textContent).toBe("4");
+    expect(within(detail).getByTestId("interior-figure-in_service").textContent).toBe("1");
+    expect(within(detail).getByTestId("interior-figure-utilisation").textContent).toBe("969 ‰");
     // And the quantities the engine does not report say so, rather than drawing a gauge.
-    expect(within(primary).getByTestId("interior-not-modelled").textContent).toContain("not modelled");
-    expect(within(primary).getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
+    expect(within(detail).getByTestId("interior-not-modelled").textContent).toContain("not modelled");
+    expect(within(detail).getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
       "title",
       "database internals and replication lag are not modelled",
     );
