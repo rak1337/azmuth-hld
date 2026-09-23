@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "integrator": "DeepSeek session-aa07373d-fb85-413b-b445-5ce57a3b4930",
+  "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
   "assignments": [
     {
       "task_id": "BOOT-001",
@@ -34,7 +34,8 @@
       "heartbeat_at": "2026-09-20T18:47:00Z",
       "status": "approved_by_codex_for_the_bootstrap_only_not_integrated",
       "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
-      "note": "Review remediation did not modify this candidate, so its bootstrap approval is undisturbed. Integration still requires the stack review."
+      "note": "Review remediation did not modify this candidate, so its bootstrap approval is undisturbed. Integration still requires the stack review.",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "GRAPH-001",
@@ -62,7 +63,8 @@
       "heartbeat_at": "2026-09-20T19:05:00Z",
       "status": "remediated_R07a_R09_awaiting_re_review",
       "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
-      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "UI-001",
@@ -89,7 +91,8 @@
       "heartbeat_at": "2026-09-20T19:05:00Z",
       "status": "remediated_R02_R04_R05_R06_R07b_awaiting_re_review",
       "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
-      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md"
+      "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "SIM-001",
@@ -117,7 +120,8 @@
       "status": "remediated_R01_R03_R08_awaiting_re_review",
       "codex_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
       "re_review_request": "docs/10-project/reviews/2026-09-20-codex-rereview-request.md",
-      "note": "Tip of the authorized stack; the combined candidate under re-review is this SHA."
+      "note": "Tip of the authorized stack; the combined candidate under re-review is this SHA.",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "GRAPH-002",
@@ -146,7 +150,8 @@
       "started_at": "2026-09-20T19:15:00Z",
       "heartbeat_at": "2026-09-20T20:05:00Z",
       "status": "implemented_unreviewed_awaiting_user_review",
-      "note": "Closes R07b. Adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed. The measured collection maxima exceed the declared document limit; reconciliation is returned to review."
+      "note": "Closes R07b. Adds an unauthenticated transport surface that must not be exposed before auth and rate limiting are reviewed. The measured collection maxima exceed the declared document limit; reconciliation is returned to review.",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "RENAME-001",
@@ -178,7 +183,8 @@
       "started_at": "2026-09-20T20:20:00Z",
       "heartbeat_at": "2026-09-20T20:50:00Z",
       "status": "implemented_unreviewed_awaiting_user_review",
-      "note": "ADR-0009. Applied on main (df91ccf) and on this stacked branch so recorded candidate SHAs are not rewritten. This candidate SHA is the first step; the branch tip has advanced to RENAME-002. The on-disk directory is NOT renamed: Git does not track the directory name, and the absolute worktree paths in this file therefore still read VisuLog deliberately. Renaming the directory is a user action and must be paired with updating these paths. Superseded by RENAME-002/ADR-0010."
+      "note": "ADR-0009. Applied on main (df91ccf) and on this stacked branch so recorded candidate SHAs are not rewritten. This candidate SHA is the first step; the branch tip has advanced to RENAME-002. The on-disk directory is NOT renamed: Git does not track the directory name, and the absolute worktree paths in this file therefore still read VisuLog deliberately. Renaming the directory is a user action and must be paired with updating these paths. Superseded by RENAME-002/ADR-0010.",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "RENAME-002",
@@ -210,7 +216,8 @@
       "started_at": "2026-09-20T21:05:00Z",
       "heartbeat_at": "2026-09-20T21:35:00Z",
       "status": "implemented_unreviewed_awaiting_user_review",
-      "note": "ADR-0010 supersedes ADR-0009 without rewriting it. Shares the rename branch with RENAME-001; the branch name is kept because it is a real ref. Lockfiles and generated artifacts regenerated. The on-disk directory is still not renamed."
+      "note": "ADR-0010 supersedes ADR-0009 without rewriting it. Shares the rename branch with RENAME-001; the branch name is kept because it is a real ref. Lockfiles and generated artifacts regenerated. The on-disk directory is still not renamed.",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "UI-002",
@@ -226,7 +233,8 @@
       ],
       "depends_on": [],
       "notes": "Workbench rebuild; building in a clone, delivers a bundle",
-      "candidate_sha": "b988e5e46683fcbd0545777b548bb33b68f69a2f"
+      "candidate_sha": "b988e5e46683fcbd0545777b548bb33b68f69a2f",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "SIM-002",
@@ -242,7 +250,8 @@
       ],
       "depends_on": [],
       "notes": "Multi-station model, trace and simulate route; writes directly",
-      "candidate_sha": "aee06b8b7798cb8d9b476a7872ac5623fe3cac9f"
+      "candidate_sha": "aee06b8b7798cb8d9b476a7872ac5623fe3cac9f",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
     },
     {
       "task_id": "KNOW-001",
@@ -252,9 +261,35 @@
       "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/know-001",
       "status": "integrated_unreviewed",
       "notes": "Knowledge spike; writes its own packet first",
-      "candidate_sha": "41b97781494bc6cee94df75596f22adb19669054"
+      "candidate_sha": "41b97781494bc6cee94df75596f22adb19669054",
+      "reservation_state": "historical_released_by_explicit_user_transfer"
+    },
+    {
+      "task_id": "UI-008",
+      "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
+      "base_sha": "065d038720d2413e31c4273b64d9d48e317a2586",
+      "candidate_sha": "8cc9ad13089e2969a1744412cce08820779e3a06",
+      "branch": "codex/canvas-clarity",
+      "worktree": "/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/codex-canvas",
+      "reserved_paths": [
+        "PROJECT_STATE.yaml",
+        "coordination/ASSIGNMENTS.json",
+        "docs/10-project/"
+      ],
+      "reserved_contracts": [],
+      "dependencies": [
+        "UI-008 scoped approval"
+      ],
+      "started_at": "2026-09-23T04:46:04.584046+00:00",
+      "heartbeat_at": "2026-09-23T04:46:04.584046+00:00",
+      "status": "integrating_approved_candidate"
     }
   ],
   "mode": "manual_serialized_assignments",
-  "runtime_exercised": false
+  "runtime_exercised": false,
+  "ownership_transfer": {
+    "at": "2026-09-23T04:46:04.584046+00:00",
+    "source": "Explicit user transfer to Codex, 2026-09-23",
+    "previous_assignments": "Historical records only; old owners and evidence preserved. No active DeepSeek reservations."
+  }
 }

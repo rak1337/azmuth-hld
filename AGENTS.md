@@ -17,6 +17,15 @@ Inspect Git status and the actual worktree before touching files.
 Azmuth HLD helps engineers learn, design, simulate and review systems using a shared System Graph.
 Full vision: `docs/00-product/BLUEPRINT.md`.
 
+
+## Current ownership — 2026-09-23
+
+The user transferred the whole project to Codex: “not gonna use deepseek anymore, its all on you”.
+Codex is the implementation owner, reviewer and integrator. Keep distinct plan and post-code review
+passes; do not present same-session review as independent review. No handoff to DeepSeek is required.
+Historical branches, dirty worktrees and review records remain preserved. Start with the current
+handoff in PROJECT_STATE.yaml; older task handoffs describe historical ownership.
+
 ## Current scope gate
 
 The user authorized the M0.2–M0.5 chain (GRAPH-001, UI-001, SIM-001), then GRAPH-002, then the rename
