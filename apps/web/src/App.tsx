@@ -533,6 +533,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       if (simulationState.paletteOpen || simulationState.shortcutsOpen) {
         return;
       }
+      // Enter activates a focused control. The playback shortcut only applies on the canvas/body;
+      // consuming it here would make the overlap recovery and every other button keyboard-inert.
+      if (event.key === "Enter" && target instanceof Element && target.closest("button, a, [role='button']")) {
+        return;
+      }
       // Playback keys. They move the playhead only; no key here can start a run.
       if (event.key === "Enter" || event.key.toLowerCase() === "k") {
         event.preventDefault();

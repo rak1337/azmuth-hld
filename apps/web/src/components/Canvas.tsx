@@ -1,5 +1,6 @@
 import { familyOf, FAMILY_LABELS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
+import { overlappingCardPairs } from "../graph/overlap";
 /**
  * The canvas.
  *
@@ -262,6 +263,7 @@ export function Canvas({
    * approximate. `graph/fit.ts` holds the policy; the numbers are asserted in `fit.test.ts`.
    */
   const routes = useMemo(() => readableRoutes(edges, layout), [edges, layout]);
+  const overlapPairs = useMemo(() => overlappingCardPairs(nodes.map((node) => node.id), layout), [nodes, layout]);
 
   const applyFit = useCallback(() => {
     const instance = instanceRef.current;
@@ -845,6 +847,13 @@ export function Canvas({
           <Button icon="search" onClick={() => fitViewRef.current?.()}>Fit view</Button>
         </div>
       )}
+      {overlapPairs > 0 ? (
+        <div className="canvas-overlap-hint" role="status" data-testid="canvas-overlap-hint">
+          <Icon name="info" size={14} />
+          <span>{overlapPairs === 1 ? "Two components overlap." : `${String(overlapPairs)} component pairs overlap.`} Move them apart or try Arrange.</span>
+          {onTidy === undefined ? null : <Button icon="grid" onClick={onTidy}>Arrange</Button>}
+        </div>
+      ) : null}
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <div className="canvas-host__empty-card">

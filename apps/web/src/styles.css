@@ -3265,6 +3265,18 @@ p {
   border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-raised);
 }
 .canvas-actions__divider { height: 20px; width: 1px; background: var(--color-border); margin-inline: var(--space-1); }
+.canvas-overlap-hint {
+  position: absolute; z-index: 5; top: calc(var(--space-4) + 48px); left: var(--space-4);
+  display: flex; align-items: center; gap: var(--space-2); max-width: min(480px, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text);
+  font-size: var(--text-sm);
+}
+.canvas-overlap-hint > span { flex: 1; }
+@media (max-width: 700px) {
+  .canvas-overlap-hint { top: calc(var(--space-2) + 48px); left: var(--space-2); max-width: calc(100% - 2 * var(--space-2)); }
+}
+
 .canvas-groups { position: absolute; pointer-events: none; z-index: -1; }
 .canvas-group {
   position: absolute; border: 1px solid var(--color-border); border-radius: var(--radius-lg);
