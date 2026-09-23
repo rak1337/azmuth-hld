@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-23-ui009-post-code.md](2026-09-23-ui009-post-code.md) | UI-009 scoped post-code approval at `2e250cd` |
 | [2026-09-23-ui009-pre-code.md](2026-09-23-ui009-pre-code.md) | UI-009 scoped pre-code approval |
 | [2026-09-23-current-stack-audit.md](2026-09-23-current-stack-audit.md) | Current-main R01–R09 trigger audit; no whole-stack verdict |
 | [2026-09-23-codex-canvas-review.md](2026-09-23-codex-canvas-review.md) | UI-008 bounded candidate approval, implementation guidance and overlap warning |
