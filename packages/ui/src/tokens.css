@@ -150,9 +150,12 @@
   --rail-right-max: 360px;
   /* Canvas card geometry. The layout constants in apps/web/src/graph/layout.ts must equal these, and
    * apps/web/src/graph/card-geometry.test.ts fails the build when they do not. */
-  --node-width: 208px;
-  --node-height: 96px;
+  --node-width: 192px;
+  --node-height: 76px;
   --workbench-bar-height: 56px;
+  --workbench-header-height: 62px;
+  --workbench-dock-height: 58px;
+  --component-library-width: 252px;
   --header-height: 48px;
   --status-height: 28px;
   --transport-height: 52px;

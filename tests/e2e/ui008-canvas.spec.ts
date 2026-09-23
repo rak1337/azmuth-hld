@@ -4,6 +4,7 @@ async function example(page: Page) {
   await page.goto('/');
   await page.getByTestId('load-example').click();
   await expect(page.locator('.graph-node')).toHaveCount(8);
+  await page.getByTestId('view-simulate').click();
   await expect(page.getByTestId('overlay-run-badge')).toBeVisible();
   await page.mouse.move(10, 60);
 }
@@ -46,7 +47,9 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
   await page.keyboard.press('Escape');
   const pane = page.locator('.react-flow__viewport');
   const before = await pane.getAttribute('style');
-  await page.mouse.move(500, 650); await page.mouse.down(); await page.mouse.move(560, 680, {steps:8}); await page.mouse.up();
+  const host = (await page.getByTestId('canvas-host').boundingBox())!;
+  await page.mouse.move(host.x+48, host.y+host.height-120); await page.mouse.down();
+  await page.mouse.move(host.x+108, host.y+host.height-90, {steps:8}); await page.mouse.up();
   expect(await pane.getAttribute('style')).not.toBe(before);
   await page.getByRole('button', {name:'Fit view', exact:true}).click();
   const node = page.locator('.react-flow__node', {hasText:'Application tier'});
@@ -80,6 +83,7 @@ test('large architecture fits and supports focused inspection', async ({page}, i
   await page.goto('/');
   await page.getByRole('button',{name:/Video platform/}).click();
   await expect(page.locator('.graph-node')).toHaveCount(25);
+  await page.getByTestId('view-simulate').click();
   await expect(page.getByTestId('overlay-run-badge')).toBeVisible();
   await page.mouse.move(10,60);
   await expect(page.locator('.graph-edge__label')).toHaveCount(0);

@@ -12,6 +12,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function loadExample(page: Page): Promise<void> {
   await page.getByTestId("load-example").click();
+  await page.getByTestId("view-simulate").click();
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
   await expect.poll(async () => await page.locator(".interior__figure").count(), { timeout: 60_000 }).toBeGreaterThan(0);
 }

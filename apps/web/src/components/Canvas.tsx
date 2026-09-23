@@ -704,7 +704,7 @@ export function Canvas({
           </div>
         </ViewportPortal>
         <Controls showInteractive={false} position="bottom-left" />
-        <MiniMap
+        {nodes.length > 0 ? <MiniMap
           position="bottom-right"
           pannable
           zoomable
@@ -712,7 +712,7 @@ export function Canvas({
           nodeStrokeWidth={2}
           maskColor="var(--color-scrim)"
           ariaLabel="System map"
-        />
+        /> : null}
         {traffic === null ? null : (
           <TrafficCanvas
             frame={traffic.frame}

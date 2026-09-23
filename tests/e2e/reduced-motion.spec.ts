@@ -17,6 +17,7 @@ test("keeps the whole surface readable without motion", async ({ page }) => {
   expect(reduced).toBe(true);
 
   await page.getByTestId("load-example").click();
+  await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
   if (await apply.isVisible().catch(() => false)) {

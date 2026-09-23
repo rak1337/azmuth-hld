@@ -17,6 +17,7 @@ test("the ribbon and the chip stacks stay complete, and the playhead still works
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByTestId("load-example").click();
+  await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
   if (await apply.isVisible().catch(() => false)) {

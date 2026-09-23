@@ -51,6 +51,7 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await page.getByTestId("load-example").click();
+  await page.getByTestId("view-simulate").click();
   // An unreachable validator is offered as a choice, exactly as a person would be offered it.
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

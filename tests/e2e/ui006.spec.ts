@@ -23,6 +23,7 @@ test.beforeAll(() => {
 /** Loads the worked example through the validator, as a person does. */
 async function loadExample(page: Page): Promise<void> {
   await page.getByTestId("load-example").click();
+  await page.getByTestId("view-simulate").click();
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 })

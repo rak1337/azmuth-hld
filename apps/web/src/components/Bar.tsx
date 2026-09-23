@@ -28,6 +28,10 @@ export interface BarProps {
   readonly selection: Selection | null;
   readonly validation: ValidationState;
   readonly theme: Theme;
+  readonly libraryOpen: boolean;
+  readonly viewMode: "design" | "simulate";
+  readonly onChangeView: (mode: "design" | "simulate") => void;
+  readonly onToggleLibrary: () => void;
   readonly onToggleTheme: () => void;
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
@@ -44,6 +48,10 @@ export function Bar({
   selection,
   validation,
   theme,
+  libraryOpen,
+  viewMode,
+  onChangeView,
+  onToggleLibrary,
   onToggleTheme,
   onOpenDiagnostics,
   onOpenRun,
@@ -81,6 +89,9 @@ export function Bar({
   return (
     <footer className="bar" role="group" aria-label="Simulation playback and lenses">
       <div className="bar__row bar__row--head">
+      <button type="button" className="bar__library-toggle" aria-expanded={libraryOpen} aria-controls="component-library" onClick={onToggleLibrary} data-testid="toggle-library">
+        <Icon name="grid" size={15} /> Components
+      </button>
       <div className="bar__brand">
         <span className="bar__mark" aria-hidden="true">
           <Icon name="grid" size={15} />
@@ -89,7 +100,11 @@ export function Bar({
         <h1 className="bar__title">Azmuth HLD</h1>
       </div>
 
-      <fieldset className="bar__lenses" data-testid="lens-switch">
+      <div className="bar__view-switch" role="group" aria-label="Workbench view">
+        <button type="button" aria-pressed={viewMode === "design"} onClick={() => onChangeView("design")} data-testid="view-design">Design</button>
+        <button type="button" aria-pressed={viewMode === "simulate"} onClick={() => onChangeView("simulate")} data-testid="view-simulate">Simulate</button>
+      </div>
+      {viewMode === "simulate" ? <fieldset className="bar__lenses" data-testid="lens-switch">
         <legend className="ui-visually-hidden">Lens</legend>
         {LENSES.map((lens) => (
           <button
@@ -106,7 +121,7 @@ export function Bar({
             {lens.label}
           </button>
         ))}
-      </fieldset>
+      </fieldset> : null}
 
       <div className="bar__doc">
         <StatusBar document={document} selection={selection} validation={validation} />
@@ -135,7 +150,7 @@ export function Bar({
       <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
       </div>
 
-      <div className="bar__row bar__row--transport">
+      {viewMode === "simulate" ? <div className="bar__row bar__row--transport">
       <div className="bar__transport">
         <IconButton
           icon={playing ? "pause" : "play"}
@@ -267,7 +282,7 @@ export function Bar({
               : "No playable trace: the run did not complete"}
         </span>
       )}
-      </div>
+      </div> : null}
     </footer>
   );
 }

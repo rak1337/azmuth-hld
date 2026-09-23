@@ -87,6 +87,7 @@ function canvasNode(label: string): Element {
 async function loadExample(): Promise<void> {
   render(<App />);
   fireEvent.click(screen.getByTestId("load-example"));
+  fireEvent.click(screen.getByTestId("view-simulate"));
   await waitFor(() => {
     expect(screen.getByText("8 components")).toBeInTheDocument();
   });
@@ -129,6 +130,7 @@ beforeEach(() => {
 describe("the empty state", () => {
   it("is a genuine empty state with a run affordance, and runs nothing", async () => {
     render(<App />);
+    fireEvent.click(screen.getByTestId("view-simulate"));
     // Criterion 10: an empty document is not a paragraph about future work.
     expect(screen.getByText("No run yet")).toBeInTheDocument();
     expect(screen.getByTestId("overlay-run")).toBeInTheDocument();
@@ -330,6 +332,7 @@ describe("live re-run", () => {
 
   it("stops offering a run while the document has no components", async () => {
     render(<App />);
+    fireEvent.click(screen.getByTestId("view-simulate"));
     // The document is empty, so the run affordance exists but the surface never ran anything.
     expect(simulateCalls.length).toBe(0);
     expect(screen.getByTestId("overlay-run")).toBeInTheDocument();

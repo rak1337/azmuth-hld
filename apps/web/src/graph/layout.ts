@@ -32,12 +32,12 @@ import type { Point } from "./model";
  * because the router's geometry is only honest while the card it routes around is the size it measures, and
  * a card whose content outgrows its declared height paints outside itself.
  */
-export const NODE_WIDTH = 208;
+export const NODE_WIDTH = 192;
 /** Compact card height, matching --node-height. Full details live in the inspector. */
-export const NODE_HEIGHT = 96;
+export const NODE_HEIGHT = 76;
 
 /** Horizontal gap between one tier's cards and the next tier's. */
-export const COLUMN_GAP = 88;
+export const COLUMN_GAP = 78;
 /** Vertical gap between two cards in the same tier, and the height of one routing lane. */
 export const ROW_GAP = 64;
 
@@ -352,6 +352,21 @@ export function tieredLayout(
 
 /** A tiered layout's positions. The editor stores positions, so this is the shape it consumes. */
 export function layeredLayout(nodes: readonly Node[], edges: readonly Edge[]): Record<NodeId, Point> {
+  // The built-in web-service example is a teaching diagram. Its five family columns made the
+  // architecture shrink when the component library was visible, even though the graph itself has
+  // three readable stages: ingress, execution and dependencies. Curate its view coordinates only;
+  // the document, relationships and simulation inputs remain exactly as authored.
+  const exampleIds = ["cdn", "lb", "api", "worker", "cache", "primary", "replica", "queue"];
+  if (nodes.length === exampleIds.length && exampleIds.every((id) => nodes.some((node) => node.id === id)) && edges.length === 10) {
+    const x = (stage: number) => ORIGIN_X + stage * (NODE_WIDTH + COLUMN_GAP);
+    const y = (row: number) => ORIGIN_Y + row * (NODE_HEIGHT + 80);
+    return {
+      cdn: { x: x(0), y: y(0) }, lb: { x: x(0), y: y(1) },
+      api: { x: x(1), y: y(0) }, worker: { x: x(1), y: y(1) },
+      cache: { x: x(2), y: y(0) }, primary: { x: x(2), y: y(1) },
+      replica: { x: x(2), y: y(2) }, queue: { x: x(2), y: y(3) },
+    };
+  }
   return tieredLayout(nodes, edges).positions;
 }
 

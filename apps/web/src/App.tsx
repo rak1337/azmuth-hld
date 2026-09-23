@@ -36,6 +36,7 @@ import { EXPORT_LABELS } from "./export";
 import { Bar } from "./components/Bar";
 import { SelectedInterior } from "./sim/SelectedInterior";
 import { Canvas, type AlignCommand, type CanvasTraffic } from "./components/Canvas";
+import { ComponentLibrary } from "./components/ComponentLibrary";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
 import { Inspector } from "./components/Inspector";
@@ -144,6 +145,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * them while following a request. They are reachable from the palette and from the bar, and they leave
    * again — which is the whole point of cutting five permanent regions to two.
    */
+  const [libraryOpen, setLibraryOpen] = useState(() => window.innerWidth >= 1360);
+  const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
@@ -267,8 +270,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           ? undefined
           : {
               // Spaced by more than a card, so a new component never covers an existing one's handles.
-              x: centre.x + (ordinal % 3) * 208,
-              y: centre.y + Math.floor(ordinal / 3) * 96,
+              x: centre.x + (ordinal % 3) * 192,
+              y: centre.y + Math.floor(ordinal / 3) * 76,
             };
       dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
     },
@@ -835,8 +838,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
 
   return (
-    <div className="app">
-      <main className="app__stage">
+    <div className="app" data-view={viewMode}>
+      <main className="app__stage" data-library={libraryOpen ? "open" : "closed"}>
+        <ComponentLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
+        <div className="app__canvas">
         <Canvas
           nodes={editor.document.nodes}
           edges={editor.document.edges}
@@ -851,7 +856,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onOpenPalette={() => setPaletteOpen(true)}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
-          traffic={traffic}
+          traffic={viewMode === "simulate" ? traffic : null}
           presentedNodeId={tools.presentedNodeId}
           bottleneckStationId={simulationState.bottleneckStationId}
           lintByNode={checks.byNode}
@@ -863,15 +868,16 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           nearestRequestRef={nearestRequestRef}
           selectionOverlay={selectionOverlay}
         />
-        {lens === "pressure" ? <PressureHeadline /> : null}
+        {viewMode === "simulate" && lens === "pressure" ? <PressureHeadline /> : null}
         {/*
          * The ribbon is a function of a *followed request*, so it is not on a canvas before one is followed:
          * an empty strip across the bottom of the drawing reads as a dead band, not as an instruction. It
          * never covers the empty state either, which is the one screen a first-time visitor has to be able
          * to click through. How to follow one is in the bar's note, next to the state it belongs to.
          */}
-        {frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
-        <SimulationOverlay />
+        {viewMode !== "simulate" || frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
+        {viewMode === "simulate" ? <SimulationOverlay /> : null}
+        </div>
       </main>
 
       <Bar
@@ -879,13 +885,17 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         selection={editor.selection}
         validation={validation}
         theme={theme}
+        libraryOpen={libraryOpen}
+        viewMode={viewMode}
+        onChangeView={setViewMode}
+        onToggleLibrary={() => setLibraryOpen((value) => !value)}
         onToggleTheme={() => {
           const next: Theme = theme === "dark" ? "light" : "dark";
           switchTheme(next);
           setTheme(next);
         }}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}
-        onOpenRun={() => setRunOpen(true)}
+        onOpenRun={() => { setViewMode("simulate"); setRunOpen(true); }}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
         onOpenChecks={() => setChecksOpen(true)}
