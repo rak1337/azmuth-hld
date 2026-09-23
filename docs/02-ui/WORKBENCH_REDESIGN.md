@@ -1,6 +1,6 @@
 # The workbench, redesigned: the request is the protagonist
 
-**Status:** binding design direction for UI-005, authorized by the user on 2026-09-20.
+**Status:** historical UI-005 direction. UI-010's user-authorized diagram-first rebuild supersedes its permanent-shell guidance; the Trace, Pressure and Levers feature descriptions remain implementation history.
 
 ## What is actually wrong
 

@@ -3351,7 +3351,10 @@ p {
 .bar__library-toggle { display: flex; align-items: center; gap: var(--space-2); flex: none; padding: var(--space-2) var(--space-3); font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--color-surface-hover); border: 0; border-radius: var(--radius-sm); cursor: pointer; }
 .bar__library-toggle[aria-expanded="true"] { color: var(--color-accent); background: var(--color-accent-soft); }
 .bar__brand { margin-inline-end: auto; }
-.canvas-actions { top: var(--space-3); left: var(--space-3); }
+.bar__product { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.bar__product::after { content: "/"; margin-inline-start: var(--space-2); color: var(--color-text-faint); }
+.bar__title { max-width: 25ch; white-space: normal; line-height: 1.05; overflow-wrap: anywhere; text-transform: none; }
+.canvas-actions { top: var(--space-3); left: auto; right: var(--space-3); width: 202px; flex-wrap: wrap; justify-content: end; }
 .canvas-groups { opacity: .65; }
 .graph-node { padding: var(--space-2); gap: var(--space-1); }
 .graph-node__icon { width: 30px; height: 30px; }
@@ -3361,9 +3364,11 @@ p {
 .graph-node__summary { min-height: 12px; }
 .graph-node__detail, .graph-node__live { font-size: var(--text-xs); }
 @media (max-width: 1359px) {
+  .bar__product { display: none; }
   .app__stage[data-library="open"] { grid-template-columns: minmax(0, 1fr); }
   .component-library[data-open="true"] { position: absolute; z-index: 12; inset-block: 0; inset-inline-start: 0; width: min(280px, 78vw); box-shadow: var(--shadow-overlay); }
-  .bar__command { display: none; }
+  .bar__command { padding-inline: var(--space-1); }
+  .bar__key { display: none; }
 }
 @media (max-width: 860px) {
   .bar__row--head { gap: var(--space-1); padding-inline: var(--space-2); }
@@ -3380,4 +3385,6 @@ p {
 .bar__view-switch { display: flex; gap: var(--space-half); padding: var(--space-half); border-radius: var(--radius-full); background: var(--color-surface-hover); }
 .bar__view-switch button { padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .bar__view-switch button[aria-pressed="true"] { color: var(--color-accent); background: var(--color-accent-soft); font-weight: var(--weight-semibold); }
+.app .ui-toast-viewport { left: calc(var(--component-library-width) + var(--space-4)); right: auto; }
 @media (max-width: 700px) { .bar__view-switch button { padding-inline: var(--space-2); font-size: var(--text-xs); } }
+@media (max-width: 700px) { .app .ui-toast-viewport { left: var(--space-3); } }

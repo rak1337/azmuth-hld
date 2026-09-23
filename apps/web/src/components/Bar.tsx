@@ -59,6 +59,9 @@ export function Bar({
   documentChecks,
   onOpenChecks,
 }: BarProps) {
+  const documentTitle = document.graph_id === "graph-untitled"
+    ? "Untitled system"
+    : document.graph_id.replace(/^graph-/, "").replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
   const {
     frame,
     report,
@@ -97,7 +100,8 @@ export function Bar({
           <Icon name="grid" size={15} />
         </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
-        <h1 className="bar__title">Azmuth HLD</h1>
+        <span className="bar__product">Azmuth HLD</span>
+        <h1 className="bar__title">{documentTitle}</h1>
       </div>
 
       <div className="bar__view-switch" role="group" aria-label="Workbench view">

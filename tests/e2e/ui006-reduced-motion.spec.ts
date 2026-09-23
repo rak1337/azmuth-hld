@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
+
 /**
  * The reduced-motion pass, under its own Playwright project where the preference is set before the page
  * loads — which is the only way to test it honestly, because the surface reads it at first paint.
@@ -14,7 +16,7 @@ async function loadExample(page: Page): Promise<void> {
   await page.getByTestId("load-example").click();
   await page.getByTestId("view-simulate").click();
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
-  await expect.poll(async () => await page.locator(".interior__figure").count(), { timeout: 60_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 }
 
 /**
@@ -37,33 +39,13 @@ test.describe("reduced motion", () => {
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     await loadExample(page);
 
-    const interiors = await page.evaluate(() =>
-      [...document.querySelectorAll(".graph-node")].map((card) => {
-        const interior = card.querySelector(".interior");
-        const figures = interior?.querySelectorAll(".interior__figure").length ?? 0;
-        const missing = interior?.querySelectorAll(".interior__missing").length ?? 0;
-        const declarations = [...(interior?.querySelectorAll("dt") ?? [])].map((element) => element.textContent ?? "");
-        return {
-          label: card.querySelector(".graph-node__label")?.textContent ?? null,
-          family: interior?.querySelector(".interior__family")?.textContent ?? null,
-          live: interior?.querySelector(".interior__live")?.textContent ?? null,
-          figures,
-          missing,
-          declarations,
-        };
-      }),
-    );
-
-    expect(interiors).toHaveLength(8);
-    for (const interior of interiors) {
-      expect(interior.family, interior.label ?? "").not.toBeNull();
-      expect(interior.live, interior.label ?? "").not.toBeNull();
-      // A reported figure, or a stated absence of one — never an empty interior.
-      expect(interior.figures + interior.missing, interior.label ?? "").toBeGreaterThan(0);
-      for (const declaration of interior.declarations) {
-        expect(declaration.trim().length, interior.label ?? "").toBeGreaterThan(2);
-      }
-    }
+    // UI-008 moved detail into the selection panel. Reduced motion retains that data on demand.
+    await expect(page.locator(".graph-node")).toHaveCount(8);
+    await page.getByTestId("transport-scrubber").fill("500");
+    await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
+    const interior = page.getByRole("region", { name: "Component interior" });
+    await expect(interior).toBeVisible();
+    await expect(page.getByTestId("interior-figure-waiting")).toHaveText("4");
   });
 
   test("walks the document with the dimming intact and every duration collapsed", async ({ page }) => {

@@ -12,6 +12,7 @@
 import { expect, test } from "@playwright/test";
 
 test("keeps the whole surface readable without motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const reduced = await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   expect(reduced).toBe(true);

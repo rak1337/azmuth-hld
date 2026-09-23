@@ -28,10 +28,8 @@ async function loadExample(page: Page): Promise<void> {
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 })
     .toBe(8);
-  // Wait for the run so the interiors are filled; the export paths do not need it, the reads below do.
-  await expect
-    .poll(async () => await page.locator(".interior__figure").count(), { timeout: 60_000 })
-    .toBeGreaterThan(0);
+  // UI-008 moved interiors into the selection overlay; the engine badge proves the run is ready.
+  await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 }
 
 /**
@@ -79,9 +77,10 @@ test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Start a system")).toBeVisible();
-    // The three steps, in words, are what makes an empty canvas a first-run state rather than a blank one.
-    await expect(page.getByText("Add components, and name them the way your team names them")).toBeVisible();
-    await expect(page.getByText(/Run the model: every figure the surface then shows/)).toBeVisible();
+    await page.getByTestId("toggle-library").click();
+    await expect(page.getByTestId("component-library")).toBeVisible();
+    await page.getByTestId("toggle-library").click();
+    await expect(page.getByTestId("template-picker")).toBeVisible();
     await expect(page.getByTestId("load-example")).toBeVisible();
 
     // A run prompt over an empty document would be an affordance that cannot work.

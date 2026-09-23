@@ -13,7 +13,9 @@ Recommendation, pending implementation-plan review: React + TypeScript + Vite, T
 | React Flow | Graph editing, selection, panning, zoom and keyboard foundations | Benchmark complex nodes and custom controls; do not assume accessibility is automatic |
 | Custom canvas / Pixi | Potential future dense traffic rendering | Premature editor and accessibility work; defer until measured need |
 
-## Product design direction
+## Historical product design direction
+
+The system-tree and permanent-inspector composition below predates UI-005 and UI-010. The current browser surface follows [DESIGN_STANDARD.md](DESIGN_STANDARD.md) and the active UI task packet. The stack comparison above remains useful background.
 
 Build a composed engineering workbench: system tree, central canvas, inspector and causal timeline. Use restrained neutral surfaces, a single action accent, clear typography, consistent spacing and compact but readable controls. Color must carry defined meaning and never be the only signal. Maintain design tokens for surfaces, borders, text, status, spacing, radii and motion. Light and dark themes both need contrast checks.
 
