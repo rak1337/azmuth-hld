@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-23-codex-canvas-review.md](2026-09-23-codex-canvas-review.md) | UI-008 bounded candidate approval, implementation guidance and overlap warning |
 | [PREP-001-self-check.md](PREP-001-self-check.md) | Preparation-stage self-check |
 | [BOOT-001-pre-code-override.md](BOOT-001-pre-code-override.md) | Recorded user override of the BOOT-001 pre-code review |
 | [BOOT-001-post-code-review-request.md](BOOT-001-post-code-review-request.md) | Post-code review request for BOOT-001 |
@@ -14,5 +15,4 @@
 | [2026-09-20-codex-rereview-request.md](2026-09-20-codex-rereview-request.md) | Re-review request for the corrected candidates |
 | [2026-09-20-UI-001-failure-record.md](2026-09-20-UI-001-failure-record.md) | Measured record of why the UI-001 surface was rejected |
 
-The standing verdict is CHANGES_REQUESTED against the superseded SHAs of the earlier stack. No
-candidate in this repository has been re-reviewed, integrated or marked DONE.
+The standing verdict is CHANGES_REQUESTED against the superseded SHAs of the earlier stack. The scoped UI-008 approval above does not supersede that verdict or mark the integrated product DONE.

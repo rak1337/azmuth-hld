@@ -29,3 +29,5 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 | [BOOT-001-handoff.md](BOOT-001-handoff.md) | BOOT-001 | Executable workspaces bootstrapped |
 
 New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
+
+- [UI-008 Codex handoff](UI-008-codex-handoff.md): reviewed canvas candidate and branch reconciliation instructions.
