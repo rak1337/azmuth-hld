@@ -32,6 +32,7 @@ here or from a directory index, and the integrity check fails if one is not.
 | [COORDINATION.md](09-engineering/COORDINATION.md) | more than one agent or worktree is involved |
 | [HARNESSES.md](09-engineering/HARNESSES.md) | you need to know how each harness discovers instructions |
 | [LOCAL_DEVELOPMENT.md](09-engineering/LOCAL_DEVELOPMENT.md) | you are running the stack locally |
+| [PROTOCOL_AUDIT.md](09-engineering/PROTOCOL_AUDIT.md) | you need the current local HTTP routes, checks and exposure limits |
 | [SECURITY.md](09-engineering/SECURITY.md) | you touch data classes, trust boundaries or untrusted input |
 
 ## Project state and records

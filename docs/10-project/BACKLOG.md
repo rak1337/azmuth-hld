@@ -22,6 +22,7 @@
 | UI-008 Declutter: detail off the canvas | P0 | INTEGRATED, scoped review; not DONE | Reviewed code `8cc9ad1` fast-forwarded to main at `9fa5472`; cards 264px -> <=120px, interiors into the overlay, labels only on selection; main checks recorded in the 2026-09-23 integration handoff |
 | UI-010 Diagram-first workbench rebuild | P0 | IN PROGRESS | User rejected current UI; rebuild shell, library and visual hierarchy against shared references |
 | UI-009 Overlapping-card recovery | P1 | INTEGRATED, scoped review; not DONE | Pure geometry hint and keyboard Arrange recovery reviewed at `2e250cd`, integrated as `7cf2163`; 12 targeted Chromium journeys passed on main |
+| REPO-001 Repository map and cleanup | P0 | INTEGRATED, scoped review; not DONE | Candidate `71f58a5` approved and integrated at `2fe0547`; CPU work in async handlers remains a separate transport follow-up |
 | GRAPH-004 Vocabulary gaps from real systems | P0 | AUTHORIZED, not started | WAF attachment, columnar warehouse engine, client-to-CDN |
 | KNOW-002 Reference architecture library | P0 | INTEGRATED, unreviewed | `4446cf2` merged as `ad48f04`; six architectures, all valid |
 | UI-004 Per-component interiors, tiered layout and palette | P0 | IMPLEMENTED, unreviewed | `b134cd0` on `deepseek/ui-004`; palette offers all 34 kinds and 15 relationships behind two drift gates, family tiers, interiors that say "not modelled", a request path end to end, and the capacity sweep |
