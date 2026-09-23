@@ -3298,4 +3298,4 @@ p {
 .sim-overlay__strip [data-testid="overlay-flying"],
 .sim-overlay__strip [data-testid="overlay-in-system"] { min-inline-size: 14ch; }
 .sim-overlay__strip [data-testid="overlay-window"] { min-inline-size: 22ch; }
-.bar__time { inline-size: 10ch; text-align: end; }
+.bar__time { inline-size: 10ch; text-align: start; }
