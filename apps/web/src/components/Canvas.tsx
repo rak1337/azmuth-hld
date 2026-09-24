@@ -48,8 +48,11 @@ import { kindColorVar } from "../graph/families";
 import {
   CANVAS_MAX_ZOOM,
   CANVAS_MIN_ZOOM,
+  FIT_PADDING_PX,
+  READABLE_ZOOM,
   contentBounds,
   fitViewport,
+  fittedZoom,
   reanchorViewport,
   type CanvasSize,
 } from "../graph/fit";
@@ -121,6 +124,8 @@ export interface CanvasProps {
   readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
+  /** The readable entry camera used when a newly loaded system is too wide to read at overview scale. */
+  readonly entryViewRef: MutableRefObject<(() => void) | null>;
   /** The run's traffic, or `null` when no run is loaded. */
   readonly traffic?: CanvasTraffic | null;
   /** Station the engine reports as the bottleneck, marked on its card. */
@@ -190,6 +195,7 @@ export function Canvas({
   onOpenPalette,
   viewportCentreRef,
   fitViewRef,
+  entryViewRef,
   traffic = null,
   bottleneckStationId = null,
   presentedNodeId = null,
@@ -227,11 +233,12 @@ export function Canvas({
     return () => {
       viewportCentreRef.current = null;
       fitViewRef.current = null;
+      entryViewRef.current = null;
       if (nearestRequestRef !== undefined) {
         nearestRequestRef.current = null;
       }
     };
-  }, [nearestRequestRef, viewportCentreRef, fitViewRef]);
+  }, [nearestRequestRef, viewportCentreRef, fitViewRef, entryViewRef]);
 
   /**
    * Moves the viewport, and remembers that the canvas is the one who moved it.
@@ -264,6 +271,26 @@ export function Canvas({
   const routes = useMemo(() => readableRoutes(edges, layout), [edges, layout]);
   const overlapPairs = useMemo(() => overlappingCardPairs(nodes.map((node) => node.id), layout), [nodes, layout]);
 
+  const needsReadingView = useCallback(() => {
+    const bounds = contentBounds(Object.values(layout));
+    const host = hostRef.current;
+    if (bounds === null || host === null || host.clientWidth <= 0 || host.clientHeight <= 0) return false;
+    return fittedZoom(bounds, { width: host.clientWidth, height: host.clientHeight }) < READABLE_ZOOM;
+  }, [layout]);
+
+  const applyReadingView = useCallback(() => {
+    const bounds = contentBounds(Object.values(layout));
+    const host = hostRef.current;
+    if (bounds === null || host === null || host.clientWidth <= 0 || host.clientHeight <= 0) return;
+    // Start at the source side of the system. The minimap and Overview expose the rest.
+    userMovedViewportRef.current = true;
+    applyViewport({
+      x: FIT_PADDING_PX - bounds.x,
+      y: FIT_PADDING_PX - bounds.y,
+      zoom: 1,
+    });
+  }, [applyViewport, layout]);
+
   const applyFit = useCallback(() => {
     const instance = instanceRef.current;
     const host = hostRef.current;
@@ -288,15 +315,25 @@ export function Canvas({
     const top = Math.min(bounds.y - 40, ...vertices.map(p => p.y));
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
+    userMovedViewportRef.current = false;
     applyViewport(fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
       { width: rect.width, height: rect.height }));
   }, [applyViewport, layout, edges, routes]);
+
+  const applyEntryView = useCallback(() => {
+    if (needsReadingView()) applyReadingView();
+    else applyFit();
+  }, [needsReadingView, applyReadingView, applyFit]);
 
   // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
   const applyFitRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     applyFitRef.current = applyFit;
   }, [applyFit]);
+  const applyEntryViewRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    applyEntryViewRef.current = applyEntryView;
+  }, [applyEntryView]);
 
   /**
    * A resize never leaves a card cut.
@@ -319,6 +356,9 @@ export function Canvas({
       }
       const before = previous;
       previous = next;
+      // The first observation has no prior canvas centre to preserve. Reanchoring from 0×0
+      // would move a just-applied reading camera into the lower right corner.
+      if (before.width <= 0 || before.height <= 0) return;
       const instance = instanceRef.current;
       if (instance === null) {
         return;
@@ -357,6 +397,9 @@ export function Canvas({
         id: node.id,
         type: "workbench",
         position: layout[node.id] ?? { x: index * 40, y: index * 40 },
+        // React Flow's minimap omits custom nodes until their dimensions are known.
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
         data: {
           label: node.label,
           kind: node.kind,
@@ -614,6 +657,9 @@ export function Canvas({
           fitViewRef.current = () => {
             applyFitRef.current?.();
           };
+          entryViewRef.current = () => {
+            applyEntryViewRef.current?.();
+          };
         }}
         // A move the canvas made itself is not the reader moving the view; see `applyViewport`. React Flow
         // reports a programmatic `setViewport`/`setCenter` with a null event and a gesture with a real one.
@@ -705,6 +751,7 @@ export function Canvas({
         <Controls showInteractive={false} position="bottom-left" />
         {nodes.length > 0 ? <MiniMap
           position="bottom-right"
+          style={{ width: 180, height: 120 }}
           pannable
           zoomable
           nodeColor={minimapColour}
@@ -843,7 +890,8 @@ export function Canvas({
           <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
           <span className="canvas-actions__divider" />
           <Button icon="grid" onClick={onTidy}>Arrange</Button>
-          <Button icon="search" onClick={() => fitViewRef.current?.()}>Fit view</Button>
+          {needsReadingView() ? <Button icon="search" onClick={applyReadingView}>Read from start</Button> : null}
+          <Button icon="search" onClick={() => fitViewRef.current?.()}>Overview</Button>
         </div>
       )}
       {overlapPairs > 0 ? (

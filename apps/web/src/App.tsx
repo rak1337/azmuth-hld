@@ -150,6 +150,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
+  const entryViewRef = useRef<(() => void) | null>(null);
   /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
   const nearestRequestRef = useRef<(() => number | null) | null>(null);
 
@@ -196,16 +197,22 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * re-fitted.
    */
   const fittedShapeRef = useRef<string>("");
+  const fittedGraphIdRef = useRef<string>("");
   useEffect(() => {
     const shape = `${document.graph_id}:${String(document.nodes.length)}:${String(document.edges.length)}`;
     if (fittedShapeRef.current === shape) {
       return;
     }
     fittedShapeRef.current = shape;
+    const loadedAnotherGraph = fittedGraphIdRef.current !== document.graph_id;
+    fittedGraphIdRef.current = document.graph_id;
     if (document.nodes.length === 0) {
       return;
     }
-    window.requestAnimationFrame(() => fitViewRef.current?.());
+    window.requestAnimationFrame(() => {
+      if (loadedAnotherGraph) entryViewRef.current?.();
+      else fitViewRef.current?.();
+    });
   }, [document]);
 
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
@@ -856,6 +863,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onOpenPalette={() => setPaletteOpen(true)}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
+          entryViewRef={entryViewRef}
           traffic={viewMode === "simulate" ? traffic : null}
           presentedNodeId={tools.presentedNodeId}
           bottleneckStationId={simulationState.bottleneckStationId}
