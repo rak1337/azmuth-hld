@@ -1,6 +1,6 @@
 # REPO-002 — Reconcile live repository guidance
 
-**Status:** planned; pre-code review pending. **Owner/integrator:** Codex desktop. **Worktree/branch:** `.worktrees/codex-repo-002`, `codex/repo-002`. **Base:** `dbb133f`. **Priority:** P1. **Authorization:** user's ongoing request to clean the repository, clarify frontend/backend and protocols.
+**Status:** guidance candidate `2c0580a` approved by [scoped post-code review](../reviews/2026-09-25-repo002-post-code.md); integration pending, no DONE claim. **Owner/integrator:** Codex desktop. **Worktree/branch:** `.worktrees/codex-repo-002`, `codex/repo-002`. **Base:** `dbb133f`. **Priority:** P1. **Authorization:** user's ongoing request to clean the repository, clarify frontend/backend and protocols.
 
 ## Goal
 
