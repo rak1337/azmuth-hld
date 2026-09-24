@@ -1,8 +1,8 @@
 # GRAPH-004 — Vocabulary gaps found by drawing real systems
 
-**Status:** authorized by the user's direction to make the vocabulary able to express real systems; not started.
-**Owner:** DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930
-**Branch:** `deepseek/graph-004` **Worktree:** `.worktrees/graph-004`
+**Status:** authorized by the user's direction to make the vocabulary able to express real systems; Codex pre-code review pending.
+**Owner and integrator:** Codex desktop, sole current owner.
+**Branch:** `codex/graph-004` **Worktree:** `.worktrees/codex-graph-004` **Base:** `c686966ad0bdb61a2a49cc81b9ff9c18ccf36299`
 
 ## Why this exists
 
@@ -28,14 +28,20 @@ Fix these three in the contract, through the canonical chain (ADR-0007): Rust, t
 Schema, the generated browser types, and the drift gates. Add fixtures for each, and extend the
 capability derivation rather than hand-listing rows, as GRAPH-003 did.
 
+The additive contract change must advance the current version from 0.2.0 to 0.3.0, while retaining
+acceptance of earlier 0.x documents. The warehouse value will be `clickhouse`, a concrete columnar
+engine. The route chain will permit a client to call a CDN, a CDN to route to a WAF, and a WAF to
+route to a protected component. This is a vocabulary declaration, not a performance claim.
+
 While in there, review the rest of the matrix for the same class of defect: a kind with no incoming
 route, a kind with no outgoing route, and a kind whose declared configuration contradicts what the kind
 means. Report what you find rather than fixing silently.
 
 ## Non-goals
 
-Redrawing the KNOW-002 architectures (a follow-on once the gaps close). Simulation mapping for new
-edges. Any change to validation semantics beyond what these triples need.
+Redrawing all KNOW-002 architectures (a follow-on once the gaps close). Criterion 4 permits one minimal
+document update to prove the missing hop. No new simulation metrics or special mapping for new edges.
+No validation-semantic change beyond the required additive capabilities and engine value.
 
 ## Acceptance criteria
 
