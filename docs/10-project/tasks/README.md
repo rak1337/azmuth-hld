@@ -23,7 +23,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-008 | [UI-008.md](UI-008.md) | Scoped review; integrated into main at `9fa5472`, not DONE |
 | UI-010 | [UI-010.md](UI-010.md) | Scoped review; integrated into main at `0aa1941`, not DONE |
 | UI-011 | [UI-011.md](UI-011.md) | Integrated with scoped review at `aa0e59b`; not DONE |
-| UI-012 | [UI-012.md](UI-012.md) | In progress; large graph readable entry view |
+| UI-012 | [UI-012.md](UI-012.md) | Scoped review; integrated at `7ac4bb7`, not DONE; visual follow-up remains |
 | UI-009 | [UI-009.md](UI-009.md) | Scoped review; integrated into main at `7cf2163`, not DONE |
 | REPO-001 | [REPO-001.md](REPO-001.md) | Scoped review; integrated into main at `2fe0547`, not DONE |
 | KNOW-001 | [KNOW-001.md](KNOW-001.md) | Implemented on `deepseek/know-001`, unreviewed; packet states the delegated authorization |

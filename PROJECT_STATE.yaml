@@ -22,10 +22,10 @@
   "status": {
     "last_updated": "2026-09-24",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "graph004_vocabulary_integrated_ui012_legibility_open; earlier_combined_stack_review_open"
+    "health": "graph004_and_ui012_integrated_main_checks_green; earlier_combined_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "UI_012_AND_COMBINED_REVIEW",
+  "current_task": "COMBINED_REVIEW_AND_UI_FOLLOWUP",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -363,7 +363,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-24-graph004-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-25-ui012-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -405,14 +405,19 @@
       "packet": "docs/10-project/tasks/API-001.md",
       "status": "integrated_into_main_scoped_review_not_done",
       "note": "Candidate 3e80038 integrated at 1e29abb; shared two-job CPU admission, 503 retry hint and blocking-pool execution. Public exposure remains unapproved."
+    },
+    "UI-012": {
+      "packet": "docs/10-project/tasks/UI-012.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Product candidate dfbcb1d integrated at 7ac4bb7; 1:1 large-graph entry, populated minimap, full Chromium 96 passed/11 pre-existing skips. UI012-R01 visual follow-up and combined review remain open."
     }
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "main after GRAPH-004 integration",
+    "selected_branch": "main after UI-012 integration",
     "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
-    "next": "Improve large-reference canvas legibility in UI-012; then combined stack re-review."
+    "next": "Continue visual follow-up and combined stack review; reconcile stale live docs and scope records."
   }
 }
