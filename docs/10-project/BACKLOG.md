@@ -23,6 +23,7 @@
 | UI-008 Declutter: detail off the canvas | P0 | INTEGRATED, scoped review; not DONE | Reviewed code `8cc9ad1` fast-forwarded to main at `9fa5472`; cards 264px -> <=120px, interiors into the overlay, labels only on selection; main checks recorded in the 2026-09-23 integration handoff |
 | UI-010 Diagram-first workbench rebuild | P0 | INTEGRATED, scoped review; not DONE | Candidate `2052fc7` approved and integrated at `0aa1941`; main checks and 21 focused browser journeys passed; historical suite rebaseline remains open |
 | UI-011 Current workbench browser rebaseline | P0 | INTEGRATED, scoped review; not DONE | Candidate `cbf7921` integrated at `aa0e59b`; Chromium 93 passed, 11 skipped |
+| UI-012 Large-graph readable entry view | P1 | IN PROGRESS | 25-component references load at readable scale with explicit overview and minimap navigation |
 | UI-009 Overlapping-card recovery | P1 | INTEGRATED, scoped review; not DONE | Pure geometry hint and keyboard Arrange recovery reviewed at `2e250cd`, integrated as `7cf2163`; 12 targeted Chromium journeys passed on main |
 | REPO-001 Repository map and cleanup | P0 | INTEGRATED, scoped review; not DONE | Candidate `71f58a5` approved and integrated at `2fe0547`; CPU work in async handlers remains a separate transport follow-up |
 | GRAPH-004 Vocabulary gaps from real systems | P0 | AUTHORIZED, not started | WAF attachment, columnar warehouse engine, client-to-CDN |

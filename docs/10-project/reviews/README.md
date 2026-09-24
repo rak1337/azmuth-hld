@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-24-ui012-pre-code.md](2026-09-24-ui012-pre-code.md) | UI-012 readable entry view plan approval |
 | [2026-09-24-graph004-post-code.md](2026-09-24-graph004-post-code.md) | GRAPH-004 scoped approval at `1569aa2`; large-reference UI finding remains |
 | [2026-09-24-graph004-pre-code.md](2026-09-24-graph004-pre-code.md) | GRAPH-004 additive vocabulary and version plan approval |
 | [2026-09-24-api001-post-code.md](2026-09-24-api001-post-code.md) | API-001 scoped approval of bounded local CPU transport candidate |
