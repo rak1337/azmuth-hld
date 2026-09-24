@@ -8,7 +8,7 @@ The initial REPO-001 map exists, but live guidance still calls the implemented 0
 
 ## Scope and boundaries
 
-Correct only living guidance and status indexes: root README, docs map, harness guide, backlog, and state authorization wording. Preserve immutable review/handoff records, ADRs, historical task packets, adapter files and milestone-specific Playwright configs. The latter are still referenced by `scripts/verify_candidate.sh` or historical reproduction. No product code, schema, HTTP route, simulation semantics, dependency or deployment change. Do not retroactively characterize historical work as authorized or approved; describe its current review status.
+Correct only living guidance and status indexes: root README, docs map, harness guide, backlog, state authorization wording, `content/README.md`, `infra/README.md`, and the status preface of `docs/10-project/milestones/M0.1.md`. Preserve the milestone's historical body, immutable review/handoff records, ADRs, historical task packets, adapter files and milestone-specific Playwright configs. The latter are still referenced by `scripts/verify_candidate.sh` or historical reproduction. No product code, schema, HTTP route, simulation semantics, dependency or deployment change. Do not retroactively characterize historical work as authorized or approved; describe its current review status.
 
 ## Acceptance
 
