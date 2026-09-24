@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-24-api001-post-code.md](2026-09-24-api001-post-code.md) | API-001 scoped approval of bounded local CPU transport candidate |
 | [2026-09-24-api001-pre-code.md](2026-09-24-api001-pre-code.md) | API-001 bounded CPU boundary plan approval |
 | [2026-09-24-ui011-post-code.md](2026-09-24-ui011-post-code.md) | UI-011 scoped approval of browser rebaseline candidate `cbf7921` |
 | [2026-09-24-ui011-pre-code.md](2026-09-24-ui011-pre-code.md) | UI-011 bounded browser rebaseline pre-code review |
