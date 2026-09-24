@@ -17,7 +17,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | SIM-003 | [SIM-003.md](SIM-003.md) | Authorized, not started |
 | UI-004 | [UI-004.md](UI-004.md) | Authorized, blocked on GRAPH-003 and SIM-003 |
 | KNOW-002 | [KNOW-002.md](KNOW-002.md) | Authorized, blocked on GRAPH-003 |
-| GRAPH-004 | [GRAPH-004.md](GRAPH-004.md) | Authorized, not started; vocabulary gaps found by drawing real systems |
+| GRAPH-004 | [GRAPH-004.md](GRAPH-004.md) | Scoped review; integrated at `0d4173f`, not DONE; large-reference legibility remains |
 | UI-005 | [UI-005.md](UI-005.md) | Authorized, not started; request-first redesign per the workbench redesign document |
 | UI-006 | [UI-006.md](UI-006.md) | Authorized, not started; templates, presentation mode, export, iconography, canvas table stakes |
 | UI-008 | [UI-008.md](UI-008.md) | Scoped review; integrated into main at `9fa5472`, not DONE |

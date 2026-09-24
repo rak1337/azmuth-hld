@@ -1,6 +1,6 @@
 # GRAPH-004 — Vocabulary gaps found by drawing real systems
 
-**Status:** candidate `1569aa2` reviewed with [scoped post-code approval](../reviews/2026-09-24-graph004-post-code.md); integration pending, no DONE claim.
+**Status:** candidate `1569aa2` reviewed with [scoped post-code approval](../reviews/2026-09-24-graph004-post-code.md) and integrated into main at `0d4173f`; no DONE claim.
 **Owner and integrator:** Codex desktop, sole current owner.
 **Branch:** `codex/graph-004` **Worktree:** `.worktrees/codex-graph-004` **Base:** `c686966ad0bdb61a2a49cc81b9ff9c18ccf36299`
 
