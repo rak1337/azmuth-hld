@@ -18,6 +18,7 @@
 
 use axum::Json;
 use axum::body::Bytes;
+use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES};
@@ -27,11 +28,11 @@ use azmuth_hld_simulation::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::is_json_content_type;
 use crate::simulate::{
     AppliedCap, MAX_BUCKETS, MAX_RETAINED_TRACE_EVENTS, MAX_RUN_DURATION_MS,
     MAX_SCHEDULED_ARRIVALS, Refusal, RefusalCode, SimulationOutcome, refusal_from_model_error,
 };
+use crate::{ApiState, is_json_content_type, run_cpu};
 
 /// Path of the capacity route.
 pub const CAPACITY_PATH: &str = "/graphs/capacity";
@@ -241,7 +242,18 @@ fn refusal_response(contract_version_seen: Option<String>, refusal: Refusal) -> 
 /// The handler composes: it reads the body, applies the transport bounds, expands the sweep, derives
 /// the model once so the work the sweep demands can be bounded, and then hands everything to the
 /// analysis. It holds no state and cannot partially apply anything.
-pub async fn capacity_graph(headers: HeaderMap, body: Bytes) -> Response {
+pub async fn capacity_graph(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if !is_json_content_type(&headers) {
+        return capacity_graph_sync(headers, body);
+    }
+    run_cpu(state, move || capacity_graph_sync(headers, body)).await
+}
+
+fn capacity_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
     if !is_json_content_type(&headers) {
         let response =
             CapacityResponse::unparseable("request content type must be application/json");

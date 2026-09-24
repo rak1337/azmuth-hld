@@ -19,6 +19,7 @@
 
 use axum::Json;
 use axum::body::Bytes;
+use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES};
@@ -28,7 +29,7 @@ use azmuth_hld_simulation::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::is_json_content_type;
+use crate::{ApiState, is_json_content_type, run_cpu};
 
 /// Path of the simulation route.
 pub const SIMULATE_PATH: &str = "/graphs/simulate";
@@ -408,7 +409,18 @@ fn refusal_response(contract_version_seen: Option<String>, refusal: Refusal) -> 
 /// The handler composes: it reads the body, applies the transport bounds, asks the domain to derive
 /// and execute the model, and echoes what the engine reported. It holds no state and cannot partially
 /// apply anything.
-pub async fn simulate_graph(headers: HeaderMap, body: Bytes) -> Response {
+pub async fn simulate_graph(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if !is_json_content_type(&headers) {
+        return simulate_graph_sync(headers, body);
+    }
+    run_cpu(state, move || simulate_graph_sync(headers, body)).await
+}
+
+fn simulate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
     if !is_json_content_type(&headers) {
         let response =
             SimulationResponse::unparseable("request content type must be application/json");

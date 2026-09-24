@@ -9,14 +9,18 @@
 //! engine reported, and `POST /graphs/capacity`, which sweeps the same model across a declared range
 //! of offered loads and returns the modelled saturation, headroom and re-simulated scaling guidance.
 
+use std::sync::Arc;
+
 use axum::body::Bytes;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{HeaderMap, StatusCode, header::CONTENT_TYPE};
+use axum::extract::State;
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header::CONTENT_TYPE, header::RETRY_AFTER};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
 use serde::Serialize;
+use tokio::sync::Semaphore;
 
 mod capacity;
 mod simulate;
@@ -43,6 +47,51 @@ pub const ENV_ADDR: &str = "AZMUTH_HLD_API_ADDR";
 
 /// Path of the semantic validation route.
 pub const VALIDATE_PATH: &str = "/graphs/validate";
+
+/// CPU jobs admitted concurrently by one local API process. Admission never queues.
+pub const MAX_CONCURRENT_CPU_JOBS: usize = 2;
+
+/// Shared transport admission state; every CPU route uses the same budget.
+#[derive(Clone)]
+pub struct ApiState {
+    cpu_jobs: Arc<Semaphore>,
+}
+
+impl Default for ApiState {
+    fn default() -> Self {
+        Self {
+            cpu_jobs: Arc::new(Semaphore::new(MAX_CONCURRENT_CPU_JOBS)),
+        }
+    }
+}
+
+/// Executes admitted CPU work without occupying an async runtime worker.
+async fn run_cpu<F>(state: ApiState, work: F) -> Response
+where
+    F: FnOnce() -> Response + Send + 'static,
+{
+    let Ok(permit) = state.cpu_jobs.try_acquire_owned() else {
+        let mut response =
+            (StatusCode::SERVICE_UNAVAILABLE, "CPU job budget is full").into_response();
+        response
+            .headers_mut()
+            .insert(RETRY_AFTER, HeaderValue::from_static("1"));
+        return response;
+    };
+    match tokio::task::spawn_blocking(move || {
+        // The worker owns the permit even if the HTTP future is cancelled.
+        let _permit = permit;
+        work()
+    })
+    .await
+    {
+        Ok(response) => response,
+        Err(error) => {
+            tracing::error!(%error, "CPU job failed");
+            (StatusCode::INTERNAL_SERVER_ERROR, "CPU job failed").into_response()
+        }
+    }
+}
 
 /// Liveness response for the process boundary.
 ///
@@ -89,7 +138,18 @@ pub(crate) fn is_json_content_type(headers: &HeaderMap) -> bool {
 /// status code — 413 for an oversized body and 415 for a non-JSON content type.
 ///
 /// The route is stateless: it holds no document, writes nothing and cannot partially apply anything.
-pub async fn validate_graph(headers: HeaderMap, body: Bytes) -> Response {
+pub async fn validate_graph(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if !is_json_content_type(&headers) {
+        return validate_graph_sync(headers, body);
+    }
+    run_cpu(state, move || validate_graph_sync(headers, body)).await
+}
+
+fn validate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
     if !is_json_content_type(&headers) {
         let report = ValidationReport::unparseable("request content type must be application/json");
         return (StatusCode::UNSUPPORTED_MEDIA_TYPE, Json(report)).into_response();
@@ -127,11 +187,126 @@ pub async fn validate_graph(headers: HeaderMap, body: Bytes) -> Response {
 /// Four routes exist: liveness, stateless validation, stateless simulation and stateless capacity
 /// analysis. No graph storage, mutation or persistence route exists, and none is planned here.
 pub fn router() -> Router {
+    router_with_state(ApiState::default())
+}
+
+fn router_with_state(state: ApiState) -> Router {
     Router::new()
         .route("/health", get(health))
         .route(VALIDATE_PATH, post(validate_graph))
         .route(SIMULATE_PATH, post(simulate_graph))
         .route(CAPACITY_PATH, post(capacity_graph))
+        .with_state(state)
         .layer(DefaultBodyLimit::max(MAX_DOCUMENT_BYTES))
         .layer(tower_http::trace::TraceLayer::new_for_http())
+}
+
+#[cfg(test)]
+mod cpu_tests {
+    use std::sync::{Arc, mpsc};
+
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode, header::RETRY_AFTER};
+    use axum::response::IntoResponse;
+    use azmuth_hld_domain::MAX_DOCUMENT_BYTES;
+    use tokio::sync::{Semaphore, oneshot};
+    use tower::ServiceExt;
+
+    use super::{
+        ApiState, CAPACITY_PATH, SIMULATE_PATH, VALIDATE_PATH, router_with_state, run_cpu,
+    };
+
+    #[tokio::test]
+    async fn all_cpu_routes_share_admission_and_health_stays_available() {
+        let state = ApiState {
+            cpu_jobs: Arc::new(Semaphore::new(1)),
+        };
+        let _held = state
+            .cpu_jobs
+            .clone()
+            .try_acquire_owned()
+            .expect("permit held");
+        let router = router_with_state(state);
+
+        for path in [VALIDATE_PATH, SIMULATE_PATH, CAPACITY_PATH] {
+            let request = Request::builder()
+                .method("POST")
+                .uri(path)
+                .header("content-type", "application/json")
+                .body(Body::from("{}"))
+                .expect("request builds");
+            let response = router
+                .clone()
+                .oneshot(request)
+                .await
+                .expect("route responds");
+            assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE, "{path}");
+            assert_eq!(
+                response.headers().get(RETRY_AFTER).expect("retry hint"),
+                "1"
+            );
+
+            let wrong_type = Request::builder()
+                .method("POST")
+                .uri(path)
+                .header("content-type", "text/plain")
+                .body(Body::from("{}"))
+                .expect("request builds");
+            let response = router
+                .clone()
+                .oneshot(wrong_type)
+                .await
+                .expect("route responds");
+            assert_eq!(
+                response.status(),
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "{path}"
+            );
+
+            let oversized = Request::builder()
+                .method("POST")
+                .uri(path)
+                .header("content-type", "application/json")
+                .body(Body::from(vec![b' '; MAX_DOCUMENT_BYTES + 1]))
+                .expect("request builds");
+            let response = router
+                .clone()
+                .oneshot(oversized)
+                .await
+                .expect("route responds");
+            assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE, "{path}");
+        }
+
+        let health = Request::builder()
+            .uri("/health")
+            .body(Body::empty())
+            .expect("request builds");
+        let response =
+            tokio::time::timeout(std::time::Duration::from_secs(2), router.oneshot(health))
+                .await
+                .expect("health is responsive")
+                .expect("health responds");
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn cancelled_caller_does_not_release_a_running_worker_permit() {
+        let state = ApiState {
+            cpu_jobs: Arc::new(Semaphore::new(1)),
+        };
+        let (started_tx, started_rx) = oneshot::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let caller = tokio::spawn(run_cpu(state.clone(), move || {
+            let _ = started_tx.send(());
+            release_rx.recv().expect("worker is released");
+            StatusCode::OK.into_response()
+        }));
+        started_rx.await.expect("worker started");
+        caller.abort();
+        let _ = caller.await;
+
+        let response = run_cpu(state, || StatusCode::OK.into_response()).await;
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        release_tx.send(()).expect("worker is released");
+    }
 }
