@@ -10,6 +10,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | Task | Packet | Status |
 |---|---|---|
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
+| REPO-002 | [REPO-002.md](REPO-002.md) | In progress; reconcile live repository guidance |
 | UI-002 | [UI-002.md](UI-002.md) | Authorized, not started |
 | SIM-002 | [SIM-002.md](SIM-002.md) | Authorized, not started |
 | UI-003 | [UI-003.md](UI-003.md) | Authorized, blocked on UI-002 and SIM-002 |

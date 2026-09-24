@@ -5,6 +5,7 @@
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
+| REPO-002 Live repository guidance reconciliation | P1 | IN PROGRESS | Correct current map, scope wording and stale index labels; preserve historical records |
 | PREP-001 Documentation and coordination | P0 | DONE | Preparation evidence in `reviews/PREP-001-self-check.md` |
 | BOOT-001 Executable workspaces | P0 | APPROVED (bootstrap only) | Codex approved `d20fb27` for the bootstrap; not integrated |
 | GRAPH-001 System Graph contract v0 | P0 | REMEDIATED, awaiting re-review | `35e3a53` on `deepseek/graph-001`; R07a and R09 fixed |

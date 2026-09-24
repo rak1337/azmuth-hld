@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-25-repo002-pre-code.md](2026-09-25-repo002-pre-code.md) | REPO-002 live guidance reconciliation plan approval |
 | [2026-09-25-ui012-post-code.md](2026-09-25-ui012-post-code.md) | UI-012 scoped integration approval at `dfbcb1d`; visual follow-up remains |
 | [2026-09-25-ui012-plan-amendment.md](2026-09-25-ui012-plan-amendment.md) | UI-012 1:1 entry and populated minimap plan amendment |
 | [2026-09-24-ui012-pre-code.md](2026-09-24-ui012-pre-code.md) | UI-012 readable entry view plan approval |
