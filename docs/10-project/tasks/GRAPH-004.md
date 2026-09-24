@@ -1,6 +1,6 @@
 # GRAPH-004 — Vocabulary gaps found by drawing real systems
 
-**Status:** authorized by the user's direction to make the vocabulary able to express real systems; Codex [pre-code review](../reviews/2026-09-24-graph004-pre-code.md) APPROVED.
+**Status:** candidate `1569aa2` reviewed with [scoped post-code approval](../reviews/2026-09-24-graph004-post-code.md); integration pending, no DONE claim.
 **Owner and integrator:** Codex desktop, sole current owner.
 **Branch:** `codex/graph-004` **Worktree:** `.worktrees/codex-graph-004` **Base:** `c686966ad0bdb61a2a49cc81b9ff9c18ccf36299`
 
@@ -56,3 +56,7 @@ No validation-semantic change beyond the required additive capabilities and engi
 ## Authorization and review gates
 
 Authorized by the user's direction. No integration or DONE without review at the recorded SHA.
+
+## Candidate evidence
+
+The exact product candidate is `1569aa27496ca9509e8c97387b075530f783c06f`. Verification and matrix audit are in [GRAPH-004 evidence](../evidence/graph-004/README.md). A separate UI-012 readability finding remains for the large video reference.
