@@ -12,10 +12,12 @@
  * 1440x900 in both themes, from the same run the assertions use.
  */
 
+import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /** Where the captures this task inspected are written. */
-const EVIDENCE = "docs/10-project/evidence/ui-005";
+const EVIDENCE = "test-results/ui-005-current";
+test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 /**
  * Opens the workbench and waits for the surface to exist.

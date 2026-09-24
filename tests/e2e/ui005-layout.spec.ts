@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-const EVIDENCE = join(process.cwd(), "docs", "10-project", "evidence", "ui-005");
+const EVIDENCE = join(process.cwd(), "test-results", "ui-005-current");
 
 const VIEWPORTS = [
   { name: "1440x900", width: 1440, height: 900 },
@@ -79,6 +79,8 @@ async function measure(page: Page) {
     const canvasHost = document.querySelector(".canvas-host");
     /** The canvas is panned and zoomed, so its inner boxes are not judged by the viewport. */
     const inCanvas = (element: Element) => canvasHost !== null && element !== canvasHost && canvasHost.contains(element);
+    /** UI-010's component list is independently scrollable; offscreen rows are reachable by scrolling. */
+    const inLibraryList = (element: Element) => element.closest(".component-library__list") !== null && !element.classList.contains("component-library__list");
     /** Deliberately clipped: `clip-path` is how the visually-hidden utility removes a node from the page. */
     const hiddenUtility = (element: Element) =>
       element.classList.contains("ui-visually-hidden") ||
@@ -95,7 +97,7 @@ async function measure(page: Page) {
     const beyondViewport: ReturnType<typeof describe>[] = [];
     const clipped: (ReturnType<typeof describe> & { axis: "x" | "y" })[] = [];
     for (const element of document.querySelectorAll("body *")) {
-      if (inCanvas(element) || hiddenUtility(element) || !visible(element)) {
+      if (inCanvas(element) || inLibraryList(element) || hiddenUtility(element) || !visible(element)) {
         continue;
       }
       const rect = element.getBoundingClientRect();

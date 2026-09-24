@@ -110,6 +110,7 @@ test.describe("reduced motion", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     // The canvas keeps every card and every interior across the flip.
     await expect(page.locator(".graph-node")).toHaveCount(8);
-    await expect(page.locator(".interior__family").first()).toBeVisible();
+    await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
+    await expect(page.getByRole("region", { name: "Component interior" }).locator(".interior__family")).toBeVisible();
   });
 });

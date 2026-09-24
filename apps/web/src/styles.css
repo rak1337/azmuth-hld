@@ -3383,8 +3383,9 @@ p {
 .app[data-view="design"] .graph-node__live { display: none; }
 .app[data-view="design"] .graph-node__detail { color: var(--color-text-muted); }
 .bar__view-switch { display: flex; gap: var(--space-half); padding: var(--space-half); border-radius: var(--radius-full); background: var(--color-surface-hover); }
-.bar__view-switch button { padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.bar__view-switch button { padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .bar__view-switch button[aria-pressed="true"] { color: var(--color-accent); background: var(--color-accent-soft); font-weight: var(--weight-semibold); }
+[data-theme="light"] .bar__view-switch button[aria-pressed="true"] { color: var(--color-accent-hover); }
 .app .ui-toast-viewport { left: calc(var(--component-library-width) + var(--space-4)); right: auto; }
 @media (max-width: 700px) { .bar__view-switch button { padding-inline: var(--space-2); font-size: var(--text-xs); } }
 @media (max-width: 700px) { .app .ui-toast-viewport { left: var(--space-3); } }

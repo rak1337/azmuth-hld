@@ -8,10 +8,12 @@
  * something is moving.
  */
 
+import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 /** Where the capture this pass inspected is written. */
-const EVIDENCE = "docs/10-project/evidence/ui-004";
+const EVIDENCE = "test-results/ui-004-current";
+test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 test("every interior stays complete, and the playhead still works", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -38,21 +40,25 @@ test("every interior stays complete, and the playhead still works", async ({ pag
   expect(count).toBe(8);
   for (let index = 0; index < count; index += 1) {
     const card = cards.nth(index);
-    await expect(card.getByTestId("interior")).toBeVisible();
+    await card.click({ force: true });
+    const interior = page.getByRole("region", { name: "Component interior" });
+    await expect(interior).toBeVisible();
     // Complete: a family heading, a reported live figure, at least one reported number, a sparkline or
     // a stated absence of buckets, and the unmodelled list where the family has one.
-    await expect(card.getByTestId("interior-family")).not.toBeEmpty();
-    await expect(card.getByTestId("interior-live")).not.toBeEmpty();
-    expect(await card.getByTestId("interior").locator("dd").count()).toBeGreaterThan(0);
-    const sparkline = await card.getByTestId("interior-spark").count();
-    const empty = await card.getByTestId("interior-spark-empty").count();
+    await expect(interior.getByTestId("interior-family")).not.toBeEmpty();
+    await expect(interior.getByTestId("interior-live")).not.toBeEmpty();
+    expect(await interior.locator("dd").count()).toBeGreaterThan(0);
+    const sparkline = await interior.getByTestId("interior-spark").count();
+    const empty = await interior.getByTestId("interior-spark-empty").count();
     expect(sparkline + empty).toBeGreaterThan(0);
   }
 
   // The database's figures are still the run's, not a reduced-motion substitute.
   const database = page.locator(".react-flow__node", { hasText: "Primary database" }).first();
-  await expect(database.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
-  await expect(database.getByTestId("interior-not-modelled")).toContainText("not modelled");
+  await database.click({ force: true });
+  const selectedInterior = page.getByRole("region", { name: "Component interior" });
+  await expect(selectedInterior.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
+  await expect(selectedInterior.getByTestId("interior-not-modelled")).toContainText("not modelled");
 
   await page.screenshot({ path: `${EVIDENCE}/14-reduced-motion-1440x900.png` });
 });

@@ -8,10 +8,12 @@
  * moves.
  */
 
+import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 /** Where the capture this pass inspected is written. */
-const EVIDENCE = "docs/10-project/evidence/ui-005";
+const EVIDENCE = "test-results/ui-005-current";
+test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 test("the ribbon and the chip stacks stay complete, and the playhead still works", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

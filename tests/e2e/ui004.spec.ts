@@ -11,14 +11,16 @@
  * at 1440x900 in both themes, from the same run the assertions use.
  */
 
+import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /** Where the captures this task inspected are written. */
-const EVIDENCE = "docs/10-project/evidence/ui-004";
+const EVIDENCE = "test-results/ui-004-current";
+test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 /** The card geometry the router uses, mirrored from `graph/layout.ts`. */
-const NODE_WIDTH = 200;
-const NODE_HEIGHT = 220;
+const NODE_WIDTH = 192;
+const NODE_HEIGHT = 76;
 
 /**
  * Opens the command palette.
@@ -151,15 +153,15 @@ test.describe("the example lays out as tiers", () => {
     expect(drawn.nodes.length).toBe(8);
     expect(drawn.edges.length).toBe(10);
 
-    // Tiers, not a diagonal: several distinct columns and rows.
-    expect(new Set(drawn.nodes.map((node) => Math.round(node.x))).size).toBeGreaterThanOrEqual(4);
+    // UI-010 curates this example into ingress, compute and dependency stages.
+    expect(new Set(drawn.nodes.map((node) => Math.round(node.x))).size).toBeGreaterThanOrEqual(3);
     expect(new Set(drawn.nodes.map((node) => Math.round(node.y))).size).toBeGreaterThanOrEqual(3);
-    // The client tier is left of routing, which is left of compute, data and messaging.
+    // Ingress is left of compute, which is left of data and messaging.
     const columnOf = (label: string) => drawn.nodes.find((node) => node.label.includes(label))!.x;
-    expect(columnOf("Edge CDN")).toBeLessThan(columnOf("Edge load balancer"));
+    expect(columnOf("Edge CDN")).toBe(columnOf("Edge load balancer"));
     expect(columnOf("Edge load balancer")).toBeLessThan(columnOf("Application tier"));
     expect(columnOf("Application tier")).toBeLessThan(columnOf("Primary database"));
-    expect(columnOf("Primary database")).toBeLessThan(columnOf("Job queue"));
+    expect(columnOf("Primary database")).toBe(columnOf("Job queue"));
 
     // Every segment is orthogonal, and none passes through a card.
     const crossings: string[] = [];
@@ -198,36 +200,41 @@ test.describe("a run shows what is inside each component", () => {
     await loadExampleAndRun(page);
     await page.getByTestId("transport-scrubber").fill("500");
 
-    // Every card with a run draws an interior: none is a dead panel.
+    // UI-008 moved full interiors into selection detail. Every example card remains inspectable.
     const cards = page.locator(".react-flow__node");
     const count = await cards.count();
     expect(count).toBe(8);
     for (let index = 0; index < count; index += 1) {
-      await expect(cards.nth(index).getByTestId("interior")).toBeVisible();
+      await cards.nth(index).click({ force: true });
+      await expect(page.getByRole("region", { name: "Component interior" })).toBeVisible();
     }
 
     // The database interior reports the engine's measured figures and refuses to invent the rest.
     const database = canvasNode(page, "Primary database");
-    await expect(database.getByTestId("interior-family")).toHaveText("Durable state");
-    await expect(database.getByTestId("interior-figure-waiting")).toHaveText("4");
-    await expect(database.getByTestId("interior-figure-in_service")).toHaveText("1");
-    await expect(database.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
-    await expect(database.getByTestId("interior-not-modelled")).toContainText("not modelled");
-    await expect(database.getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
+    await database.click({ force: true });
+    const interior = page.getByRole("region", { name: "Component interior" });
+    await expect(interior.getByTestId("interior-family")).toHaveText("Durable state");
+    await expect(interior.getByTestId("interior-figure-waiting")).toHaveText("4");
+    await expect(interior.getByTestId("interior-figure-in_service")).toHaveText("1");
+    await expect(interior.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
+    await expect(interior.getByTestId("interior-not-modelled")).toContainText("not modelled");
+    await expect(interior.getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
       "title",
       "database internals and replication lag are not modelled",
     );
 
     // A cache and a queue draw their own interiors, and the cache says its hit ratio is not modelled.
     const cache = canvasNode(page, "Session cache");
-    await expect(cache.getByTestId("interior-family")).toHaveText("In-memory state");
-    await expect(cache.getByTestId("interior-not-modelled-hit_ratio")).toHaveAttribute(
+    await cache.click({ force: true });
+    await expect(interior.getByTestId("interior-family")).toHaveText("In-memory state");
+    await expect(interior.getByTestId("interior-not-modelled-hit_ratio")).toHaveAttribute(
       "title",
       "cache hit ratio and eviction are not modelled",
     );
     const queue = canvasNode(page, "Job queue");
-    await expect(queue.getByTestId("interior-family")).toHaveText("Message channel");
-    await expect(queue.getByTestId("interior-not-modelled-consumer_lag")).toBeVisible();
+    await queue.click({ force: true });
+    await expect(interior.getByTestId("interior-family")).toHaveText("Message channel");
+    await expect(interior.getByTestId("interior-not-modelled-consumer_lag")).toBeVisible();
   });
 
   test("follows one request end to end and sums its hops against the reported latency", async ({ page }) => {

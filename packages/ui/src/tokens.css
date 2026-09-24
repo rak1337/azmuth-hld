@@ -189,7 +189,7 @@
   --color-border-focus: oklch(0.55 0.17 265);
 
   --color-text: oklch(0.22 0.01 277);
-  --color-text-muted: oklch(0.45 0.012 277);
+  --color-text-muted: oklch(0.44 0.012 277);
   /* 0.5, not 0.58: at 0.58 the faint text on a raised card measured 4.28:1, which fails AA for the 10px
    * captions below it. */
   --color-text-faint: oklch(0.5 0.012 277);

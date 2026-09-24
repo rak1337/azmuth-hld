@@ -13,7 +13,7 @@ import { expect, test, type Download, type Page } from "@playwright/test";
  * was presenting.
  */
 
-const EVIDENCE = join(process.cwd(), "docs", "10-project", "evidence", "ui-006");
+const EVIDENCE = join(process.cwd(), "test-results", "ui-006-current");
 const DOWNLOADS = join(EVIDENCE, "downloads");
 
 test.beforeAll(() => {
@@ -146,6 +146,7 @@ test.describe("the first-run state", () => {
 
     // The share button's own "Copied" label is gone with the header. The copied state is still reported in
     // words — on the palette command's label and in the toast — so the toast is not the only cue.
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await runCommand(page, "share");
     await expect(page.getByText("Share link copied")).toBeVisible();
     await openPalette(page);
@@ -222,6 +223,7 @@ test.describe("the canvas at 1440x900", () => {
   });
 
   test("keeps every text colour above AA in both themes", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     // Measured, not eyeballed, and measured through the browser's own colour conversion so a token authored
     // in oklch is resolved the way the screen resolves it. 0.63 and 0.58 as `--color-text-faint` failed this
     // at 4.91:1 and 4.28:1; the tokens are 0.68 and 0.5 now.
@@ -263,9 +265,10 @@ test.describe("the canvas at 1440x900", () => {
           [".interior__figure dt", "interior figure label"],
           [".interior__figure dd", "interior figure value"],
           [".interior__missing", "not-modelled line"],
-          [".palette__caption", "palette item"],
-          [".tree__label", "tree label"],
-          [".tree__meta", "tree meta"],
+          [".component-library__item", "library item"],
+          [".component-library__group h3", "library group"],
+          [".bar__title", "document title"],
+          [".bar__view-switch button", "view switch"],
           [".statusbar__figure", "status figure"],
           // The first-run state is audited on its own pass below, before a document exists.
           [".ui-empty__title", "empty title"],
@@ -301,6 +304,7 @@ test.describe("the canvas at 1440x900", () => {
       await expect(page.getByText("Start a system")).toBeVisible();
       const empty = await audit();
       await loadExample(page);
+      await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
       readings[theme] = [...empty, ...(await audit())];
     }
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
@@ -318,8 +322,9 @@ test.describe("the canvas at 1440x900", () => {
   test("keeps every metric in tabular figures", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
+    await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
     const figures = await page.locator(".interior__figure dd").all();
-    expect(figures.length).toBeGreaterThan(4);
+    expect(figures.length).toBeGreaterThanOrEqual(4);
     for (const figure of figures) {
       await expect(figure).toHaveCSS("font-variant-numeric", "tabular-nums");
     }
@@ -352,7 +357,7 @@ test.describe("the four exports", () => {
     expect(text).not.toContain('"selected"');
 
     // The authoritative validator, not the JSON Schema: this is the round trip the packet asks for.
-    const verdict = await page.request.post("http://127.0.0.1:5196/graphs/validate", {
+    const verdict = await page.request.post("/api/graphs/validate", {
       data: parsed,
       headers: { "content-type": "application/json" },
     });
@@ -458,6 +463,7 @@ test.describe("the share link", () => {
   test("carries the document in the fragment, and a fresh profile loads the same one", async ({ page, browser }) => {
     await page.goto("/");
     await loadExample(page);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 
     // Nothing in the fragment may be sent to a server, so every request is watched while the link is made
     // and opened.
@@ -489,7 +495,8 @@ test.describe("the share link", () => {
     // paint it in: the identifier, the counts, and every component name.
     await expect(freshPage.locator(".statusbar__figure", { hasText: "8 components" })).toBeVisible();
     await expect(freshPage.locator(".statusbar__figure", { hasText: "10 relationships" })).toBeVisible();
-    await expect(freshPage.locator(".statusbar__figure", { hasText: "graph-web-service-example" })).toBeVisible();
+    // The compact status bar hides the identifier visually, but keeps it in the document.
+    await expect(freshPage.locator(".statusbar__figure", { hasText: "graph-web-service-example" })).toHaveText("graph-web-service-example");
     const labels = await freshPage.locator(".graph-node__label").allTextContents();
     const expected = [
       "Edge CDN",
@@ -505,7 +512,7 @@ test.describe("the share link", () => {
     // Document order, which is the order the document declares, not the order the tiers draw in.
     expect(labels).toEqual(expected);
     // And the relationships came through too.
-    await expect(freshPage.locator(".graph-edge__label", { hasText: "routes to" })).toBeVisible();
+    await expect(freshPage.locator(".react-flow__edge")).toHaveCount(10);
     await fresh.close();
 
     // No request carried the payload, in either profile.
@@ -576,6 +583,7 @@ test.describe("component presentation", () => {
     // The card states the component's declared configuration and its relationships honestly. `Edge CDN`
     // declares none, which is why the card says so rather than leaving the region blank; the application
     // tier declares three replicas.
+    await expect(page.locator(".present__title")).toHaveText("Edge CDN");
     await expect(page.getByText("The document declares no configuration for this component.")).toBeVisible();
     await page.getByTestId("present-jump").selectOption("2");
     await expect(page.locator(".present__title")).toHaveText("Application tier");

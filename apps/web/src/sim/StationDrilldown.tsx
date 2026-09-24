@@ -21,6 +21,7 @@ import {
   stationMetrics,
   stationSeries,
   type FrameIndex,
+  type FrameParticle,
   type FrameStation,
   type RequestJourney,
   type SimulationFrame,
@@ -159,9 +160,14 @@ function InsideList({
   readonly station: FrameStation;
   readonly onFollow: (request: number) => void;
 }) {
-  const inside = frame.particles.filter(
-    (particle) => particle.stationId === station.id || particle.toStationId === station.id,
-  );
+  // The frame includes both a station marker and an edge marker during routing.
+  // Show the edge position once, so a request occupies one row in the drilldown.
+  const byRequest = new Map<number, FrameParticle>();
+  for (const particle of frame.particles) {
+    if (particle.stationId !== station.id && particle.toStationId !== station.id) continue;
+    if (!byRequest.has(particle.request) || particle.onEdge) byRequest.set(particle.request, particle);
+  }
+  const inside = [...byRequest.values()];
   if (inside.length === 0) {
     return (
       <p className="drill__unavailable" data-testid="drill-inside-empty">

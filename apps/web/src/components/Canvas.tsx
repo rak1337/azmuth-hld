@@ -64,13 +64,12 @@ import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 import { TemplateList } from "./TemplatePicker";
 
 /**
- * Where the presented component sits vertically in the canvas: the upper third.
+ * Where the presented component sits vertically in the canvas: above the presentation panel.
  *
- * Measured rather than guessed. The presentation card is anchored to the bottom of the canvas and is about a
- * third of its height; at 0.34 a card of the example's size clears it at every step, and a graph taller than
- * the canvas still shows the component above the panel rather than under it.
+ * The compact workbench puts the presentation card higher than the old two-region shell did. At 0.18,
+ * the example's cards clear that panel throughout the walk at 1440 × 900.
  */
-const PRESENTED_VIEWPORT_SHARE = 0.34;
+const PRESENTED_VIEWPORT_SHARE = 0.18;
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
@@ -446,7 +445,7 @@ export function Canvas({
     applyViewport(
       {
         x: rect.width / 2 - centre.x * viewport.zoom,
-        // The upper third: below the header, clear of the presentation card at the bottom.
+        // Above the presentation card, while retaining the current zoom.
         y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * viewport.zoom,
         zoom: viewport.zoom,
       },

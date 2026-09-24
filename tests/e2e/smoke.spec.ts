@@ -11,7 +11,7 @@ test("the workbench starts clean", async ({ page }) => {
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Azmuth HLD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Untitled system" })).toBeVisible();
   await expect(page.locator(".react-flow")).toBeVisible();
   expect(errors).toEqual([]);
 });

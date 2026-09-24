@@ -153,6 +153,8 @@ test.describe("perceived smoothness", () => {
     await runCommand(page, "share");
     await page.keyboard.press("Escape");
     await expect(page.locator(".present")).toHaveCount(0);
+    const shareFallback = page.getByRole("dialog", { name: "Share link" });
+    if (await shareFallback.isVisible()) await page.keyboard.press("Escape");
 
     const panel = await page.evaluate(() => {
       const state = (window as unknown as { __ui006: { shifts: number[]; longTasks: number[] } }).__ui006;
