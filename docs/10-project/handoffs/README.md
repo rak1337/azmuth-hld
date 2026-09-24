@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-24-ui011-integration.md](2026-09-24-ui011-integration.md) | UI-011 / ownership | **Current.** Browser suite rebaselined and integrated; API CPU boundary next |
+| [2026-09-24-api001-integration.md](2026-09-24-api001-integration.md) | API-001 / ownership | **Current.** Bounded local CPU boundary integrated; GRAPH-004 and combined review next |
+| [2026-09-24-ui011-integration.md](2026-09-24-ui011-integration.md) | UI-011 / ownership | Browser suite rebaselined and integrated; API CPU boundary later integrated |
 | [2026-09-23-ui010-integration.md](2026-09-23-ui010-integration.md) | UI-010 / ownership | Diagram-first workbench integrated; browser suite later rebaselined by UI-011 |
 | [2026-09-23-repo001-integration.md](2026-09-23-repo001-integration.md) | REPO-001 / ownership | Repository cleanup integrated; UI-010 was active at this handoff |
 | [2026-09-23-ui009-integration.md](2026-09-23-ui009-integration.md) | UI-009 / ownership | Reviewed overlap recovery integrated into main with browser checks |

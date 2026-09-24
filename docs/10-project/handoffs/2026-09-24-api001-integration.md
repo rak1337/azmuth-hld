@@ -1,0 +1,13 @@
+# API-001 integration and next implementation
+
+**Status:** current ownership handoff, 2026-09-24.
+
+Sole implementation owner, reviewer and integrator: Codex desktop. API-001 base main `44e3dda44506418c905036181c48d92bc523fa6b`; isolated branch `codex/api-cpu-boundary` in `/Users/5thdimension/Documents/ChatGPT/azmuth-hld/.worktrees/codex-api-cpu-boundary`; reviewed product candidate `3e8003899a217f1ead72ebada2db4d6487bb00eb`; review metadata and main fast-forward `1e29abbd8c76236c36bf6f6aee49ec96566915dc`. The main worktree retains the pre-existing untracked `apps/web/src/styles 2.css`. Older worktrees and preview 5187/8087 were not touched.
+
+The user's continued implementation and protocol audit request authorized the task. [API-001](../tasks/API-001.md), [pre-code](../reviews/2026-09-24-api001-pre-code.md) and [post-code](../reviews/2026-09-24-api001-post-code.md) records bind the scope. The local API now admits at most two validation/simulation/capacity CPU jobs across all three routes, runs admitted work on Tokio's blocking pool, and returns 503 plus `Retry-After: 1` when full. A running worker owns its permit even after the caller disconnects. The domain, simulation model, graph contract and generated browser types did not change. The [protocol audit](../../09-engineering/PROTOCOL_AUDIT.md) now reflects the boundary and its limits.
+
+At the exact reviewed candidate, passed: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `python3 scripts/check_repo.py`, `git diff --check`. The new tests covered shared admission, 413/415 precedence, health under a held permit and cancellation ownership. Main was fast-forwarded without code conflict. Main checks and task-owned API preview restart are the immediate integration follow-through; record their result in a later metadata note if not completed this turn.
+
+The preceding UI-011 main integration delivered 93 passed, 11 skipped Chromium journeys; its [handoff](2026-09-24-ui011-integration.md) records UI changes and remaining browser gaps. API-001 did not rerun the browser project. Live load benchmarks, retry UX, Firefox/WebKit, mobile/touch, deployment and public security controls remain unverified. The earlier combined-stack `CHANGES_REQUESTED` verdict, especially unauthenticated transport, remains open. Local-only runtime is the supported boundary.
+
+Next: verify main after API-001, restart only the task-owned API process at 8095 if still owned, confirm web 5195 and API health, then continue authorized GRAPH-004 vocabulary work and a combined stack review. Codex remains the receiving owner. Keep product, review and historical evidence records immutable; update state through the integrator.
