@@ -12,7 +12,7 @@ here or from a directory index, and the integrity check fails if one is not.
 | Product | [BLUEPRINT.md](00-product/BLUEPRINT.md) | canonical authority | you need the vision, features or requirements |
 | Original brief | [ORIGINAL_BRIEF.md](reference/ORIGINAL_BRIEF.md) | historical reference, do not act on it | you need to check what was originally asked for |
 | Architecture | [SYSTEM_OVERVIEW.md](01-architecture/SYSTEM_OVERVIEW.md) | canonical | you need the boundaries between crates and apps |
-| System Graph | [SYSTEM_GRAPH.md](01-architecture/SYSTEM_GRAPH.md) | superseded draft | you need the pre-implementation design history |
+| System Graph | [SYSTEM_GRAPH.md](01-architecture/SYSTEM_GRAPH.md) | current 0.3.0 explanation; Rust code and generated artifacts are canonical | you need contract vocabulary, compatibility and validation boundaries |
 | UI | [DESIGN_STANDARD.md](02-ui/DESIGN_STANDARD.md), [STACK_ASSESSMENT.md](02-ui/STACK_ASSESSMENT.md) | design standard is binding; stack assessment has historical composition notes | you are building or reviewing any browser surface |
 | Workbench redesign | [WORKBENCH_REDESIGN.md](02-ui/WORKBENCH_REDESIGN.md) | historical UI-005 direction, superseded in shell by UI-010 | you need the origin of Trace, Pressure and Levers |
 | Knowledge | [CONTENT_POLICY.md](03-knowledge/CONTENT_POLICY.md) | living, area deferred | KNOW-001 work happens |

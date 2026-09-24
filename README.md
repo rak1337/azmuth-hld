@@ -12,7 +12,12 @@ An experimental workbench for drawing a System Graph and running bounded, determ
 | `crates/simulation` | Rust deterministic model and trace generation |
 | `packages/contracts` | Versioned JSON Schemas and generated TypeScript transport types |
 | `packages/ui` | Shared frontend tokens and reusable UI controls |
+| `content/architectures` | Versioned reference System Graph documents used by the workbench and validator |
 | `tests/e2e` | Playwright browser journeys against the live frontend and API |
+| `coordination` | Historical assignment/ownership records; current owner and handoff are in `PROJECT_STATE.yaml` |
+| `skills` and `.agents/skills` | Canonical project workflows and Codex adapters |
+| `scripts` | Repository integrity and candidate verification commands |
+| `infra` | Local-only infrastructure notes and scaffolding; no deployed environment |
 | `docs/10-project` | Task packets, decisions, reviews, evidence and handoffs; review history is retained |
 
 ## Run locally
@@ -46,6 +51,6 @@ cargo test --workspace
 pnpm e2e
 ```
 
-The workbench is undergoing another UI rebuild; consult [project state](PROJECT_STATE.yaml) and its named handoff for exact candidate and review status. Earlier combined-stack review findings remain open. `check_repo.py` checks repository links and records, not application behavior or review approval.
+The large-graph reading view is integrated, while visual follow-up and the earlier combined-stack review remain open. Consult [project state](PROJECT_STATE.yaml) and its named handoff for the exact current revision and review status. `check_repo.py` checks repository links and records, not application behavior or review approval.
 
 [Agent contract](AGENTS.md) · [Documentation map](docs/README.md) · [Blueprint](docs/00-product/BLUEPRINT.md) · [Design standard](docs/02-ui/DESIGN_STANDARD.md)
