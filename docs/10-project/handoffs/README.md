@@ -6,11 +6,12 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-23-ui010-integration.md](2026-09-23-ui010-integration.md) | UI-010 / ownership | **Current.** Diagram-first workbench integrated with main checks; historical browser suite remains open |
+| [2026-09-24-ui011-integration.md](2026-09-24-ui011-integration.md) | UI-011 / ownership | **Current.** Browser suite rebaselined and integrated; API CPU boundary next |
+| [2026-09-23-ui010-integration.md](2026-09-23-ui010-integration.md) | UI-010 / ownership | Diagram-first workbench integrated; browser suite later rebaselined by UI-011 |
 | [2026-09-23-repo001-integration.md](2026-09-23-repo001-integration.md) | REPO-001 / ownership | Repository cleanup integrated; UI-010 was active at this handoff |
 | [2026-09-23-ui009-integration.md](2026-09-23-ui009-integration.md) | UI-009 / ownership | Reviewed overlap recovery integrated into main with browser checks |
 | [2026-09-23-codex-integration.md](2026-09-23-codex-integration.md) | UI-008 / ownership | Reviewed UI-008 fast-forwarded to main; current-main checks and audit recorded |
-| [UI-005-handoff.md](UI-005-handoff.md) | UI-005 | **Current.** The request-first workbench — Trace, Pressure and Levers, two permanent regions, a template picker, a `?` sheet, canvas table stakes and inline design checks — implemented at `5bc757e`; unreviewed, not integrated |
+| [UI-005-handoff.md](UI-005-handoff.md) | UI-005 | Historical request-first workbench, superseded by UI-010 |
 | [UI-006-handoff.md](UI-006-handoff.md) | UI-006 | Iconography, PNG/SVG/JSON/Mermaid export, share links, component presentation and the craft pass implemented at `529067a`; unreviewed, not integrated |
 | [KNOW-002-handoff.md](KNOW-002-handoff.md) | KNOW-002 | Six reference architectures validated at `4446cf2`; criterion 2 (workbench layout) not run; unreviewed, not integrated |
 | [UI-004-handoff.md](UI-004-handoff.md) | UI-004 | Palette, tiered layout, interiors, request path and load sweep implemented at `b134cd0`; unreviewed, not integrated |

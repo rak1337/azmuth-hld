@@ -20,12 +20,12 @@
     "ownership_transfer": "2026-09-23 user: not gonna use deepseek anymore, its all on you. Codex owns implementation, review and integration."
   },
   "status": {
-    "last_updated": "2026-09-23",
+    "last_updated": "2026-09-24",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "scoped_ui010_and_repo_cleanup_integrated; historical_browser_suite_and_earlier_stack_review_open"
+    "health": "ui011_browser_suite_green_on_main; earlier_combined_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "BROWSER_JOURNEY_REBASE_AND_AUTHORIZED_NEXT_IMPLEMENTATION",
+  "current_task": "API_CPU_BOUNDARY_AND_AUTHORIZED_NEXT_IMPLEMENTATION",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "verdict": "CHANGES_REQUESTED (still in force; remediated candidates supersede the reviewed SHAs)",
@@ -266,6 +266,17 @@
       "integrated": true,
       "pre_code_review": "docs/10-project/reviews/2026-09-23-ui010-pre-code.md",
       "review": "docs/10-project/reviews/2026-09-23-ui010-post-code.md"
+    },
+    "UI-011": {
+      "branch": "codex/browser-rebase",
+      "worktree": ".worktrees/codex-browser-rebase",
+      "base_sha": "232c4e3",
+      "candidate_sha": "cbf7921ac8417b6086682593c14938cd664d71d3",
+      "integrated_sha": "aa0e59bcb9998edf7386f1d9caae9e91f7f78cf3",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "integrated": true,
+      "pre_code_review": "docs/10-project/reviews/2026-09-24-ui011-pre-code.md",
+      "review": "docs/10-project/reviews/2026-09-24-ui011-post-code.md"
     }
   },
   "completed": [
@@ -341,7 +352,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-23-ui010-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-24-ui011-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -372,15 +383,20 @@
     "UI-010": {
       "packet": "docs/10-project/tasks/UI-010.md",
       "status": "integrated_into_main_scoped_review_not_done",
-      "note": "Diagram-first workbench candidate 2052fc7 integrated at 0aa1941; preview web 5195/API 8095 remains task-owned. Main checks and 21 focused browser journeys passed; full historical suite requires rebaseline."
+      "note": "Diagram-first workbench candidate 2052fc7 integrated at 0aa1941; UI-011 later rebaselined the full browser suite."
+    },
+    "UI-011": {
+      "packet": "docs/10-project/tasks/UI-011.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Candidate cbf7921 integrated at aa0e59b; complete Chromium project passed 93 with 11 pre-existing skips. Earlier combined-stack review remains open."
     }
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "codex/canvas-clarity",
-    "method": "fast-forward main; product code must remain byte-identical to approved 8cc9ad1",
+    "selected_branch": "main after UI-011 integration",
+    "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
-    "verification": "Run main checks directly. Do not use verify_candidate.sh: it force-removes a scratch worktree currently containing untracked files.",
-    "next": "The trigger audit is recorded; continue combined application review and the next authorized implementation packet."
+    "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
+    "next": "Address API CPU work in async handlers under a bounded task, then continue authorized implementation and the combined stack re-review."
   }
 }
