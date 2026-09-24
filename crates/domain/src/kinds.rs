@@ -311,9 +311,9 @@ const fn issues_requests(kind: NodeKind) -> bool {
 /// Kinds that answer a request: the target side of `calls`.
 const fn serves_requests(kind: NodeKind) -> bool {
     use NodeKind::{
-        ApiGateway, ApplicationLoadBalancer, ContainerPlatform, EmbeddingService, External,
+        ApiGateway, ApplicationLoadBalancer, Cdn, ContainerPlatform, EmbeddingService, External,
         ExternalSystem, IdentityProvider, ModelInference, NetworkLoadBalancer, ReverseProxy,
-        ServerlessFunction, Service,
+        ServerlessFunction, Service, Waf,
     };
     matches!(
         kind,
@@ -326,6 +326,8 @@ const fn serves_requests(kind: NodeKind) -> bool {
             | ApplicationLoadBalancer
             | ReverseProxy
             | NetworkLoadBalancer
+            | Cdn
+            | Waf
             | ModelInference
             | EmbeddingService
             | IdentityProvider
@@ -430,6 +432,7 @@ const fn message_channel(kind: NodeKind) -> bool {
 const fn routes_traffic(kind: NodeKind) -> bool {
     use NodeKind::{
         ApiGateway, ApplicationLoadBalancer, Cdn, LoadBalancer, NetworkLoadBalancer, ReverseProxy,
+        Waf,
     };
     matches!(
         kind,
@@ -439,6 +442,7 @@ const fn routes_traffic(kind: NodeKind) -> bool {
             | ApiGateway
             | ReverseProxy
             | Cdn
+            | Waf
     )
 }
 
@@ -446,7 +450,7 @@ const fn routes_traffic(kind: NodeKind) -> bool {
 const fn routable(kind: NodeKind) -> bool {
     use NodeKind::{
         ApiGateway, ApplicationLoadBalancer, ContainerPlatform, External, ExternalSystem,
-        NetworkLoadBalancer, ReverseProxy, ServerlessFunction, Service,
+        NetworkLoadBalancer, ReverseProxy, ServerlessFunction, Service, Waf,
     };
     matches!(
         kind,
@@ -459,6 +463,7 @@ const fn routable(kind: NodeKind) -> bool {
             | ReverseProxy
             | NetworkLoadBalancer
             | ApplicationLoadBalancer
+            | Waf
     )
 }
 
@@ -876,6 +881,19 @@ mod tests {
         assert!(is_allowed(EmbeddingService, EmbedsInto, VectorStore));
         assert!(!is_allowed(ContainerPlatform, EmbedsInto, VectorStore));
         assert!(!is_allowed(VectorStore, EmbedsInto, VectorStore));
+    }
+
+    #[test]
+    fn graph_004_edge_chain_is_expressible_without_making_stores_routers() {
+        use NodeKind::{ApplicationLoadBalancer, Cdn, Database, Waf, WebClient};
+        use Relationship::{Calls, RoutesTo};
+
+        assert!(is_allowed(WebClient, Calls, Cdn));
+        assert!(is_allowed(Cdn, RoutesTo, Waf));
+        assert!(is_allowed(Waf, RoutesTo, ApplicationLoadBalancer));
+        assert!(!is_allowed(Database, Calls, Cdn));
+        assert!(!is_allowed(Database, RoutesTo, Waf));
+        assert!(!is_allowed(Waf, RoutesTo, Database));
     }
 
     /// Every kind has a stable wire name and every relationship too, and the names are unique.

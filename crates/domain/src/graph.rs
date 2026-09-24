@@ -9,7 +9,7 @@ use crate::kinds::{NodeKind, Relationship};
 use crate::provenance::{Provenance, SourceRef};
 
 /// Contract version emitted by this crate.
-pub const SCHEMA_VERSION: &str = "0.2.0";
+pub const SCHEMA_VERSION: &str = "0.3.0";
 /// Major version this crate implements; any other major is rejected.
 pub const SUPPORTED_MAJOR: u32 = 0;
 /// Maximum nodes in one document.

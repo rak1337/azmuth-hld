@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.3.0",
+  "graph_id": "graph-004-vocabulary",
+  "revision": "rev-0001",
+  "nodes": [
+    { "id": "web-client", "kind": "web_client", "label": "Browser", "configuration": {} },
+    { "id": "edge-cdn", "kind": "cdn", "label": "Content delivery", "configuration": {} },
+    { "id": "edge-waf", "kind": "waf", "label": "Web application firewall", "configuration": { "waf_mode": "block" } },
+    { "id": "edge-balancer", "kind": "application_load_balancer", "label": "Application balancer", "configuration": {} },
+    { "id": "analytics", "kind": "data_warehouse", "label": "Analytical warehouse", "configuration": { "engine": "clickhouse" } }
+  ],
+  "edges": [
+    { "id": "client-cdn", "source": "web-client", "target": "edge-cdn", "relationship": "calls" },
+    { "id": "cdn-waf", "source": "edge-cdn", "target": "edge-waf", "relationship": "routes_to" },
+    { "id": "waf-balancer", "source": "edge-waf", "target": "edge-balancer", "relationship": "routes_to" }
+  ],
+  "provenance": { "note": "GRAPH-004 contract fixture; declared topology and engine, not measured behavior." }
+}

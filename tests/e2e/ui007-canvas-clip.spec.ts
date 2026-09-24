@@ -19,7 +19,7 @@
  * catches the pane collision, a `max-height` on any wrapper, and the canvas's own `overflow: hidden` at
  * once — and it keeps catching them after the fit policy (`graph/fit.ts`) changes the numbers.
  *
- * The captures this gate inspects are written to `docs/10-project/evidence/ui-007/`.
+ * The captures this gate inspects are written to ignored `test-results/ui-007/`.
  */
 
 import { mkdirSync } from "node:fs";

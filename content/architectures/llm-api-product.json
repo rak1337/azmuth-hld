@@ -1,7 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "graph_id": "graph-arch-llm-api-product",
-  "revision": "know-002-llm-api-product-0001",
+  "revision": "graph-004-llm-api-product-0002",
   "nodes": [
     {
       "id": "cli-sdk",
@@ -127,7 +127,7 @@
       "id": "dw-billing",
       "kind": "data_warehouse",
       "label": "Billing and cost reporting",
-      "configuration": { "engine": "other" }
+      "configuration": { "engine": "clickhouse" }
     },
     {
       "id": "obj-batch",

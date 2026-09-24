@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Graph, Node } from "@azmuth-hld/contracts";
-import schema from "@azmuth-hld/contracts/schema/system-graph-0.2.0.schema.json";
+import schema from "@azmuth-hld/contracts/schema/system-graph-0.3.0.schema.json";
 
 import { exampleGraph } from "../graph/example";
 import { NODE_KINDS } from "../graph/model";

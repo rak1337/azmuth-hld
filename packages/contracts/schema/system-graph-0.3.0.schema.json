@@ -44,6 +44,11 @@
           "type": "string"
         },
         {
+          "const": "clickhouse",
+          "description": "ClickHouse, a column-oriented analytical database.",
+          "type": "string"
+        },
+        {
           "const": "other",
           "description": "Any engine not listed above.",
           "type": "string"
@@ -3881,7 +3886,7 @@
               "type": "null"
             }
           ],
-          "description": "Engine family for `database` and `data_warehouse`."
+          "description": "Declared engine for `database` and `data_warehouse`."
         },
         "epochs": {
           "description": "Declared training epoch count for `training_job`.",

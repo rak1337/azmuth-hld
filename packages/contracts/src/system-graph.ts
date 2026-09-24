@@ -100,7 +100,7 @@ export type LoadBalancerAlgorithm = "round_robin" | "least_connections" | "rando
  * This interface was referenced by `Graph`'s JSON-Schema
  * via the `definition` "DatabaseEngine".
  */
-export type DatabaseEngine = "postgres" | "mysql" | "sqlite" | "other";
+export type DatabaseEngine = "postgres" | "mysql" | "sqlite" | "clickhouse" | "other";
 /**
  * Cache eviction policy.
  *
@@ -401,7 +401,7 @@ export interface NodeConfiguration {
    */
   dimensions?: number | null;
   /**
-   * Engine family for `database` and `data_warehouse`.
+   * Declared engine for `database` and `data_warehouse`.
    */
   engine?: DatabaseEngine | null;
   /**
@@ -622,7 +622,7 @@ export interface NodeConfiguration1 {
    */
   dimensions?: number | null;
   /**
-   * Engine family for `database` and `data_warehouse`.
+   * Declared engine for `database` and `data_warehouse`.
    */
   engine?: DatabaseEngine | null;
   /**

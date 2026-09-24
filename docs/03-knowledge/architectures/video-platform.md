@@ -15,8 +15,8 @@ any real system.
 
 A user-generated video platform: a creator uploads a master file, the platform encodes it into a set
 of renditions, publishes them for delivery over HTTP, and recommends what to watch next. The graph is
-25 nodes and 44 edges, and it validated against the authoritative validator with
-`outcome: valid` (see `docs/10-project/tasks/KNOW-002.md`, Evidence).
+25 nodes and 46 edges after GRAPH-004 added the two viewer-to-CDN hops. The original 44-edge
+document validated under KNOW-002; the updated document requires GRAPH-004 validation evidence.
 
 The shape it is trying to make recognisable:
 
@@ -36,11 +36,11 @@ that matters: it is what the node is deliberately *not* claiming to be.
 
 | Node | Kind | Why it is here | What it does | What it is not | Source |
 | --- | --- | --- | --- | --- | --- |
-| `web-viewer` | `web_client` | A browser is one of the two ways a viewer arrives. | Resolves the public name and calls the application front door. | Not a measured client population; the contract's `web_client` kind carries no configuration in 0.2.0. | — |
+| `web-viewer` | `web_client` | A browser is one of the two ways a viewer arrives. | Resolves the public name, requests segments from the CDN, and calls the application front door. | Not a measured client population; the contract's `web_client` kind carries no configuration. | — |
 | `mobile-viewer` | `mobile_client` | Mobile playback is a distinct delivery problem (different ABR ladders, different codec support). | Same role as the web client. | Not a statement about device share. | — |
 | `web-creator` | `web_client` | Upload is a different traffic shape from playback, with a different front door. | Calls the upload front door and authenticates. | Not a studio or desktop tool; the vocabulary has no separate creator-client kind. | — |
 | `dns-edge` | `dns` | Delivery and API names must resolve before anything else happens. | Answers name lookups for the three clients. | Not a traffic director; in 0.2.0 `dns` is only ever the *target* of `resolves_to`. | — |
-| `cdn-video` | `cdn` | Segment delivery is the bulk of bytes and is the reason a CDN exists here: the HLS design explicitly anticipates "compatibility with large-scale HTTP caching infrastructure" for delivery to large audiences. | Serves renditions from object storage as its origin and can fall back to the playback service with `routes_to` and `calls`. | **Not** a claim about any CDN's internal topology, cache-fill policy or footprint. The contract cannot express "a client is routed *to* the CDN" — see Simplifications. | [SRC-1] |
+| `cdn-video` | `cdn` | Segment delivery is the bulk of bytes and is the reason a CDN exists here: the HLS design explicitly anticipates "compatibility with large-scale HTTP caching infrastructure" for delivery to large audiences. | Receives viewer requests, serves renditions from object storage as its origin and can fall back to the playback service with `routes_to` and `calls`. | **Not** a claim about any CDN's internal topology, cache-fill policy or footprint. | [SRC-1] |
 | `nlb-upload` | `network_load_balancer` | Ingest is connection-heavy and long-lived, which is what an L4 balancer is for. | Routes creator connections to upload intake and terminates TLS with the identity provider. | Not an L7 router: it does not inspect the media or the request path. | — |
 | `alb-api` | `application_load_balancer` | The API tier needs request-level routing to several different services. | Routes viewer and creator API calls to playback, recommendation and metadata, and authenticates. | Not a service mesh or an API gateway; there is no per-route policy in the graph. | — |
 | `idp-viewers` | `identity_provider` | Both viewers and creators must be authenticated before anything else; uploads require an authenticated creator identity. | Issues and validates viewer/creator identity; declared as OAuth 2.0 because that is the protocol family the vocabulary names. | Not a claim about which protocol a real platform uses for its first-party apps. | — |
@@ -109,11 +109,9 @@ about any platform's current numbers:
 
 What is left out, approximated, or would differ in a real system.
 
-1. **The client-to-CDN hop is not expressible.** In contract 0.2.0, `cdn` is not a target of `calls`,
-   is not `routable`, and is not a name resolver. A client kind therefore has no relationship that can
-   point at a CDN node. The graph carries the CDN's *outbound* edges (`serves_from` its origin,
-   `routes_to`/`calls` the playback service) and describes in prose that the CDN is what viewers
-   actually fetch segments from. This is a vocabulary gap, recorded rather than papered over.
+1. **The client-to-CDN hop uses `calls`.** Contract 0.3.0 allows clients to request content from a
+   CDN, closing the 0.2.0 gap. The edge states a request path; it does not describe DNS steering,
+   cache-fill policy or the CDN's internal routing.
 2. **No media format, codec or DRM node exists.** Renditions, ABR ladders, manifests, CENC schemes and
    key servers are all outside the vocabulary. The graph marks where renditions are produced and where
    they are served; everything about how they are encoded is prose (above).
@@ -152,8 +150,8 @@ What is left out, approximated, or would differ in a real system.
 - period: The specifications and documents cited were opened on 2026-09-20. RFC 8216 is the August
   2017 revision of HTTP Live Streaming (version 7 of the protocol). Slicer is the OSDI '16 paper
   (November 2016). The AV1 specification page states it was last modified 2023-05-25. The Vitess
-  documentation page states it was last updated 2026-05-04. The contract this graph is written against
-  is System Graph 0.2.0.
+  documentation page states it was last updated 2026-05-04. The updated graph is written against
+  System Graph 0.3.0; the original KNOW-002 document used 0.2.0.
 - scale: **No scale claim is made.** This architecture deliberately contains no request rate, no
   storage volume, no latency budget and no replica count. The only figures anywhere in this document
   are quoted from their sources with the source's own scope: Slicer's 2-7M req/s and 63% resource
@@ -162,7 +160,7 @@ What is left out, approximated, or would differ in a real system.
 - constraints: The design assumes a global HTTP delivery tier in front of object storage, an
   asynchronous encoding pipeline, and an authenticated creator identity for uploads. It assumes the
   contract's rule that a document is judged by the Rust validator, not by schema acceptance.
-- version_scope: System Graph contract 0.2.0 (`schema_version: 0.2.0`). The document also parses under
+- version_scope: System Graph contract 0.3.0 (`schema_version: 0.3.0`). The document also parses under
   a 0.1.0 consumer only if the new kinds are removed, which this document does not do.
 
 ## Sources

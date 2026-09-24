@@ -57,6 +57,8 @@ pub enum DatabaseEngine {
     Mysql,
     /// SQLite.
     Sqlite,
+    /// ClickHouse, a column-oriented analytical database.
+    Clickhouse,
     /// Any engine not listed above.
     Other,
 }
@@ -301,7 +303,7 @@ pub struct NodeConfiguration {
     /// Worker or executor concurrency for `worker`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub concurrency: Option<u32>,
-    /// Engine family for `database` and `data_warehouse`.
+    /// Declared engine for `database` and `data_warehouse`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine: Option<DatabaseEngine>,
     /// Eviction policy for `cache`.

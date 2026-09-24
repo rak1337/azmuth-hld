@@ -1,4 +1,4 @@
-//! Azmuth HLD System Graph contract (`schema_version` 0.2.0).
+//! Azmuth HLD System Graph contract (`schema_version` 0.3.0).
 //!
 //! This crate is the canonical semantic source for the System Graph (ADR-0003). It owns the graph
 //! types, validation rules, serialization behaviour and the JSON Schema used to generate browser
@@ -42,7 +42,7 @@ pub use validate::{ValidGraph, validate};
 
 /// Semantic contract version implemented by this crate.
 ///
-/// The same value as [`SCHEMA_VERSION`]: this build implements the 0.2.0 vocabulary, and reporting an
+/// The same value as [`SCHEMA_VERSION`]: this build implements the 0.3.0 vocabulary, and reporting an
 /// older version here would misstate the build. The simulation mapping (`sim-0.3.0`, SIM-002) was
 /// written against the 0.1.0 *kind set* and mapping the 0.2.0 kinds is SIM-003; that is a fact about
 /// the mapping, recorded in ADR-0013, not a different contract version.
@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn contract_versions_are_explicit() {
-        assert_eq!(SCHEMA_VERSION, "0.2.0");
+        assert_eq!(SCHEMA_VERSION, "0.3.0");
         // Anchored to the constant, not to a literal, so the next bump cannot leave this stale.
         assert_eq!(CONTRACT_VERSION, SCHEMA_VERSION);
         assert_eq!(SUPPORTED_MAJOR, 0);

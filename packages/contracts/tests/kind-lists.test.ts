@@ -30,7 +30,7 @@ const contractsDir = fileURLToPath(new URL("..", import.meta.url));
 
 /** The versioned schema the generated types and these lists are compiled from. */
 const schema = JSON.parse(
-  readFileSync(join(contractsDir, "schema", "system-graph-0.2.0.schema.json"), "utf8"),
+  readFileSync(join(contractsDir, "schema", "system-graph-0.3.0.schema.json"), "utf8"),
 ) as { $defs: Record<string, { oneOf?: { const?: unknown }[] }> };
 
 /** The string constants one schema definition declares, in schema order. */

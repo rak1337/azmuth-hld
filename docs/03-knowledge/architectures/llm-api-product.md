@@ -56,7 +56,7 @@ Every row is a node in `content/architectures/llm-api-product.json`.
 | `cache-ratelimit` | `cache` | Rate-limit counters are read and incremented on every request and expire quickly. | Read and updated by the rate limiter and the router. | Not a claim about counter scope. In one published implementation counters are **per-data-centre**, and there "may be a delay of up to a few seconds between detecting a request and updating rate counters", so excess requests can still reach the origin [SRC-6]. That failure mode is real and has no expression in this vocabulary. | [SRC-6] |
 | `cache-keys` | `cache` | Credential validation happens on every request and credentials change rarely. | Read by the credential service; written when credentials are created or changed. | Not a claim about invalidation strategy. | [SRC-4] |
 | `ts-usage` | `time_series_store` | Token counts and request counts are time-series measurements. | Written by usage accounting; observes both inference pools, the router, the batch runner, the gateway, the accounting service and the rate limiter. | Not a claim about retention or cardinality; both available keys are numeric and unset. | [SRC-3] |
-| `dw-billing` | `data_warehouse` | Cost reporting is an analytical workload over aggregated usage, not a transactional one. | Written by the roll-up. | Not a claim about the warehouse engine. The vocabulary's `engine` values are PostgreSQL, MySQL, SQLite and "other"; a columnar warehouse is not among them, which is why `engine: other` is declared — an honest admission that the palette does not name this kind of store. | [SRC-3] |
+| `dw-billing` | `data_warehouse` | Cost reporting is an analytical workload over aggregated usage, not a transactional one. | Written by the roll-up. | `engine: clickhouse` is an illustrative columnar choice enabled by GRAPH-004, not a claim about any provider's infrastructure. | [SRC-3] |
 | `obj-batch` | `object_storage` | Batch is a file-oriented product: inputs in, results out. | Written by batch intake and the runner; read by both. | Not a claim about file formats, size limits or retention. The published product limits a batch to 100,000 requests or 256 MB and keeps results for 29 days [SRC-1]; none of that is expressed here. | [SRC-1] |
 | `obj-model-weights` | `object_storage` | Model artifacts are large and pulled by every serving replica in both pools. | Read by both inference pools. | Not a claim about artifact format, versioning or rollout. | [SRC-7] |
 | `queue-batch` | `queue` | Batch work must be distributed, retried and survive a restart. | Carries batch work from intake to the runner. | Not a claim about partitioning or dead-lettering; `partitions` is numeric and unset and `ordering: fifo` is a declaration. | — |
@@ -116,11 +116,10 @@ with its own versioning problem, and it is not a claim about this design.
 
 ### The vocabulary gap this architecture hits hardest
 
-`data_warehouse` permits `engine` and `replicas`. The engine vocabulary is PostgreSQL, MySQL, SQLite and
-"other" — there is no value for a columnar analytical store. `dw-billing` therefore declares
-`engine: other`, which is truthful but nearly uninformative. This is the same class of gap as the
-`waf` problem recorded in the cloud-control-plane rationale: a kind exists, but its configuration
-palette cannot describe what the kind is for.
+`data_warehouse` permits `engine` and `replicas`. Contract 0.3.0 adds `clickhouse` to the engine
+vocabulary, so `dw-billing` now makes one illustrative analytical choice rather than declaring
+`other`. This says what this reference document chooses; it does not describe a named company's
+warehouse or benchmark its performance.
 
 ## Simplifications
 
@@ -162,7 +161,7 @@ palette cannot describe what the kind is for.
   date and are recorded as `UNKNOWN`; they describe the product as served on the access date, and the
   pages are versioned living documents. The Cloudflare page states "Last updated Aug 25, 2026". The
   cited arXiv paper was submitted 2023-09-12 and is SOSP 2023. The contract this graph is written
-  against is System Graph 0.2.0.
+  against is System Graph 0.3.0; the original KNOW-002 document used 0.2.0.
 - scale: **No scale claim is made about this architecture.** The quantities in this document are quoted
   from their sources with the sources' own scope: the documented batch limits (100,000 requests or
   256 MB per batch, 24-hour expiry, 29-day result availability, a 50% cost reduction, "most batches …
@@ -175,7 +174,7 @@ palette cannot describe what the kind is for.
   rate limiting before inference, asynchronous batch execution over files, and usage accounted after the
   fact. It assumes the contract's rule that a document is judged by the Rust validator rather than by
   schema acceptance.
-- version_scope: System Graph contract 0.2.0 (`schema_version: 0.2.0`). The product documentation cited
+- version_scope: System Graph contract 0.3.0 (`schema_version: 0.3.0`). The product documentation cited
   is the version served on the access date and is not pinned to a release. Note that the product's own
   documentation changed hosts during this work: `docs.anthropic.com/...` now redirects cross-origin to
   `platform.claude.com/...`, and the resolved URLs are the ones recorded above.

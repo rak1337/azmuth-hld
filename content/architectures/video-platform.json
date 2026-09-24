@@ -1,7 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "graph_id": "graph-arch-video-platform",
-  "revision": "know-002-video-platform-0001",
+  "revision": "graph-004-video-platform-0002",
   "nodes": [
     {
       "id": "web-viewer",
@@ -161,6 +161,8 @@
   "edges": [
     { "id": "e-viewer-web-dns", "source": "web-viewer", "target": "dns-edge", "relationship": "resolves_to" },
     { "id": "e-viewer-mobile-dns", "source": "mobile-viewer", "target": "dns-edge", "relationship": "resolves_to" },
+    { "id": "e-viewer-web-cdn", "source": "web-viewer", "target": "cdn-video", "relationship": "calls" },
+    { "id": "e-viewer-mobile-cdn", "source": "mobile-viewer", "target": "cdn-video", "relationship": "calls" },
     { "id": "e-creator-dns", "source": "web-creator", "target": "dns-edge", "relationship": "resolves_to" },
     { "id": "e-viewer-web-alb", "source": "web-viewer", "target": "alb-api", "relationship": "calls" },
     { "id": "e-viewer-mobile-alb", "source": "mobile-viewer", "target": "alb-api", "relationship": "calls" },

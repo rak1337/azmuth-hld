@@ -119,7 +119,7 @@ function SimulationProviderBridge() {
 /** The document the provider sees before the editor has reported one. Nothing can run against it. */
 function emptyDocument(): Graph {
   return {
-    schema_version: "0.2.0",
+    schema_version: "0.3.0",
     graph_id: "graph-empty",
     revision: "rev-0000",
     nodes: [],

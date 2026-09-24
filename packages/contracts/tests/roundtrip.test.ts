@@ -9,7 +9,7 @@ import type { Graph } from "../src/system-graph";
 
 const contractsDir = fileURLToPath(new URL("..", import.meta.url));
 const schema = JSON.parse(
-  readFileSync(join(contractsDir, "schema", "system-graph-0.2.0.schema.json"), "utf8"),
+  readFileSync(join(contractsDir, "schema", "system-graph-0.3.0.schema.json"), "utf8"),
 );
 const validDir = join(contractsDir, "fixtures", "valid");
 

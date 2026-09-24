@@ -1,6 +1,6 @@
 {
   "generated_from": "crates/domain is_allowed",
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "triples": [
     {
       "relationship": "calls",
@@ -15,6 +15,16 @@
     {
       "relationship": "calls",
       "source": "service",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "service",
       "target": "network_load_balancer"
     },
     {
@@ -385,6 +395,16 @@
     {
       "relationship": "calls",
       "source": "worker",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "worker",
       "target": "network_load_balancer"
     },
     {
@@ -895,6 +915,11 @@
     {
       "relationship": "routes_to",
       "source": "load_balancer",
+      "target": "waf"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "load_balancer",
       "target": "network_load_balancer"
     },
     {
@@ -1130,6 +1155,16 @@
     {
       "relationship": "calls",
       "source": "external",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "external",
       "target": "network_load_balancer"
     },
     {
@@ -1200,6 +1235,16 @@
     {
       "relationship": "calls",
       "source": "cdn",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "cdn",
       "target": "network_load_balancer"
     },
     {
@@ -1256,6 +1301,11 @@
       "relationship": "routes_to",
       "source": "cdn",
       "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "cdn",
+      "target": "waf"
     },
     {
       "relationship": "routes_to",
@@ -1493,6 +1543,61 @@
       "target": "external_system"
     },
     {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "service"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "waf"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "waf",
+      "target": "external_system"
+    },
+    {
+      "relationship": "authenticates_with",
+      "source": "waf",
+      "target": "identity_provider"
+    },
+    {
       "relationship": "calls",
       "source": "network_load_balancer",
       "target": "service"
@@ -1501,6 +1606,16 @@
       "relationship": "calls",
       "source": "network_load_balancer",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "network_load_balancer",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -1561,6 +1676,11 @@
       "relationship": "routes_to",
       "source": "network_load_balancer",
       "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "network_load_balancer",
+      "target": "waf"
     },
     {
       "relationship": "routes_to",
@@ -1810,6 +1930,16 @@
     {
       "relationship": "calls",
       "source": "application_load_balancer",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "application_load_balancer",
       "target": "network_load_balancer"
     },
     {
@@ -1866,6 +1996,11 @@
       "relationship": "routes_to",
       "source": "application_load_balancer",
       "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "application_load_balancer",
+      "target": "waf"
     },
     {
       "relationship": "routes_to",
@@ -2115,6 +2250,16 @@
     {
       "relationship": "calls",
       "source": "api_gateway",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "api_gateway",
       "target": "network_load_balancer"
     },
     {
@@ -2171,6 +2316,11 @@
       "relationship": "routes_to",
       "source": "api_gateway",
       "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "api_gateway",
+      "target": "waf"
     },
     {
       "relationship": "routes_to",
@@ -2420,6 +2570,16 @@
     {
       "relationship": "calls",
       "source": "reverse_proxy",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "reverse_proxy",
       "target": "network_load_balancer"
     },
     {
@@ -2476,6 +2636,11 @@
       "relationship": "routes_to",
       "source": "reverse_proxy",
       "target": "external"
+    },
+    {
+      "relationship": "routes_to",
+      "source": "reverse_proxy",
+      "target": "waf"
     },
     {
       "relationship": "routes_to",
@@ -2721,6 +2886,16 @@
       "relationship": "calls",
       "source": "serverless_function",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "serverless_function",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -3091,6 +3266,16 @@
       "relationship": "calls",
       "source": "container_platform",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "container_platform",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -4596,6 +4781,16 @@
       "relationship": "calls",
       "source": "training_job",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "training_job",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -4956,6 +5151,16 @@
       "relationship": "calls",
       "source": "web_client",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "web_client",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -5026,6 +5231,16 @@
       "relationship": "calls",
       "source": "mobile_client",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "mobile_client",
+      "target": "waf"
     },
     {
       "relationship": "calls",
@@ -5096,6 +5311,16 @@
       "relationship": "calls",
       "source": "external_system",
       "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "external_system",
+      "target": "waf"
     },
     {
       "relationship": "calls",
