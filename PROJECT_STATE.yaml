@@ -22,7 +22,7 @@
   "status": {
     "last_updated": "2026-09-24",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "graph004_and_ui012_integrated_main_checks_green; earlier_combined_stack_review_open"
+    "health": "repo002_live_guidance_reconciled_ui012_integrated; earlier_combined_stack_review_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
   "current_task": "COMBINED_REVIEW_AND_UI_FOLLOWUP",
@@ -363,7 +363,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-25-ui012-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-25-repo002-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -410,14 +410,19 @@
       "packet": "docs/10-project/tasks/UI-012.md",
       "status": "integrated_into_main_scoped_review_not_done",
       "note": "Product candidate dfbcb1d integrated at 7ac4bb7; 1:1 large-graph entry, populated minimap, full Chromium 96 passed/11 pre-existing skips. UI012-R01 visual follow-up and combined review remain open."
+    },
+    "REPO-002": {
+      "packet": "docs/10-project/tasks/REPO-002.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Guidance candidate 2c0580a integrated at e83680b; repo map, scope wording, stale status labels and historical milestone preface reconciled. Product checks unchanged from UI-012 main validation."
     }
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "main after UI-012 integration",
+    "selected_branch": "main after REPO-002 integration",
     "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
-    "next": "Continue visual follow-up and combined stack review; reconcile stale live docs and scope records."
+    "next": "Combined stack review and bounded visual follow-up; preserve local-only transport and deferred scope gates."
   }
 }

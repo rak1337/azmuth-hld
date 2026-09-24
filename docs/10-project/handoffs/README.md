@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-25-ui012-integration.md](2026-09-25-ui012-integration.md) | UI-012 / ownership | **Current.** Readable large-graph entry integrated; combined review and UI follow-up next |
+| [2026-09-25-repo002-integration.md](2026-09-25-repo002-integration.md) | REPO-002 / ownership | **Current.** Live guidance reconciled; combined review and visual follow-up next |
+| [2026-09-25-ui012-integration.md](2026-09-25-ui012-integration.md) | UI-012 / ownership | Readable large-graph entry integrated; REPO-002 later reconciled guidance |
 | [2026-09-24-graph004-integration.md](2026-09-24-graph004-integration.md) | GRAPH-004 / ownership | 0.3.0 vocabulary integrated; UI-012 later integrated |
 | [2026-09-24-api001-integration.md](2026-09-24-api001-integration.md) | API-001 / ownership | Bounded local CPU boundary integrated; GRAPH-004 later integrated |
 | [2026-09-24-ui011-integration.md](2026-09-24-ui011-integration.md) | UI-011 / ownership | Browser suite rebaselined and integrated; API CPU boundary later integrated |
