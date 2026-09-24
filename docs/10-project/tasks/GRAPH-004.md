@@ -1,6 +1,6 @@
 # GRAPH-004 — Vocabulary gaps found by drawing real systems
 
-**Status:** authorized by the user's direction to make the vocabulary able to express real systems; Codex pre-code review pending.
+**Status:** authorized by the user's direction to make the vocabulary able to express real systems; Codex [pre-code review](../reviews/2026-09-24-graph004-pre-code.md) APPROVED.
 **Owner and integrator:** Codex desktop, sole current owner.
 **Branch:** `codex/graph-004` **Worktree:** `.worktrees/codex-graph-004` **Base:** `c686966ad0bdb61a2a49cc81b9ff9c18ccf36299`
 
