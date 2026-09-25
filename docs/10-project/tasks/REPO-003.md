@@ -4,13 +4,13 @@
 
 ## Goal and scope
 
-Make the active frontend/backend/test layout legible and remove files that have no active path. Delete the six milestone-specific Playwright configs (`playwright.ui002.config.ts` through `playwright.ui007.config.ts`) and the two fully skipped, superseded UI-001 browser specs (`tests/e2e/workbench.spec.ts`, `tests/e2e/review-regressions.spec.ts`). Keep Git history for reproduction. Refactor `scripts/verify_candidate.sh` to use a unique script-owned scratch worktree, never remove a pre-existing worktree, use per-run logs and report the retained path on failure. Use only the active `playwright.config.ts` when `--e2e` is requested. Update `tests/README.md`, root `README.md`, two stale visible “system tree” strings, and inaccurate live transport/persistence comments. Index this packet and its review in living docs.
+Make the active frontend/backend/test layout legible and remove files that have no active path. Delete the six milestone-specific Playwright configs (`playwright.ui002.config.ts` through `playwright.ui007.config.ts`) and the two fully skipped, superseded UI-001 browser specs (`tests/e2e/workbench.spec.ts`, `tests/e2e/review-regressions.spec.ts`). Keep Git history for reproduction. Refactor `scripts/verify_candidate.sh` to use a unique script-owned scratch worktree, never remove a pre-existing worktree, use per-run logs and report the retained path on failure. Use only the active `playwright.config.ts` when `--e2e` is requested. Set the active suite to two workers, matching the local API's two-job admission cap, after two default five-worker runs each saw one HTTP 503 under parallel setup. Update `tests/README.md`, root `README.md`, two stale visible “system tree” strings, and inaccurate live transport/persistence comments. Index this packet and its review in living docs.
 
 No Rust domain, contract, API behavior, schema, simulation, dependency, deployment or public exposure change. Preserve all immutable reviews/handoffs, ADRs, historical task packets, historical worktrees and the user-owned untracked `apps/web/src/styles 2.css`.
 
 ## Acceptance and evidence
 
-1. No tracked legacy Playwright configs or fully skipped specs remain; `pnpm e2e` lists only active tests and runs zero skipped tests. The active browser config and benchmark config remain.
+1. No tracked legacy Playwright configs or fully skipped specs remain; `pnpm e2e` lists only active tests and runs zero skipped tests, with concurrency within the local API limit. The active browser config and benchmark config remain.
 2. Running `scripts/verify_candidate.sh` cannot remove a pre-existing worktree. It creates a unique scratch checkout; success removes only that checkout, failure keeps it and prints its path. Exercise both paths without touching user previews.
 3. Tests and root README identify active browser checks, frontend, backend and contract sources; visible empty-state copy names the current Commands path.
 4. Live protocol wording accurately states the explicit unverified-load choice when the validator is unreachable; no product semantics change.

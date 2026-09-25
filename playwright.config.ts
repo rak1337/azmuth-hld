@@ -7,6 +7,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
+  // The local API admits two CPU jobs. Keep parallel browser journeys within that budget.
+  workers: 2,
   forbidOnly: false,
   retries: 0,
   reporter: [["list"]],

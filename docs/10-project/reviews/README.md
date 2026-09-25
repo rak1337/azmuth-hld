@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-25-repo003-plan-amendment.md](2026-09-25-repo003-plan-amendment.md) | REPO-003 two-worker browser budget approval |
 | [2026-09-25-repo003-pre-code.md](2026-09-25-repo003-pre-code.md) | REPO-003 bounded cleanup plan approval |
 | [2026-09-25-repo002-post-code.md](2026-09-25-repo002-post-code.md) | REPO-002 scoped approval at `2c0580a` for living guidance reconciliation |
 | [2026-09-25-repo002-plan-amendment.md](2026-09-25-repo002-plan-amendment.md) | REPO-002 live README and milestone-preface scope amendment |
