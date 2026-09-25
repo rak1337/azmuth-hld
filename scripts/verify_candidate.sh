@@ -15,6 +15,7 @@ REF="$1"
 WANT_E2E="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FAILED=0
+E2E_SKIPPED=0
 pass() { printf '  PASS  %s\n' "$1"; }
 fail() { printf '  FAIL  %s\n' "$1"; FAILED=1; }
 
@@ -58,6 +59,7 @@ run "check_knowledge"       python3 scripts/check_knowledge.py
 if [ "$WANT_E2E" = "--e2e" ]; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
     printf '  SKIP  pnpm e2e (5173 or 8080 is in use; no preview was stopped)\n'
+    E2E_SKIPPED=1
   else
     run "pnpm e2e" pnpm e2e
   fi
@@ -65,7 +67,11 @@ fi
 
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then
-  printf 'ALL GATES PASS at %s\n' "$REF"
+  if [ "$E2E_SKIPPED" -eq 1 ]; then
+    printf 'ALL EXECUTED GATES PASS at %s; e2e NOT RUN\n' "$REF"
+  else
+    printf 'ALL REQUESTED GATES PASS at %s\n' "$REF"
+  fi
   if ! git -C "$ROOT" worktree remove --force "$WT"; then
     printf "could not remove script-owned scratch worktree: %s\n" "$WT" >&2
     exit 2
