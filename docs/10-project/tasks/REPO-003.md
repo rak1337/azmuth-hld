@@ -1,6 +1,6 @@
 # REPO-003 — Remove dead test scaffolding and make verification safe
 
-**Status:** planned, pending scoped review. **Owner/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-003`, `.worktrees/codex-repo-003`. **Base:** `34608dedc6fcbf7989e4b436f025ed6440ee0df3`. **Priority:** P1. **Authorization:** user's 2026-09-25 instruction to completely refactor the cluttered repository and remove unnecessary material.
+**Status:** IN_PROGRESS; [pre-code review](../reviews/2026-09-25-repo003-pre-code.md) APPROVED. **Owner/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-003`, `.worktrees/codex-repo-003`. **Base:** `34608dedc6fcbf7989e4b436f025ed6440ee0df3`. **Priority:** P1. **Authorization:** user's 2026-09-25 instruction to completely refactor the cluttered repository and remove unnecessary material.
 
 ## Goal and scope
 
@@ -18,4 +18,4 @@ No Rust domain, contract, API behavior, schema, simulation, dependency, deployme
 
 **Risks:** the old skipped specs may be referenced by historical text; keep that text unchanged. The verifier's end-to-end mode occupies default local ports only if free. Copy changes require a browser smoke check, while full design-state evidence remains tracked under UI-012.
 
-**ADRs:** none changed. **Current handoff:** `docs/10-project/handoffs/2026-09-25-repo002-integration.md`. **Pre/post review:** pending.
+**ADRs:** none changed. **Current handoff:** `docs/10-project/handoffs/2026-09-25-repo002-integration.md`. **Pre-code review:** `2026-09-25-repo003-pre-code.md`; owner acknowledges REPO003-P01. **Post-code review:** pending.
