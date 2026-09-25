@@ -5,6 +5,7 @@
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
+| REPO-003 Dead test scaffolding and safe verifier | P1 | PLANNED, scoped review pending | Remove obsolete Playwright files; preserve historical records and user worktrees |
 | REPO-002 Live repository guidance reconciliation | P1 | INTEGRATED, scoped review; not DONE | Candidate `2c0580a` integrated at `e83680b`; current map, scope wording and stale labels corrected |
 | PREP-001 Documentation and coordination | P0 | DONE | Preparation evidence in `reviews/PREP-001-self-check.md` |
 | BOOT-001 Executable workspaces | P0 | APPROVED (bootstrap only) | Codex approved `d20fb27` for the bootstrap; not integrated |
