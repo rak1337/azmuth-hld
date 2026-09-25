@@ -13,7 +13,7 @@ An experimental workbench for drawing a System Graph and running bounded, determ
 | `packages/contracts` | Versioned JSON Schemas and generated TypeScript transport types |
 | `packages/ui` | Shared frontend tokens and reusable UI controls |
 | `content/architectures` | Versioned reference System Graph documents used by the workbench and validator |
-| `tests/e2e` | Playwright browser journeys against the live frontend and API |
+| `tests/e2e` | Active Playwright browser journeys against the live frontend and API (`playwright.config.ts`) |
 | `coordination` | Historical assignment/ownership records; current owner and handoff are in `PROJECT_STATE.yaml` |
 | `skills` and `.agents/skills` | Canonical project workflows and Codex adapters |
 | `scripts` | Repository integrity and candidate verification commands |
@@ -50,6 +50,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 pnpm e2e
 ```
+
+The active browser suite uses `playwright.config.ts`; `playwright.benchmark.config.ts` is a separate performance journey. Legacy milestone configs and fully skipped UI-001 specs have been removed; Git history retains them.
 
 The large-graph reading view is integrated, while visual follow-up and the earlier combined-stack review remain open. Consult [project state](PROJECT_STATE.yaml) and its named handoff for the exact current revision and review status. `check_repo.py` checks repository links and records, not application behavior or review approval.
 

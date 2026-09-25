@@ -1,13 +1,11 @@
-# tests
+# Tests
 
-Cross-boundary tests. Unit tests live near their owning modules; this directory holds browser journeys.
+**Status:** living map of active checks.
 
-- `tests/e2e/smoke.spec.ts` — Playwright starts the real Rust API and the web dev server, asserts the workbench landmarks and the genuine empty states of a graph-less editor, verifies the browser reaches the API through the dev proxy, checks keyboard traversal and fails on console errors.
-- `tests/e2e/workbench.spec.ts` — the UI-001 keyboard-only journey: add a node, select it from the system tree, rename it in the inspector, delete it (asserting focus lands on the tree), undo, redo, save, reload the page and load the saved graph back. No pointer input is used, so the accessible tree is the path being tested. A second journey refuses a corrupted stored document instead of half-loading it.
-- `tests/benchmark/benchmark.spec.ts` — a measured 500-node journey, run by `pnpm --filter @azmuth-hld/web benchmark` with `playwright.benchmark.config.ts` (the same real servers, `testDir` limited to `tests/benchmark`). It seeds the deterministic `?benchmark=500` graph, measures the time until 500 node elements are present and samples `requestAnimationFrame` frame deltas while zooming. Results go to stdout and to `docs/10-project/handoffs/UI-001-benchmark.md`, where they are labelled as a single local measurement on one machine and explicitly not a release budget or a promise.
+Unit tests live beside their owning Rust and TypeScript modules. `tests/e2e/` contains the active Playwright browser journeys, run with `pnpm e2e` and the root `playwright.config.ts`. They start the real local Rust API and Vite web server on 8080 and 5173; check those ports before running. The suites cover API connectivity, editing, template/reference graphs, validation, simulation playback, capacity, export and the current workbench layout. The superseded UI-001 system-tree journeys were fully skipped and have been removed; Git history preserves them.
+
+`tests/benchmark/benchmark.spec.ts` is a separate, measured 500-node journey with `playwright.benchmark.config.ts`. Run it with `pnpm --filter @azmuth-hld/web benchmark`. The result is local performance evidence, not a release budget.
 
 ## Accessibility scope
 
-Browser journeys here exercise keyboard flows, focus restoration and text (not colour-only) status. **The canvas is not itself accessible**; the system tree is the accessible path. No WCAG conformance is claimed.
-
-Simulation, contract and combined integration fixtures belong to later tasks.
+The browser journeys exercise keyboard flows and visible text status in selected routes. Components can be found by name from Commands; the current canvas and command path have not received a full accessibility audit. No WCAG conformance is claimed.

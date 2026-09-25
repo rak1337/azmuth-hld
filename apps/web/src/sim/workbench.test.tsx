@@ -68,7 +68,7 @@ function installEngine(): void {
   });
 }
 
-/** The canvas's card for a component. The system tree renders the same label, so this scopes to the canvas. */
+/** The canvas card for a component. The command palette can render the same label, so scope to the canvas. */
 function canvasNode(label: string): Element {
   const canvas = document.querySelector(".react-flow");
   if (canvas === null) {

@@ -392,7 +392,7 @@ export function Inspector(props: InspectorProps) {
       <EmptyState
         icon="cursor"
         title="Nothing selected"
-        body="Select a component or a relationship. Everything on the canvas is also in the system tree."
+        body="Select a component or relationship on the canvas. Use Commands to find a component by name."
       />
     );
   }

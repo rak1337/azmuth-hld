@@ -11,9 +11,8 @@
  * successful result therefore carries `semantic_rules_verified: false` and the explicit list of rules
  * that were not checked, and no caller may present the outcome as full validity.
  *
- * Closing that gap means invoking the authoritative Rust validator across a transport boundary that no
- * authorized task currently owns, so it is returned to review rather than improvised here. See
- * `docs/10-project/reviews/2026-09-20-deepseek-review-response.md`, finding R07b.
+ * This local schema check remains structural. The application asks the Rust API to validate graphs
+ * when applying them; if the API is unreachable, it exposes an explicit unverified-load choice.
  *
  * `schemars` annotates integer fields with non-standard formats (`uint16`, `uint32`). They carry no
  * runtime meaning — the JSON type already constrains the value — so they are registered as no-ops.
@@ -23,8 +22,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import type { Graph } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
-// The contract schema file is named for its version; GRAPH-003 raised it to 0.2.0. This path change is
-// forced by the regenerated artifact and is the only edit this task makes to persistence.
+// The schema path tracks the generated 0.3.0 contract.
 import schema from "@azmuth-hld/contracts/schema/system-graph-0.3.0.schema.json";
 
 /** `localStorage` key for the saved document. */

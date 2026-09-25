@@ -280,7 +280,7 @@ export function StationDrilldown() {
     return (
       <div className="drill" data-testid="drill-empty">
         <p className="drill__unavailable">
-          Select a component on the canvas or in the system tree to see what is happening inside it.
+          Select a component on the canvas or find it in Commands to see what is happening inside it.
         </p>
       </div>
     );

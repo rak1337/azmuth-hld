@@ -1,59 +1,76 @@
 #!/usr/bin/env bash
-# Verify one candidate ref against every gate this project claims.
+# Verify one committed candidate in a uniquely named scratch worktree.
 #
 #   scripts/verify_candidate.sh <git-ref> [--e2e]
 #
-# Runs in a scratch worktree so the reference checkout and the user's preview are never disturbed.
-# Ports 5173 and 8080 are NOT touched; the browser gates are skipped unless --e2e is passed and the
-# ports happen to be free, because the user's preview usually holds them.
-#
-# Prints one line per gate and exits non-zero on the first failure. This is a convenience wrapper, not
-# a substitute for reading the output of a failing gate.
+# Never removes an existing worktree. A failed run leaves its checkout and log for inspection.
+# The optional browser suite starts the real API and web server on 8080/5173 only if both are free.
 set -uo pipefail
-REF="${1:?usage: verify_candidate.sh <git-ref> [--e2e]}"
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [ "$2" != "--e2e" ]; }; then
+  printf 'usage: %s <git-ref> [--e2e]\n' "$0" >&2
+  exit 2
+fi
+REF="$1"
 WANT_E2E="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WT="$ROOT/.worktrees/verify-candidate"
 FAILED=0
 pass() { printf '  PASS  %s\n' "$1"; }
 fail() { printf '  FAIL  %s\n' "$1"; FAILED=1; }
 
-echo "verifying $REF"
-git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || true
-git -C "$ROOT" worktree add -q --detach "$WT" "$REF" || { echo "cannot create worktree for $REF"; exit 2; }
-echo "  sha   $(git -C "$WT" rev-parse --short HEAD)"
-cd "$WT"
+# mktemp owns the unique path. Git accepts an existing empty directory for worktree add.
+mkdir -p "$ROOT/.worktrees"
+WT="$(mktemp -d "$ROOT/.worktrees/verify-candidate.XXXXXXXX")" || exit 2
+printf 'verifying %s\n' "$REF"
+if ! git -C "$ROOT" worktree add -q --detach "$WT" "$REF"; then
+  rmdir "$WT"
+  printf 'cannot create worktree for %s\n' "$REF" >&2
+  exit 2
+fi
+printf '  sha   %s\n' "$(git -C "$WT" rev-parse --short HEAD)"
+cd "$WT" || exit 2
+LOG="$WT/.verify-candidate.log"
+: >"$LOG"
 
 run() { # name, command
   local name="$1"; shift
-  if "$@" >/tmp/vc.out 2>&1; then pass "$name"; else fail "$name"; tail -12 /tmp/vc.out | sed 's/^/        /'; fi
+  printf "\n=== %s ===\n" "$name" >>"$LOG"
+  if "$@" >>"$LOG" 2>&1; then
+    pass "$name"
+  else
+    fail "$name"
+    tail -12 "$LOG" | sed 's/^/        /'
+  fi
 }
 
-run "cargo fmt --check"   cargo fmt --all -- --check
-run "cargo clippy"        cargo clippy --workspace --all-targets -- -D warnings
-run "cargo test"          cargo test --workspace
-run "pnpm install"        pnpm install --frozen-lockfile
-run "pnpm typecheck"      pnpm typecheck
-run "pnpm lint"           pnpm lint
-run "pnpm test"           pnpm test
-run "pnpm contracts:check" pnpm contracts:check
-run "pnpm build"          pnpm build
-run "check_repo"          python3 scripts/check_repo.py
-run "check_knowledge"     python3 scripts/check_knowledge.py
+run "cargo fmt --check"     cargo fmt --all -- --check
+run "cargo clippy"          cargo clippy --workspace --all-targets -- -D warnings
+run "cargo test"            cargo test --workspace
+run "pnpm install"          pnpm install --frozen-lockfile
+run "pnpm typecheck"        pnpm typecheck
+run "pnpm lint"             pnpm lint
+run "pnpm test"             pnpm test
+run "pnpm contracts:check"  pnpm contracts:check
+run "pnpm build"            pnpm build
+run "check_repo"            python3 scripts/check_repo.py
+run "check_knowledge"       python3 scripts/check_knowledge.py
 
-if [ -f tests/e2e/smoke.spec.ts ] && [ "$WANT_E2E" = "--e2e" ]; then
+if [ "$WANT_E2E" = "--e2e" ]; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
-    printf '  SKIP  pnpm e2e (5173 or 8080 is in use by the preview; run it deliberately)\n'
+    printf '  SKIP  pnpm e2e (5173 or 8080 is in use; no preview was stopped)\n'
   else
     run "pnpm e2e" pnpm e2e
   fi
 fi
 
-# The candidate's own Playwright config, if it shipped one, needs its own ports and is run by hand.
-for cfg in playwright.ui005.config.ts playwright.ui006.config.ts playwright.ui007.config.ts; do
-  [ -f "$cfg" ] && printf '  NOTE  %s present; run it deliberately with: pnpm exec playwright test --config %s\n' "$cfg" "$cfg"
-done
-
-echo
-if [ "$FAILED" -eq 0 ]; then echo "ALL GATES PASS at $REF"; else echo "GATES FAILED at $REF"; fi
+printf '\n'
+if [ "$FAILED" -eq 0 ]; then
+  printf 'ALL GATES PASS at %s\n' "$REF"
+  if ! git -C "$ROOT" worktree remove --force "$WT"; then
+    printf "could not remove script-owned scratch worktree: %s\n" "$WT" >&2
+    exit 2
+  fi
+else
+  printf 'GATES FAILED at %s\nScratch worktree and gate log retained: %s\n' "$REF" "$WT"
+fi
 exit "$FAILED"
