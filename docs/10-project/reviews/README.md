@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-28-ui013-post-code.md](2026-09-28-ui013-post-code.md) | UI-013 scoped candidate approval at `f30b017` |
 | [2026-09-27-ui013-pre-code.md](2026-09-27-ui013-pre-code.md) | UI-013 compact canvas control plan approval |
 | [2026-09-27-repo003-post-code.md](2026-09-27-repo003-post-code.md) | REPO-003 scoped candidate approval at `901180f` |
 | [2026-09-25-repo003-plan-amendment.md](2026-09-25-repo003-plan-amendment.md) | REPO-003 two-worker browser budget approval |
