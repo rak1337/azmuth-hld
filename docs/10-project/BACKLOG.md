@@ -25,7 +25,7 @@
 | UI-008 Declutter: detail off the canvas | P0 | INTEGRATED, scoped review; not DONE | Reviewed code `8cc9ad1` fast-forwarded to main at `9fa5472`; cards 264px -> <=120px, interiors into the overlay, labels only on selection; main checks recorded in the 2026-09-23 integration handoff |
 | UI-010 Diagram-first workbench rebuild | P0 | INTEGRATED, scoped review; not DONE | Candidate `2052fc7` approved and integrated at `0aa1941`; UI-011 later rebaselined the browser suite, and UI-012 improved large-graph entry; wider visual review remains open |
 | UI-011 Current workbench browser rebaseline | P0 | INTEGRATED, scoped review; not DONE | Candidate `cbf7921` integrated at `aa0e59b`; Chromium 93 passed, 11 skipped |
-| UI-013 Canvas controls disclosure | P1 | PLANNED | UI012-R01 corner overlap; bounded visual follow-up |
+| UI-013 Canvas controls disclosure | P1 | IN PROGRESS, pre-code approved | UI012-R01 corner overlap; bounded visual follow-up |
 | UI-012 Large-graph readable entry view | P1 | INTEGRATED, scoped review; not DONE | Candidate `dfbcb1d` integrated at `7ac4bb7`; 1:1 entry camera, populated minimap, 96 Chromium passes |
 | UI-009 Overlapping-card recovery | P1 | INTEGRATED, scoped review; not DONE | Pure geometry hint and keyboard Arrange recovery reviewed at `2e250cd`, integrated as `7cf2163`; 12 targeted Chromium journeys passed on main |
 | REPO-001 Repository map and cleanup | P0 | INTEGRATED, scoped review; not DONE | Candidate `71f58a5` approved and integrated at `2fe0547`; CPU work in async handlers remains a separate transport follow-up |
