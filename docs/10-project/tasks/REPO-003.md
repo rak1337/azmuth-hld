@@ -1,6 +1,6 @@
 # REPO-003 — Remove dead test scaffolding and make verification safe
 
-**Status:** candidate `901180f` APPROVED by [scoped post-code review](../reviews/2026-09-27-repo003-post-code.md), pending main integration; not DONE. **Owner/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-003`, `.worktrees/codex-repo-003`. **Base:** `34608dedc6fcbf7989e4b436f025ed6440ee0df3`. **Priority:** P1. **Authorization:** user's 2026-09-25 instruction to completely refactor the cluttered repository and remove unnecessary material.
+**Status:** candidate `901180f` APPROVED by [scoped post-code review](../reviews/2026-09-27-repo003-post-code.md), integrated into main at `84fa117`; not DONE. **Owner/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-003`, `.worktrees/codex-repo-003`. **Base:** `34608dedc6fcbf7989e4b436f025ed6440ee0df3`. **Priority:** P1. **Authorization:** user's 2026-09-25 instruction to completely refactor the cluttered repository and remove unnecessary material.
 
 ## Goal and scope
 
