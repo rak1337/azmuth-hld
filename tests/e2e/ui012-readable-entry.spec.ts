@@ -11,6 +11,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.goto("/");
     await page.getByTestId("template-graph-arch-video-platform").click();
     await expect(page.locator(".graph-node")).toHaveCount(25);
+    await page.getByRole("button", { name: "Canvas tools" }).click();
     await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
     await expect(page.locator(".react-flow__minimap-node")).toHaveCount(25);
     const zoom = await page.locator(".react-flow__viewport").evaluate((node) => {
@@ -40,6 +41,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     });
     expect(overviewZoom).toBeLessThan(zoom);
     await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-dark.png`) });
+    await page.getByRole("button", { name: "Canvas tools" }).click();
     await page.getByRole("button", { name: "Read from start" }).click();
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
     await page.getByTestId("theme-toggle").click();

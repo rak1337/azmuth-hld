@@ -209,6 +209,7 @@ export function Canvas({
   selectionOverlay,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const actionsRef = useRef<HTMLDetailsElement | null>(null);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -886,13 +887,37 @@ export function Canvas({
       )}
 
       {nodes.length === 0 ? null : (
-        <div className="canvas-actions" role="toolbar" aria-label="Canvas actions">
-          <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
-          <span className="canvas-actions__divider" />
-          <Button icon="grid" onClick={onTidy}>Arrange</Button>
-          {needsReadingView() ? <Button icon="search" onClick={applyReadingView}>Read from start</Button> : null}
-          <Button icon="search" onClick={() => fitViewRef.current?.()}>Overview</Button>
-        </div>
+        <details
+          className="canvas-actions"
+          ref={actionsRef}
+          onToggle={(event) => {
+            event.currentTarget.querySelector("summary")?.setAttribute("aria-expanded", String(event.currentTarget.open));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              actionsRef.current!.open = false;
+              actionsRef.current!.querySelector("summary")?.focus();
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              event.currentTarget.open = false;
+            }
+          }}
+        >
+          <summary className="canvas-actions__trigger" role="button" aria-expanded="false" aria-controls="canvas-actions-panel">
+            <Icon name="grid" size={14} />
+            Canvas tools
+            <Icon name="chevronDown" size={13} />
+          </summary>
+          <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
+            <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
+            <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
+            {needsReadingView() ? <Button icon="search" onClick={() => { actionsRef.current!.open = false; applyReadingView(); }}>Read from start</Button> : null}
+            <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>
+          </div>
+        </details>
       )}
       {overlapPairs > 0 ? (
         <div className="canvas-overlap-hint" role="status" data-testid="canvas-overlap-hint">

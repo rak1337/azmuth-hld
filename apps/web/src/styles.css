@@ -3264,7 +3264,6 @@ p {
   display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
   border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-raised);
 }
-.canvas-actions__divider { height: 20px; width: 1px; background: var(--color-border); margin-inline: var(--space-1); }
 .canvas-overlap-hint {
   position: absolute; z-index: 5; top: calc(var(--space-4) + 48px); left: var(--space-4);
   display: flex; align-items: center; gap: var(--space-2); max-width: min(480px, calc(100% - 2 * var(--space-4)));
@@ -3354,7 +3353,27 @@ p {
 .bar__product { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
 .bar__product::after { content: "/"; margin-inline-start: var(--space-2); color: var(--color-text-faint); }
 .bar__title { max-width: 25ch; white-space: normal; line-height: 1.05; overflow-wrap: anywhere; text-transform: none; }
-.canvas-actions { top: var(--space-3); left: auto; right: var(--space-3); width: 202px; flex-wrap: wrap; justify-content: end; }
+.canvas-actions { top: var(--space-3); left: var(--space-3); right: auto; display: block; width: auto; padding: 0; }
+.canvas-actions__trigger {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 40px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  color: var(--color-text); font-size: var(--text-sm); cursor: pointer; list-style: none;
+}
+.canvas-actions__trigger::-webkit-details-marker { display: none; }
+.canvas-actions__trigger:hover, .canvas-actions[open] .canvas-actions__trigger { background: var(--color-surface-hover); }
+.canvas-actions__trigger:focus-visible { outline-offset: 2px; }
+.canvas-actions__panel {
+  position: absolute; top: 0; left: calc(100% + var(--space-1));
+  display: flex; align-items: center; gap: var(--space-1); width: max-content;
+  padding: var(--space-1); border-radius: var(--radius-md);
+  background: var(--color-surface); box-shadow: var(--shadow-raised);
+}
+@media (max-width: 700px) {
+  .canvas-actions__panel {
+    top: calc(100% + var(--space-1)); left: 0; display: grid; justify-items: start;
+    width: max-content;
+  }
+}
 .canvas-groups { opacity: .65; }
 .graph-node { padding: var(--space-2); gap: var(--space-1); }
 .graph-node__icon { width: 30px; height: 30px; }
