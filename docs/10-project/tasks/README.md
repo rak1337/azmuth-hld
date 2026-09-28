@@ -27,7 +27,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-011 | [UI-011.md](UI-011.md) | Integrated with scoped review at `aa0e59b`; not DONE |
 | UI-013 | [UI-013.md](UI-013.md) | Scoped candidate `f30b017` integrated at `1efa28a`; not DONE |
 | UI-014 | [UI-014.md](UI-014.md) | Scoped candidate `5018f16` integrated at `73610b5`; not DONE |
-| UI-015 | [UI-015.md](UI-015.md) | Scoped candidate approved at `16e20e4`; integration pending |
+| UI-015 | [UI-015.md](UI-015.md) | Scoped candidate `16e20e4` integrated at `0a466cf`; not DONE |
 | UI-012 | [UI-012.md](UI-012.md) | Scoped review; integrated at `7ac4bb7`, not DONE; visual follow-up remains |
 | UI-009 | [UI-009.md](UI-009.md) | Scoped review; integrated into main at `7cf2163`, not DONE |
 | REPO-001 | [REPO-001.md](REPO-001.md) | Scoped review; integrated into main at `2fe0547`, not DONE |

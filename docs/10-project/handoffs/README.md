@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-28-ui014-integration.md](2026-09-28-ui014-integration.md) | UI-014 / ownership | **Current.** Component names readable; dense paths and combined review next |
+| [2026-09-28-ui015-integration.md](2026-09-28-ui015-integration.md) | UI-015 / ownership | **Current.** Selected relationship focus integrated; inspector footprint and combined review next |
+| [2026-09-28-ui014-integration.md](2026-09-28-ui014-integration.md) | UI-014 / ownership | Component names readable; UI-015 later integrated |
 | [2026-09-28-ui013-integration.md](2026-09-28-ui013-integration.md) | UI-013 / ownership | Canvas controls integrated; UI-014 later integrated |
 | [2026-09-27-repo003-integration.md](2026-09-27-repo003-integration.md) | REPO-003 / ownership | Safe verifier and active browser suite integrated; UI-013 later integrated |
 | [2026-09-25-repo002-integration.md](2026-09-25-repo002-integration.md) | REPO-002 / ownership | Live guidance reconciled; REPO-003 later integrated |

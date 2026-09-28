@@ -15,14 +15,14 @@
     "override_record": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "scope_override_record": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
     "pre_code_review": "OVERRIDDEN_BY_USER_FOR_BOOT-001_AND_M0.2-M0.5_TASKS",
-    "post_code_review": "Required for new candidates. Scoped review records through UI-014, UI-013, REPO-003, UI-012, GRAPH-004 and API-001 exist; the earlier combined-stack CHANGES_REQUESTED verdict remains open.",
+    "post_code_review": "Required for new candidates. Scoped review records through UI-015, UI-014, UI-013, REPO-003, UI-012, GRAPH-004 and API-001 exist; the earlier combined-stack CHANGES_REQUESTED verdict remains open.",
     "resume_requires": "Continue within named authorized task scope with scoped review and validation. Knowledge and deferred areas require explicit authorization; external provisioning and public exposure remain gated.",
     "ownership_transfer": "2026-09-23 user: not gonna use deepseek anymore, its all on you. Codex owns implementation, review and integration."
   },
   "status": {
     "last_updated": "2026-09-28",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "ui014_integrated_main_smoke_clean; earlier_combined_stack_review_and_visual_followup_open"
+    "health": "ui015_integrated_main_smoke_clean; earlier_combined_stack_review_and_visual_followup_open"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
   "current_task": "COMBINED_REVIEW_AND_UI_FOLLOWUP",
@@ -363,7 +363,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-28-ui014-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-09-28-ui015-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -430,11 +430,16 @@
       "packet": "docs/10-project/tasks/UI-014.md",
       "status": "integrated_into_main_scoped_review_not_done",
       "note": "Reviewed product/evidence candidate 5018f16 integrated at 73610b5; 25 video-reference names readable, full Chromium 101/101 on candidate, eight focused Chromium passes on main. Dense paths and broader visual parity remain open."
+    },
+    "UI-015": {
+      "packet": "docs/10-project/tasks/UI-015.md",
+      "status": "integrated_into_main_scoped_review_not_done",
+      "note": "Reviewed candidate 16e20e4 integrated at 0a466cf; selected 25-node graph focuses six incident routes and quiets 40, hover/clear reversible; selected stroke restored. Full suite not rerun for this candidate; focused browser checks passed. Inspector footprint and combined review remain open."
     }
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "main after UI-014 integration",
+    "selected_branch": "main after UI-015 integration",
     "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
