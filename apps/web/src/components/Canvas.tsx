@@ -539,6 +539,11 @@ export function Canvas({
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
           focused: selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target),
+          contextMuted: followed === null && selection !== null && (
+            selection.kind === "node"
+              ? selection.id !== edge.source && selection.id !== edge.target
+              : selection.id !== edge.id
+          ),
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),

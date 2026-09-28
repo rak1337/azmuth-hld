@@ -10,6 +10,8 @@ export interface GraphEdgeRoute extends Record<string, unknown> {
   readonly route: EdgeRoute;
   readonly label: string;
   readonly focused?: boolean;
+  /** Selection-only reading cue; pointer hover can reveal a quiet relationship. */
+  readonly contextMuted?: boolean;
   /** Whether the edge is off the followed request's path, and is drawn at 4%. */
   readonly dimmed?: boolean;
 }
@@ -32,7 +34,12 @@ export function GraphEdge({
   const label = routeLabelPoint(points);
 
   return (
-    <g onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <g
+      className="graph-edge__content"
+      data-context-muted={data?.contextMuted === true && !hovered ? "true" : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       <BaseEdge
         id={id}
         path={path}
