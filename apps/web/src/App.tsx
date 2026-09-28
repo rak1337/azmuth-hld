@@ -788,11 +788,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const selectionOverlay =
     editor.selection === null || lens === "pressure" || tools.presenting ? undefined : (
       <SelectionOverlay
+        key={`${editor.selection.kind}:${editor.selection.id}`}
         title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
         subtitle={
           selectedNode === undefined
             ? "relationship"
-            : `${selectedNode.kind.replace(/_/g, " ")}${simulationState.selectedStationId === selectedNode.id && frame !== null ? " · followed on the canvas" : ""}`
+            : `${selectedNode.kind.replace(/_/g, " ")}${viewMode === "simulate" && simulationState.selectedStationId === selectedNode.id && frame !== null ? " · followed on the canvas" : ""}`
         }
         checks={selectedNode === undefined ? [] : (checks.byNode.get(selectedNode.id) ?? [])}
         onPresent={selectedNode === undefined ? undefined : () => tools.startPresenting(selectedNode.id)}
@@ -817,12 +818,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             }
           />
         )}
-        {frame === null || simulationState.selectedStationId === null ? null : (
+        {viewMode !== "simulate" || frame === null || simulationState.selectedStationId === null ? null : (
           <div className="app__inspector-drill">
             <StationDrilldown />
           </div>
         )}
-        {selectedNode === undefined ? null : <SelectedInterior node={selectedNode} />}
+        {viewMode !== "simulate" || selectedNode === undefined ? null : <SelectedInterior node={selectedNode} />}
         <Inspector
           document={editor.document}
           selection={editor.selection}

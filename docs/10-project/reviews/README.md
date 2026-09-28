@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-28-ui016-pre-code.md](2026-09-28-ui016-pre-code.md) | UI-016 inspector footprint plan approval |
 | [2026-09-28-ui015-post-code.md](2026-09-28-ui015-post-code.md) | UI-015 scoped candidate approval at `16e20e4` |
 | [2026-09-28-ui015-pre-code.md](2026-09-28-ui015-pre-code.md) | UI-015 selected relationship focus plan approval |
 | [2026-09-28-ui014-post-code.md](2026-09-28-ui014-post-code.md) | UI-014 scoped candidate approval at `5018f16` |

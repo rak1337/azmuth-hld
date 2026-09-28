@@ -10,7 +10,7 @@
  * the fields that would fix them rather than in a separate panel.
  */
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Icon } from "@azmuth-hld/ui";
 
@@ -33,8 +33,9 @@ export interface SelectionOverlayProps {
 
 /** The floating card beside the selected component or relationship. */
 export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onClose, children }: SelectionOverlayProps) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <aside className="selection-panel" data-testid="selection-overlay" aria-label={`Selection: ${title}`}>
+    <aside className={`selection-panel${expanded ? " selection-panel--expanded" : ""}`} data-testid="selection-overlay" aria-label={`Selection: ${title}`}>
       <header className="selection-panel__head">
         <div className="selection-panel__titles">
           <p className="selection-panel__title" data-testid="selection-title">
@@ -57,6 +58,15 @@ export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onCl
           <Icon name="close" size={14} />
         </button>
       </header>
+      <button
+        type="button"
+        className="selection-panel__expand"
+        aria-expanded={expanded}
+        aria-controls="selection-panel-body"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        {expanded ? "Show less" : "Expand details"}
+      </button>
       {checks.length === 0 ? null : (
         <ul className="selection-panel__checks" data-testid="selection-checks">
           {checks.map((check) => (
@@ -67,7 +77,7 @@ export function SelectionOverlay({ title, subtitle, checks = [], onPresent, onCl
           ))}
         </ul>
       )}
-      <div className="selection-panel__body ui-scroll" data-testid="inspector-scroll">
+      <div id="selection-panel-body" className="selection-panel__body ui-scroll" data-testid="inspector-scroll">
         {children}
       </div>
     </aside>
