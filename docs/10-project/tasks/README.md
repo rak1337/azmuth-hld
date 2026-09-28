@@ -12,6 +12,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
 | API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` integrated at `4f3c148`; not DONE |
 | REPO-003 | [REPO-003.md](REPO-003.md) | Scoped review; integrated at `84fa117`, not DONE |
+| REPO-004 | [REPO-004.md](REPO-004.md) | Planned; duplicate body-limit and drilldown declarations |
 | REPO-002 | [REPO-002.md](REPO-002.md) | Scoped review; integrated at `e83680b`, not DONE |
 | UI-002 | [UI-002.md](UI-002.md) | Integrated into main; no scoped verdict, not DONE |
 | SIM-002 | [SIM-002.md](SIM-002.md) | Integrated into main; no scoped verdict, not DONE |
