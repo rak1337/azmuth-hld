@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-28-current-stack-rereview.md](2026-09-28-current-stack-rereview.md) | Current local main R01–R09 verdict; older reviewed SHAs remain historical |
 | [2026-09-28-api002-post-code.md](2026-09-28-api002-post-code.md) | API-002 scoped candidate approval at `67a6e79` |
 | [2026-09-28-api002-pre-code.md](2026-09-28-api002-pre-code.md) | API-002 response guard plan approval |
 | [2026-09-28-ui016-post-code.md](2026-09-28-ui016-post-code.md) | UI-016 scoped candidate approval at `4cabb3a` |

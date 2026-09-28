@@ -10,19 +10,19 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | Task | Packet | Status |
 |---|---|---|
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
-| API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` approved; integration pending; not DONE |
+| API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` integrated at `4f3c148`; not DONE |
 | REPO-003 | [REPO-003.md](REPO-003.md) | Scoped review; integrated at `84fa117`, not DONE |
 | REPO-002 | [REPO-002.md](REPO-002.md) | Scoped review; integrated at `e83680b`, not DONE |
-| UI-002 | [UI-002.md](UI-002.md) | Authorized, not started |
-| SIM-002 | [SIM-002.md](SIM-002.md) | Authorized, not started |
-| UI-003 | [UI-003.md](UI-003.md) | Authorized, blocked on UI-002 and SIM-002 |
-| GRAPH-003 | [GRAPH-003.md](GRAPH-003.md) | Authorized; sequenced after UI-003 |
-| SIM-003 | [SIM-003.md](SIM-003.md) | Authorized, not started |
-| UI-004 | [UI-004.md](UI-004.md) | Authorized, blocked on GRAPH-003 and SIM-003 |
-| KNOW-002 | [KNOW-002.md](KNOW-002.md) | Authorized, blocked on GRAPH-003 |
+| UI-002 | [UI-002.md](UI-002.md) | Integrated into main; no scoped verdict, not DONE |
+| SIM-002 | [SIM-002.md](SIM-002.md) | Integrated into main; no scoped verdict, not DONE |
+| UI-003 | [UI-003.md](UI-003.md) | Integrated into main; no scoped verdict, not DONE |
+| GRAPH-003 | [GRAPH-003.md](GRAPH-003.md) | Integrated into main; no scoped verdict, not DONE |
+| SIM-003 | [SIM-003.md](SIM-003.md) | Integrated into main; no scoped verdict, not DONE |
+| UI-004 | [UI-004.md](UI-004.md) | Integrated into main; no scoped verdict, not DONE |
+| KNOW-002 | [KNOW-002.md](KNOW-002.md) | Integrated into main; no scoped verdict, not DONE |
 | GRAPH-004 | [GRAPH-004.md](GRAPH-004.md) | Scoped review; integrated at `0d4173f`, not DONE; large-reference legibility remains |
-| UI-005 | [UI-005.md](UI-005.md) | Authorized, not started; request-first redesign per the workbench redesign document |
-| UI-006 | [UI-006.md](UI-006.md) | Authorized, not started; templates, presentation mode, export, iconography, canvas table stakes |
+| UI-005 | [UI-005.md](UI-005.md) | Integrated into main; no scoped verdict, not DONE |
+| UI-006 | [UI-006.md](UI-006.md) | Integrated into main; no scoped verdict, not DONE |
 | UI-008 | [UI-008.md](UI-008.md) | Scoped review; integrated into main at `9fa5472`, not DONE |
 | UI-010 | [UI-010.md](UI-010.md) | Scoped review; integrated into main at `0aa1941`, not DONE |
 | UI-011 | [UI-011.md](UI-011.md) | Integrated with scoped review at `aa0e59b`; not DONE |
@@ -33,9 +33,11 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | UI-012 | [UI-012.md](UI-012.md) | Scoped review; integrated at `7ac4bb7`, not DONE; visual follow-up remains |
 | UI-009 | [UI-009.md](UI-009.md) | Scoped review; integrated into main at `7cf2163`, not DONE |
 | REPO-001 | [REPO-001.md](REPO-001.md) | Scoped review; integrated into main at `2fe0547`, not DONE |
-| KNOW-001 | [KNOW-001.md](KNOW-001.md) | Implemented on `deepseek/know-001`, unreviewed; packet states the delegated authorization |
+| KNOW-001 | [KNOW-001.md](KNOW-001.md) | Integrated into main from historical branch; no scoped verdict, area deferred for new work |
 
-## Closed or awaiting review
+## Historical candidate records
+
+Rows below name original task-branch verdicts. The [current-stack re-review](../reviews/2026-09-28-current-stack-rereview.md) applies to today's local main code, not retroactively to those branch SHAs.
 
 | Task | Packet | Status |
 |---|---|---|

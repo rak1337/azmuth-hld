@@ -6,8 +6,9 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-28-ui016-integration.md](2026-09-28-ui016-integration.md) | UI-016 / ownership | **Current.** Compact inspector integrated; combined review and remaining visual parity next |
-| [2026-09-28-ui015-integration.md](2026-09-28-ui015-integration.md) | UI-015 / ownership | **Current.** Selected relationship focus integrated; inspector footprint and combined review next |
+| [2026-09-28-api002-stack-rereview.md](2026-09-28-api002-stack-rereview.md) | API-002 / current-stack review / ownership | **Current.** Validation response guard and R01–R09 local re-review integrated; visual follow-up next |
+| [2026-09-28-ui016-integration.md](2026-09-28-ui016-integration.md) | UI-016 / ownership | Compact inspector integrated; later API-002 and current-stack review supersede this handoff |
+| [2026-09-28-ui015-integration.md](2026-09-28-ui015-integration.md) | UI-015 / ownership | Selected relationship focus integrated; later UI-016 supersedes this handoff |
 | [2026-09-28-ui014-integration.md](2026-09-28-ui014-integration.md) | UI-014 / ownership | Component names readable; UI-015 later integrated |
 | [2026-09-28-ui013-integration.md](2026-09-28-ui013-integration.md) | UI-013 / ownership | Canvas controls integrated; UI-014 later integrated |
 | [2026-09-27-repo003-integration.md](2026-09-27-repo003-integration.md) | REPO-003 / ownership | Safe verifier and active browser suite integrated; UI-013 later integrated |
