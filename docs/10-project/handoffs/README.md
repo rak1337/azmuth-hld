@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-27-repo003-integration.md](2026-09-27-repo003-integration.md) | REPO-003 / ownership | **Current.** Safe verifier and active browser suite integrated; combined review and UI follow-up next |
+| [2026-09-28-ui013-integration.md](2026-09-28-ui013-integration.md) | UI-013 / ownership | **Current.** Canvas controls integrated; combined review and visual follow-up next |
+| [2026-09-27-repo003-integration.md](2026-09-27-repo003-integration.md) | REPO-003 / ownership | Safe verifier and active browser suite integrated; UI-013 later integrated |
 | [2026-09-25-repo002-integration.md](2026-09-25-repo002-integration.md) | REPO-002 / ownership | Live guidance reconciled; REPO-003 later integrated |
 | [2026-09-25-ui012-integration.md](2026-09-25-ui012-integration.md) | UI-012 / ownership | Readable large-graph entry integrated; REPO-002 later reconciled guidance |
 | [2026-09-24-graph004-integration.md](2026-09-24-graph004-integration.md) | GRAPH-004 / ownership | 0.3.0 vocabulary integrated; UI-012 later integrated |
