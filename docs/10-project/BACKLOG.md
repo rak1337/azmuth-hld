@@ -5,6 +5,7 @@
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
+| API-002 Validation response guard | P1 | PLANNED | Treat malformed or inconsistent HTTP-200 validation reports as unknown |
 | REPO-003 Dead test scaffolding and safe verifier | P1 | INTEGRATED, scoped review; not DONE | Candidate `901180f` integrated at `84fa117`; 96 Chromium passes, zero skips; combined review remains open |
 | REPO-002 Live repository guidance reconciliation | P1 | INTEGRATED, scoped review; not DONE | Candidate `2c0580a` integrated at `e83680b`; current map, scope wording and stale labels corrected |
 | PREP-001 Documentation and coordination | P0 | DONE | Preparation evidence in `reviews/PREP-001-self-check.md` |

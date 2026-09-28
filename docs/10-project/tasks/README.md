@@ -10,6 +10,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 | Task | Packet | Status |
 |---|---|---|
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
+| API-002 | [API-002.md](API-002.md) | Planned; validate successful HTTP response shape and versions |
 | REPO-003 | [REPO-003.md](REPO-003.md) | Scoped review; integrated at `84fa117`, not DONE |
 | REPO-002 | [REPO-002.md](REPO-002.md) | Scoped review; integrated at `e83680b`, not DONE |
 | UI-002 | [UI-002.md](UI-002.md) | Authorized, not started |
