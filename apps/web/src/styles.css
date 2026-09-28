@@ -1540,7 +1540,8 @@ p {
 .graph-node__identity { display: flex; flex-direction: column; min-width: 0; gap: var(--space-half); }
 .graph-node__label {
   font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; overflow: hidden; overflow-wrap: anywhere;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .graph-node__kind { font-size: var(--text-xs); color: var(--color-text-muted); }
 .graph-node__summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 14px; }
@@ -3378,7 +3379,7 @@ p {
 .graph-node { padding: var(--space-2); gap: var(--space-1); }
 .graph-node__icon { width: 30px; height: 30px; }
 .graph-node__head { gap: var(--space-2); }
-.graph-node__label { font-size: var(--text-sm); }
+.graph-node__label { font-size: var(--text-sm); line-height: 1.2; }
 .graph-node__kind { font-size: var(--text-xs); }
 .graph-node__summary { min-height: 12px; }
 .graph-node__detail, .graph-node__live { font-size: var(--text-xs); }

@@ -33,8 +33,8 @@ import type { Point } from "./model";
  * a card whose content outgrows its declared height paints outside itself.
  */
 export const NODE_WIDTH = 192;
-/** Compact card height, matching --node-height. Full details live in the inspector. */
-export const NODE_HEIGHT = 76;
+/** Two-line name card height, matching --node-height. Full details live in the inspector. */
+export const NODE_HEIGHT = 92;
 
 /** Horizontal gap between one tier's cards and the next tier's. */
 export const COLUMN_GAP = 78;

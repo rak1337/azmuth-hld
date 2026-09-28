@@ -151,7 +151,7 @@
   /* Canvas card geometry. The layout constants in apps/web/src/graph/layout.ts must equal these, and
    * apps/web/src/graph/card-geometry.test.ts fails the build when they do not. */
   --node-width: 192px;
-  --node-height: 76px;
+  --node-height: 92px;
   --workbench-bar-height: 56px;
   --workbench-header-height: 62px;
   --workbench-dock-height: 58px;
