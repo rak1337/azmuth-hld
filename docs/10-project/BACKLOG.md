@@ -27,7 +27,7 @@
 | UI-011 Current workbench browser rebaseline | P0 | INTEGRATED, scoped review; not DONE | Candidate `cbf7921` integrated at `aa0e59b`; Chromium 93 passed, 11 skipped |
 | UI-013 Canvas controls disclosure | P1 | INTEGRATED, scoped review; not DONE | Candidate `f30b017` integrated at `1efa28a`; 101 Chromium passes, zero skips; wider visual follow-up remains |
 | UI-014 Readable component names | P1 | INTEGRATED, scoped review; not DONE | Candidate `5018f16` integrated at `73610b5`; 25 reference names readable, 101 Chromium passes, zero skips; dense paths remain |
-| UI-015 Dense relationship focus | P1 | PLANNED, pre-code review pending | Visual focus on selected component or route; preserve request-following cue |
+| UI-015 Dense relationship focus | P1 | IN_PROGRESS, pre-code approved | Visual focus on selected component or route; preserve request-following cue |
 | UI-012 Large-graph readable entry view | P1 | INTEGRATED, scoped review; not DONE | Candidate `dfbcb1d` integrated at `7ac4bb7`; 1:1 entry camera, populated minimap, 96 Chromium passes |
 | UI-009 Overlapping-card recovery | P1 | INTEGRATED, scoped review; not DONE | Pure geometry hint and keyboard Arrange recovery reviewed at `2e250cd`, integrated as `7cf2163`; 12 targeted Chromium journeys passed on main |
 | REPO-001 Repository map and cleanup | P0 | INTEGRATED, scoped review; not DONE | Candidate `71f58a5` approved and integrated at `2fe0547`; CPU work in async handlers remains a separate transport follow-up |
