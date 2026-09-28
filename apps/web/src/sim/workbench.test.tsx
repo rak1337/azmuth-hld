@@ -36,15 +36,13 @@ function installEngine(): void {
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/graphs/validate")) {
+      const submitted = JSON.parse(String(init?.body ?? "{}")) as { schema_version: string };
       return Promise.resolve(
         new Response(
           JSON.stringify({
-            schema_version: "0.1.0",
+            report_version: "0.1.0",
+            contract_version_seen: submitted.schema_version,
             outcome: "valid",
-            graph_id: "graph-web-service-example",
-            revision: "rev-0001",
-            contract_version: "0.1.0",
-            checked_at: "2026-09-20T00:00:00Z",
             errors: [],
           }),
           { status: 200, headers: { "content-type": "application/json" } },

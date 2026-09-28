@@ -50,7 +50,7 @@ export function StatusBar({ document, selection, validation }: StatusBarProps) {
           </Badge>
         ) : validation.kind === "unreachable" ? (
           <Badge tone="warn" dot>
-            Validator unreachable, not checked
+            Validation unavailable, not checked
           </Badge>
         ) : validation.kind === "checking" ? (
           <Badge tone="neutral" dot>

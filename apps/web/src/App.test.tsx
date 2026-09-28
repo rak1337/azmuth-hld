@@ -86,7 +86,7 @@ describe("workbench", () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
 
-    const toast = await screen.findByText("Validator unreachable, so nothing was applied");
+    const toast = await screen.findByText("Validation unavailable, so nothing was applied");
     expect(toast).toBeInTheDocument();
     // Three-state discipline: an unknown answer is not acceptance, so nothing was loaded yet.
     expect(screen.queryByText("8 components")).toBeNull();

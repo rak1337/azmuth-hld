@@ -23,8 +23,8 @@ test("holds a document back when the validator cannot be reached", async ({ page
   await page.route("**/api/graphs/validate", (route) => route.abort());
 
   await page.getByTestId("load-example").click();
-  await expect(page.getByText("Validator unreachable, so nothing was applied")).toBeVisible();
-  await expect(page.getByText("Validator unreachable, not checked")).toBeVisible();
+  await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
+  await expect(page.getByText("Validation unavailable, not checked")).toBeVisible();
   // Nothing was applied while the answer was unknown.
   await expect(page.locator(".bar").getByText("0 components", { exact: true })).toBeVisible();
 
@@ -32,6 +32,18 @@ test("holds a document back when the validator cannot be reached", async ({ page
   await page.getByRole("button", { name: "Apply unverified" }).click();
   await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible();
   await expect(page.getByText("Applied without semantic verification")).toBeVisible();
+});
+
+test("does not apply a graph on a malformed HTTP-200 validation report", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/api/graphs/validate", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ outcome: "valid" }) }),
+  );
+
+  await page.getByTestId("load-example").click();
+  await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
+  await expect(page.locator(".bar").getByText("0 components", { exact: true })).toBeVisible();
+  await expect(page.getByText("Checked by the validator")).not.toBeVisible();
 });
 
 test("refuses to save while the validator cannot be reached", async ({ page }) => {
@@ -43,5 +55,5 @@ test("refuses to save while the validator cannot be reached", async ({ page }) =
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await page.keyboard.press("/");
   await page.getByTestId("command-save").click();
-  await expect(page.getByText("Save refused: the validator is unreachable")).toBeVisible();
+  await expect(page.getByText("Save refused: validation unavailable")).toBeVisible();
 });

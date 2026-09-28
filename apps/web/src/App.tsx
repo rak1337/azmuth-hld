@@ -401,7 +401,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         setValidation({ kind: "unreachable" });
         push({
           tone: "warn",
-          title: "Validator unreachable, so nothing was applied",
+          title: "Validation unavailable, so nothing was applied",
           message: `${verdict.message}. Semantic rules were not checked.`,
           persistent: true,
           action: {
@@ -467,7 +467,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       setValidation({ kind: "unreachable" });
       push({
         tone: "warn",
-        title: "Save refused: the validator is unreachable",
+        title: "Save refused: validation unavailable",
         message: `${verdict.message}. Nothing was written.`,
         persistent: true,
       });

@@ -26,11 +26,11 @@ export function DiagnosticsDrawer({ open, onClose, document }: DiagnosticsDrawer
       <Section title="Validator">
         <p className="diagnostics__text">
           {`The Rust domain validator is authoritative. The browser posts the document to ${VALIDATE_ENDPOINT} and `
-            + "reports the returned report verbatim. A local structural check against the committed System Graph "
+            + "uses a report only when its shape and versions match this client. A local structural check against the committed System Graph "
             + "JSON Schema runs first as a convenience only, and a document it rejects is never sent."}
         </p>
         <p className="diagnostics__text">
-          {`When the validator is unreachable, semantic rules are NOT verified. Unchecked rules: ${
+          {`When validation is unavailable, semantic rules are NOT verified. Unchecked rules: ${
             UNCHECKED_SEMANTIC_RULES.join(", ")
           }.`}
         </p>

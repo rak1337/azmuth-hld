@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-28-api002-pre-code.md](2026-09-28-api002-pre-code.md) | API-002 response guard plan approval |
 | [2026-09-28-ui016-post-code.md](2026-09-28-ui016-post-code.md) | UI-016 scoped candidate approval at `4cabb3a` |
 | [2026-09-28-ui016-pre-code.md](2026-09-28-ui016-pre-code.md) | UI-016 inspector footprint plan approval |
 | [2026-09-28-ui015-post-code.md](2026-09-28-ui015-post-code.md) | UI-015 scoped candidate approval at `16e20e4` |

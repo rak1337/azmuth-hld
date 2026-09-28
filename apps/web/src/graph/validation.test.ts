@@ -21,7 +21,7 @@ const graph = {
 function report(outcome: ValidationReport["outcome"], errors: ValidationReport["errors"] = []) {
   return {
     report_version: "0.1.0",
-    contract_version_seen: "0.1.0",
+    contract_version_seen: outcome === "unparseable" ? null : "0.1.0",
     outcome,
     errors,
   } satisfies ValidationReport;
@@ -108,6 +108,23 @@ describe("validateWithDomain", () => {
     expect(verdict.kind).toBe("unreachable");
     if (verdict.kind === "unreachable") {
       expect(verdict.message).toContain("413");
+    }
+  });
+
+  it.each([
+    [{ outcome: "valid" }, "invalid report"],
+    [{ ...report("valid"), report_version: "9.0.0" }, "inconsistent report"],
+    [{ ...report("valid"), contract_version_seen: "0.2.0" }, "inconsistent report"],
+    [{ ...report("valid"), errors: [{ code: "DUPLICATE_ID", path: "/nodes/1/id", message: "duplicate" }] }, "inconsistent report"],
+    [{ ...report("invalid"), errors: [] }, "inconsistent report"],
+  ])("treats malformed or contradictory HTTP-200 validation reports as unknown", async (payload, reason) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => payload }));
+
+    const verdict = await validateWithDomain(graph);
+
+    expect(verdict.kind).toBe("unreachable");
+    if (verdict.kind === "unreachable") {
+      expect(verdict.message).toContain(reason);
     }
   });
 });
