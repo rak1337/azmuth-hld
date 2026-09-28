@@ -116,7 +116,9 @@ sources stay distinguishable, as required before any telemetry or twin claim.
 
 No dangling edge endpoints; no duplicate ids; no missing parents; no containment cycles; nesting depth
 ≤ 8; configuration matching kind; declared ranges; node count ≤ 5 000; edge count ≤ 20 000; document size
-≤ 2 MiB (enforced where parsing happens). **Dependency cycles are legitimate** and are not rejected —
+≤ 2 MiB (enforced where parsing happens). These are independent upper bounds: staying under the node
+and edge counts does not guarantee that the serialized document fits under 2 MiB. **Dependency cycles
+are legitimate** and are not rejected —
 only `parent_id` cycles are. Validation returns every failure in deterministic order and never partially
 accepts a document: `validate` yields a `ValidGraph` or a list of errors, so an invalid document cannot
 partly replace the current graph.
@@ -164,15 +166,16 @@ import is judged by the real rules rather than by the schema, and all ten commit
 now rejected across that boundary rather than four.
 
 The editor treats the verdict as three states and never collapses "unknown" into "accepted": an
-unreachable validator applies nothing, states which rules were not verified, and requires an explicit,
+unavailable validator applies nothing, states which rules were not verified, and requires an explicit,
 clearly labelled override. See ADR-0008 for the surface, its bounds and its non-goals — notably that the
 route is unauthenticated and must not be exposed publicly before authentication and rate limiting are
 reviewed.
 
-The declared limits are not mutually consistent: a document at the collection maxima (5 000 nodes,
-20 000 edges) serializes to 2 127 965 bytes, above the 2 MiB document limit, so it would be refused with
-413 before validation. Reconciling the constants is returned to review; see
-`docs/10-project/handoffs/GRAPH-002-measurement.md`.
+The [GRAPH-002 measurement](../10-project/handoffs/GRAPH-002-measurement.md) found that one document at
+both collection maxima (5 000 nodes, 20 000 edges) serialized to 2 127 965 bytes, above the 2 MiB body
+limit; the API would refuse it with 413 before validation. The [current local-stack review](../10-project/reviews/2026-09-28-current-stack-rereview.md)
+accepts these as independent limits and leaves clearer limit presentation as a P3 follow-up. This does
+not imply that every document below the collection maxima fits within the byte limit.
 
 ## Verification
 

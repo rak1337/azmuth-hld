@@ -53,6 +53,6 @@ pnpm e2e
 
 The active browser suite uses `playwright.config.ts`; `playwright.benchmark.config.ts` is a separate performance journey. Legacy milestone configs and fully skipped UI-001 specs have been removed; Git history retains them.
 
-The large-graph reading view is integrated, while visual follow-up and the earlier combined-stack review remain open. Consult [project state](PROJECT_STATE.yaml) and its named handoff for the exact current revision and review status. `check_repo.py` checks repository links and records, not application behavior or review approval.
+The large-graph reading view is integrated. A [current local-stack re-review](docs/10-project/reviews/2026-09-28-current-stack-rereview.md) resolved historical R01–R09 triggers on the integrated code; broader visual follow-up and public-exposure safeguards remain open. Consult [project state](PROJECT_STATE.yaml) and its named handoff for the exact current revision and review status. `check_repo.py` checks repository links and records, not application behavior or review approval.
 
 [Agent contract](AGENTS.md) · [Documentation map](docs/README.md) · [Blueprint](docs/00-product/BLUEPRINT.md) · [Design standard](docs/02-ui/DESIGN_STANDARD.md)
