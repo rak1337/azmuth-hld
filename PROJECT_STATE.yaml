@@ -22,10 +22,10 @@
   "status": {
     "last_updated": "2026-09-29",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "api002_and_repo004_integrated_main; current_local_stack_r01_r09_review_approved; github_publication_in_progress"
+    "health": "api002_and_repo004_integrated_main; current_local_stack_r01_r09_review_approved; github_main_pushed_and_local_preview_healthy"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "GITHUB_PUBLICATION_AND_VISUAL_FOLLOWUP",
+  "current_task": "VISUAL_FOLLOWUP",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
     "verdict": "APPROVED for exact current local main 4f3c148; not a whole-product or public-exposure approval",
@@ -316,7 +316,7 @@
     "SIM-003 merged (52220e7, corrected in 54d1571): POST /graphs/capacity answers what saturates first, how much headroom remains, and what change clears the constraint, verified by re-simulation",
     "UI-003 merged (f1bd818): live playback, traffic animation along real edges, per-station drill-down and a scrubbable causal timeline, with frame rate measured at every speed",
     "KNOW-002 merged (ad48f04): six validated reference architectures with sourced rationale and disclosed simplifications, and three vocabulary gaps recorded as GRAPH-004",
-    "UI-006 merged: craft parity — icons, export, share and presentation, with two measured HIGHs closed and the JSON export proven position-free and validator-accepted",
+    "UI-006 merged: craft parity \u2014 icons, export, share and presentation, with two measured HIGHs closed and the JSON export proven position-free and validator-accepted",
     "UI-005 merged into main with UI-006 (merge b871197, follow-up e717ec5): the two-region request-first workbench, with apps/web/src/App.tsx and apps/web/src/components/Canvas.tsx combined by hand so both agents' work survives; UI-006's export, share and presentation operations now live in useWorkbenchTools and are offered by the command palette and the selection overlay. The user-reported cut-off is closed: the 4007px rail and the 340px palette box are gone with the rail, the hidden tooltip box no longer inflates the document (900/900 and 720/720 at 1440x900 and 1280x720), and the status bar drops the graph identifier rather than clipping it. Verified 11/11 gates, 24 UI-005 browser journeys including four new layout gates at both sizes and both themes, and captures in docs/10-project/evidence/ui-005/12-merged-*",
     "UI-007 committed to main (0ee8357, unreviewed): the canvas no longer clips its own contents. The pane was being clamped to 640px inside an 808px canvas by the selection overlay's `.selection` class, which React Flow also puts on its pane, and the run's status strip was covering 22px of the bottom card. Both are fixed; the fit is now computed from the document's layout and the canvas's rect, and a resize re-fits or re-anchors. 12 new browser journeys in tests/e2e/ui007-canvas-clip.spec.ts and 8 unit tests in apps/web/src/graph/fit.test.ts; the 23 UI-005 journeys and the 21 UI-006 journeys still pass. Captures in docs/10-project/evidence/ui-007/"
   ],
@@ -363,7 +363,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-29-repo004-github-publication.md",
+  "handoff": "docs/10-project/handoffs/2026-09-29-github-push-complete.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -449,10 +449,10 @@
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "main after API-002 and REPO-004 integration",
+    "selected_branch": "main at GitHub-published f6f6945 after API-002 and REPO-004 integration",
     "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
-    "next": "Publish reviewed local main to the named GitHub repository while preserving remote history; then continue bounded visual follow-up."
+    "next": ""
   }
 }
