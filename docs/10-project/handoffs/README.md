@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-29-ui018-integration.md](2026-09-29-ui018-integration.md) | UI-018 / ownership | Scoped candidate approved; integrate and continue loaded-graph route work |
+| [2026-09-29-ui018-integrated.md](2026-09-29-ui018-integrated.md) | UI-018 / ownership | **Current.** UI-018 integrated; loaded-graph route clarity next |
+| [2026-09-29-ui018-integration.md](2026-09-29-ui018-integration.md) | UI-018 / ownership | Scoped candidate approved; superseded by integrated handoff |
 | [2026-09-29-repo005-corrected.md](2026-09-29-repo005-corrected.md) | REPO-005 / ownership | **Current.** Linked evidence retained; worktree checker fixed |
 | [2026-09-29-repo005-integration.md](2026-09-29-repo005-integration.md) | REPO-005 / ownership | Superseded by the evidence correction above |
 | [2026-09-29-ui017-integration.md](2026-09-29-ui017-integration.md) | UI-017 / ownership | First-run composition integrated; REPO-005 is now current |

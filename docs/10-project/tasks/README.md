@@ -9,7 +9,7 @@ Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STAT
 
 | Task | Packet | Status |
 |---|---|---|
-| UI-018 | [UI-018.md](UI-018.md) | Visible map navigation candidate `faa438a` approved for integration; not whole-product DONE |
+| UI-018 | [UI-018.md](UI-018.md) | Visible map navigation candidate `faa438a` integrated at `4355aac`; not whole-product DONE |
 | REPO-005 | [REPO-005.md](REPO-005.md) | Corrected structure candidate integrated on main at `77f6142`; not whole-product DONE |
 | UI-017 | [UI-017.md](UI-017.md) | Candidate `9496bff` integrated at `761eb4d`; scoped review, not DONE |
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
