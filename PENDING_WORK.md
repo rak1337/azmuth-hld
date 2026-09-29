@@ -4,7 +4,7 @@
 
 ## Repository restructure completed on the candidate
 
-1. **REPO-005:** frontend/backend map, documentation navigation, skill adapters and integrity checks simplified. The 72 unreferenced screenshots remain in Git history.
+1. **REPO-005:** frontend/backend map, documentation navigation, skill adapters and integrity checks simplified. Thirty-two unreferenced evidence files remain in Git history; linked evidence stays in the tree.
 2. **Skills:** the pinned `better-*` upstream was unchanged; one current Anthropic `frontend-design` skill was added with its license. Nine focused skills remain, down from twelve. Model-specific output quality remains unverified.
 3. **Progress:** `PROJECT_STATE.yaml` is now a short live index; `BACKLOG.md` retains historical candidates. This file is the current queue.
 
