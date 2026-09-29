@@ -757,7 +757,7 @@ export function Canvas({
         <Controls showInteractive={false} position="bottom-left" />
         {nodes.length > 0 ? <MiniMap
           position="bottom-right"
-          style={{ width: 180, height: 120 }}
+          style={{ width: 180, height: 120, margin: "var(--space-3)" }}
           pannable
           zoomable
           nodeColor={minimapColour}
@@ -785,6 +785,16 @@ export function Canvas({
           {selectionOverlay}
         </OverlayAnchor>
       </ReactFlow>
+
+      {nodes.length > 0 && needsReadingView() ? (
+        <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
+          <span className="canvas-map-nav__label">System map</span>
+          <div className="canvas-map-nav__actions">
+            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
+            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
+          </div>
+        </div>
+      ) : null}
 
       {menu === null ? null : (
         <div
@@ -919,8 +929,7 @@ export function Canvas({
           <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
             <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
             <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
-            {needsReadingView() ? <Button icon="search" onClick={() => { actionsRef.current!.open = false; applyReadingView(); }}>Read from start</Button> : null}
-            <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>
+            {needsReadingView() ? null : <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>}
           </div>
         </details>
       )}
