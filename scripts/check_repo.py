@@ -26,6 +26,13 @@ state = json.loads((ROOT / "PROJECT_STATE.yaml").read_text())
 require(state["schema_version"] == 1, "Unsupported project-state schema")
 milestone_file = state["project"]["milestone_file"]
 require((ROOT / milestone_file).is_file(), f"Missing state reference: {milestone_file}")
+for field in ["handoff", "pending_work"]:
+    reference = state.get(field)
+    require(isinstance(reference, str) and (ROOT / reference).is_file(),
+            f"Missing state reference {field}: {reference}")
+current_task = state.get("current_task")
+require(isinstance(current_task, str) and (ROOT / "docs" / "10-project" / "tasks" / f"{current_task}.md").is_file(),
+        f"Missing current task packet: {current_task}")
 for name, reference in state.get("reviews", {}).items():
     if isinstance(reference, str):
         require((ROOT / reference).is_file(), f"Missing review reference {name}: {reference}")
@@ -59,8 +66,12 @@ for folder in sorted((ROOT / "skills").iterdir()):
     for adapter in [".agents/skills", ".claude/skills"]:
         require((ROOT / adapter / folder.name).resolve() == folder.resolve(),
                 f"Broken skill adapter: {adapter}/{folder.name}")
+for adapter in [".agents/skills", ".claude/skills"]:
+    for link in (ROOT / adapter).iterdir():
+        require(link.name in {folder.name for folder in (ROOT / "skills").iterdir() if folder.is_dir()},
+                f"Stale skill adapter: {adapter}/{link.name}")
 
-for adapter in ["CLAUDE.md", "DEEPSEEK.md", ".cursor/rules/azmuth-hld.mdc"]:
+for adapter in ["CLAUDE.md"]:
     require("AGENTS.md" in (ROOT / adapter).read_text(), f"Adapter missing canonical entry: {adapter}")
 
 

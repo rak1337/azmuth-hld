@@ -30,7 +30,6 @@ here or from a directory index, and the integrity check fails if one is not.
 | [CODING_STANDARDS.md](09-engineering/CODING_STANDARDS.md) | you are writing code |
 | [TESTING.md](09-engineering/TESTING.md) | you are choosing or reporting verification |
 | [COORDINATION.md](09-engineering/COORDINATION.md) | more than one agent or worktree is involved |
-| [HARNESSES.md](09-engineering/HARNESSES.md) | you need to know how each harness discovers instructions |
 | [LOCAL_DEVELOPMENT.md](09-engineering/LOCAL_DEVELOPMENT.md) | you are running the stack locally |
 | [PROTOCOL_AUDIT.md](09-engineering/PROTOCOL_AUDIT.md) | you need the current local HTTP routes, checks and exposure limits |
 | [SECURITY.md](09-engineering/SECURITY.md) | you touch data classes, trust boundaries or untrusted input |
@@ -50,7 +49,7 @@ here or from a directory index, and the integrity check fails if one is not.
 | [handoffs/](10-project/handoffs/README.md) | records, immutable | one handoff per task, newest is the entry point |
 | [templates/](10-project/templates/TASK.md) | templates | [TASK](10-project/templates/TASK.md), [ADR](10-project/templates/ADR.md), [REVIEW](10-project/templates/REVIEW.md), [HANDOFF](10-project/templates/HANDOFF.md) |
 
-Skills are indexed separately at [`skills/INDEX.md`](../skills/INDEX.md).
+The short active queue is [`PENDING_WORK.md`](../PENDING_WORK.md). Skills and Codex/Claude discovery paths are indexed at [`skills/INDEX.md`](../skills/INDEX.md).
 
 ## Structure rules
 

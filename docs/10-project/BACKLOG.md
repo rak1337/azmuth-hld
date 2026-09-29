@@ -1,9 +1,10 @@
 # Backlog
 
-**Status:** living index. Authoritative for task status together with `PROJECT_STATE.yaml`.
+**Status:** historical task ledger. Root [`PENDING_WORK.md`](../../PENDING_WORK.md) is the current queue; `PROJECT_STATE.yaml` names the active task and handoff. Integrated rows below describe code/history, not unfinished implementation to replay.
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
+| REPO-005 Active repository simplification | P0 | IN PROGRESS | User-directed structure and skill cleanup; see root `PENDING_WORK.md` before further features |
 | UI-017 First-run workbench composition | P1 | INTEGRATED, scoped review; not DONE | Candidate `9496bff` integrated at `761eb4d`; first-run improved, loaded-graph critique remains |
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
 | API-002 Validation response guard | P1 | INTEGRATED, scoped review; not DONE | Candidate `67a6e79` integrated at `4f3c148`; malformed or inconsistent HTTP-200 reports become unknown |

@@ -1,23 +1,16 @@
 # Azmuth HLD skills
 
-Canonical project skills plus a vendored interface-craft family, shared across harnesses. Read only what
-the task needs. All coding work remains subject to the scope gate in `AGENTS.md`, the review lifecycle in
-`docs/09-engineering/REVIEW_POLICY.md`, and the user pause recorded in `PROJECT_STATE.yaml`.
+**Status:** current, 2026-09-29. Skills are focused instructions. `AGENTS.md` and the engineering policies own project rules; a skill does not grant scope or approval.
 
 ## Project workflow skills
 
-Seven skills, one per stage of the task lifecycle. Each absorbed the narrower skills it replaces; the
-redirect table below says where an old name went.
+Three skills cover implementation and verification. Planning, review and handoff rules live in `AGENTS.md`, `docs/09-engineering/REVIEW_POLICY.md` and `PENDING_WORK.md` rather than duplicating those rules in skills.
 
 | Skill | Use | Absorbed |
 |---|---|---|
-| [azmuth-hld-plan](azmuth-hld-plan/SKILL.md) | Prepare a bounded task packet or architecture decision before code. | plan |
 | [azmuth-hld-rust](azmuth-hld-rust/SKILL.md) | Implement Rust domain, contract, simulation and transport changes. | rust, contracts, simulation |
 | [azmuth-hld-ui](azmuth-hld-ui/SKILL.md) | Design or implement the workbench and any browser surface. | ui |
 | [azmuth-hld-verify](azmuth-hld-verify/SKILL.md) | Choose, run and report verification, including security and failure paths. | validation, security |
-| [azmuth-hld-review](azmuth-hld-review/SKILL.md) | Perform pre-code or post-code review, and respond to findings. | review, review-response |
-| [azmuth-hld-coordinate](azmuth-hld-coordinate/SKILL.md) | Hand work off between sessions and integrate reviewed candidates. | handoff, integration |
-| [azmuth-hld-knowledge](azmuth-hld-knowledge/SKILL.md) | Curate technology knowledge and case studies. Deferred area. | knowledge |
 
 ### Redirect table
 
@@ -27,17 +20,18 @@ redirect table below says where an old name went.
 | `azmuth-hld-simulation` | [azmuth-hld-rust](azmuth-hld-rust/SKILL.md) |
 | `azmuth-hld-validation` | [azmuth-hld-verify](azmuth-hld-verify/SKILL.md) |
 | `azmuth-hld-security` | [azmuth-hld-verify](azmuth-hld-verify/SKILL.md) |
-| `azmuth-hld-review-response` | [azmuth-hld-review](azmuth-hld-review/SKILL.md) |
-| `azmuth-hld-handoff` | [azmuth-hld-coordinate](azmuth-hld-coordinate/SKILL.md) |
-| `azmuth-hld-integration` | [azmuth-hld-coordinate](azmuth-hld-coordinate/SKILL.md) |
 
-## Third-party interface skills
+## Interface skills
+
+[frontend-design](frontend-design/SKILL.md) supplies the design-direction step: choose a visual concept tied to the engineering workbench and critique generic patterns before coding. It is vendored unmodified from [Anthropic's skills repository](https://github.com/anthropics/skills/tree/main/skills/frontend-design) at `8a1541c4a3ffa5a20a5a91de0dcf3f0bab1d1ef4` (2026-09-28); its Apache-2.0 license is retained. The `better-*` family supplies detailed checks and values after that direction is chosen.
 
 Vendored unmodified from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) at commit
 `267330e1adfc66a718fb65fa6918c1f06d0a689e` (MIT; a `LICENSE` sits in each folder). Adopted for Azmuth HLD
 browser surfaces under recorded user direction. The exact values in `better-ui` are binding and are
 restated in `docs/02-ui/DESIGN_STANDARD.md`. Re-vendor deliberately, never edit in place, and record the
 new commit in this table when you do.
+
+Upstream was checked on 2026-09-29 and was still at the pinned commit. The shared `SKILL.md` format is documented for [Codex](https://developers.openai.com/api/docs/guides/tools-skills) and [Claude Code](https://code.claude.com/docs/en/skills); no source establishes special certification for GPT-6 or Opus 5.5. Assess future packs for overlap, source and license before adoption.
 
 | Skill | Use |
 |---|---|
