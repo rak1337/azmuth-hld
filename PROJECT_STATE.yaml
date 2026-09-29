@@ -22,10 +22,10 @@
   "status": {
     "last_updated": "2026-09-29",
     "updated_by": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "health": "api002_and_repo004_integrated_main; current_local_stack_r01_r09_review_approved; github_publication_in_progress"
+    "health": "api002_and_repo004_integrated_main; current_local_stack_r01_r09_review_approved; github_main_pushed_and_local_preview_healthy"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "GITHUB_PUBLICATION_AND_VISUAL_FOLLOWUP",
+  "current_task": "VISUAL_FOLLOWUP",
   "review_status": {
     "review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
     "verdict": "APPROVED for exact current local main 4f3c148; not a whole-product or public-exposure approval",
@@ -363,7 +363,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-29-repo004-github-publication.md",
+  "handoff": "docs/10-project/handoffs/2026-09-29-github-push-complete.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
@@ -449,10 +449,10 @@
   },
   "integration_plan": {
     "owner": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-    "selected_branch": "main after API-002 and REPO-004 integration",
+    "selected_branch": "main at GitHub-published f6f6945 after API-002 and REPO-004 integration",
     "method": "New candidates use isolated worktrees, scoped review, fast-forward integration and combined main validation",
     "alternative_preserved": "deepseek/ui-008 at 1caa8ad plus untouched local changes",
     "verification": "Run main checks directly and preserve other dirty worktrees and untracked files.",
-    "next": "Publish reviewed local main to the named GitHub repository while preserving remote history; then continue bounded visual follow-up."
+    "next": "Continue bounded visual follow-up; Pull Shark needs two qualifying merged GitHub pull requests, which have not been created in this session."
   }
 }
