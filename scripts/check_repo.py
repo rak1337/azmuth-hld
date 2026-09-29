@@ -45,7 +45,7 @@ for assignment in assignments.get("assignments", []):
         require(field in assignment, f"Assignment missing field: {field}")
 
 for path in ROOT.rglob("*.md"):
-    if SKIP_PARTS.intersection(path.parts):
+    if SKIP_PARTS.intersection(path.relative_to(ROOT).parts):
         continue
     text = path.read_text()
     # Local Markdown links only; remote sources and blueprint code examples are not fetched.
