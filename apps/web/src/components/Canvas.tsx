@@ -1,5 +1,6 @@
 import { familyOf, FAMILY_LABELS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
+import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
 /**
  * The canvas.
@@ -64,6 +65,7 @@ import type { SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
+import { ConnectionExplorer } from "./ConnectionExplorer";
 import { TemplateList } from "./TemplatePicker";
 
 /**
@@ -232,6 +234,19 @@ export function Canvas({
     | null
   >(null);
   const [showAllLinks, setShowAllLinks] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [explorerStart, setExplorerStart] = useState("");
+  const [explorerEnd, setExplorerEnd] = useState("");
+  const explorerTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeExplorer = useCallback(() => {
+    setExplorerOpen(false);
+    window.requestAnimationFrame(() => explorerTriggerRef.current?.focus());
+  }, []);
+  const validStart = nodes.some((node) => node.id === explorerStart) ? explorerStart : (nodes[0]?.id ?? "");
+  const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
+  const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
+  const explorerAvailable = traffic === null && presentedNodeId === null;
+  const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
 
   useEffect(() => {
     // Both refs are cleared on unmount so a stale instance can never be called after teardown.
@@ -542,16 +557,16 @@ export function Canvas({
         data: {
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
-          focused: selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target),
-          contextMuted: followed === null && selection !== null && (
-            selection.kind === "node"
+          focused: explorerEdgeIds.has(edge.id) || (selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
+          contextMuted: followed === null && (explorerEdgeIds.size > 0
+            ? !explorerEdgeIds.has(edge.id)
+            : selection !== null && (selection.kind === "node"
               ? selection.id !== edge.source && selection.id !== edge.target
-              : selection.id !== edge.id
-          ),
+              : selection.id !== edge.id)),
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),
-    [edges, routes, selection, followed],
+    [edges, routes, selection, followed, explorerEdgeIds],
   );
 
   /**
@@ -793,7 +808,10 @@ export function Canvas({
 
       {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
-          <span className="canvas-map-nav__label">System map</span>
+          <div className="canvas-map-nav__top">
+            <span className="canvas-map-nav__label">System map</span>
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => setExplorerOpen(true)}>Connections</button> : null}
+          </div>
           <div className="canvas-map-nav__actions">
             <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
             <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
@@ -805,6 +823,34 @@ export function Canvas({
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {explorerOpen && traffic === null && nodes.length > 0 && presentedNodeId === null ? (
+        <ConnectionExplorer
+          nodes={nodes}
+          edges={edges}
+          startId={validStart}
+          endId={validEnd}
+          path={explorerPath}
+          onStart={setExplorerStart}
+          onEnd={setExplorerEnd}
+          onClose={closeExplorer}
+          onPick={(id) => {
+            onSelect({ kind: "node", id });
+            const point = layout[id];
+            const host = hostRef.current;
+            const instance = instanceRef.current;
+            if (point !== undefined && host !== null && instance !== null) {
+              const zoom = instance.getViewport().zoom;
+              applyViewport({
+                x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
+                y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
+                zoom,
+              });
+            }
+            closeExplorer();
+          }}
+        />
       ) : null}
 
       {menu === null ? null : (
