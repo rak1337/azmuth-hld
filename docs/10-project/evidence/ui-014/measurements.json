@@ -1,0 +1,74 @@
+[
+  {
+    "width": 1280,
+    "theme": "dark",
+    "cards": 25,
+    "twoLine": [
+      "Viewer and creator identity",
+      "Playback session and manifest",
+      "Transcode orchestration",
+      "Catalogue and metadata store",
+      "Playback and metadata cache"
+    ],
+    "truncated": [],
+    "overflow": [],
+    "minHeight": 92,
+    "maxHeight": 92
+  },
+  {
+    "width": 1280,
+    "theme": "light",
+    "cards": 25,
+    "twoLine": [
+      "Viewer and creator identity",
+      "Playback session and manifest",
+      "Transcode orchestration",
+      "Catalogue and metadata store",
+      "Playback and metadata cache"
+    ],
+    "truncated": [],
+    "overflow": [],
+    "minHeight": 92,
+    "maxHeight": 92
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "cards": 25,
+    "twoLine": [
+      "Viewer and creator identity",
+      "Playback session and manifest",
+      "Transcode orchestration",
+      "Catalogue and metadata store",
+      "Playback and metadata cache"
+    ],
+    "truncated": [],
+    "overflow": [],
+    "minHeight": 92,
+    "maxHeight": 92
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "cards": 25,
+    "twoLine": [
+      "Viewer and creator identity",
+      "Playback session and manifest",
+      "Transcode orchestration",
+      "Catalogue and metadata store",
+      "Playback and metadata cache"
+    ],
+    "truncated": [],
+    "overflow": [],
+    "minHeight": 92,
+    "maxHeight": 92
+  },
+  {
+    "long": {
+      "visibleLines": 1.9986979166666665,
+      "contained": true,
+      "fullTitle": "ThisIsAnExceptionallyLongUnbrokenComponentNameThatMustNeverEscapeItsCard",
+      "clipped": true
+    }
+  }
+]
