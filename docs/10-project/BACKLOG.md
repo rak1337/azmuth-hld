@@ -7,7 +7,7 @@
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
 | API-002 Validation response guard | P1 | INTEGRATED, scoped review; not DONE | Candidate `67a6e79` integrated at `4f3c148`; malformed or inconsistent HTTP-200 reports become unknown |
 | REPO-003 Dead test scaffolding and safe verifier | P1 | INTEGRATED, scoped review; not DONE | Candidate `901180f` integrated at `84fa117`; 96 Chromium passes, zero skips; current local R01–R09 review recorded later |
-| REPO-004 Inspector CSS duplication | P3 | AMENDED PLAN | One drilldown style block; API limiter already appears once |
+| REPO-004 Inspector CSS duplication | P3 | INTEGRATED, scoped review; not DONE | Candidate `c212a54` integrated at `ed0fa65`; one drilldown style block; mistaken API limiter finding withdrawn |
 | REPO-002 Live repository guidance reconciliation | P1 | INTEGRATED, scoped review; not DONE | Candidate `2c0580a` integrated at `e83680b`; current map, scope wording and stale labels corrected |
 | PREP-001 Documentation and coordination | P0 | DONE | Preparation evidence in `reviews/PREP-001-self-check.md` |
 | BOOT-001 Executable workspaces | P0 | APPROVED (bootstrap only) | Codex approved `d20fb27` for the bootstrap; not integrated |
