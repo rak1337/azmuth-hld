@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-29-ui019-pre-code.md](2026-09-29-ui019-pre-code.md) | Large-graph reading plan approval |
 | [2026-09-29-ui018-post-code.md](2026-09-29-ui018-post-code.md) | Exact UI-018 candidate approval at `faa438a`; broader graph hierarchy remains open |
 | [2026-09-29-ui018-plan-amendment.md](2026-09-29-ui018-plan-amendment.md) | Browser correction for map-control placement |
 | [2026-09-29-ui018-pre-code.md](2026-09-29-ui018-pre-code.md) | Visible map navigation plan approval |
