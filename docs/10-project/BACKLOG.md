@@ -4,6 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
+| UI-017 First-run workbench composition | P1 | PLAN | Review bounded visual update, then implement and inspect dark/light at gated viewports |
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |
 | API-002 Validation response guard | P1 | INTEGRATED, scoped review; not DONE | Candidate `67a6e79` integrated at `4f3c148`; malformed or inconsistent HTTP-200 reports become unknown |
 | REPO-003 Dead test scaffolding and safe verifier | P1 | INTEGRATED, scoped review; not DONE | Candidate `901180f` integrated at `84fa117`; 96 Chromium passes, zero skips; current local R01–R09 review recorded later |
