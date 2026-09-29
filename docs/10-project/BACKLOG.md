@@ -4,7 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
-| UI-018 Visible map navigation | P1 | PLANNED | Make readable-entry and whole-map cameras discoverable beside minimap |
+| UI-018 Visible map navigation | P1 | APPROVED CANDIDATE | `faa438a` exposes readable-entry and whole-map cameras; route hierarchy remains open |
 | REPO-005 Active repository simplification | P0 | INTEGRATED, scoped review; not whole-product DONE | Candidate `8ac43b8`; root `PENDING_WORK.md` is now the short queue |
 | UI-017 First-run workbench composition | P1 | INTEGRATED, scoped review; not DONE | Candidate `9496bff` integrated at `761eb4d`; first-run improved, loaded-graph critique remains |
 | API-001 Bounded local CPU boundary | P0 | INTEGRATED, scoped review; not DONE | Candidate `3e80038` integrated at `1e29abb`; public exposure remains unapproved |

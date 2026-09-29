@@ -15,10 +15,10 @@
   },
   "status": {
     "last_updated": "2026-09-29",
-    "health": "REPO-005 corrected candidate 0cf64c4 approved; integration pending; local web and API last checked HTTP 200"
+    "health": "REPO-005 integrated on main; UI-018 reviewed candidate approved for integration; local web and API previously HTTP 200"
   },
   "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "REPO-005",
+  "current_task": "UI-018",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
@@ -55,7 +55,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-29-repo005-corrected.md",
+  "handoff": "docs/10-project/handoffs/2026-09-29-ui018-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
