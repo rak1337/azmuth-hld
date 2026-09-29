@@ -9,7 +9,7 @@ Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), whi
 
 | Task | Packet | Status |
 |---|---|---|
-| UI-017 | [UI-017.md](UI-017.md) | First-run composition plan; review pending |
+| UI-017 | [UI-017.md](UI-017.md) | Candidate `9496bff` integrated at `761eb4d`; scoped review, not DONE |
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
 | API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` integrated at `4f3c148`; not DONE |
 | REPO-003 | [REPO-003.md](REPO-003.md) | Scoped review; integrated at `84fa117`, not DONE |

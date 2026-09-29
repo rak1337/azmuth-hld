@@ -6,7 +6,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-29-github-push-complete.md](2026-09-29-github-push-complete.md) | GitHub push / ownership | **Current.** Remote main and local preview verified; Pull Shark remains pending GitHub PR access |
+| [2026-09-29-ui017-integration.md](2026-09-29-ui017-integration.md) | UI-017 / ownership | **Current.** First-run composition integrated; loaded-graph visual follow-up next |
+| [2026-09-29-github-push-complete.md](2026-09-29-github-push-complete.md) | GitHub push / ownership | Remote main and local preview verified; UI-017 later integrated |
 | [2026-09-29-repo004-github-publication.md](2026-09-29-repo004-github-publication.md) | REPO-004 / GitHub publication | CSS cleanup integrated; later GitHub push supersedes this handoff |
 | [2026-09-28-api002-stack-rereview.md](2026-09-28-api002-stack-rereview.md) | API-002 / current-stack review / ownership | **Current.** Validation response guard and R01–R09 local re-review integrated; visual follow-up next |
 | [2026-09-28-ui016-integration.md](2026-09-28-ui016-integration.md) | UI-016 / ownership | Compact inspector integrated; later API-002 and current-stack review supersede this handoff |
