@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-29-ui017-plan-amendment.md](2026-09-29-ui017-plan-amendment.md) | Browser-informed display-type token approval |
 | [2026-09-29-ui017-pre-code.md](2026-09-29-ui017-pre-code.md) | Bounded first-run composition approval |
 | [2026-09-29-repo004-post-code.md](2026-09-29-repo004-post-code.md) | Exact REPO-004 CSS candidate review |
 | [2026-09-28-repo004-plan-correction.md](2026-09-28-repo004-plan-correction.md) | Withdraw mistaken API-duplicate claim; approve narrowed CSS plan |
