@@ -66,12 +66,27 @@ export function PresentationMode({
   const total = steps.length;
   const index = total === 0 ? 0 : Math.min(Math.max(0, stepIndex), total - 1);
   const step = steps[index];
+  const stepIndexById = useMemo(() => new Map(steps.map((item, at) => [item.node.id, at])), [steps]);
 
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const linkJumpRef = useRef(false);
   // Focus moves to the card's own Exit control on entry, so a keyboard user is inside the mode they opened.
   useEffect(() => {
     closeRef.current?.focus();
   }, []);
+  useEffect(() => {
+    if (linkJumpRef.current) {
+      titleRef.current?.focus();
+      linkJumpRef.current = false;
+    }
+  }, [index]);
+  const openLinkedComponent = (id: NodeId): void => {
+    const next = stepIndexById.get(id);
+    if (next === undefined) return;
+    linkJumpRef.current = true;
+    onStepIndexChange(next);
+  };
 
   // Arrow keys walk. Registered in the capture phase so the workbench's playback keys do not also fire: the
   // playhead must not move while a reader is walking components.
@@ -159,7 +174,7 @@ export function PresentationMode({
         </span>
         <div className="present__ident">
           <p className="present__ordinal">{`${String(step.ordinal)} of ${String(total)}`}</p>
-          <h2 className="present__title">{node.label}</h2>
+          <h2 className="present__title" ref={titleRef} tabIndex={-1}>{node.label}</h2>
           <p className="present__kind">{`${familyLabel} · ${kindCaption}`}</p>
         </div>
         <button ref={closeRef} type="button" className="present__exit" onClick={onExit}>
@@ -206,8 +221,12 @@ export function PresentationMode({
             <ul className="present__links">
               {incoming.map((link) => (
                 <li key={link.edgeId}>
-                  <span className="present__relation">{link.relationship}</span>
-                  <span className="present__other">{link.otherLabel}</span>
+                  <button type="button" className="present__link" disabled={!stepIndexById.has(link.otherId)}
+                    aria-label={`Open ${link.otherLabel}`} onClick={() => openLinkedComponent(link.otherId)}>
+                    <span className="present__relation">{link.relationship}</span>
+                    <span className="present__other">{link.otherLabel}</span>
+                    <Icon name="chevronRight" size={14} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -219,8 +238,12 @@ export function PresentationMode({
             <ul className="present__links">
               {outgoing.map((link) => (
                 <li key={link.edgeId}>
-                  <span className="present__relation">{link.relationship}</span>
-                  <span className="present__other">{link.otherLabel}</span>
+                  <button type="button" className="present__link" disabled={!stepIndexById.has(link.otherId)}
+                    aria-label={`Open ${link.otherLabel}`} onClick={() => openLinkedComponent(link.otherId)}>
+                    <span className="present__relation">{link.relationship}</span>
+                    <span className="present__other">{link.otherLabel}</span>
+                    <Icon name="chevronRight" size={14} />
+                  </button>
                 </li>
               ))}
             </ul>

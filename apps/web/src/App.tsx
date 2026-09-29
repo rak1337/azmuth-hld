@@ -862,6 +862,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onLoadExample={handleLoadExample}
           onOpenTemplate={handleOpenTemplate}
           onOpenPalette={() => setPaletteOpen(true)}
+          onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
           entryViewRef={entryViewRef}

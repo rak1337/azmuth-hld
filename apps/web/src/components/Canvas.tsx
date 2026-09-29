@@ -120,6 +120,8 @@ export interface CanvasProps {
   readonly onOpenTemplate: (graph: Graph, label: string) => void;
   /** Opens the command palette, which is where components are chosen. */
   readonly onOpenPalette: () => void;
+  /** Opens the existing document-derived component walk. */
+  readonly onExploreComponents: () => void;
   /** Filled in on init so the palette can place a node where the user is actually looking. */
   readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
@@ -193,6 +195,7 @@ export function Canvas({
   onLoadExample,
   onOpenTemplate,
   onOpenPalette,
+  onExploreComponents,
   viewportCentreRef,
   fitViewRef,
   entryViewRef,
@@ -228,6 +231,7 @@ export function Canvas({
     | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
     | null
   >(null);
+  const [showAllLinks, setShowAllLinks] = useState(false);
 
   useEffect(() => {
     // Both refs are cleared on unmount so a stale instance can never be called after teardown.
@@ -604,6 +608,7 @@ export function Canvas({
        * "run simulation" button on a document with no components is an affordance that cannot work.
        */
       data-document={nodes.length === 0 ? "empty" : "loaded"}
+      data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
       ref={hostRef}
     >
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
@@ -786,12 +791,18 @@ export function Canvas({
         </OverlayAnchor>
       </ReactFlow>
 
-      {nodes.length > 0 && needsReadingView() ? (
+      {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <span className="canvas-map-nav__label">System map</span>
           <div className="canvas-map-nav__actions">
             <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
             <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
+          </div>
+          <div className="canvas-map-nav__actions">
+            <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
+            <Button size="sm" aria-pressed={showAllLinks} onClick={() => setShowAllLinks((shown) => !shown)}>
+              {showAllLinks ? "Quiet links" : "Show all links"}
+            </Button>
           </div>
         </div>
       ) : null}
