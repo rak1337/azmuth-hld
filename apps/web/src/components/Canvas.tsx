@@ -800,7 +800,7 @@ export function Canvas({
           </div>
           <div className="canvas-map-nav__actions">
             <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
-            <Button size="sm" aria-pressed={showAllLinks} onClick={() => setShowAllLinks((shown) => !shown)}>
+            <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
               {showAllLinks ? "Quiet links" : "Show all links"}
             </Button>
           </div>
