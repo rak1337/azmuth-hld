@@ -3435,8 +3435,8 @@ p {
 .canvas-host .react-flow__minimap { width: 180px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; }
 .canvas-map-nav {
   position: absolute; z-index: 5;
-  right: var(--space-3);
-  bottom: calc(120px + var(--space-3) + var(--space-2));
+  top: calc(var(--space-3) + 40px + var(--space-2));
+  left: var(--space-3);
   display: grid; gap: var(--space-1);
   padding: var(--space-2);
   border-radius: var(--radius-md);
