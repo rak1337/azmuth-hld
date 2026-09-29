@@ -8,12 +8,18 @@ test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
   test(`video platform opens at reading scale and returns to overview at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    if (viewport.width === 1280) await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.getByTestId("template-graph-arch-video-platform").click();
     await expect(page.locator(".graph-node")).toHaveCount(25);
-    await page.getByRole("button", { name: "Canvas tools" }).click();
     await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
     await expect(page.locator(".react-flow__minimap-node")).toHaveCount(25);
+    const navigation = await page.getByTestId("canvas-map-nav").boundingBox();
+    const map = await page.locator(".react-flow__minimap").boundingBox();
+    expect(navigation).not.toBeNull();
+    expect(map).not.toBeNull();
+    expect(navigation!.y + navigation!.height).toBeLessThanOrEqual(map!.y);
     const zoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
       return match ? Number(match[1]?.split(",")[0]) : 0;
@@ -34,14 +40,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
       return match ? match[1]?.split(",")[0] : "0";
     }))).toBeCloseTo(1, 3);
-    await page.getByRole("button", { name: "Overview" }).click();
+    await page.getByRole("button", { name: "Whole map" }).click();
     const overviewZoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
       return match ? Number(match[1]?.split(",")[0]) : 0;
     });
     expect(overviewZoom).toBeLessThan(zoom);
     await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-dark.png`) });
-    await page.getByRole("button", { name: "Canvas tools" }).click();
     await page.getByRole("button", { name: "Read from start" }).click();
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
     await page.getByTestId("theme-toggle").click();

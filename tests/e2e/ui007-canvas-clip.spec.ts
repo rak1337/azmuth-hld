@@ -273,8 +273,7 @@ test.describe("a reference architecture is not cut either", () => {
       test(`${template.id} at ${viewport.name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await loadTemplate(page, template.id, template.nodes);
-        await page.getByRole("button", { name: "Canvas tools" }).click();
-        await page.getByRole("button", { name: "Overview" }).click();
+        await page.getByRole("button", { name: "Whole map" }).click();
         await page.waitForTimeout(150);
         const measured = await measure(page);
         expect(measured.cardCount).toBe(template.nodes);

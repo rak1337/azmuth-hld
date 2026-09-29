@@ -32,7 +32,7 @@ for (const width of [1280, 1440]) {
       }
       await page.screenshot({ path: join(evidence, `closed-${width}-${theme}.png`) });
       await trigger.click();
-      for (const name of ["Add component", "Arrange", "Read from start", "Overview"]) {
+      for (const name of ["Add component", "Arrange"]) {
         await expect(page.getByRole("button", { name })).toBeVisible();
       }
       const panelBox = await page.locator(".canvas-actions__panel").boundingBox();
@@ -45,7 +45,7 @@ for (const width of [1280, 1440]) {
         expect(intersects, "expanded controls must not cover a card").toBe(false);
       }
       await page.screenshot({ path: join(evidence, `open-${width}-${theme}.png`) });
-      await page.getByRole("button", { name: "Overview" }).click();
+      await page.getByRole("button", { name: "Whole map" }).click();
       await expect(page.locator(".canvas-actions")).not.toHaveAttribute("open");
     });
   }
@@ -58,7 +58,7 @@ test("Canvas tools supports keyboard opening, Escape, and focus return", async (
   const trigger = page.getByRole("button", { name: "Canvas tools" });
   await trigger.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Add component" })).toBeFocused();
