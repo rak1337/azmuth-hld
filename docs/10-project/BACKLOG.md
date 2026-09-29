@@ -4,7 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
-| UI-019 Calm loaded-graph reading | P1 | APPROVED CANDIDATE | `158e9a4` quiets large-graph links and exposes connected component navigation |
+| UI-019 Calm loaded-graph reading | P1 | INTEGRATED, scoped review | `158e9a4` quiets large-graph links and exposes connected component navigation |
 | UI-018 Visible map navigation | P1 | INTEGRATED, scoped review | `faa438a` exposes readable-entry and whole-map cameras; route hierarchy remains open |
 | REPO-005 Active repository simplification | P0 | INTEGRATED, scoped review; not whole-product DONE | Candidate `8ac43b8`; root `PENDING_WORK.md` is now the short queue |
 | UI-017 First-run workbench composition | P1 | INTEGRATED, scoped review; not DONE | Candidate `9496bff` integrated at `761eb4d`; first-run improved, loaded-graph critique remains |
