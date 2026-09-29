@@ -1,17 +1,17 @@
 # Pending work
 
-**Status:** active. Updated 2026-09-29. This is the short queue for the next user-selected owner. Start with the handoff named in `PROJECT_STATE.yaml`. Historical task packets and review records are evidence, not separate instructions to reimplement completed code.
+**Status:** active. Updated 2026-09-30. This is the short queue for the next user-selected owner. Start with the handoff named in `PROJECT_STATE.yaml`. Historical task packets and review records are evidence, not separate instructions to reimplement completed code.
 
 ## Repository restructure integrated
 
 1. **REPO-005:** frontend/backend map, documentation navigation, skill adapters and integrity checks simplified. Thirty-two unreferenced evidence files remain in Git history; linked evidence stays in the tree.
 2. **Skills:** the pinned `better-*` upstream was unchanged; one current Anthropic `frontend-design` skill was added with its license. Nine focused skills remain, down from twelve. Model-specific output quality remains unverified.
 3. **Progress:** `PROJECT_STATE.yaml` is now a short live index; `BACKLOG.md` retains historical candidates. This file is the current queue.
-4. **Current integration:** UI-017 improved the first run; UI-018 exposed map cameras; UI-019 quieted large-graph links, exposed the component walk, and made declared relationships navigable. Combined integrated checks passed: Rust format/Clippy/tests, frontend typecheck/lint/unit/build, contract drift, repository integrity and 102 Chromium journeys.
+4. **Current integration:** UI-017 improved the first run; UI-018 exposed map cameras; UI-019 quieted large-graph links and exposed the component walk; UI-020 added a document-derived connection chain and direct-branch reader. The UI-020 candidate passed Rust format/Clippy/tests, frontend typecheck/lint/unit/build, contract drift, repository integrity and 104 Chromium journeys. Integrated main passed Rust and frontend checks, contract drift and build; the current handoff records the exact boundary.
 
 ## Pending product work
 
-1. **Loaded-graph UI:** the 25-component reference is calmer but still visually dense. Build a genuine route hierarchy and path explorer from declared graph edges; distinguish document connections from routes the simulation actually reports. Compare at 1440×900 and 1280×720 in both themes with the recorded `ozers/system-design-canvas`, `mingrammer/diagrams` and `mallahyari/system-design-visualizer` references. Do not claim visual parity yet.
+1. **Loaded-graph UI:** the 25-component reference is calmer and now has a directed declared-connection explorer, but the broad map remains visually dense. Build a deeper branch hierarchy and clearer focus treatment; keep document connections separate from routes the simulation actually reports. Compare at 1440×900 and 1280×720 in both themes with the recorded `ozers/system-design-canvas`, `mingrammer/diagrams` and `mallahyari/system-design-visualizer` references. Do not claim visual parity yet.
 2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
 3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
 Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
