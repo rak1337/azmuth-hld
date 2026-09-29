@@ -12,8 +12,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.goto("/");
     await page.getByTestId("template-graph-arch-video-platform").click();
     await expect(page.locator(".graph-node")).toHaveCount(25);
+    const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
+    if (await dismiss.isVisible()) await dismiss.click();
     await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
+    const links = page.locator('.graph-edge__path:not([data-selected="true"])');
+    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
+    await expect(links.first()).toHaveCSS("opacity", "0.2");
+    await page.getByRole("button", { name: "Show all links" }).click();
+    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
+    await expect(links.first()).toHaveCSS("opacity", "0.65");
+    await page.getByRole("button", { name: "Quiet links" }).click();
+    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
     await expect(page.locator(".react-flow__minimap-node")).toHaveCount(25);
     const navigation = await page.getByTestId("canvas-map-nav").boundingBox();
     const map = await page.locator(".react-flow__minimap").boundingBox();
@@ -26,6 +36,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       const overlaps = navigation!.x < box.x + box.width && navigation!.x + navigation!.width > box.x &&
         navigation!.y < box.y + box.height && navigation!.y + navigation!.height > box.y;
       expect(overlaps, "map navigation must not cover a component").toBe(false);
+    }
+    for (const heading of await page.locator(".canvas-group > span").all()) {
+      const box = await heading.boundingBox();
+      if (box === null) continue;
+      const overlaps = navigation!.x < box.x + box.width && navigation!.x + navigation!.width > box.x &&
+        navigation!.y < box.y + box.height && navigation!.y + navigation!.height > box.y;
+      expect(overlaps, "map navigation must not cover a group heading").toBe(false);
     }
     const zoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
@@ -58,6 +75,31 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
     await page.getByTestId("theme-toggle").click();
     await page.screenshot({ path: join(evidence, `video-reading-${viewport.width}-light.png`) });
+    await page.getByText("Creator studio", { exact: true }).click();
+    await expect(page.locator('.graph-edge__path[data-selected="true"]').first()).toHaveCSS("opacity", "1");
+    await page.getByRole("button", { name: "Explore components" }).click();
+    await expect(page.getByRole("region", { name: "Component presentation" })).toBeVisible();
+    await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);
+    await expect(page.getByText("1 of 25", { exact: true })).toBeVisible();
+    await page.locator(".present").evaluate(async (panel) => {
+      await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    });
+    await page.screenshot({ path: join(evidence, `video-component-walk-${viewport.width}-light.png`) });
+    const linked = page.getByRole("button", { name: "Open Public name service" });
+    await linked.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".present__title")).toHaveText("Public name service");
+    await expect(page.locator(".present__title")).toBeFocused();
+    await page.getByRole("button", { name: "Exit" }).click();
+    await expect(page.getByTestId("canvas-map-nav")).toBeVisible();
+    await page.getByTestId("theme-toggle").click();
+    await page.getByRole("button", { name: "Explore components" }).click();
+    await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);
+    await page.locator(".present").evaluate(async (panel) => {
+      await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    });
+    await page.screenshot({ path: join(evidence, `video-component-walk-${viewport.width}-dark.png`) });
+    await page.getByRole("button", { name: "Exit" }).click();
   });
 }
 
@@ -67,4 +109,5 @@ test("small graph keeps its complete fit on load", async ({ page }) => {
   await page.getByTestId("load-example").click();
   await expect(page.locator(".graph-node")).toHaveCount(8);
   await expect(page.getByRole("button", { name: "Read from start" })).toHaveCount(0);
+  await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
 });
