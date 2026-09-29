@@ -21,14 +21,15 @@ Full vision: `docs/00-product/BLUEPRINT.md`.
 ## Current ownership — 2026-09-23
 
 The user transferred the whole project to Codex: “not gonna use deepseek anymore, its all on you”.
-Codex is the implementation owner, reviewer and integrator. Keep distinct plan and post-code review
-passes; do not present same-session review as independent review. No handoff to DeepSeek is required.
+Codex owned implementation and integration through 2026-09-29. The user plans to switch to a
+user-selected local model afterward; read the current state handoff before assuming ownership. Keep
+distinct plan and post-code review passes; do not present same-session review as independent review.
 Historical branches, dirty worktrees and review records remain preserved. Start with the current
 handoff in PROJECT_STATE.yaml; older task handoffs describe historical ownership.
 
 ## Current scope gate
 
-**2026-09-29 direction:** repository restructuring (REPO-005) is integrated. UI-018 visible map navigation is integrated; loaded-graph route clarity is next; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
+**2026-09-29 direction:** repository restructuring (REPO-005) is integrated. UI-018/019 loaded-graph reading improvements are integrated; genuine route hierarchy is next; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
 
 The user authorized the M0.2–M0.5 chain (GRAPH-001, UI-001, SIM-001), then GRAPH-002, then the rename
 (RENAME-001/RENAME-002), and on 2026-09-20 rejected the UI-001 surface and authorized a full workbench
