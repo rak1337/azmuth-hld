@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-29-ui018-pre-code.md](2026-09-29-ui018-pre-code.md) | Visible map navigation plan approval |
 | [2026-09-29-repo005-correction.md](2026-09-29-repo005-correction.md) | Supersedes the first evidence deletion claim; exact corrected candidate review |
 | [2026-09-29-repo005-post-code.md](2026-09-29-repo005-post-code.md) | Exact repository-structure candidate review and process limit |
 | [2026-09-29-ui017-post-code.md](2026-09-29-ui017-post-code.md) | Exact-candidate first-run composition approval |
