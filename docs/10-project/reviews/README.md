@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-29-repo004-post-code.md](2026-09-29-repo004-post-code.md) | Exact REPO-004 CSS candidate review |
 | [2026-09-28-repo004-plan-correction.md](2026-09-28-repo004-plan-correction.md) | Withdraw mistaken API-duplicate claim; approve narrowed CSS plan |
 | [2026-09-28-repo004-pre-code.md](2026-09-28-repo004-pre-code.md) | REPO-004 duplicate cleanup plan approval |
 | [2026-09-28-current-stack-rereview.md](2026-09-28-current-stack-rereview.md) | Current local main R01–R09 verdict; older reviewed SHAs remain historical |
