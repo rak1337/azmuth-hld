@@ -40,7 +40,7 @@ import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
-import { Button, EmptyState, Icon } from "@azmuth-hld/ui";
+import { Button, Icon } from "@azmuth-hld/ui";
 
 import type { Graph } from "@azmuth-hld/contracts";
 
@@ -933,31 +933,39 @@ export function Canvas({
       ) : null}
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
-          <div className="canvas-host__empty-card">
-            <EmptyState
-              icon="grid"
-              title="Start a system"
-              body="Give your architecture room to think. Start from a component or explore an example."
-              actions={
-                <>
-                  <Button variant="primary" icon="plus" onClick={onAddNode}>
-                    Add first node
-                  </Button>
-                  <Button icon="folder" data-testid="load-example" onClick={onLoadExample}>
-                    Load example
-                  </Button>
-                </>
-              }
-            />
-            {/*
-             * The template picker: one click from an empty canvas to a real, validated architecture. It
-             * is the empty state's own content, not a separate region, and it disappears with the state.
-             */}
+          <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
+            <div className="first-run__hero">
+              <div className="first-run__intro">
+                <p className="first-run__eyebrow">System design workbench</p>
+                <h2 id="first-run-title" className="first-run__title">Design the path. See the pressure.</h2>
+                <p className="first-run__body">Place components, connect the route, then run a bounded model to see where requests wait.</p>
+                <div className="first-run__actions">
+                  <Button variant="primary" icon="plus" onClick={onAddNode}>Add first node</Button>
+                  <Button icon="folder" data-testid="load-example" onClick={onLoadExample}>Load example</Button>
+                </div>
+              </div>
+              <figure className="first-run__path" aria-label="Illustrative system path">
+                <div className="first-run__path-heading">
+                  <span>Illustrative request path</span>
+                  <span>Four stages</span>
+                </div>
+                <ol className="first-run__path-stops">
+                  <li><span className="first-run__path-index ui-tabular">01</span><span>Client</span></li>
+                  <li><span className="first-run__path-index ui-tabular">02</span><span>Edge</span></li>
+                  <li><span className="first-run__path-index ui-tabular">03</span><span>Service</span></li>
+                  <li><span className="first-run__path-index ui-tabular">04</span><span>Data</span></li>
+                </ol>
+                <figcaption>Sketch the route → check the graph → simulate the load</figcaption>
+              </figure>
+            </div>
             <div className="templates" data-testid="template-picker">
-              <p className="templates__title">Or open a reference architecture</p>
+              <div className="templates__heading">
+                <p className="templates__title">Open a reference architecture</p>
+                <p className="templates__note">Start with a complete system graph.</p>
+              </div>
               <TemplateList onOpen={onOpenTemplate} />
             </div>
-          </div>
+          </section>
         </div>
       ) : null}
     </div>
