@@ -1,0 +1,9 @@
+# REPO-005 repository restructure handoff
+
+**Status:** current, 2026-09-29. **Owner/integrator:** Codex desktop. **Workspace:** `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`; candidate branch `codex/repo-005-structure` in `.worktrees/codex-repo-003`. **Base:** `304044e`. **Product candidate:** `8ac43b8553f4a2f50fd457ff22e563bdc46d9850`. [Exact-candidate review](../reviews/2026-09-29-repo005-post-code.md) approves the structure candidate with its recorded pre-code process exception; it is not independent review.
+
+**Completed:** root `PENDING_WORK.md` is the active queue. `PROJECT_STATE.yaml` shrank from 457 to 65 lines; historical candidate detail remains in `BACKLOG.md`, task/review/handoff records and Git. Removed four duplicated project workflow skills, inactive DeepSeek/Cursor adapters and 72 unreferenced evidence files (about 8.8 MB); retained 68 named evidence files. Added Anthropic's licensed `frontend-design` skill at pinned commit `8a1541c`, after checking source and overlap. Codex/Claude links remain for all nine skills. Frontend, backend, contract and simulation code did not change.
+
+**Checks:** repository integrity, diff check and `pnpm typecheck` passed on candidate. Main web `127.0.0.1:5195` and local API `127.0.0.1:8080/health` returned HTTP 200 during the restructure. Rust tests, full browser journeys and native skill invocation were not run because the candidate changes navigation and instructions only. No new unit tests were added.
+
+**Known issues and next action:** loaded 25-component graph still needs visual refinement. Start UI-018 with a bounded packet and inspect the live graph before changing product code. Combined app checks and public API safeguards remain in `PENDING_WORK.md`. GitHub Pull Shark remains pending genuine merged PRs and authenticated PR access. No deployment or public exposure. Historical worktrees and ignored local scratch files were preserved.
