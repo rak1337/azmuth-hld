@@ -27,7 +27,7 @@ describe("workbench", () => {
     // Criterion 1: the canvas exists at zero nodes. The previous surface rendered a paragraph instead.
     expect(document.querySelector(".react-flow")).not.toBeNull();
     expect(screen.getByTestId("canvas-host")).toBeInTheDocument();
-    expect(screen.getByText("Start a system")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Design the path. See the pressure." })).toBeInTheDocument();
     expect(screen.getByTestId("load-example")).toBeInTheDocument();
     // A first-time visitor is one click from a real architecture, which is what the competing drawing
     // tools ship and what an empty rectangle is not.
