@@ -3,12 +3,13 @@
 **Status:** living index.
 
 A packet is written before code and states scope, non-goals, acceptance criteria and required evidence.
-Status here mirrors `PROJECT_STATE.yaml` and [../BACKLOG.md](../BACKLOG.md), which are authoritative.
+Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STATE.yaml`; [../BACKLOG.md](../BACKLOG.md) retains historical candidate status.
 
 ## Open
 
 | Task | Packet | Status |
 |---|---|---|
+| REPO-005 | [REPO-005.md](REPO-005.md) | Repository simplification in progress; product features paused |
 | UI-017 | [UI-017.md](UI-017.md) | Candidate `9496bff` integrated at `761eb4d`; scoped review, not DONE |
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
 | API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` integrated at `4f3c148`; not DONE |

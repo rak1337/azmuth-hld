@@ -15,10 +15,12 @@ An experimental workbench for drawing a System Graph and running bounded, determ
 | `content/architectures` | Versioned reference System Graph documents used by the workbench and validator |
 | `tests/e2e` | Active Playwright browser journeys against the live frontend and API (`playwright.config.ts`) |
 | `coordination` | Historical assignment/ownership records; current owner and handoff are in `PROJECT_STATE.yaml` |
-| `skills` and `.agents/skills` | Canonical project workflows and Codex adapters |
+| `skills`, `.agents/skills`, `.claude/skills` | Focused skills with Codex and Claude discovery links |
 | `scripts` | Repository integrity and candidate verification commands |
 | `infra` | Local-only infrastructure notes and scaffolding; no deployed environment |
-| `docs/10-project` | Task packets, decisions, reviews, evidence and handoffs; review history is retained |
+| `docs/10-project` | Task packets, decisions, reviews, referenced evidence and handoffs; review history is retained |
+
+The [short pending queue](PENDING_WORK.md) is the entry point for current work. Git retains removed, unreferenced screenshots.
 
 ## Run locally
 

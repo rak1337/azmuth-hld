@@ -6,10 +6,10 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
-| [2026-09-29-ui017-integration.md](2026-09-29-ui017-integration.md) | UI-017 / ownership | **Current.** First-run composition integrated; loaded-graph visual follow-up next |
+| [2026-09-29-ui017-integration.md](2026-09-29-ui017-integration.md) | UI-017 / ownership | First-run composition integrated; REPO-005 is now current |
 | [2026-09-29-github-push-complete.md](2026-09-29-github-push-complete.md) | GitHub push / ownership | Remote main and local preview verified; UI-017 later integrated |
 | [2026-09-29-repo004-github-publication.md](2026-09-29-repo004-github-publication.md) | REPO-004 / GitHub publication | CSS cleanup integrated; later GitHub push supersedes this handoff |
-| [2026-09-28-api002-stack-rereview.md](2026-09-28-api002-stack-rereview.md) | API-002 / current-stack review / ownership | **Current.** Validation response guard and R01–R09 local re-review integrated; visual follow-up next |
+| [2026-09-28-api002-stack-rereview.md](2026-09-28-api002-stack-rereview.md) | API-002 / current-stack review / ownership | Validation response guard and R01–R09 local re-review integrated |
 | [2026-09-28-ui016-integration.md](2026-09-28-ui016-integration.md) | UI-016 / ownership | Compact inspector integrated; later API-002 and current-stack review supersede this handoff |
 | [2026-09-28-ui015-integration.md](2026-09-28-ui015-integration.md) | UI-015 / ownership | Selected relationship focus integrated; later UI-016 supersedes this handoff |
 | [2026-09-28-ui014-integration.md](2026-09-28-ui014-integration.md) | UI-014 / ownership | Component names readable; UI-015 later integrated |
