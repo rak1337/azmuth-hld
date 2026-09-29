@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-30-ui020-pre-code.md](2026-09-30-ui020-pre-code.md) | Declared connection explorer plan approval at `2bb9839` |
 | [2026-09-29-ui019-post-code.md](2026-09-29-ui019-post-code.md) | Exact UI-019 candidate approval at `158e9a4`; route hierarchy remains open |
 | [2026-09-29-ui019-plan-amendment.md](2026-09-29-ui019-plan-amendment.md) | Browser-informed relationship navigation and placement approval |
 | [2026-09-29-ui019-pre-code.md](2026-09-29-ui019-pre-code.md) | Large-graph reading plan approval |
