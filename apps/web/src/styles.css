@@ -2647,13 +2647,6 @@ p {
   gap: var(--space-2);
 }
 
-/* The drill-down shares the inspector's scroll with the editor, so one never hides the other. */
-.app__inspector-drill {
-  padding-block-end: var(--space-2);
-  margin-block-end: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-}
-
 .drill__head {
   display: flex;
   align-items: flex-start;

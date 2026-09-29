@@ -10,4 +10,4 @@ The selected-station drilldown repeats the same padding/margin/border CSS in two
 
 The selected Simulate drilldown still computes 8px bottom padding/margin and a 1px solid token border in dark and light. Run web build, focused browser inspection, repository integrity and diff check. Rust and API tests are not applicable to this CSS-only change. No new test case is warranted for identical declaration removal.
 
-**Risk:** CSS cascade could change behavior; compare real computed styles before and after. **Pre-code review:** original approval superseded; corrected review pending. **Post-code review:** pending.
+**Risk:** CSS cascade could change behavior; compare real computed styles before and after. **Pre-code review:** original approval superseded by [the corrected review](../reviews/2026-09-28-repo004-plan-correction.md). **Post-code review:** pending exact candidate.
