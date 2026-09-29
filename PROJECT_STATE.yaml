@@ -9,16 +9,16 @@
     "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 restructuring is integrated; UI-019 is the latest scoped UI integration.",
+    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 restructuring is integrated; UI-020 is the latest scoped UI integration.",
     "deferred": "Further KNOW-001 work, repository ingestion, telemetry, digital twin, 3D, billing, deployment and public exposure require separate authorization. No cloud resources.",
-    "owner": "Codex was sole owner through the 2026-09-29 integration. The user plans to select a local model for future work; ownership on resumption follows their direction and the current handoff."
+    "owner": "Codex resumed implementation and integration on the user's 2026-09-30 continuation. The user plans to select a local model later; ownership on resumption follows their direction and the current handoff."
   },
   "status": {
-    "last_updated": "2026-09-29",
-    "health": "REPO-005 and UI-019 integrated on main; combined Rust/frontend/contract checks and 102 Chromium journeys passed; loaded-graph route hierarchy remains open"
+    "last_updated": "2026-09-30",
+    "health": "REPO-005 and UI-020 integrated on main; candidate Rust/frontend/contract checks and 104 Chromium journeys passed; deeper loaded-graph hierarchy remains open"
   },
-  "integrator": "Codex desktop / 01a0bd91-5c24-73c1-98ab-d2c5486b4477",
-  "current_task": "UI-019",
+  "integrator": "Codex desktop, 2026-09-30 continuation",
+  "current_task": "UI-020",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
@@ -55,7 +55,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-09-29-local-model-transition.md",
+  "handoff": "docs/10-project/handoffs/2026-09-30-ui020-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

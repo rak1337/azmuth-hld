@@ -9,7 +9,7 @@ Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STAT
 
 | Task | Packet | Status |
 |---|---|---|
-| UI-020 | [UI-020.md](UI-020.md) | In progress; declared connection explorer, scoped pre-code review |
+| UI-020 | [UI-020.md](UI-020.md) | Candidate `d6f13b4` integrated at `a735d42`; scoped approval, not whole-product DONE |
 | UI-019 | [UI-019.md](UI-019.md) | Candidate `158e9a4` integrated at `a7ccc84`; not whole-product DONE |
 | UI-018 | [UI-018.md](UI-018.md) | Visible map navigation candidate `faa438a` integrated at `4355aac`; not whole-product DONE |
 | REPO-005 | [REPO-005.md](REPO-005.md) | Corrected structure candidate integrated on main at `77f6142`; not whole-product DONE |

@@ -53,6 +53,8 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 
+- [UI-020 integrated handoff, 2026-09-30](2026-09-30-ui020-integration.md): declared connection explorer, exact candidate evidence and next loaded-graph work.
+
 - [UI-008 Codex handoff](UI-008-codex-handoff.md): reviewed canvas candidate and branch reconciliation instructions.
 
 - [Codex ownership, 2026-09-23](2026-09-23-codex-ownership.md): current owner and selected integration path.
