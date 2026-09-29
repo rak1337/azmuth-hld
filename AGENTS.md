@@ -28,7 +28,7 @@ handoff in PROJECT_STATE.yaml; older task handoffs describe historical ownership
 
 ## Current scope gate
 
-**2026-09-29 direction:** repository restructuring (REPO-005) is integrated. UI-018 visible map navigation is the current scoped integration; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
+**2026-09-29 direction:** repository restructuring (REPO-005) is integrated. UI-018 visible map navigation is integrated; loaded-graph route clarity is next; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
 
 The user authorized the M0.2–M0.5 chain (GRAPH-001, UI-001, SIM-001), then GRAPH-002, then the rename
 (RENAME-001/RENAME-002), and on 2026-09-20 rejected the UI-001 surface and authorized a full workbench
