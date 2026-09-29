@@ -20,6 +20,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     expect(navigation).not.toBeNull();
     expect(map).not.toBeNull();
     expect(navigation!.y + navigation!.height).toBeLessThanOrEqual(map!.y);
+    for (const card of await page.locator(".graph-node").all()) {
+      const box = await card.boundingBox();
+      if (box === null) continue;
+      const overlaps = navigation!.x < box.x + box.width && navigation!.x + navigation!.width > box.x &&
+        navigation!.y < box.y + box.height && navigation!.y + navigation!.height > box.y;
+      expect(overlaps, "map navigation must not cover a component").toBe(false);
+    }
     const zoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
       return match ? Number(match[1]?.split(",")[0]) : 0;
