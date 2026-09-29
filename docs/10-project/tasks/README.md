@@ -9,7 +9,7 @@ Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STAT
 
 | Task | Packet | Status |
 |---|---|---|
-| REPO-005 | [REPO-005.md](REPO-005.md) | Repository simplification in progress; product features paused |
+| REPO-005 | [REPO-005.md](REPO-005.md) | Structure candidate `8ac43b8` approved for integration; loaded-graph UI next |
 | UI-017 | [UI-017.md](UI-017.md) | Candidate `9496bff` integrated at `761eb4d`; scoped review, not DONE |
 | API-001 | [API-001.md](API-001.md) | Integrated with scoped review at `1e29abb`; not DONE |
 | API-002 | [API-002.md](API-002.md) | Scoped candidate `67a6e79` integrated at `4f3c148`; not DONE |

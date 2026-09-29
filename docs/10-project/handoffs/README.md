@@ -6,6 +6,7 @@ The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
 | Handoff | Task | State at handoff |
 |---|---|---|
+| [2026-09-29-repo005-integration.md](2026-09-29-repo005-integration.md) | REPO-005 / ownership | **Current.** Repository simplified; loaded-graph UI next |
 | [2026-09-29-ui017-integration.md](2026-09-29-ui017-integration.md) | UI-017 / ownership | First-run composition integrated; REPO-005 is now current |
 | [2026-09-29-github-push-complete.md](2026-09-29-github-push-complete.md) | GitHub push / ownership | Remote main and local preview verified; UI-017 later integrated |
 | [2026-09-29-repo004-github-publication.md](2026-09-29-repo004-github-publication.md) | REPO-004 / GitHub publication | CSS cleanup integrated; later GitHub push supersedes this handoff |

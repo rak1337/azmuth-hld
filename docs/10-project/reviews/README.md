@@ -4,6 +4,7 @@
 
 | Record | What it is |
 |---|---|
+| [2026-09-29-repo005-post-code.md](2026-09-29-repo005-post-code.md) | Exact repository-structure candidate review and process limit |
 | [2026-09-29-ui017-post-code.md](2026-09-29-ui017-post-code.md) | Exact-candidate first-run composition approval |
 | [2026-09-29-ui017-plan-amendment.md](2026-09-29-ui017-plan-amendment.md) | Browser-informed display-type token approval |
 | [2026-09-29-ui017-pre-code.md](2026-09-29-ui017-pre-code.md) | Bounded first-run composition approval |
@@ -54,4 +55,4 @@
 | [2026-09-20-codex-rereview-request.md](2026-09-20-codex-rereview-request.md) | Re-review request for the corrected candidates |
 | [2026-09-20-UI-001-failure-record.md](2026-09-20-UI-001-failure-record.md) | Measured record of why the UI-001 surface was rejected |
 
-The standing verdict is CHANGES_REQUESTED against the superseded SHAs of the earlier stack. The scoped UI-008 approval above does not supersede that verdict or mark the integrated product DONE.
+The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 2026-09-28 current-stack re-review resolved R01–R09 on its reviewed main revision. Later scoped approvals do not imply whole-product DONE.
