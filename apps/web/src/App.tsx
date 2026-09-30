@@ -530,6 +530,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       if (typing) {
         return;
       }
+      // Let native controls consume Space before the canvas shortcut sees it.
+      if (event.code === "Space" && target instanceof HTMLElement && target.closest("button, summary, [role='button']")) {
+        return;
+      }
       if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
         event.preventDefault();
         setPaletteOpen(!simulationState.paletteOpen);

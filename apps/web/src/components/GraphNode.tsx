@@ -44,6 +44,8 @@ export interface GraphNodeData extends Record<string, unknown> {
   readonly state?: NodeStateSummary;
   /** Whether the card is off the followed request's path, and is drawn at 4%. */
   readonly dimmed?: boolean;
+  /** Quiet off-chain cards while reading a declared document connection. */
+  readonly connectionMuted?: boolean;
   /** The named design checks this component fails, from the document alone. */
   readonly lint?: readonly string[];
 }
@@ -105,6 +107,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       className="graph-node"
       data-selected={selected ? "true" : undefined}
       data-dimmed={data.dimmed === true ? "true" : undefined}
+      data-connection-muted={data.connectionMuted === true ? "true" : undefined}
       /* The named checks this card fails, so a reader and a test can both see there is one. */
       data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
       style={style}
