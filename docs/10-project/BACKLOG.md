@@ -4,6 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
+| UI-021 Reachable connection hierarchy | P1 | IN PROGRESS, scoped pre-code review | Add hop levels and focused map reading to UI-020 |
 | UI-020 Declared connection explorer | P1 | INTEGRATED, scoped review | `d6f13b4` supplies a directed document chain and direct-branch reader; wider visual hierarchy remains open |
 | UI-019 Calm loaded-graph reading | P1 | INTEGRATED, scoped review | `158e9a4` quiets large-graph links and exposes connected component navigation |
 | UI-018 Visible map navigation | P1 | INTEGRATED, scoped review | `faa438a` exposes readable-entry and whole-map cameras; route hierarchy remains open |

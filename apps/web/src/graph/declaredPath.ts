@@ -6,6 +6,45 @@ export interface DeclaredPath {
   readonly edges: readonly Edge[];
 }
 
+/** One first-discovered parent in a shortest directed reachability tree. */
+export interface ReachableComponent {
+  readonly nodeId: string;
+  readonly parentId: string;
+  readonly edge: Edge;
+}
+
+/** Components grouped by directed hop count from a start, with each ID listed at most once. */
+export function declaredLevels(nodes: readonly Node[], edges: readonly Edge[], startId: string): readonly (readonly ReachableComponent[])[] {
+  const ids = new Set(nodes.map((node) => node.id));
+  if (!ids.has(startId)) return [];
+  const outgoing = new Map<string, Edge[]>();
+  for (const edge of edges) {
+    if (!ids.has(edge.source) || !ids.has(edge.target)) continue;
+    const list = outgoing.get(edge.source) ?? [];
+    list.push(edge);
+    outgoing.set(edge.source, list);
+  }
+
+  const visited = new Set([startId]);
+  const levels: ReachableComponent[][] = [];
+  let frontier = [startId];
+  while (frontier.length > 0) {
+    const next: string[] = [];
+    const level: ReachableComponent[] = [];
+    for (const parentId of frontier) {
+      for (const edge of outgoing.get(parentId) ?? []) {
+        if (visited.has(edge.target)) continue;
+        visited.add(edge.target);
+        next.push(edge.target);
+        level.push({ nodeId: edge.target, parentId, edge });
+      }
+    }
+    if (level.length > 0) levels.push(level);
+    frontier = next;
+  }
+  return levels;
+}
+
 /** Shortest hop chain, with document order breaking ties. Invalid endpoints never enter the result. */
 export function declaredPath(
   nodes: readonly Node[],

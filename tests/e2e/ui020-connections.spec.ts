@@ -3,7 +3,11 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const evidence = join(process.cwd(), "test-results", "ui-020");
-test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
+const hierarchyEvidence = join(process.cwd(), "test-results", "ui-021");
+test.beforeAll(() => {
+  mkdirSync(evidence, { recursive: true });
+  mkdirSync(hierarchyEvidence, { recursive: true });
+});
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
   test(`declared connection explorer reads the video graph at ${viewport.width}`, async ({ page }) => {
@@ -12,6 +16,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.goto("/");
     await page.getByTestId("template-graph-arch-video-platform").click();
     await expect(page.locator(".graph-node")).toHaveCount(25);
+    const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
+    if (await dismiss.isVisible()) await dismiss.click();
     const trigger = page.getByRole("button", { name: "Connections", exact: true });
     await expect(trigger).toBeVisible();
     await trigger.click();
@@ -27,9 +33,25 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     expect(rect!.x + rect!.width).toBeLessThanOrEqual(viewport.width);
     expect(rect!.y + rect!.height).toBeLessThanOrEqual(viewport.height);
     await page.screenshot({ path: join(evidence, `declared-chain-${viewport.width}-dark.png`) });
+    const twoHops = explorer.locator("details").first();
+    await expect(twoHops.locator("summary")).toContainText("2 hops");
+    await twoHops.locator("summary").focus();
+    await twoHops.locator("summary").press("Enter");
+    await expect(twoHops).toHaveAttribute("open", "");
+    await twoHops.locator("summary").press("Enter");
+    await expect(twoHops).not.toHaveAttribute("open", "");
+    await twoHops.locator("summary").press("Space");
+    await expect(twoHops).toHaveAttribute("open", "");
+    await twoHops.getByRole("button", { name: /Video metadata/ }).click();
+    await expect(explorer.getByLabel("To", { exact: true })).toHaveValue("svc-metadata");
+    await expect(explorer.locator(".connection-explorer__chain button")).toHaveCount(3);
+    await expect(page.locator('.graph-node[data-connection-muted="true"]')).toHaveCount(22);
+    await expect(page.locator('.graph-node[data-connection-muted="true"]').first()).toHaveCSS("opacity", "0.5");
+    await page.screenshot({ path: join(hierarchyEvidence, `reachable-chain-${viewport.width}-dark.png`) });
     await page.getByTestId("theme-toggle").click();
     await expect(explorer).toBeVisible();
     await page.screenshot({ path: join(evidence, `declared-chain-${viewport.width}-light.png`) });
+    await page.screenshot({ path: join(hierarchyEvidence, `reachable-chain-${viewport.width}-light.png`) });
     await explorer.getByLabel("From", { exact: true }).selectOption("dns-edge");
     await explorer.getByLabel("To", { exact: true }).selectOption("web-viewer");
     await expect(explorer.getByText("No directed chain is declared between these components.")).toBeVisible();
@@ -37,6 +59,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(explorer.getByRole("button", { name: "Public name service", exact: true })).toBeVisible();
     await explorer.getByLabel("From", { exact: true }).press("Escape");
     await expect(explorer).toHaveCount(0);
+    await expect(page.locator('.graph-node[data-connection-muted="true"]')).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await trigger.click();
     await explorer.getByLabel("From", { exact: true }).selectOption("web-viewer");

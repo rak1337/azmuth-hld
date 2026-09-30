@@ -247,6 +247,7 @@ export function Canvas({
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
   const explorerAvailable = traffic === null && presentedNodeId === null;
   const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
+  const explorerNodeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.nodeIds ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
 
   useEffect(() => {
     // Both refs are cleared on unmount so a stale instance can never be called after teardown.
@@ -426,11 +427,12 @@ export function Canvas({
           badge: configurationBadge(node),
           bottleneck: bottleneckStationId === node.id,
           dimmed: followed === null ? false : !followed.has(node.id),
+          connectionMuted: explorerNodeIds.size > 0 && !explorerNodeIds.has(node.id),
           lint: lintByNode?.get(node.id) ?? [],
         },
         selected: selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds],
   );
 
   /**
