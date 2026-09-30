@@ -30,7 +30,7 @@ handoff in PROJECT_STATE.yaml; older task handoffs describe historical ownership
 
 ## Current scope gate
 
-**2026-09-30 direction:** repository restructuring (REPO-005) and UI-018/019/020 loaded-graph reading improvements are integrated; deeper visual route hierarchy is next; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
+**2026-09-30 direction:** repository restructuring (REPO-005) and UI-018/019/020/021 loaded-graph reading improvements are integrated; broader visual composition and parity review remain next; use root `PENDING_WORK.md` as the short queue. The detailed candidate history remains in the task, review and handoff records. This paragraph reflects the user's newer instruction.
 
 The user authorized the M0.2–M0.5 chain (GRAPH-001, UI-001, SIM-001), then GRAPH-002, then the rename
 (RENAME-001/RENAME-002), and on 2026-09-20 rejected the UI-001 surface and authorized a full workbench
