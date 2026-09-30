@@ -4,6 +4,8 @@
 
 The handoff named in `PROJECT_STATE.yaml` is the entry point. Newest first.
 
+- [UI-021 integrated handoff, 2026-09-30](2026-09-30-ui021-integration.md): reachable levels, keyboard disclosure, exact scoped evidence and next composition review.
+
 | Handoff | Task | State at handoff |
 |---|---|---|
 | [2026-09-29-local-model-transition.md](2026-09-29-local-model-transition.md) | UI-019 / ownership | **Current.** UI-019 integrated and combined checks passed; local-model transition |
