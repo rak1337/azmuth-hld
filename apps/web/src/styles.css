@@ -3479,15 +3479,27 @@ p {
 .canvas-map-nav__explore:hover { background: var(--color-surface-hover); }
 .canvas-map-nav__actions { display: flex; gap: var(--space-1); }
 .graph-node[data-connection-muted="true"]:not([data-selected="true"]) { opacity: 0.5; }
+/* The reader gets its own region; viewport measurements belong to canvas-surface. */
+.canvas-host { container: system-canvas / inline-size; }
+.canvas-workspace { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.canvas-host[data-explorer="open"] .canvas-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
+.canvas-surface { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .connection-explorer {
-  position: absolute; z-index: 9;
-  top: calc(var(--space-3) + 40px + var(--space-2)); right: var(--space-3);
   display: flex; flex-direction: column; gap: var(--space-3);
-  width: min(340px, calc(100% - 2 * var(--space-3)));
-  max-height: calc(100% - var(--space-6) - 40px);
-  padding: var(--space-3); border-radius: var(--radius-md);
-  background: var(--color-surface); box-shadow: var(--shadow-raised);
-  color: var(--color-text);
+  min-width: 0; min-height: 0;
+  padding: var(--space-3);
+  border-inline-start: 1px solid var(--color-border-strong);
+  background: var(--color-surface); color: var(--color-text);
+}
+@container system-canvas (max-width: 800px) {
+  .canvas-host[data-explorer="open"] .canvas-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(280px, 1fr) minmax(0, 1fr);
+  }
+  .connection-explorer { overflow-y: auto; border-inline-start: 0; border-block-start: 1px solid var(--color-border-strong); }
+  .connection-explorer__head { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
+  .connection-explorer__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .connection-explorer .connection-explorer__body { overflow: visible; min-height: auto; flex: none; }
 }
 .connection-explorer__head { display: flex; justify-content: space-between; gap: var(--space-2); }
 .connection-explorer h2 { margin: 0; font-size: var(--text-lg); }

@@ -4,6 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
+| UI-022 Dock declared connections beside the map | P1 | READY | 2026-10-05 continuation; composition review and bounded rail layout |
 | UI-021 Reachable connection hierarchy | P1 | INTEGRATED, scoped review | `7346260` adds hop levels and static path focus; broader visual parity remains open |
 | UI-020 Declared connection explorer | P1 | INTEGRATED, scoped review | `d6f13b4` supplies a directed document chain and direct-branch reader; wider visual hierarchy remains open |
 | UI-019 Calm loaded-graph reading | P1 | INTEGRATED, scoped review | `158e9a4` quiets large-graph links and exposes connected component navigation |
