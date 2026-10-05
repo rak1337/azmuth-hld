@@ -9,7 +9,7 @@ Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STAT
 
 | Task | Packet | Status |
 |---|---|---|
-| UI-023 | [UI-023.md](UI-023.md) | READY; reserve canvas controls outside the drawing |
+| UI-023 | [UI-023.md](UI-023.md) | INTEGRATED at `0446c66`; scoped exact-candidate approval |
 | UI-022 | [UI-022.md](UI-022.md) | Integrated at `dcf622c`; scoped approval, broader verification open |
 | UI-021 | [UI-021.md](UI-021.md) | Integrated at `1fe3df1`; scoped approval, broad visual parity open |
 | UI-020 | [UI-020.md](UI-020.md) | Candidate `d6f13b4` integrated at `a735d42`; scoped approval, not whole-product DONE |

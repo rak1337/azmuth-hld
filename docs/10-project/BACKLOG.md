@@ -4,7 +4,7 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
-| UI-023 Reserve canvas control space | P1 | READY | Loaded-graph continuation; wrapping strip above the drawing |
+| UI-023 Reserve canvas control space | P1 | INTEGRATED, scoped approval; not DONE | `b569fc8` reviewed, integrated at `0446c66`; 104 full and 18 fresh focused Chromium passed |
 | UI-022 Dock declared connections beside the map | P1 | INTEGRATED, scoped review; not DONE | `7b76bb1` reviewed, fast-forwarded at `dcf622c`; 104 Chromium passed, broader verification open |
 | UI-021 Reachable connection hierarchy | P1 | INTEGRATED, scoped review | `7346260` adds hop levels and static path focus; broader visual parity remains open |
 | UI-020 Declared connection explorer | P1 | INTEGRATED, scoped review | `d6f13b4` supplies a directed document chain and direct-branch reader; wider visual hierarchy remains open |
