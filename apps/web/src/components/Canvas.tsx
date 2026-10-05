@@ -246,6 +246,7 @@ export function Canvas({
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
   const explorerAvailable = traffic === null && presentedNodeId === null;
+  const explorerVisible = explorerOpen && explorerAvailable && nodes.length > 0;
   const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
   const explorerNodeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.nodeIds ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
 
@@ -626,8 +627,11 @@ export function Canvas({
        */
       data-document={nodes.length === 0 ? "empty" : "loaded"}
       data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
-      ref={hostRef}
+      data-presentation={presentedNodeId === null ? undefined : "on"}
+      data-explorer={explorerVisible ? "open" : "closed"}
     >
+      <div className="canvas-workspace">
+      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
       <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
         <defs>
@@ -827,33 +831,6 @@ export function Canvas({
         </div>
       ) : null}
 
-      {explorerOpen && traffic === null && nodes.length > 0 && presentedNodeId === null ? (
-        <ConnectionExplorer
-          nodes={nodes}
-          edges={edges}
-          startId={validStart}
-          endId={validEnd}
-          path={explorerPath}
-          onStart={setExplorerStart}
-          onEnd={setExplorerEnd}
-          onClose={closeExplorer}
-          onPick={(id) => {
-            onSelect({ kind: "node", id });
-            const point = layout[id];
-            const host = hostRef.current;
-            const instance = instanceRef.current;
-            if (point !== undefined && host !== null && instance !== null) {
-              const zoom = instance.getViewport().zoom;
-              applyViewport({
-                x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
-                y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
-                zoom,
-              });
-            }
-            closeExplorer();
-          }}
-        />
-      ) : null}
 
       {menu === null ? null : (
         <div
@@ -1036,6 +1013,36 @@ export function Canvas({
           </section>
         </div>
       ) : null}
+      </div>
+      {explorerVisible ? (
+        <ConnectionExplorer
+          nodes={nodes}
+          edges={edges}
+          startId={validStart}
+          endId={validEnd}
+          path={explorerPath}
+          onStart={setExplorerStart}
+          onEnd={setExplorerEnd}
+          onClose={closeExplorer}
+          onPick={(id) => {
+            onSelect({ kind: "node", id });
+            const point = layout[id];
+            const host = hostRef.current;
+            const instance = instanceRef.current;
+            if (point !== undefined && host !== null && instance !== null) {
+              const zoom = instance.getViewport().zoom;
+              applyViewport({
+                x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
+                y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
+                zoom,
+              });
+            }
+            closeExplorer();
+          }}
+        />
+      ) : null}
+
+      </div>
     </div>
   );
 }
