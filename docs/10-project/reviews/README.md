@@ -69,3 +69,5 @@
 The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 2026-09-28 current-stack re-review resolved R01–R09 on its reviewed main revision. Later scoped approvals do not imply whole-product DONE.
 
 - [UI-022 pre-code review](2026-10-05-ui022-pre-code.md) — approved bounded dock plan, 2026-10-05.
+
+- [UI-022 exact-code review](2026-10-05-ui022-post-code.md) — scoped approval at `7b76bb1`, 104 Chromium journeys, 2026-10-05.
