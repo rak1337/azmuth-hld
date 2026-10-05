@@ -60,3 +60,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-008 Codex handoff](UI-008-codex-handoff.md): reviewed canvas candidate and branch reconciliation instructions.
 
 - [Codex ownership, 2026-09-23](2026-09-23-codex-ownership.md): current owner and selected integration path.
+
+- [2026-10-05 UI-022 integration](2026-10-05-ui022-integration.md) — docked reader, scoped review, 104 Chromium passes, current handoff.

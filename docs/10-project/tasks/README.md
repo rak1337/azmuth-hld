@@ -9,7 +9,7 @@ Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STAT
 
 | Task | Packet | Status |
 |---|---|---|
-| UI-022 | [UI-022.md](UI-022.md) | Ready; dock declared connections beside the map |
+| UI-022 | [UI-022.md](UI-022.md) | Integrated at `dcf622c`; scoped approval, broader verification open |
 | UI-021 | [UI-021.md](UI-021.md) | Integrated at `1fe3df1`; scoped approval, broad visual parity open |
 | UI-020 | [UI-020.md](UI-020.md) | Candidate `d6f13b4` integrated at `a735d42`; scoped approval, not whole-product DONE |
 | UI-019 | [UI-019.md](UI-019.md) | Candidate `158e9a4` integrated at `a7ccc84`; not whole-product DONE |
