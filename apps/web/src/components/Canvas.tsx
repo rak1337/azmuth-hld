@@ -685,8 +685,8 @@ export function Canvas({
           </div>
         </div>
       ) : null}
-      <Button size="sm" aria-pressed={showMapAids} title="Minimap and zoom controls" onClick={() => setShowMapAids((shown) => !shown)}>
-        {showMapAids ? "Hide map aids" : "Show map aids"}
+      <Button size="sm" variant={showMapAids ? "secondary" : "ghost"} aria-pressed={showMapAids} title={showMapAids ? "Hide map aids" : "Show map aids"} onClick={() => setShowMapAids((shown) => !shown)}>
+        Minimap &amp; zoom
       </Button>
       </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
