@@ -98,7 +98,7 @@ async function measure(page: Page) {
     };
     const label = (element: Element) => (element.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 32);
 
-    const host = document.querySelector(".canvas-host");
+    const host = document.querySelector(".canvas-surface");
     const canvasRect = host === null ? null : rectOf(host);
     const pane = document.querySelector(".react-flow__pane");
     const paneStyle = pane === null ? null : getComputedStyle(pane);

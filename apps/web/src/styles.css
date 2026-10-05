@@ -3455,15 +3455,20 @@ p {
 }
 .graph-edge__label { padding: var(--space-half) var(--space-2); font-size: var(--text-xs); border-radius: var(--radius-full); }
 .canvas-host .react-flow__minimap { width: 180px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; }
+.canvas-map { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.canvas-toolbar {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border-block-end: 1px solid var(--color-border);
+}
+.canvas-toolbar .canvas-actions { position: static; margin: 0; padding: 0; }
+.canvas-toolbar .canvas-actions__panel {
+  position: static; display: flex; flex-wrap: wrap; width: auto;
+  margin-block-start: var(--space-1); padding: 0; box-shadow: none; background: transparent;
+}
 .canvas-map-nav {
-  position: absolute; z-index: 5;
-  top: calc(var(--space-3) + 40px + var(--space-2));
-  left: min(calc(var(--space-3) + 260px), max(var(--space-2), calc(100% - 270px)));
-  display: grid; gap: var(--space-1);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-raised);
+  display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  min-width: 0;
 }
 .canvas-map-nav__label {
   font-size: var(--text-xs); font-weight: var(--weight-medium);
@@ -3483,7 +3488,7 @@ p {
 .canvas-host { container: system-canvas / inline-size; }
 .canvas-workspace { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .canvas-host[data-explorer="open"] .canvas-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
-.canvas-surface { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.canvas-surface { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .connection-explorer {
   display: flex; flex-direction: column; gap: var(--space-3);
   min-width: 0; min-height: 0;
@@ -3662,10 +3667,10 @@ p {
 }
 /* Two simultaneous readers must share space rather than cover each other. */
 @media (min-width: 700px) and (max-width: 1359px) {
-  .app__stage[data-library="open"]:has(.canvas-host[data-explorer="open"]) {
+  .app__stage[data-library="open"]:has(.canvas-toolbar) {
     grid-template-columns: var(--component-library-width) minmax(0, 1fr);
   }
-  .app__stage:has(.canvas-host[data-explorer="open"]) > .component-library[data-open="true"] {
+  .app__stage:has(.canvas-toolbar) > .component-library[data-open="true"] {
     position: static; width: auto; box-shadow: none;
   }
 }

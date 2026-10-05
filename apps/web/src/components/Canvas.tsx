@@ -631,6 +631,59 @@ export function Canvas({
       data-explorer={explorerVisible ? "open" : "closed"}
     >
       <div className="canvas-workspace">
+      <div className="canvas-map">
+      {nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {nodes.length === 0 ? null : (
+        <details
+          className="canvas-actions"
+          ref={actionsRef}
+          onToggle={(event) => {
+            event.currentTarget.querySelector("summary")?.setAttribute("aria-expanded", String(event.currentTarget.open));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              actionsRef.current!.open = false;
+              actionsRef.current!.querySelector("summary")?.focus();
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              event.currentTarget.open = false;
+            }
+          }}
+        >
+          <summary className="canvas-actions__trigger" role="button" aria-expanded="false" aria-controls="canvas-actions-panel">
+            <Icon name="grid" size={14} />
+            Canvas tools
+            <Icon name="chevronDown" size={13} />
+          </summary>
+          <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
+            <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
+            <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
+            {needsReadingView() ? null : <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>}
+          </div>
+        </details>
+      )}
+      {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
+        <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
+          <div className="canvas-map-nav__top">
+            <span className="canvas-map-nav__label">System map</span>
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => setExplorerOpen(true)}>Connections</button> : null}
+          </div>
+          <div className="canvas-map-nav__actions">
+            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
+            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
+          </div>
+          <div className="canvas-map-nav__actions">
+            <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
+            <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
+              {showAllLinks ? "Quiet links" : "Show all links"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
       <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
@@ -812,25 +865,6 @@ export function Canvas({
         </OverlayAnchor>
       </ReactFlow>
 
-      {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
-        <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
-          <div className="canvas-map-nav__top">
-            <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => setExplorerOpen(true)}>Connections</button> : null}
-          </div>
-          <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
-          </div>
-          <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
-            <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
-              {showAllLinks ? "Quiet links" : "Show all links"}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
 
       {menu === null ? null : (
         <div
@@ -937,38 +971,6 @@ export function Canvas({
         </div>
       )}
 
-      {nodes.length === 0 ? null : (
-        <details
-          className="canvas-actions"
-          ref={actionsRef}
-          onToggle={(event) => {
-            event.currentTarget.querySelector("summary")?.setAttribute("aria-expanded", String(event.currentTarget.open));
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              actionsRef.current!.open = false;
-              actionsRef.current!.querySelector("summary")?.focus();
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              event.currentTarget.open = false;
-            }
-          }}
-        >
-          <summary className="canvas-actions__trigger" role="button" aria-expanded="false" aria-controls="canvas-actions-panel">
-            <Icon name="grid" size={14} />
-            Canvas tools
-            <Icon name="chevronDown" size={13} />
-          </summary>
-          <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
-            <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
-            <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
-            {needsReadingView() ? null : <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>}
-          </div>
-        </details>
-      )}
       {overlapPairs > 0 ? (
         <div className="canvas-overlap-hint" role="status" data-testid="canvas-overlap-hint">
           <Icon name="info" size={14} />
@@ -1013,6 +1015,7 @@ export function Canvas({
           </section>
         </div>
       ) : null}
+      </div>
       </div>
       {explorerVisible ? (
         <ConnectionExplorer

@@ -23,9 +23,11 @@ async function expectDock(page: import("@playwright/test").Page, stacked = false
   const map = (await page.getByTestId("canvas-surface").boundingBox())!;
   const rail = (await page.getByTestId("connection-explorer").boundingBox())!;
   expect(map.width).toBeGreaterThan(300);
-  expect(map.height).toBeGreaterThanOrEqual(280);
+  expect(map.height).toBeGreaterThanOrEqual(200);
   if (stacked) expect(map.y + map.height).toBeLessThanOrEqual(rail.y + 1);
   else expect(map.x + map.width).toBeLessThanOrEqual(rail.x + 1);
+  const toolbar = (await page.getByTestId("canvas-toolbar").boundingBox())!;
+  expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(map.y + 1);
   const minimap = (await page.locator(".react-flow__minimap").boundingBox())!;
   expect(minimap.x).toBeGreaterThanOrEqual(map.x);
   expect(minimap.x + minimap.width).toBeLessThanOrEqual(map.x + map.width + 1);
