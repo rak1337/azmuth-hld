@@ -29,6 +29,28 @@ for (const width of [1280, 1440]) {
       if (await dismiss.isVisible()) await dismiss.click();
       if (theme === "light") await page.getByTestId("theme-toggle").click();
 
+      const aidButton = page.getByRole("button", { name: "Hide map aids", exact: true });
+      const viewportBeforeAids = await page.locator(".react-flow__viewport").getAttribute("style");
+      const positionsBeforeAids = await page.locator(".react-flow__node").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform));
+      await expect(aidButton).toHaveAttribute("aria-pressed", "true");
+      await aidButton.focus();
+      await page.keyboard.press("Enter");
+      const restoreAids = page.getByRole("button", { name: "Show map aids", exact: true });
+      await expect(restoreAids).toBeFocused();
+      await expect(restoreAids).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+      await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+      await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", viewportBeforeAids!);
+      expect(await page.locator(".react-flow__node").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform))).toEqual(positionsBeforeAids);
+      await expectReservedControls(page);
+      await page.screenshot({ path: join(evidence, `aids-hidden-${width}-${theme}.png`) });
+      await page.keyboard.press("Space");
+      await expect(aidButton).toBeFocused();
+      await expect(page.locator(".react-flow__minimap")).toBeVisible();
+      await expect(page.locator(".react-flow__controls")).toBeVisible();
+      await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", viewportBeforeAids!);
+      await page.screenshot({ path: join(evidence, `aids-shown-${width}-${theme}.png`) });
+
       const trigger = page.getByRole("button", { name: "Canvas tools" });
       await expect(trigger).toBeVisible();
       const triggerBox = await trigger.boundingBox();
@@ -88,6 +110,13 @@ for (const width of [1280, 1440]) {
       await page.screenshot({ path: join(evidence, `dock-${width}-${theme}.png`) });
       await page.getByRole("button", { name: "Close connection explorer" }).click();
       await page.setViewportSize({ width: 760, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await aidButton.click();
+      await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+      await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+      await page.getByRole("button", { name: "Whole map", exact: true }).click();
+      await page.getByRole("button", { name: "Read from start", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Show map aids", exact: true })).toBeVisible();
       await trigger.click();
       await expectReservedControls(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(760);

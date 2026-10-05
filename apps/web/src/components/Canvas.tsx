@@ -215,6 +215,7 @@ export function Canvas({
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
+  const [showMapAids, setShowMapAids] = useState(true);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -684,6 +685,9 @@ export function Canvas({
           </div>
         </div>
       ) : null}
+      <Button size="sm" aria-pressed={showMapAids} title="Minimap and zoom controls" onClick={() => setShowMapAids((shown) => !shown)}>
+        {showMapAids ? "Hide map aids" : "Show map aids"}
+      </Button>
       </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
@@ -834,8 +838,8 @@ export function Canvas({
             })}
           </div>
         </ViewportPortal>
-        <Controls showInteractive={false} position="bottom-left" />
-        {nodes.length > 0 ? <MiniMap
+        {showMapAids ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"
           style={{ width: 180, height: 120, margin: "var(--space-3)" }}
           pannable
