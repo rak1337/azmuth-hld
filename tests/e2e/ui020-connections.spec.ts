@@ -102,7 +102,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect.poll(async () => (await camera(page)).x).toBeCloseTo(beforeClose.x, 2);
     expect((await camera(page)).zoom).toBeCloseTo(beforeDock.zoom, 3);
     await trigger.click();
+    if (await page.getByTestId("toggle-library").getAttribute("aria-expanded") === "false") await page.getByTestId("toggle-library").click();
     await page.setViewportSize({ width: 760, height: 900 });
+    await expectDock(page, true);
+    // Visibility alone does not detect an overlapping component library.
+    await explorer.getByLabel("From", { exact: true }).click();
+    await explorer.getByLabel("From", { exact: true }).press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.click();
     await expectDock(page, true);
     await expect(explorer.getByRole("button", { name: "Close connection explorer" })).toBeVisible();
     await expect(explorer.getByLabel("To", { exact: true })).toBeVisible();

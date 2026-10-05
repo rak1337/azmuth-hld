@@ -3660,6 +3660,15 @@ p {
   .bar__command { padding-inline: var(--space-1); }
   .bar__key { display: none; }
 }
+/* Two simultaneous readers must share space rather than cover each other. */
+@media (min-width: 700px) and (max-width: 1359px) {
+  .app__stage[data-library="open"]:has(.canvas-host[data-explorer="open"]) {
+    grid-template-columns: var(--component-library-width) minmax(0, 1fr);
+  }
+  .app__stage:has(.canvas-host[data-explorer="open"]) > .component-library[data-open="true"] {
+    position: static; width: auto; box-shadow: none;
+  }
+}
 @media (max-width: 860px) {
   .bar__row--head { gap: var(--space-1); padding-inline: var(--space-2); }
   .bar__library-toggle { font-size: 0; gap: 0; }
