@@ -59,3 +59,5 @@ Rows below name original task-branch verdicts. The [current-stack re-review](../
 | RENAME-001 | — | Superseded by RENAME-002 |
 
 New packets start from [../templates/TASK.md](../templates/TASK.md).
+
+| UI-024 | [UI-024.md](UI-024.md) | IN_PROGRESS; reading entry preserves family headings |
