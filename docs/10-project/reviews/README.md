@@ -75,3 +75,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-023 pre-code review](2026-10-05-ui023-pre-code.md) — approved reserved control-strip plan.
 
 - [UI-023 exact-code review](2026-10-05-ui023-post-code.md) — resumed scoped approval of `b569fc8`, 104 full and 18 fresh focused Chromium passes.
+
+- [UI-024 pre-code review](2026-10-05-ui024-pre-code.md) — bounded reading-camera plan approved.
