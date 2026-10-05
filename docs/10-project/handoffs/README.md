@@ -64,3 +64,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [2026-10-05 UI-022 integration](2026-10-05-ui022-integration.md) — docked reader, scoped review, 104 Chromium passes, current handoff.
 
 - [UI-023 resumed integration](2026-10-05-ui023-integration.md) — current handoff, reserved canvas control strip, exact candidate approved and integrated.
+
+- [UI-024 integration](2026-10-05-ui024-integration.md) — scoped reading heading correction, reviewed candidate and integration evidence.
