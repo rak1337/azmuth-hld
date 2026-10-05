@@ -87,6 +87,11 @@ for (const width of [1280, 1440]) {
       await expectReservedControls(page);
       await page.screenshot({ path: join(evidence, `dock-${width}-${theme}.png`) });
       await page.getByRole("button", { name: "Close connection explorer" }).click();
+      await page.setViewportSize({ width: 760, height: 900 });
+      await trigger.click();
+      await expectReservedControls(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(760);
+      await page.screenshot({ path: join(evidence, `narrow-open-${width}-${theme}.png`) });
     });
   }
 }
