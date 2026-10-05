@@ -129,6 +129,7 @@ for (const width of [1280, 1440]) {
 test("Canvas tools supports keyboard opening, Escape, and focus return", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
+  await expect(page.locator(".react-flow__controls")).toBeVisible();
   await page.getByTestId("template-graph-arch-video-platform").click();
   const trigger = page.getByRole("button", { name: "Canvas tools" });
   await trigger.focus();

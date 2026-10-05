@@ -838,7 +838,7 @@ export function Canvas({
             })}
           </div>
         </ViewportPortal>
-        {showMapAids ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        {showMapAids || nodes.length === 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
         {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"
           style={{ width: 180, height: 120, margin: "var(--space-3)" }}
