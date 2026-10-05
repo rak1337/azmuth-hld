@@ -3467,7 +3467,7 @@ p {
   margin-block-start: var(--space-1); padding: 0; box-shadow: none; background: transparent;
 }
 .canvas-map-nav {
-  display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--space-2);
   min-width: 0;
 }
 .canvas-map-nav__label {
