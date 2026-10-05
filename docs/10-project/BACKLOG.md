@@ -51,4 +51,4 @@
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are
 not automatically ready work.
 
-| UI-024 Family headings at reading entry | P1 | IN_PROGRESS | Reading camera accounts for existing group inset |
+| UI-024 Family headings at reading entry | P1 | INTEGRATED | Reading camera accounts for existing group inset |
