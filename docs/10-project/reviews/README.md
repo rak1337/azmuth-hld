@@ -71,3 +71,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-022 pre-code review](2026-10-05-ui022-pre-code.md) — approved bounded dock plan, 2026-10-05.
 
 - [UI-022 exact-code review](2026-10-05-ui022-post-code.md) — scoped approval at `7b76bb1`, 104 Chromium journeys, 2026-10-05.
+
+- [UI-023 pre-code review](2026-10-05-ui023-pre-code.md) — approved reserved control-strip plan.

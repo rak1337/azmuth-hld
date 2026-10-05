@@ -5,6 +5,19 @@ import { join } from "node:path";
 const evidence = join(process.cwd(), "test-results", "ui-013");
 test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
 
+async function expectReservedControls(page: import("@playwright/test").Page) {
+  const toolbar = (await page.getByTestId("canvas-toolbar").boundingBox())!;
+  const drawing = (await page.getByTestId("canvas-surface").boundingBox())!;
+  expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(drawing.y + 1);
+  for (const control of await page.getByTestId("canvas-toolbar").getByRole("button").all()) {
+    if (!await control.isVisible()) continue;
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(toolbar.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(toolbar.x + toolbar.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(drawing.y + 1);
+  }
+}
+
 for (const width of [1280, 1440]) {
   for (const theme of ["dark", "light"] as const) {
     test(`canvas tools leave the video graph visible at ${width} ${theme}`, async ({ page }) => {
@@ -30,6 +43,7 @@ for (const width of [1280, 1440]) {
           triggerBox!.y < box.y + box.height && triggerBox!.y + triggerBox!.height > box.y;
         expect(intersects, "collapsed control must not cover a card").toBe(false);
       }
+      await expectReservedControls(page);
       await page.screenshot({ path: join(evidence, `closed-${width}-${theme}.png`) });
       await trigger.click();
       for (const name of ["Add component", "Arrange"]) {
@@ -44,9 +58,21 @@ for (const width of [1280, 1440]) {
           panelBox!.y < box.y + box.height && panelBox!.y + panelBox!.height > box.y;
         expect(intersects, "expanded controls must not cover a card").toBe(false);
       }
+      await expectReservedControls(page);
+      const map = (await page.getByTestId("canvas-surface").boundingBox())!;
+      await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(map.x + map.width / 2 - 180, map.y + map.height / 2 - 100, { steps: 8 });
+      await page.mouse.up();
+      await expectReservedControls(page);
       await page.screenshot({ path: join(evidence, `open-${width}-${theme}.png`) });
       await page.getByRole("button", { name: "Whole map" }).click();
       await expect(page.locator(".canvas-actions")).not.toHaveAttribute("open");
+      await page.getByRole("button", { name: "Connections", exact: true }).click();
+      await expect(page.getByTestId("connection-explorer")).toBeVisible();
+      await expectReservedControls(page);
+      await page.screenshot({ path: join(evidence, `dock-${width}-${theme}.png`) });
+      await page.getByRole("button", { name: "Close connection explorer" }).click();
     });
   }
 }
