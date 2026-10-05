@@ -36,6 +36,9 @@ export const NODE_WIDTH = 192;
 /** Two-line name card height, matching --node-height. Full details live in the inspector. */
 export const NODE_HEIGHT = 92;
 
+/** Space above cards reserved by the family group heading, in flow pixels. */
+export const GROUP_TOP_INSET = 40;
+
 /** Horizontal gap between one tier's cards and the next tier's. */
 export const COLUMN_GAP = 78;
 /** Vertical gap between two cards in the same tier, and the height of one routing lane. */

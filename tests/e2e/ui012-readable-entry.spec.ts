@@ -5,6 +5,19 @@ import { join } from "node:path";
 const evidence = join(process.cwd(), "test-results", "ui-012");
 test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
 
+async function expectReadingHeadings(page: import("@playwright/test").Page) {
+  const drawing = (await page.getByTestId("canvas-surface").boundingBox())!;
+  let visible = 0;
+  for (const heading of await page.locator(".canvas-group > span").all()) {
+    const box = (await heading.boundingBox())!;
+    if (box.x + box.width <= drawing.x || box.x >= drawing.x + drawing.width) continue;
+    visible += 1;
+    expect(box.y, `visible family ${await heading.textContent()} starts inside drawing`).toBeGreaterThanOrEqual(drawing.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(drawing.y + drawing.height);
+  }
+  expect(visible).toBeGreaterThanOrEqual(3);
+}
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
   test(`video platform opens at reading scale and returns to overview at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -16,6 +29,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     if (await dismiss.isVisible()) await dismiss.click();
     await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
+    await expectReadingHeadings(page);
+    const nodePositions = await page.locator(".react-flow__node").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform));
     const links = page.locator('.graph-edge__path:not([data-selected="true"])');
     await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
     await expect(links.first()).toHaveCSS("opacity", "0.2");
@@ -73,7 +88,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-dark.png`) });
     await page.getByRole("button", { name: "Read from start" }).click();
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
+    await expectReadingHeadings(page);
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
+    await page.getByRole("button", { name: "Read from start" }).click();
+    await expectReadingHeadings(page);
+    await page.getByRole("button", { name: "Connections", exact: true }).click();
+    await page.getByRole("button", { name: "Close connection explorer" }).click();
+    await page.getByRole("button", { name: "Read from start" }).click();
+    await expectReadingHeadings(page);
+    expect(await page.locator(".react-flow__node").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform))).toEqual(nodePositions);
+    await page.setViewportSize(viewport);
+    await page.getByRole("button", { name: "Read from start" }).click();
     await page.getByTestId("theme-toggle").click();
+    await expectReadingHeadings(page);
     await page.screenshot({ path: join(evidence, `video-reading-${viewport.width}-light.png`) });
     await page.getByText("Creator studio", { exact: true }).click();
     await expect(page.locator('.graph-edge__path[data-selected="true"]').first()).toHaveCSS("opacity", "1");

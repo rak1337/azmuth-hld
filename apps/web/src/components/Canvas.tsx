@@ -59,7 +59,7 @@ import {
 } from "../graph/fit";
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
-import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, tieredLayout } from "../graph/layout";
+import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, tieredLayout } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
@@ -308,7 +308,8 @@ export function Canvas({
     userMovedViewportRef.current = true;
     applyViewport({
       x: FIT_PADDING_PX - bounds.x,
-      y: FIT_PADDING_PX - bounds.y,
+      // Reading starts above family headings as well as the cards they identify.
+      y: FIT_PADDING_PX + GROUP_TOP_INSET - bounds.y,
       zoom: 1,
     });
   }, [applyViewport, layout]);
@@ -334,7 +335,7 @@ export function Canvas({
         { x: a.x + NODE_WIDTH, y: a.y + NODE_HEIGHT / 2 }, { x: b.x, y: b.y + NODE_HEIGHT / 2 }, route);
     });
     const left = Math.min(bounds.x - 16, ...vertices.map(p => p.x));
-    const top = Math.min(bounds.y - 40, ...vertices.map(p => p.y));
+    const top = Math.min(bounds.y - GROUP_TOP_INSET, ...vertices.map(p => p.y));
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
@@ -827,7 +828,7 @@ export function Canvas({
               const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
               const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
               const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
-              return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - 40, width: right - left + 32, height: bottom - top + 56 }}>
+              return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
                 <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
               </div>;
             })}
