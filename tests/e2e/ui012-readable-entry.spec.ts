@@ -79,6 +79,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
       return match ? match[1]?.split(",")[0] : "0";
     }))).toBeCloseTo(1, 3);
+    const beforePan = await page.locator(".react-flow__viewport").getAttribute("style");
+    await page.getByTestId("canvas-surface").hover();
+    await page.mouse.wheel(0, 180);
+    await expect(page.locator(".react-flow__viewport")).not.toHaveAttribute("style", beforePan!);
+    await page.getByRole("button", { name: "Read from start" }).click();
+    await expectReadingHeadings(page);
     await page.getByRole("button", { name: "Whole map" }).click();
     const overviewZoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
