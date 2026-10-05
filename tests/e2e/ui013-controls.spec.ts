@@ -59,13 +59,27 @@ for (const width of [1280, 1440]) {
         expect(intersects, "expanded controls must not cover a card").toBe(false);
       }
       await expectReservedControls(page);
-      const map = (await page.getByTestId("canvas-surface").boundingBox())!;
-      await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(map.x + map.width / 2 - 180, map.y + map.height / 2 - 100, { steps: 8 });
-      await page.mouse.up();
-      await expectReservedControls(page);
       await page.screenshot({ path: join(evidence, `open-${width}-${theme}.png`) });
+      const panPoint = await page.locator(".react-flow__pane").evaluate((pane) => {
+        const box = pane.getBoundingClientRect();
+        for (let y = box.top + 40; y < box.bottom - 140; y += 40) {
+          for (let x = box.left + 40; x < box.right - 200; x += 40) {
+            if (document.elementFromPoint(x, y) === pane) return { x, y };
+          }
+        }
+        return null;
+      });
+      expect(panPoint, "pan starts on empty drawing space").not.toBeNull();
+      const cardPosition = await page.locator(".react-flow__node").first().evaluate((card) => (card as HTMLElement).style.transform);
+      const viewportBefore = await page.locator(".react-flow__viewport").getAttribute("style");
+      await page.mouse.move(panPoint!.x, panPoint!.y);
+      await page.mouse.down();
+      await page.mouse.move(panPoint!.x + 180, panPoint!.y + 100, { steps: 8 });
+      await page.mouse.up();
+      await expect(page.locator(".react-flow__viewport")).not.toHaveAttribute("style", viewportBefore!);
+      expect(await page.locator(".react-flow__node").first().evaluate((card) => (card as HTMLElement).style.transform)).toBe(cardPosition);
+      await expectReservedControls(page);
+      await page.screenshot({ path: join(evidence, `pan-${width}-${theme}.png`) });
       await page.getByRole("button", { name: "Whole map" }).click();
       await expect(page.locator(".canvas-actions")).not.toHaveAttribute("open");
       await page.getByRole("button", { name: "Connections", exact: true }).click();
