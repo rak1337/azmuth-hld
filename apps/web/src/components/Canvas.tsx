@@ -661,7 +661,7 @@ export function Canvas({
           <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
             <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
             <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
-            {needsReadingView() ? null : <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>}
+            <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>
           </div>
         </details>
       )}
