@@ -110,3 +110,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-034 overview names](2026-10-07-ui034-overview-names.md) — scoped approval and W01 next task.
 
 - [UI-034 integrated verification](2026-10-07-ui034-main-verification.md) — overview name/main detail checks and next W01 task.
+
+- [UI-035 hyphenation evaluation](2026-10-07-ui035-hyphenation-evaluation.md) — rejected prototype and compact width next step.

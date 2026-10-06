@@ -133,3 +133,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-034 Design amendment](2026-10-07-ui034-design-amendment.md) — preserve Simulate while prioritizing Design names.
 
 - [UI-034 post-code](2026-10-07-ui034-post-code.md) — exact scoped approval and W01 follow-up.
+
+- [UI-035 pre-code](2026-10-07-ui035-pre-code.md) — bounded hyphenation prototype.

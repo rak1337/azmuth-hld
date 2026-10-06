@@ -79,4 +79,4 @@ not automatically ready work.
 
 - [UI-034](tasks/UI-034.md): overview name hierarchy candidate.
 
-- [UI-035](tasks/UI-035.md): PLANNED, next Codex owner; W01 long-name wrapping.
+- [UI-035](tasks/UI-035.md): EVALUATED, hyphenation rejected; compact width alternative next for W01.
