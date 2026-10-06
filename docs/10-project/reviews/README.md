@@ -109,3 +109,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-031 revised pre-review](2026-10-06-ui031-pre-code-v2.md) — include narrow presentation resize ownership.
 
 - [UI-031 exact-code review](2026-10-06-ui031-post-code.md) — narrow walkthrough,108 Chromium passes.
+
+- [PERF-001 pre-review](2026-10-06-perf001-pre-code.md) — local measurement boundaries.
