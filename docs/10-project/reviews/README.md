@@ -81,3 +81,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-024 exact-code review](2026-10-05-ui024-post-code.md) — scoped approval at `b403263`, 104 Chromium journeys.
 
 - [UI-025 pre-review](2026-10-05-ui025-pre-code.md) — approved bounded map-aids disclosure.
+
+- [UI-025 exact-code review](2026-10-06-ui025-post-code.md) — scoped approval at `62e06c9`, 104 Chromium journeys.
