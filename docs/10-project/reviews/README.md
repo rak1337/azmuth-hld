@@ -93,3 +93,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-027 exact-code review](2026-10-06-ui027-post-code.md) — scoped approval at `b22f2e3`,104 Chromium journeys.
 
 - [UI-028 pre-review](2026-10-06-ui028-pre-code.md) — bounded manual-frame correction.
+
+- [UI-028 exact-code review](2026-10-06-ui028-post-code.md) — scoped family-frame approval.

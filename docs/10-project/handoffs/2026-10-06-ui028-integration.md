@@ -1,0 +1,13 @@
+# UI-028 integration handoff
+
+**Status:** current scoped handoff,2026-10-06; not whole-product DONE.
+
+Codex desktop owner/reviewer/integrator under current continuation. Branch codex/ui-028-family-bounds; worktree /Users/5thdimension/.codex/worktrees/ui-028-family-bounds/azmuth-hld; base c2541b4; exact candidate cf44ef0ef55b9ed5837f5e83afcd16f742033697. Clean product candidate; historical worktrees preserved. ADR-0003/DESIGN_STANDARD accepted. [Packet](../tasks/UI-028.md), [pre-review](../reviews/2026-10-06-ui028-pre-code.md), [post-review](../reviews/2026-10-06-ui028-post-code.md); separate same-session passes, not independent.
+
+Completed: omit family decorations whose padded bounds intersect another family's card; default seven frames preserved, restored automatically after moving back. Manual coordinates and semantics unchanged. UI027-F01 reproduced case resolved; no unresolved scoped acceptance criterion. Frame-only/caption overlap under arbitrary manual layouts not universally resolved. No new motion or simulation changes.
+
+Passed on candidate product inputs: pnpm typecheck/lint/test/build, python3 scripts/check_repo.py, eight focused drag/restore inspections (1280×720 default and1440×900 reduced motion; dark/light; aids shown/hidden). Local scripts .agent-runtime/ui028-inspect.mjs and ui028-reduced.mjs; capture/JSON directory .agent-runtime/ui028; shell logs /tmp/ui028-{type,lint,unit,build}. Full journeys NOT RUN under user's instruction: verify after major changes, not every minor edit; policy recorded in TESTING.md. Last full104/104 UI-027 b22f2e3. Rust/contracts unchanged and not rerun; previous exact-input evidence retained. Initial repo shape failure corrected; no current failed check. Build warning973.64kB/262.42kB gzip retained. Screen reader/200%/RTL/under700/forced-colors/10% motion unverified. Deployment not applicable/not authorized.
+
+Integration: fast-forward root clean main only after persisted approval, metadata changes do not alter product inputs. Inspect git for final metadata SHA. Root preview API2469 port8096 cwd/health verified, Vite2471 port5196 preserved for user; task Vite session87422 port5198 stopped after inspection. User browser untouched; isolated headless pages. No concurrent owner or remaining reserved path; no blocker.
+
+Next Codex owner: review full loaded-graph composition at both desktop sizes/themes against recorded references, choose next bounded issue; run broad journeys at next major or accumulated milestone. Preserve deferred gates, bundle cost and review debt. Current explicit user direction overrides older per-minor journey plans.
