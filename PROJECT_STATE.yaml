@@ -15,10 +15,10 @@
   },
   "status": {
     "last_updated": "2026-10-07",
-    "health": "PERF-002 isolated evaluation complete and scoped approved; PERF-003 maintained adoption candidate next; product unchanged"
+    "health": "PERF-003 maintained validators approved at8d7399b;108 journeys passed; integration-ready"
   },
   "integrator": "Codex desktop, 2026-10-06 continuation",
-  "current_task": "PERF-002",
+  "current_task": "PERF-003",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
@@ -50,12 +50,12 @@
     "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "boot_001_post_code_review_request": "docs/10-project/reviews/BOOT-001-post-code-review-request.md",
     "m0_2_m0_5_override_and_review_deferral": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
-    "implementation_pre_review": "docs/10-project/reviews/2026-10-06-perf002-pre-code.md",
-    "implementation_post_review": "docs/10-project/reviews/2026-10-07-perf002-post-code.md",
+    "implementation_pre_review": "docs/10-project/reviews/2026-10-07-perf003-pre-code.md",
+    "implementation_post_review": "docs/10-project/reviews/2026-10-07-perf003-post-code.md",
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-07-perf002-main-verification.md",
+  "handoff": "docs/10-project/handoffs/2026-10-07-perf003-adoption.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

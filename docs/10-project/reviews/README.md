@@ -121,3 +121,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [PERF-003 pre-code](2026-10-07-perf003-pre-code.md) — maintained validators plan.
 
 - [PERF-003 ESM amendment](2026-10-07-perf003-plan-amendment.md) — Vite development compatibility.
+
+- [PERF-003 post-code](2026-10-07-perf003-post-code.md) — exact candidate8d7399b approved,108 journeys passed.
