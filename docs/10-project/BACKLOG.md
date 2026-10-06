@@ -66,3 +66,5 @@ not automatically ready work.
 - [UI-030](tasks/UI-030.md) — component panel alignment.
 
 - [UI-031](tasks/UI-031.md) — narrow walkthrough clearance.
+
+- [UI-032](tasks/UI-032.md) — REVIEWED read-only composition checkpoint.
