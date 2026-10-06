@@ -67,3 +67,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-026](UI-026.md) — INTEGRATED, readable family headings.
 
 - [UI-027](UI-027.md) — INTEGRATED, overview headings.
+
+- [UI-028](UI-028.md) — truthful manual family frames.
