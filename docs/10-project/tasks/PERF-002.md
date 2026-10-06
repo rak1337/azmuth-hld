@@ -1,6 +1,6 @@
 # PERF-002 — evaluate precompiled validators
 
-**Status:** PLANNED, pre-code review required. R0/M0.5/P3. Next Codex desktop owner/integrator under local performance queue. Base: inspect current main on resumption; branch/worktree/plan digest assigned before implementation. [PERF-001 evidence](PERF-001.md).
+**Status:** EVALUATION COMPLETE, scoped exact-candidate approval; no product adoption. R0/M0.5/P3. Next Codex desktop owner/integrator under local performance queue. Base: inspect current main on resumption; branch/worktree/plan digest assigned before implementation. [PERF-001 evidence](PERF-001.md).
 
 Goal local prototype replacing eager AJV compilation with generated standalone validators from pinned schemas/options; quantify bundle and startup delta. Keep prototype isolated until exact review. Preserve synchronous persistence, error/refusal behavior, report validation, version/limits and Rust-authoritative semantics. No dependency upgrades, schema edits, validation bypass, warning-threshold change or deployment. Relevant domain/render separation and contract invariants apply.
 
@@ -25,3 +25,5 @@ Three isolated contexts each, local Chromium1440×900, no throttling, prototype 
 [Parity](PERF-002-parity.json), [prototype](PERF-002-prototype-load.json), [baseline](PERF-002-baseline-load.json), [disposable patch](PERF-002-prototype.patch). Reproduce from repository root: pnpm install --offline --frozen-lockfile; node scripts/evaluate_standalone_validators.mjs; baseline pnpm --filter @azmuth-hld/web exec vite build --sourcemap; own local preview5198/API8096 as PERF-001; node scripts/measure_web_load.mjs http://127.0.0.1:5198. Then git apply docs/10-project/tasks/PERF-002-prototype.patch, rebuild/re-measure and git restore both graph modules. Prototype intentionally lacks TypeScript declarations; no typecheck/build-script adoption claim. Never apply this patch to main.
 
 Decision: evidence supports preparing a maintained adoption candidate, but no product change integrated. Next packet must generate schema title/types and deterministic artifacts with drift checks, preserve formatter/limits/report refusal guards, expand parity to mutation/oversized/version cases, run frontend/contracts/Rust and broad108 journeys, and get exact post-code review. Evaluation helper checks only schema verdict/error parity; browser sample is empty→template, not full persistence/refusal QA.
+
+[Pre-code](../reviews/2026-10-06-perf002-pre-code.md), [post-code](../reviews/2026-10-07-perf002-post-code.md). Next [PERF-003](PERF-003.md); no whole-product DONE claim.

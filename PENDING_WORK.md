@@ -1,6 +1,6 @@
 # Pending work
 
-**Status:** active. Updated 2026-10-06. This is the short queue for the next user-selected owner. Start with the handoff named in `PROJECT_STATE.yaml`. Historical task packets and review records are evidence, not separate instructions to reimplement completed code.
+**Status:** active. Updated 2026-10-07. This is the short queue for the next user-selected owner. Start with the handoff named in `PROJECT_STATE.yaml`. Historical task packets and review records are evidence, not separate instructions to reimplement completed code.
 
 ## Repository restructure integrated
 
@@ -15,7 +15,7 @@
 2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
 3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
 Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
-5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). PERF-001 measured cold280.56kB browser-reported transfer with gzip, warm900bytes, local empty median124.9/70.5ms. Eager AJV compilation is a candidate for precompiled-validator evaluation (PERF-002), preserving synchronous behavior; no optimization adopted. Do not hide the warning by raising its threshold.
+5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). PERF-001 measured cold280.56kB browser-reported transfer with gzip, warm900bytes, local empty median124.9/70.5ms. PERF-002 isolated standalone evaluation passed49 parity samples and measured8.54% smaller gzip but21.91% larger raw JS, with improved local empty startup in three samples. PERF-003 maintained candidate is next; no optimization adopted. Do not hide the warning by raising its threshold.
 
 ## Deferred until separately authorized
 
@@ -23,4 +23,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-UI-032 combined desktop overview inspection is recorded. PERF-001 measured production load cost. Next owner prepares PERF-002 precompiled-validator prototype and review before any adoption; no deployment. Broader visual parity remains open.
+UI-032 combined desktop overview inspection is recorded. PERF-001 measured production load cost. PERF-002 evaluation complete; next owner prepares PERF-003 maintained validator plan and review before any adoption; no deployment. Broader visual parity remains open.

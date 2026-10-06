@@ -94,3 +94,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [PERF-001 measurement](2026-10-06-perf001-integration.md) — current load-cost evidence and recommendation.
 
 - [PERF-001 integrated verification](2026-10-06-perf001-main-verification.md) — current supplement and exact reproduction command.
+
+- [PERF-002 evaluation](2026-10-07-perf002-evaluation.md) — local result and maintained-candidate next step.
