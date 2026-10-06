@@ -1,0 +1,27 @@
+{
+  "ajvVersion": "8.20.0",
+  "results": [
+    {
+      "name": "graph",
+      "cases": 29,
+      "accepted": 16,
+      "rejected": 13,
+      "sourceBytes": 643665,
+      "gzipBytes": 55858,
+      "schemaTitle": "Graph",
+      "runtimeRequires": [
+        "ajv/dist/runtime/ucs2length"
+      ]
+    },
+    {
+      "name": "report",
+      "cases": 20,
+      "accepted": 4,
+      "rejected": 16,
+      "sourceBytes": 28659,
+      "gzipBytes": 4149,
+      "schemaTitle": "ValidationReport",
+      "runtimeRequires": []
+    }
+  ]
+}

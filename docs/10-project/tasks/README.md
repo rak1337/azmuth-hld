@@ -81,3 +81,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [PERF-001](PERF-001.md) — production load-cost audit.
 
 - [PERF-002](PERF-002.md) — planned precompiled-validator evaluation; [PERF-001 raw results](PERF-001-results.json).
+
+- PERF-002 experiment evidence: [parity](PERF-002-parity.json), [baseline load](PERF-002-baseline-load.json), [prototype load](PERF-002-prototype-load.json), [disposable patch](PERF-002-prototype.patch).
