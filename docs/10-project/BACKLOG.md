@@ -68,3 +68,5 @@ not automatically ready work.
 - [UI-031](tasks/UI-031.md) — narrow walkthrough clearance.
 
 - [UI-032](tasks/UI-032.md) — REVIEWED read-only composition checkpoint.
+
+- [PERF-001](tasks/PERF-001.md) — production load measurement.

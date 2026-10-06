@@ -77,3 +77,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-031](UI-031.md) — narrow walkthrough clearance.
 
 - [UI-032](UI-032.md) — combined read-only composition checkpoint.
+
+- [PERF-001](PERF-001.md) — production load-cost audit.
