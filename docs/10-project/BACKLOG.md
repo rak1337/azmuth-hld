@@ -76,3 +76,5 @@ not automatically ready work.
 - [PERF-003](tasks/PERF-003.md): INTEGRATED, scoped acceptance; maintained validators at8d7399b,108 Chromium journeys passed.
 
 - [UI-033](tasks/UI-033.md): scoped minimap surface hierarchy correction.
+
+- [UI-034](tasks/UI-034.md): overview name hierarchy candidate.

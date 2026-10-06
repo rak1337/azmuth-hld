@@ -10,7 +10,7 @@
  * rather than being presented as a total.
  */
 
-import { Handle, Position, type NodeProps, type Node as FlowNode } from "@xyflow/react";
+import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
 import type { CSSProperties } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
@@ -97,7 +97,11 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
         };
   const bottleneck = simulationState.bottleneckStationId === id;
 
+  const zoom = useStore((state) => state.transform[2]);
+  const compact = zoom < 0.75 && (data.lint ?? []).length === 0;
+
   const style = {
+    "--node-label-scale": Math.max(1, Math.min(2.1, 1 / zoom)),
     "--node-accent": `var(${kindColorVar(data.kind)})`,
     "--node-accent-soft": `var(${kindSoftVar(data.kind)})`,
   } as CSSProperties;
@@ -105,6 +109,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   return (
     <div
       className="graph-node"
+      data-overview={compact ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-dimmed={data.dimmed === true ? "true" : undefined}
       data-connection-muted={data.connectionMuted === true ? "true" : undefined}
