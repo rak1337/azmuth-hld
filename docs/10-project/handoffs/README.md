@@ -76,3 +76,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-028 integration](2026-10-06-ui028-integration.md) — truthful manual family frames; major-change journey cadence.
 
 - [UI-028 integrated verification](2026-10-06-ui028-main-verification.md) — current supplement, clean fast-forward and focused root verification.
+
+- [UI-029 integration](2026-10-06-ui029-integration.md) — current readable exploration checkpoint.
