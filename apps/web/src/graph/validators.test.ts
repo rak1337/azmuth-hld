@@ -63,7 +63,7 @@ describe("standalone validator compatibility with pinned runtime AJV", () => {
   });
   it("keeps the schema title generated and no-error formatting compatible", () => {
     expect(graphSchemaTitle).toBe(graphSchema.title);
-    expect(graphSchemaErrorsText(undefined)).toBe(graphAjv.errorsText(undefined));
+    expect(graphSchemaErrorsText(undefined)).toBe(graphAjv.errorsText(null));
     expect(graphSchemaErrorsText([])).toBe("No errors");
   });
 });
