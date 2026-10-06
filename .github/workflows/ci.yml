@@ -32,6 +32,7 @@ jobs:
       # The Rust tests compare Rust with the committed schema; only this gate compares the committed
       # schema with the generated TypeScript. Without it, a stale declaration would pass unnoticed.
       - run: pnpm contracts:check
+      - run: pnpm validators:check
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
   integrity:
