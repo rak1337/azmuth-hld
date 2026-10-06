@@ -91,3 +91,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-033](UI-033.md) — minimap surface hierarchy.
 
 - [UI-034](UI-034.md) — overview name hierarchy.
+
+- [UI-035](UI-035.md) — overview long-name wrapping follow-up.
