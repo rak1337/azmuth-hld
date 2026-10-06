@@ -108,3 +108,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-033 integrated verification](2026-10-07-ui033-main-verification.md) — main minimap checks and next review.
 
 - [UI-034 overview names](2026-10-07-ui034-overview-names.md) — scoped approval and W01 next task.
+
+- [UI-034 integrated verification](2026-10-07-ui034-main-verification.md) — overview name/main detail checks and next W01 task.
