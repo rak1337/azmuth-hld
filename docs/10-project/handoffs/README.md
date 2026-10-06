@@ -102,3 +102,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [PERF-003 adoption](2026-10-07-perf003-adoption.md) — exact approved candidate and integration gates.
 
 - [PERF-003 integrated verification](2026-10-07-perf003-main-verification.md) — integrated structural compatibility and next UI review.
+
+- [UI-033 minimap](2026-10-07-ui033-minimap.md) — scoped approval and next composition target.
