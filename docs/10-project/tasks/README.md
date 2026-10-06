@@ -62,4 +62,4 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 
 | UI-024 | [UI-024.md](UI-024.md) | INTEGRATED; reading entry preserves family headings |
 
-- [UI-025](UI-025.md) — IN_PROGRESS, clear map aids on demand.
+- [UI-025](UI-025.md) — INTEGRATED, clear map aids on demand.
