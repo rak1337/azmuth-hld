@@ -379,6 +379,9 @@ export function Canvas({
    * around the canvas centre instead, so their zoom and their subject survive the resize.
    */
   const applyPresentationRef = useRef<(() => void) | null>(null);
+  const observedCanvasSizeRef = useRef<CanvasSize | null>(null);
+  const savedPresentationSizeRef = useRef<CanvasSize | null>(null);
+  const restoredPresentationRef = useRef<{ viewport: Viewport; size: CanvasSize } | null>(null);
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) {
@@ -392,11 +395,18 @@ export function Canvas({
       }
       const before = previous;
       previous = next;
+      observedCanvasSizeRef.current = next;
       // The first observation has no prior canvas centre to preserve. Reanchoring from 0×0
       // would move a just-applied reading camera into the lower right corner.
       if (before.width <= 0 || before.height <= 0) return;
       const instance = instanceRef.current;
       if (instance === null) {
+        return;
+      }
+      const restored = restoredPresentationRef.current;
+      restoredPresentationRef.current = null;
+      if (restored !== null && restored.size.width === next.width && restored.size.height === next.height) {
+        applyViewport(restored.viewport);
         return;
       }
       if (applyPresentationRef.current !== null) {
@@ -510,6 +520,9 @@ export function Canvas({
         const saved = savedViewportRef.current;
         savedViewportRef.current = null;
         if (saved !== null) {
+          const size = savedPresentationSizeRef.current;
+          if (size !== null) restoredPresentationRef.current = { viewport: saved, size };
+          savedPresentationSizeRef.current = null;
           applyViewport(saved, duration);
         }
         return;
@@ -521,7 +534,9 @@ export function Canvas({
         return;
       }
       if (savedViewportRef.current === null) {
+        restoredPresentationRef.current = null;
         savedViewportRef.current = instance.getViewport();
+        savedPresentationSizeRef.current = observedCanvasSizeRef.current;
       }
       const viewport = instance.getViewport();
       const zoom = Math.max(1, viewport.zoom);
