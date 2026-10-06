@@ -96,3 +96,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [PERF-001 integrated verification](2026-10-06-perf001-main-verification.md) — current supplement and exact reproduction command.
 
 - [PERF-002 evaluation](2026-10-07-perf002-evaluation.md) — local result and maintained-candidate next step.
+
+- [PERF-002 main verification](2026-10-07-perf002-main-verification.md) — integrated helper and parity checks.
