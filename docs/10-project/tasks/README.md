@@ -73,3 +73,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-029](UI-029.md) — readable exploration camera.
 
 - [UI-030](UI-030.md) — align component panel with drawing.
+
+- [UI-031](UI-031.md) — narrow walkthrough clearance.
