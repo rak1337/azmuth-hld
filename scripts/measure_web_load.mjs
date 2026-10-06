@@ -1,3 +1,7 @@
+/* global localStorage -- only inside serialized browser callbacks */
+import { Buffer } from 'node:buffer';
+import { performance } from 'node:perf_hooks';
+import { URL } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
