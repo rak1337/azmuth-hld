@@ -68,3 +68,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-024 integration](2026-10-05-ui024-integration.md) — scoped reading heading correction, reviewed candidate and integration evidence.
 
 - [UI-025 integration](2026-10-06-ui025-integration.md) — current map aids disclosure, scoped review and verified main.
+
+- [UI-026 integration](2026-10-06-ui026-integration.md) — current family label contrast/type correction, scoped review and verified main.
