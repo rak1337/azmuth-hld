@@ -70,3 +70,5 @@ not automatically ready work.
 - [UI-032](tasks/UI-032.md) — REVIEWED read-only composition checkpoint.
 
 - [PERF-001](tasks/PERF-001.md) — production load measurement.
+
+- [PERF-002](tasks/PERF-002.md) — PLANNED precompiled-validator evaluation.
