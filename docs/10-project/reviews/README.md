@@ -103,3 +103,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-030 pre-review](2026-10-06-ui030-pre-code.md) — bounded panel alignment.
 
 - [UI-030 exact-code review](2026-10-06-ui030-post-code.md) — scoped panel alignment.
+
+- [UI-031 pre-review](2026-10-06-ui031-pre-code.md) — narrow detail panel scope.

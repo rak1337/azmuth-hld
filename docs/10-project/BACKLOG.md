@@ -64,3 +64,5 @@ not automatically ready work.
 - [UI-029](tasks/UI-029.md) — readable exploration camera.
 
 - [UI-030](tasks/UI-030.md) — component panel alignment.
+
+- [UI-031](tasks/UI-031.md) — narrow walkthrough clearance.
