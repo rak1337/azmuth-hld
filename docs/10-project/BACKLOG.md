@@ -57,4 +57,4 @@ not automatically ready work.
 
 - UI-026 — INTEGRATED; [packet](tasks/UI-026.md), family heading hierarchy.
 
-- UI-027 — IN_PROGRESS; [packet](tasks/UI-027.md), overview orientation.
+- UI-027 — INTEGRATED; [packet](tasks/UI-027.md), overview orientation.
