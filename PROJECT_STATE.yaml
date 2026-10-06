@@ -15,10 +15,10 @@
   },
   "status": {
     "last_updated": "2026-10-06",
-    "health": "UI-031 scoped integration;108 Chromium and required checks passed; broader composition/parity remain open"
+    "health": "UI-032 read-only composition checkpoint recorded; last full108/108 at UI-031; production load-cost measurement next"
   },
   "integrator": "Codex desktop, 2026-10-06 continuation",
-  "current_task": "UI-031",
+  "current_task": "UI-032",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
@@ -55,7 +55,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-06-ui031-main-verification.md",
+  "handoff": "docs/10-project/handoffs/2026-10-06-ui032-composition.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

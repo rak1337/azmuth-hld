@@ -15,8 +15,12 @@
 2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
 3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
 Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
-5. **Bundle size:** the Vite build still reports a 973.52 kB JavaScript chunk (262.36 kB gzip). Inspect actual load cost before choosing a split; do not hide the warning by raising its threshold.
+5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). Inspect actual load cost before choosing a split; do not hide the warning by raising its threshold.
 
 ## Deferred until separately authorized
 
 Repository ingestion, telemetry, digital twins, 3D, billing, deployment and further KNOW-001 work remain gated by `AGENTS.md`. The broad product vision does not turn these into current tasks.
+
+## Next bounded checkpoint
+
+UI-032 combined desktop overview inspection is recorded. Next owner measures production initial load cost before choosing a split; this is a local read-only performance investigation, not deployment. Broader visual parity remains open.
