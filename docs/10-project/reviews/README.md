@@ -101,3 +101,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-029 exact-code review](2026-10-06-ui029-post-code.md) — readable camera,104 Chromium passes.
 
 - [UI-030 pre-review](2026-10-06-ui030-pre-code.md) — bounded panel alignment.
+
+- [UI-030 exact-code review](2026-10-06-ui030-post-code.md) — scoped panel alignment.
