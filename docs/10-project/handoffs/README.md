@@ -80,3 +80,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-029 integration](2026-10-06-ui029-integration.md) — current readable exploration checkpoint.
 
 - [UI-029 integrated verification](2026-10-06-ui029-main-verification.md) — current checkpoint supplement.
+
+- [UI-030 integration](2026-10-06-ui030-integration.md) — current panel alignment checkpoint.
