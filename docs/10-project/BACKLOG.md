@@ -54,3 +54,5 @@ not automatically ready work.
 | UI-024 Family headings at reading entry | P1 | INTEGRATED | Reading camera accounts for existing group inset |
 
 - UI-025 — INTEGRATED; [packet](tasks/UI-025.md), map aids visibility.
+
+- UI-026 — IN_PROGRESS; [packet](tasks/UI-026.md), family heading hierarchy.
