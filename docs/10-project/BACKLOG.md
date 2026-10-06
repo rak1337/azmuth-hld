@@ -72,3 +72,5 @@ not automatically ready work.
 - [PERF-001](tasks/PERF-001.md) — production load measurement.
 
 - [PERF-002](tasks/PERF-002.md) — PLANNED precompiled-validator evaluation.
+
+- [PERF-003](tasks/PERF-003.md): PLANNED; follows PERF-002 evidence, maintained precompiled validation candidate.

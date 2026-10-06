@@ -1,0 +1,11 @@
+# PERF-002 evaluation handoff
+
+**Status:** completed isolated evaluation, no product adoption.
+
+- Owner: Codex desktop implementing/integrator,2026-10-07; user continuation authorizes local performance work.
+- Worktree `/Users/5thdimension/.codex/worktrees/perf-002-validators/azmuth-hld`, branch codex/perf-002-validators; base2e86fd0; approved helper/evidence candidate83d3a6414bb5d066c10189897880ad3b2a5a8d46. Later records metadata only. No dirty product changes, disposable validator outputs ignored under node_modules; retained patch/results committed.
+- Requirements/ADRs: synchronous structural browser checks, Rust authority and generated canonical schemas per ADR-0007/0008. No schema/dependency/deployment change. [Pre-review](../reviews/2026-10-06-perf002-pre-code.md) and [post-review](../reviews/2026-10-07-perf002-post-code.md), distinct same-session passes, not independent.
+- Completed: reproducible generator/parity helper;49 sample verdict/error comparisons; baseline/prototype production builds and local load measurements; prototype restored. [Task](../tasks/PERF-002.md) contains exact commands/results/raw records and limitations. Gzip −22,210bytes8.54%, raw +213,449bytes21.91%; local empty medians cold123→68ms,warm67→25ms. n3 and sequential-order effects prevent universal performance claim.
+- Passed at candidate: node --check; scoped ESLint; helper repeat with identical summary; identical sourcemap Vite builds and loopback load runs; repo integrity. Post-review additionally git apply --check and UTF-8 source size check. Failed: none. Not run: whole frontend/Rust/contracts/broad108 suite for unchanged product. Not applicable: design/motion changes/deployment. No guard/persistence exhaustive parity claim.
+- Runtime: task production preview5198/session37073 stopped with Ctrl-C; listener absent verified. Root API8096/PID11676 health/cwd verified and preserved; user web5196 remains unmodified. Isolated contexts used, no user tab/storage touched. No reservations/blockers/open review findings.
+- Next Codex owner: prepare bounded [PERF-003](../tasks/PERF-003.md) plan and pre-code review. Maintain generated types/title/artifacts/drift check, exact formatter/refusal/limits parity, then required checks and broad journeys before any adoption. Broader loaded-graph parity review remains open.
