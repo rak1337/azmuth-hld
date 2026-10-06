@@ -1,0 +1,591 @@
+{
+  "base": "http://127.0.0.1:5198",
+  "cacheBoundary": "Cold=fresh browser context; warm=reload in same context, isolated localStorage cleared",
+  "timingBoundary": "Local browser observations; readiness is template button or first card visible, not LCP or remote-user experience",
+  "samples": [
+    {
+      "trial": 1,
+      "cache": "cold",
+      "phase": "empty",
+      "readyMs": 122.78254200000003,
+      "navigation": {
+        "domContentLoadedMs": 58.19999999552965,
+        "loadMs": 58.19999999552965,
+        "transferBytes": 1201,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 238299,
+          "encodedBytes": 237999,
+          "decodedBytes": 1187786
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 18848,
+          "encodedBytes": 18548,
+          "decodedBytes": 117998
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "cache": "cold",
+      "phase": "template",
+      "readyMs": 119.67925000000002,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "cache": "warm",
+      "phase": "empty",
+      "readyMs": 27.613125000000082,
+      "navigation": {
+        "domContentLoadedMs": 8.899999998509884,
+        "loadMs": 9.100000001490116,
+        "transferBytes": 300,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "cache": "warm",
+      "phase": "template",
+      "readyMs": 74.333666,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "cache": "cold",
+      "phase": "empty",
+      "readyMs": 68.19470899999988,
+      "navigation": {
+        "domContentLoadedMs": 34.20000000298023,
+        "loadMs": 34.20000000298023,
+        "transferBytes": 1201,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 18848,
+          "encodedBytes": 18548,
+          "decodedBytes": 117998
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 238299,
+          "encodedBytes": 237999,
+          "decodedBytes": 1187786
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "cache": "cold",
+      "phase": "template",
+      "readyMs": 108.46629099999973,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "cache": "warm",
+      "phase": "empty",
+      "readyMs": 23.749333000000206,
+      "navigation": {
+        "domContentLoadedMs": 6.199999995529652,
+        "loadMs": 6.399999998509884,
+        "transferBytes": 300,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "cache": "warm",
+      "phase": "template",
+      "readyMs": 75.2595409999999,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "cache": "cold",
+      "phase": "empty",
+      "readyMs": 67.14637499999981,
+      "navigation": {
+        "domContentLoadedMs": 34,
+        "loadMs": 34,
+        "transferBytes": 1201,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 18848,
+          "encodedBytes": 18548,
+          "decodedBytes": 117998
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 238299,
+          "encodedBytes": 237999,
+          "decodedBytes": 1187786
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 200,
+          "encoding": "gzip",
+          "cacheControl": "no-cache"
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "cache": "cold",
+      "phase": "template",
+      "readyMs": 105.75862499999994,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "cache": "warm",
+      "phase": "empty",
+      "readyMs": 25.338416999999936,
+      "navigation": {
+        "domContentLoadedMs": 7.5999999940395355,
+        "loadMs": 7.899999998509884,
+        "transferBytes": 300,
+        "encodedBytes": 901,
+        "decodedBytes": 901
+      },
+      "resources": [
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "type": "script",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "type": "link",
+          "transferBytes": 300,
+          "encodedBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "headers": [
+        {
+          "path": "/",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-2xTtkx1_.js",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        },
+        {
+          "path": "/assets/index-oy5rymUI.css",
+          "status": 304,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "cache": "warm",
+      "phase": "template",
+      "readyMs": 73.92254199999934,
+      "resources": [
+        {
+          "path": "/api/graphs/validate",
+          "type": "fetch",
+          "transferBytes": 388,
+          "encodedBytes": 88,
+          "decodedBytes": 88
+        }
+      ],
+      "headers": [
+        {
+          "path": "/api/graphs/validate",
+          "status": 200,
+          "encoding": "identity",
+          "cacheControl": null
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "name": "index-2xTtkx1_.js",
+      "bytes": 1187786,
+      "gzipBytes": 237999,
+      "attributionBoundary": "Original sourcemap source-content bytes, not minified contribution or runtime cost",
+      "groups": [
+        [
+          "application/workspace",
+          954183
+        ],
+        [
+          ".perf002",
+          672324
+        ],
+        [
+          "react-dom",
+          635226
+        ],
+        [
+          "@xyflow/react",
+          233341
+        ],
+        [
+          "@xyflow/system",
+          154627
+        ],
+        [
+          "d3-selection",
+          28461
+        ],
+        [
+          "d3-transition",
+          27431
+        ],
+        [
+          "react",
+          19412
+        ],
+        [
+          "d3-zoom",
+          17714
+        ],
+        [
+          "d3-interpolate",
+          12147
+        ],
+        [
+          "d3-color",
+          11426
+        ],
+        [
+          "scheduler",
+          10375
+        ],
+        [
+          "d3-drag",
+          7888
+        ],
+        [
+          "use-sync-external-store",
+          5148
+        ],
+        [
+          "zustand",
+          4129
+        ],
+        [
+          "d3-timer",
+          3156
+        ],
+        [
+          "d3-dispatch",
+          2743
+        ],
+        [
+          "ajv",
+          808
+        ],
+        [
+          "classcat",
+          410
+        ],
+        [
+          "d3-ease",
+          210
+        ]
+      ],
+      "largestSources": [
+        {
+          "source": "../../node_modules/.perf002/graph.cjs",
+          "originalSourceBytes": 643665
+        },
+        {
+          "source": "../../../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.production.js",
+          "originalSourceBytes": 625168
+        },
+        {
+          "source": "../../../../node_modules/.pnpm/@xyflow+react@12.11.6_@types+react-dom@19.3.0_@types+react@19.3.0__@types+react@19.3.0__826758b8647a6ab36748739993cd3492/node_modules/@xyflow/react/dist/esm/index.js",
+          "originalSourceBytes": 233341
+        },
+        {
+          "source": "../../../../node_modules/.pnpm/@xyflow+system@0.0.82/node_modules/@xyflow/system/dist/esm/index.js",
+          "originalSourceBytes": 154627
+        },
+        {
+          "source": "../../../../packages/contracts/schema/relationship-matrix.json",
+          "originalSourceBytes": 120790
+        },
+        {
+          "source": "../../src/components/Canvas.tsx",
+          "originalSourceBytes": 48672
+        },
+        {
+          "source": "../../src/sim/frame.ts",
+          "originalSourceBytes": 47888
+        },
+        {
+          "source": "../../src/App.tsx",
+          "originalSourceBytes": 43002
+        },
+        {
+          "source": "../../src/export/svg.ts",
+          "originalSourceBytes": 30017
+        },
+        {
+          "source": "../../node_modules/.perf002/report.cjs",
+          "originalSourceBytes": 28659
+        },
+        {
+          "source": "../../src/sim/SimulationProvider.tsx",
+          "originalSourceBytes": 26036
+        },
+        {
+          "source": "../../src/graph/reducer.ts",
+          "originalSourceBytes": 25528
+        },
+        {
+          "source": "../../src/sim/CapacityPanel.tsx",
+          "originalSourceBytes": 24530
+        },
+        {
+          "source": "../../src/sim/TrafficCanvas.tsx",
+          "originalSourceBytes": 24395
+        },
+        {
+          "source": "../../src/graph/layout.ts",
+          "originalSourceBytes": 22081
+        }
+      ]
+    }
+  ]
+}
