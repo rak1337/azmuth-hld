@@ -3121,7 +3121,7 @@ p {
 /* ------------------------------------------------------------ presentation */
 .present {
   position: fixed;
-  left: 50%;
+  left: calc((100% + var(--presentation-library-width, 0px)) / 2);
   /* Measured, not guessed: at `--space-4` the card's bottom edge landed inside the status row (804 against
    * a row starting at 796). One step further clears it with 8px to spare. */
   bottom: calc(var(--transport-height) + var(--status-height) + var(--space-6));
@@ -3129,7 +3129,7 @@ p {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(620px, calc(100vw - var(--rail-left-width) - var(--space-6)));
+  width: min(620px, calc(100vw - var(--presentation-library-width, 0px) - var(--space-6)));
   max-height: calc(100vh - var(--header-height) - var(--transport-height) - var(--status-height) - var(--space-7));
   padding: var(--space-3);
   overflow-y: auto;
@@ -3698,3 +3698,15 @@ p {
 .app .ui-toast-viewport { left: calc(var(--component-library-width) + var(--space-4)); right: auto; }
 @media (max-width: 700px) { .bar__view-switch button { padding-inline: var(--space-2); font-size: var(--text-xs); } }
 @media (max-width: 700px) { .app .ui-toast-viewport { left: var(--space-3); } }
+
+/* Match the library's actual docking rules; the detail belongs to the drawing. */
+@media (min-width: 1360px) {
+  .app:has(.app__stage[data-library="open"]) .present {
+    --presentation-library-width: var(--component-library-width);
+  }
+}
+@media (min-width: 700px) and (max-width: 1359px) {
+  .app:has(.app__stage[data-library="open"] .canvas-toolbar) .present {
+    --presentation-library-width: var(--component-library-width);
+  }
+}
