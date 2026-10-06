@@ -3710,3 +3710,10 @@ p {
     --presentation-library-width: var(--component-library-width);
   }
 }
+
+/* Keep the focused card visible while narrow detail content scrolls. */
+@media (min-width: 700px) and (max-width: 900px) {
+  .present { max-height: 45vh; }
+  .present__head, .present__foot { flex-shrink: 0; }
+  .present__body { min-height: 0; flex: 1 1 auto; }
+}

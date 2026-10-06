@@ -99,6 +99,12 @@ export function PresentationMode({
       if (typing) {
         return;
       }
+      // A focused details scroller owns native scrolling keys, not walk navigation.
+      if (target instanceof HTMLElement && target.classList.contains("present__body")
+        && ["Home", "End", "PageUp", "PageDown", " "].includes(event.key)) {
+        event.stopPropagation();
+        return;
+      }
       const walk = (next: number): void => {
         event.preventDefault();
         event.stopPropagation();
@@ -182,7 +188,7 @@ export function PresentationMode({
         </button>
       </header>
 
-      <div className="present__body">
+      <div className="present__body" role="region" aria-label="Component details" tabIndex={0}>
         <div className="present__column">
           <h3 className="present__label">Declared</h3>
           {configuration.length === 0 ? (

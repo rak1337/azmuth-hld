@@ -378,6 +378,7 @@ export function Canvas({
    * the fit is redone for the new box; once the reader has moved the view themselves it is re-anchored
    * around the canvas centre instead, so their zoom and their subject survive the resize.
    */
+  const applyPresentationRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) {
@@ -396,6 +397,10 @@ export function Canvas({
       if (before.width <= 0 || before.height <= 0) return;
       const instance = instanceRef.current;
       if (instance === null) {
+        return;
+      }
+      if (applyPresentationRef.current !== null) {
+        applyPresentationRef.current();
         return;
       }
       if (!userMovedViewportRef.current) {
@@ -491,46 +496,50 @@ export function Canvas({
    */
   const savedViewportRef = useRef<Viewport | null>(null);
   useEffect(() => {
-    const instance = instanceRef.current;
-    if (instance === null) {
-      return;
-    }
-    // Snapping rather than animating is what reduced motion asks for, and it is read here rather than passed
-    // in so the effect has no dependency that changes per frame.
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 0 : 200;
-
-    if (presentedNodeId === null) {
-      const saved = savedViewportRef.current;
-      savedViewportRef.current = null;
-      if (saved !== null) {
-        applyViewport(saved, duration);
+    const positionPresented = () => {
+      const instance = instanceRef.current;
+      if (instance === null) {
+        return;
       }
-      return;
-    }
+      // Snapping rather than animating is what reduced motion asks for, and it is read here rather than passed
+      // in so the effect has no dependency that changes per frame.
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reduced ? 0 : 200;
 
-    const rect = hostRef.current?.getBoundingClientRect();
-    const node = instance.getNode(presentedNodeId);
-    if (rect === undefined || node === undefined) {
-      return;
-    }
-    if (savedViewportRef.current === null) {
-      savedViewportRef.current = instance.getViewport();
-    }
-    const viewport = instance.getViewport();
-    const zoom = Math.max(1, viewport.zoom);
-    const width = node.measured?.width ?? NODE_WIDTH;
-    const height = node.measured?.height ?? NODE_HEIGHT;
-    const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
-    applyViewport(
-      {
-        x: rect.width / 2 - centre.x * zoom,
-        // Above the presentation card, at a readable scale.
-        y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * zoom,
-        zoom,
-      },
-      duration,
-    );
+      if (presentedNodeId === null) {
+        const saved = savedViewportRef.current;
+        savedViewportRef.current = null;
+        if (saved !== null) {
+          applyViewport(saved, duration);
+        }
+        return;
+      }
+
+      const rect = hostRef.current?.getBoundingClientRect();
+      const node = instance.getNode(presentedNodeId);
+      if (rect === undefined || node === undefined) {
+        return;
+      }
+      if (savedViewportRef.current === null) {
+        savedViewportRef.current = instance.getViewport();
+      }
+      const viewport = instance.getViewport();
+      const zoom = Math.max(1, viewport.zoom);
+      const width = node.measured?.width ?? NODE_WIDTH;
+      const height = node.measured?.height ?? NODE_HEIGHT;
+      const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
+      applyViewport(
+        {
+          x: rect.width / 2 - centre.x * zoom,
+          // Above the presentation card, at a readable scale.
+          y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * zoom,
+          zoom,
+        },
+        duration,
+      );
+    };
+    applyPresentationRef.current = presentedNodeId === null ? null : positionPresented;
+    positionPresented();
   }, [presentedNodeId]);
 
   /**
