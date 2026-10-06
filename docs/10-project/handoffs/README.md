@@ -72,3 +72,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-026 integration](2026-10-06-ui026-integration.md) — current family label contrast/type correction, scoped review and verified main.
 
 - [UI-027 integration](2026-10-06-ui027-integration.md) — current overview caption scaling, scoped review and verified main.
+
+- [UI-028 integration](2026-10-06-ui028-integration.md) — truthful manual family frames; major-change journey cadence.
