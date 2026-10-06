@@ -161,7 +161,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.getByRole("button", { name: "Read from start", exact: true }).click();
     await page.getByText("Creator studio", { exact: true }).click();
     await expect(page.locator('.graph-edge__path[data-selected="true"]').first()).toHaveCSS("opacity", "1");
+    await page.getByRole("button", { name: "Whole map", exact: true }).click();
+    const overviewCamera = await page.locator(".react-flow__viewport").getAttribute("style");
     await page.getByRole("button", { name: "Explore components" }).click();
+    await expect.poll(() => page.locator(".react-flow__viewport").evaluate((node) =>
+      Number(getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/)![1]!.split(",")[0]))).toBeCloseTo(1, 3);
     await expect(page.getByRole("region", { name: "Component presentation" })).toBeVisible();
     await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);
     await expect(page.getByText("1 of 25", { exact: true })).toBeVisible();
@@ -176,6 +180,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(page.locator(".present__title")).toBeFocused();
     await page.getByRole("button", { name: "Exit" }).click();
     await expect(page.getByTestId("canvas-map-nav")).toBeVisible();
+    await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", overviewCamera!);
     await page.getByTestId("theme-toggle").click();
     await page.getByRole("button", { name: "Explore components" }).click();
     await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);

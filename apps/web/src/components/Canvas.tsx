@@ -72,10 +72,10 @@ import { TemplateList } from "./TemplatePicker";
 /**
  * Where the presented component sits vertically in the canvas: above the presentation panel.
  *
- * The compact workbench puts the presentation card higher than the old two-region shell did. At 0.18,
- * the example's cards clear that panel throughout the walk at 1440 × 900.
+ * Keep the readable 1× card above the panel at both supported desktop heights.
+ * At 0.12 the 1280×720 reference retains clearance without clipping its top.
  */
-const PRESENTED_VIEWPORT_SHARE = 0.18;
+const PRESENTED_VIEWPORT_SHARE = 0.12;
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
@@ -483,8 +483,8 @@ export function Canvas({
    * The presentation card is a panel over the bottom of the canvas, and a first version of this left five of
    * the example's eight components partly behind it — one of them entirely. So the viewport pans to bring the
    * presented component into the upper third as the walk advances, and pans back to where the user was when
-   * the walk ends. The zoom is not touched: the graph stays the same size, so stepping does not rescale the
-   * architecture under the reader.
+   * the walk ends. Overview zoom is raised to 1× so the focused card is readable; larger user zoom is
+   * retained. Stepping keeps this readable scale, and exiting restores the original pan and zoom.
    *
    * A pan is a viewport change, not a document change, and it never re-enters the node list, so no card is
    * re-measured for it.
@@ -518,15 +518,16 @@ export function Canvas({
       savedViewportRef.current = instance.getViewport();
     }
     const viewport = instance.getViewport();
+    const zoom = Math.max(1, viewport.zoom);
     const width = node.measured?.width ?? NODE_WIDTH;
     const height = node.measured?.height ?? NODE_HEIGHT;
     const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
     applyViewport(
       {
-        x: rect.width / 2 - centre.x * viewport.zoom,
-        // Above the presentation card, while retaining the current zoom.
-        y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * viewport.zoom,
-        zoom: viewport.zoom,
+        x: rect.width / 2 - centre.x * zoom,
+        // Above the presentation card, at a readable scale.
+        y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * zoom,
+        zoom,
       },
       duration,
     );
