@@ -47,6 +47,7 @@ async function expectReadingHeadings(page: import("@playwright/test").Page) {
 }
 
 async function expectOverviewHeadings(page: import("@playwright/test").Page) {
+  await expect.poll(async () => (await page.locator(".canvas-group > span").first().boundingBox())!.height).toBeGreaterThanOrEqual(14.9);
   const zoom = await page.locator(".react-flow__viewport").evaluate((node) => Number(getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/)![1]!.split(",")[0]));
   const headings = await page.locator(".canvas-group > span").evaluateAll((labels) => labels.map((label) => {
     const box = label.getBoundingClientRect();
@@ -129,6 +130,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(page.locator(".react-flow__viewport")).not.toHaveAttribute("style", beforePan!);
     await page.getByRole("button", { name: "Read from start" }).click();
     await expectReadingHeadings(page);
+    await page.setViewportSize(viewport);
     await page.getByRole("button", { name: "Whole map" }).click();
     const overviewZoom = await page.locator(".react-flow__viewport").evaluate((node) => {
       const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
