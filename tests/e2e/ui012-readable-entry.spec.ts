@@ -46,6 +46,22 @@ async function expectReadingHeadings(page: import("@playwright/test").Page) {
   expect(visible).toBeGreaterThanOrEqual(3);
 }
 
+async function expectOverviewHeadings(page: import("@playwright/test").Page) {
+  const zoom = await page.locator(".react-flow__viewport").evaluate((node) => Number(getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/)![1]!.split(",")[0]));
+  const headings = await page.locator(".canvas-group > span").evaluateAll((labels) => labels.map((label) => {
+    const box = label.getBoundingClientRect();
+    const group = label.closest(".canvas-group")!.getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height, groupTop: group.y };
+  }));
+  for (const [index, box] of headings.entries()) {
+    expect(box.height, "overview caption remains reading size").toBeGreaterThanOrEqual(14.9);
+    expect(box.y + box.height, "caption clears first card").toBeLessThanOrEqual(box.groupTop + 40 * zoom);
+    for (const other of headings.slice(index + 1)) {
+      expect(box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y, "overview captions do not intersect").toBe(false);
+    }
+  }
+}
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
   test(`video platform opens at reading scale and returns to overview at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -119,6 +135,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       return match ? Number(match[1]?.split(",")[0]) : 0;
     });
     expect(overviewZoom).toBeLessThan(zoom);
+    await expectOverviewHeadings(page);
     await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-dark.png`) });
     await page.getByRole("button", { name: "Read from start" }).click();
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
@@ -136,6 +153,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.getByTestId("theme-toggle").click();
     await expectReadingHeadings(page);
     await page.screenshot({ path: join(evidence, `video-reading-${viewport.width}-light.png`) });
+    await page.getByRole("button", { name: "Whole map", exact: true }).click();
+    await expectOverviewHeadings(page);
+    await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-light.png`) });
+    await page.getByRole("button", { name: "Read from start", exact: true }).click();
     await page.getByText("Creator studio", { exact: true }).click();
     await expect(page.locator('.graph-edge__path[data-selected="true"]').first()).toHaveCSS("opacity", "1");
     await page.getByRole("button", { name: "Explore components" }).click();
