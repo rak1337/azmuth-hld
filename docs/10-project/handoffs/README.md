@@ -84,3 +84,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-030 integration](2026-10-06-ui030-integration.md) — current panel alignment checkpoint.
 
 - [UI-030 integrated verification](2026-10-06-ui030-main-verification.md) — current supplement and restored preview ownership.
+
+- [UI-031 integration](2026-10-06-ui031-integration.md) — current narrow walkthrough/camera checkpoint.
