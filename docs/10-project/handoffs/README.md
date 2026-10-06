@@ -78,3 +78,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-028 integrated verification](2026-10-06-ui028-main-verification.md) — current supplement, clean fast-forward and focused root verification.
 
 - [UI-029 integration](2026-10-06-ui029-integration.md) — current readable exploration checkpoint.
+
+- [UI-029 integrated verification](2026-10-06-ui029-main-verification.md) — current checkpoint supplement.
