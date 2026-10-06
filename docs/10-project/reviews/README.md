@@ -125,3 +125,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [PERF-003 post-code](2026-10-07-perf003-post-code.md) — exact candidate8d7399b approved,108 journeys passed.
 
 - [UI-033 pre-code](2026-10-07-ui033-pre-code.md) — minimap surface hierarchy.
+
+- [UI-033 post-code](2026-10-07-ui033-post-code.md) — exact scoped minimap approval.
