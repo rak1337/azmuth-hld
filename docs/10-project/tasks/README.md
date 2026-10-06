@@ -71,3 +71,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-028](UI-028.md) — truthful manual family frames.
 
 - [UI-029](UI-029.md) — readable exploration camera.
+
+- [UI-030](UI-030.md) — align component panel with drawing.

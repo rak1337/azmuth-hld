@@ -62,3 +62,5 @@ not automatically ready work.
 - [UI-028](tasks/UI-028.md) — manual family-frame correction.
 
 - [UI-029](tasks/UI-029.md) — readable exploration camera.
+
+- [UI-030](tasks/UI-030.md) — component panel alignment.
