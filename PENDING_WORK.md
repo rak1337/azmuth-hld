@@ -15,7 +15,7 @@
 2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
 3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
 Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
-5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). PERF-001 measured cold280.56kB browser-reported transfer with gzip, warm900bytes, local empty median124.9/70.5ms. PERF-002 isolated standalone evaluation passed49 parity samples and measured8.54% smaller gzip but21.91% larger raw JS, with improved local empty startup in three samples. PERF-003 maintained candidate is next; no optimization adopted. Do not hide the warning by raising its threshold.
+5. **Bundle size:** PERF-003 maintained standalone validators are integrated with exact approval and108 Chromium journeys. Build warning remains1,187.75kBJS/Vitegzip239.19kB. Comparable source-map actual gzip237.40kB versus260.21kB saves22.81kB8.77%; raw JS grows21.91%. Compiler removed from eager browser imports;101 schema/error/formatter parity cases and refusal/persistence tests passed. Local timing observations are limited and not controlled speedup claims. Generated types/title/artifacts are protected by pnpm validators:check in build/CI. No warning suppression or further performance task implied.
 
 ## Deferred until separately authorized
 
@@ -23,4 +23,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-UI-032 combined desktop overview inspection is recorded. PERF-001 measured production load cost. PERF-002 evaluation complete; next owner prepares PERF-003 maintained validator plan and review before any adoption; no deployment. Broader visual parity remains open.
+UI-032 combined desktop overview inspection is recorded. PERF-001 measured production load cost. PERF-003 maintained validators integrated and verified. Next owner resumes broader loaded-graph composition/parity review with a bounded UI packet before changes; no deployment. Broader visual parity remains open.

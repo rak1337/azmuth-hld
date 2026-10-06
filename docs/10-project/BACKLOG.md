@@ -73,4 +73,4 @@ not automatically ready work.
 
 - [PERF-002](tasks/PERF-002.md) — PLANNED precompiled-validator evaluation.
 
-- [PERF-003](tasks/PERF-003.md): PLANNED; follows PERF-002 evidence, maintained precompiled validation candidate.
+- [PERF-003](tasks/PERF-003.md): INTEGRATED, scoped acceptance; maintained validators at8d7399b,108 Chromium journeys passed.

@@ -1,8 +1,8 @@
 # PERF-003 — maintained standalone validation candidate
 
-**Status:** APPROVED CANDIDATE, integration-ready. R0/M0.5/P3.
+**Status:** INTEGRATED, scoped acceptance complete; no whole-product DONE claim. R0/M0.5/P3.
 
-Follow [PERF-002](PERF-002.md) evidence under existing local workbench/performance authorization. Prepare generated standalone graph/report validators from pinned canonical schemas/options with deterministic generation/drift checks, generated title and type-safe declarations, exact error formatter parity, synchronous persistence and unchanged Rust authority. Expand malformed/oversized/unknown-field/version/report-guard tests, then frontend/contracts/Rust gates and broad browser journeys for this validation-boundary change. Re-measure production bytes/load without suppressing warning; quantify raw-size tradeoff. No dependency upgrade, schema change or deployment. No candidate/adoption approval yet; reserve paths/base/worktree in reviewed packet before implementation.
+Follow [PERF-002](PERF-002.md) evidence under existing local workbench/performance authorization. Prepare generated standalone graph/report validators from pinned canonical schemas/options with deterministic generation/drift checks, generated title and type-safe declarations, exact error formatter parity, synchronous persistence and unchanged Rust authority. Expand malformed/oversized/unknown-field/version/report-guard tests, then frontend/contracts/Rust gates and broad browser journeys for this validation-boundary change. Re-measure production bytes/load without suppressing warning; quantify raw-size tradeoff. No dependency upgrade, schema change or deployment. Plan, reserved paths, exact approval and evidence are recorded below.
 
 ## Plan v1
 
@@ -31,3 +31,5 @@ Local Chromium1440×900,three contexts,no throttling: empty cold median91.76ms(r
 Design verification: no rendered layout/theme/motion changed, table not applicable. Full journeys cover shared interactions; screen-reader/RTL/forced-colors/200%/10% Animations-panel coverage remains not verified. No deployment/new dependencies/domain/schema changes. Broad browser result and exact post-review recorded separately before integration.
 
 Final108/108 Chromium(3.5m) passed. [Exact post-code approval](../reviews/2026-10-07-perf003-post-code.md) at8d7399b7dbdea31d59a9dde6f327ab84a09438b3. No whole-product DONE claim.
+
+[Integrated verification](../handoffs/2026-10-07-perf003-main-verification.md) confirms unchanged approved inputs and main checks.
