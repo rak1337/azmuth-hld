@@ -92,3 +92,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-032 composition checkpoint](2026-10-06-ui032-composition.md) — current review and next load-cost measurement.
 
 - [PERF-001 measurement](2026-10-06-perf001-integration.md) — current load-cost evidence and recommendation.
+
+- [PERF-001 integrated verification](2026-10-06-perf001-main-verification.md) — current supplement and exact reproduction command.
