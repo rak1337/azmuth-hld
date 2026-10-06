@@ -14,4 +14,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-Prepare a bounded packet and pre-code review for the loaded-graph composition work. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
+Review low-zoom component-name hierarchy next, then prepare a bounded packet and pre-code review before any implementation. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
