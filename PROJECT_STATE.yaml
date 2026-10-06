@@ -9,16 +9,16 @@
     "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 is integrated; UI-026 readable family headings is the latest scoped UI integration.",
+    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 is integrated; UI-027 readable overview captions is the latest scoped UI integration.",
     "deferred": "Further KNOW-001 work, repository ingestion, telemetry, digital twin, 3D, billing, deployment and public exposure require separate authorization. No cloud resources.",
     "owner": "Codex owns implementation and integration under the user's 2026-10-06 continuation. The user plans to select a local model later; ownership on resumption follows current user direction and the handoff."
   },
   "status": {
     "last_updated": "2026-10-06",
-    "health": "UI-026 integrated with scoped exact-code approval; final candidate 104/104 Chromium and required integrated checks passed; overview hierarchy and broad parity remain open"
+    "health": "UI-027 integrated with scoped exact-code approval; final104 Chromium and required main checks passed; manual group overlap and broad parity remain open"
   },
   "integrator": "Codex desktop, 2026-10-06 continuation",
-  "current_task": "UI-026",
+  "current_task": "UI-027",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
@@ -27,7 +27,8 @@
     "open": [
       "Loaded-graph visual parity and combined review",
       "Public API authentication and rate limiting before any exposure",
-      "P3 documentation clarification for independent document-byte and collection maxima"
+      "P3 documentation clarification for independent document-byte and collection maxima",
+      "UI027-F01: manually overlapping family group rectangles; next bounded UI packet"
     ]
   },
   "decisions": [
@@ -50,12 +51,12 @@
     "boot_001_pre_code_override": "docs/10-project/reviews/BOOT-001-pre-code-override.md",
     "boot_001_post_code_review_request": "docs/10-project/reviews/BOOT-001-post-code-review-request.md",
     "m0_2_m0_5_override_and_review_deferral": "docs/10-project/reviews/M0.2-M0.5-override-and-review-deferral.md",
-    "implementation_pre_review": "docs/10-project/reviews/2026-10-06-ui026-pre-code.md",
-    "implementation_post_review": "docs/10-project/reviews/2026-10-06-ui026-post-code.md",
+    "implementation_pre_review": "docs/10-project/reviews/2026-10-06-ui027-pre-code.md",
+    "implementation_post_review": "docs/10-project/reviews/2026-10-06-ui027-post-code.md",
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-06-ui026-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-10-06-ui027-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
