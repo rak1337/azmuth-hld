@@ -60,3 +60,5 @@ not automatically ready work.
 - UI-027 — INTEGRATED; [packet](tasks/UI-027.md), overview orientation.
 
 - [UI-028](tasks/UI-028.md) — manual family-frame correction.
+
+- [UI-029](tasks/UI-029.md) — readable exploration camera.
