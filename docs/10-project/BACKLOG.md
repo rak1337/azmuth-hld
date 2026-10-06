@@ -74,3 +74,5 @@ not automatically ready work.
 - [PERF-002](tasks/PERF-002.md) — PLANNED precompiled-validator evaluation.
 
 - [PERF-003](tasks/PERF-003.md): INTEGRATED, scoped acceptance; maintained validators at8d7399b,108 Chromium journeys passed.
+
+- [UI-033](tasks/UI-033.md): scoped minimap surface hierarchy correction.

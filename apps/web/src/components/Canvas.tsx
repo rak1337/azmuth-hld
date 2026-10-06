@@ -892,7 +892,10 @@ export function Canvas({
           zoomable
           nodeColor={minimapColour}
           nodeStrokeWidth={2}
-          maskColor="var(--color-scrim)"
+          bgColor="var(--color-surface)"
+          maskColor="var(--color-map-mask)"
+          maskStrokeColor="var(--color-map-viewport)"
+          maskStrokeWidth={1}
           ariaLabel="System map"
         /> : null}
         {traffic === null ? null : (
