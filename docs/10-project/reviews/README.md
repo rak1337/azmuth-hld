@@ -117,3 +117,7 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [PERF-002 pre-code](2026-10-06-perf002-pre-code.md) — isolated validator evaluation.
 
 - [PERF-002 post-code](2026-10-07-perf002-post-code.md) — exact isolated evaluation approval.
+
+- [PERF-003 pre-code](2026-10-07-perf003-pre-code.md) — maintained validators plan.
+
+- [PERF-003 ESM amendment](2026-10-07-perf003-plan-amendment.md) — Vite development compatibility.

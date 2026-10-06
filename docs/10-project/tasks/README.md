@@ -85,3 +85,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - PERF-002 experiment evidence: [parity](PERF-002-parity.json), [baseline load](PERF-002-baseline-load.json), [prototype load](PERF-002-prototype-load.json), [disposable patch](PERF-002-prototype.patch).
 
 - [PERF-003](PERF-003.md) — maintained validator adoption candidate, planned.
+
+- [PERF-003 production load evidence](PERF-003-load.json) — maintained ESM validator candidate.

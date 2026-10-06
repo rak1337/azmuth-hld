@@ -47,3 +47,7 @@ No secret may be placed in a `VITE_*` variable or any browser-visible value.
 ## Checks
 
 See [verification policy](TESTING.md). The stack is integrated into `main`, with scoped UI work and an open combined review. No external account or deployment target has been selected, and no deployment check exists.
+
+## Generated browser validators
+
+Browser structural checks use standalone validators generated from the committed graph/report schemas by pinned AJV8.20.0, with the same options as runtime compilation. After canonical schema generation, run `pnpm validators:gen` and commit `apps/web/src/graph/generated/` with the schema/type change. `pnpm validators:check`, the web build and CI reject stale output. Do not edit generated code. Declarations and graph title are generated too; AJV runtime helpers remain dependencies, but its compiler is not imported by production graph validation. Rust remains authoritative for semantics. `validators.test.ts` compares structural verdicts/errors/formatting against runtime AJV; persistence/report guard tests cover application refusal behavior.
