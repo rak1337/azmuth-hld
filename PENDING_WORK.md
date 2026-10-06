@@ -15,7 +15,7 @@
 2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
 3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
 4. **GitHub Pull Shark:** direct pushes do not qualify. Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
-5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). Inspect actual load cost before choosing a split; do not hide the warning by raising its threshold.
+5. **Bundle size:** the Vite build still reports a 974.29 kB JavaScript chunk (262.59 kB gzip). PERF-001 measured cold280.56kB browser-reported transfer with gzip, warm900bytes, local empty median124.9/70.5ms. Eager AJV compilation is a candidate for precompiled-validator evaluation (PERF-002), preserving synchronous behavior; no optimization adopted. Do not hide the warning by raising its threshold.
 
 ## Deferred until separately authorized
 
@@ -23,4 +23,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-UI-032 combined desktop overview inspection is recorded. Next owner measures production initial load cost before choosing a split; this is a local read-only performance investigation, not deployment. Broader visual parity remains open.
+UI-032 combined desktop overview inspection is recorded. PERF-001 measured production load cost. Next owner prepares PERF-002 precompiled-validator prototype and review before any adoption; no deployment. Broader visual parity remains open.

@@ -1,0 +1,7 @@
+# PERF-002 — evaluate precompiled validators
+
+**Status:** PLANNED, pre-code review required. R0/M0.5/P3. Next Codex desktop owner/integrator under local performance queue. Base: inspect current main on resumption; branch/worktree/plan digest assigned before implementation. [PERF-001 evidence](PERF-001.md).
+
+Goal local prototype replacing eager AJV compilation with generated standalone validators from pinned schemas/options; quantify bundle and startup delta. Keep prototype isolated until exact review. Preserve synchronous persistence, error/refusal behavior, report validation, version/limits and Rust-authoritative semantics. No dependency upgrades, schema edits, validation bypass, warning-threshold change or deployment. Relevant domain/render separation and contract invariants apply.
+
+Acceptance proposal: generated-vs-current validator fixture/error parity, malformed/oversized/unknown fields and report guard failures, reproducible generation/drift check, production byte/timing comparison with PERF-001 harness; existing frontend/contracts checks and broad journeys if prototype adopted. Determine whether savings justify adoption; do not promise a reduction. Paths/risks reserved at approved plan. No pre/post approval or candidate yet; not authorized to integrate without normal review gates. Next action inspect standalone runtime helper/error formatter requirements, prepare bounded implementation plan and pre-review.

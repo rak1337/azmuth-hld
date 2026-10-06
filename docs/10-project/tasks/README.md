@@ -79,3 +79,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-032](UI-032.md) — combined read-only composition checkpoint.
 
 - [PERF-001](PERF-001.md) — production load-cost audit.
+
+- [PERF-002](PERF-002.md) — planned precompiled-validator evaluation; [PERF-001 raw results](PERF-001-results.json).
