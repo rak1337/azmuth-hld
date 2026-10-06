@@ -12,6 +12,34 @@ async function expectReadingHeadings(page: import("@playwright/test").Page) {
     const box = (await heading.boundingBox())!;
     if (box.x + box.width <= drawing.x || box.x >= drawing.x + drawing.width) continue;
     visible += 1;
+    const paint = await heading.evaluate((label) => {
+      const group = label.closest(".canvas-group")!;
+      const decorations = label.closest(".canvas-groups")!;
+      const host = label.closest(".canvas-host")!;
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const rgba = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      };
+      const backdrop = rgba(getComputedStyle(host).backgroundColor);
+      const surface = rgba(getComputedStyle(group).backgroundColor);
+      const text = rgba(getComputedStyle(label).color);
+      const opacity = Number(getComputedStyle(decorations).opacity) * Number(getComputedStyle(group).opacity);
+      const alpha = surface[3]! / 255 * opacity;
+      const bg = backdrop.slice(0, 3).map((v, i) => v * (1 - alpha) + surface[i]! * alpha);
+      const fg = backdrop.slice(0, 3).map((v, i) => v * (1 - opacity) + text[i]! * opacity);
+      const luminance = (rgb: number[]) => rgb.map((v) => {
+        const n = v / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+      const a = luminance(fg), b = luminance(bg);
+      return { contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size: getComputedStyle(label).fontSize };
+    });
+    expect(paint.contrast, "family text against its composited plain canvas backdrop").toBeGreaterThanOrEqual(4.5);
+    expect(paint.size).toBe("12px");
+
     expect(box.y, `visible family ${await heading.textContent()} starts inside drawing`).toBeGreaterThanOrEqual(drawing.y);
     expect(box.y + box.height).toBeLessThanOrEqual(drawing.y + drawing.height);
   }
