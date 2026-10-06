@@ -1,6 +1,6 @@
 # PERF-003 — maintained standalone validation candidate
 
-**Status:** PLANNED, requires bounded plan and pre-code review. R0/M0.5/P3.
+**Status:** APPROVED CANDIDATE, integration-ready. R0/M0.5/P3.
 
 Follow [PERF-002](PERF-002.md) evidence under existing local workbench/performance authorization. Prepare generated standalone graph/report validators from pinned canonical schemas/options with deterministic generation/drift checks, generated title and type-safe declarations, exact error formatter parity, synchronous persistence and unchanged Rust authority. Expand malformed/oversized/unknown-field/version/report-guard tests, then frontend/contracts/Rust gates and broad browser journeys for this validation-boundary change. Re-measure production bytes/load without suppressing warning; quantify raw-size tradeoff. No dependency upgrade, schema change or deployment. No candidate/adoption approval yet; reserve paths/base/worktree in reviewed packet before implementation.
 
@@ -29,3 +29,5 @@ Production measurement: pnpm --filter @azmuth-hld/web exec vite build --sourcema
 Local Chromium1440×900,three contexts,no throttling: empty cold median91.76ms(range70.94–161.86),warm25.00ms(23.85–34.14); template cold104.11ms,warm75.78ms. Measured while final browser suite active; prior baseline123.02/67.37ms had different contention/order. These are local observations, not controlled speedup, LCP, remote/mobile or statistical significance claims. Deterministic transfer savings and removal of eager compiler support adoption; larger raw parse payload is explicit tradeoff. No user tab/storage touched.
 
 Design verification: no rendered layout/theme/motion changed, table not applicable. Full journeys cover shared interactions; screen-reader/RTL/forced-colors/200%/10% Animations-panel coverage remains not verified. No deployment/new dependencies/domain/schema changes. Broad browser result and exact post-review recorded separately before integration.
+
+Final108/108 Chromium(3.5m) passed. [Exact post-code approval](../reviews/2026-10-07-perf003-post-code.md) at8d7399b7dbdea31d59a9dde6f327ab84a09438b3. No whole-product DONE claim.

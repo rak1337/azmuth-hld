@@ -1,0 +1,12 @@
+# PERF-003 adoption handoff
+
+**Status:** exact candidate approved, integration-ready.
+
+- Owner: Codex desktop implementing/reviewing in distinct same-session passes, not independent; designated integrator,2026-10-07 user continuation.
+- Worktree `/Users/5thdimension/.codex/worktrees/perf-003-validators/azmuth-hld`; branch codex/perf-003-validators; basea23346d, approved candidate8d7399b7dbdea31d59a9dde6f327ab84a09438b3. Clean product snapshot; metadata follows. No dirty work/reservations.
+- Requirements: canonical schema/type generation and Rust authority ADR-0007/0008; synchronous structural checks/refusal/limits/error messages preserved. [Plan review](../reviews/2026-10-07-perf003-pre-code.md), [ESM amendment](../reviews/2026-10-07-perf003-plan-amendment.md), [post-code](../reviews/2026-10-07-perf003-post-code.md).
+- Completed: generated ESM validators/title/types, deterministic generator, build/CI drift gates,101 compatibility cases, developer instructions, production measurement. [Task](../tasks/PERF-003.md) records commands/counts/evidence. RawJS +213,465bytes21.91%, gzip −22,808bytes8.77%; local warm empty median25ms, limited n3/order/contention sample. No robust speedup/remote/mobile claim.
+- Passed: typecheck/lint/unit(web463,contracts19,ui9), build/contracts/drift, deliberate stale/build refusal, repeat SHA equality; Rust format/Clippy/workspace tests; repo integrity; full Chromium108/108(3.5m). Whole product inputs unchanged between22e1e7a and8d except formatter unit oracle; final exact full units rerun. Failed initial CJS/browser and ESM/Vitest runs resolved. Hosted CI/deployment and remaining visual/accessibility parity not verified. No changed visual/motion state, design table not applicable.
+- Runtime: own production5198/session2266 stopped; Playwright own8080/5173 servers exited, all task listeners absent verified. Root API8096/PID11676 and web5196/PID11967 preserved; no user tab/storage touched. `.agent-runtime/perf003-*.log` evidence remains in worktree.
+- No open review findings/blockers; build size warning still present. No new dependencies/contracts/domain logic.
+- Exact next action: designated integrator FF candidate+metadata, verify same product input diff and integrated drift/typecheck/compatibility/repo, write supplement. Receiving next Codex owner continues broader loaded-graph composition review at1440×900/1280×720 both themes per PENDING_WORK; no new performance task/deferred scope implied.
