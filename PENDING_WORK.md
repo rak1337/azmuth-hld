@@ -14,4 +14,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-Review overview long-name wrapping and truncation next (UI-035), then prepare a bounded packet and pre-code review before any implementation. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
+Continue UI-035 with a bounded compact icon/head-spacing plan and pre-code review. Automatic hyphenation was evaluated and rejected; long-name wrapping and truncation remain pending. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
