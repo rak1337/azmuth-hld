@@ -38,3 +38,7 @@ the declared collection maxima exceed the declared document limit.
 ## Policy
 
 Contract tests cover serialization/errors; simulation tests cover analytic cases, replay and conservation; browser tests cover real user journeys including keyboard and error states. Test impacted behavior rather than duplicating implementation. Every task records passed/failed/not-run/not-applicable, exact command, revision and limitations. Combined integration tests are mandatory for concurrently developed changes. Only checks that actually ran may be called verified, and no deployment check exists.
+
+## Browser cadence — 2026-10-06 user direction
+
+Run broad browser journeys after a major change or accumulated UI milestone, not after every minor edit. For bounded minor fixes, use focused inspection of affected behavior and relevant lightweight checks. Record the last full-suite revision and current unexecuted boundary; escalate to the broad suite when navigation, shared interaction, simulation, persistence or combined changes create material regression risk. This cadence follows explicit user direction and overrides older per-minor full-suite task plans.
