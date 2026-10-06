@@ -30,6 +30,7 @@ import {
   MiniMap,
   ReactFlow,
   useReactFlow,
+  useViewport,
   ViewportPortal,
   type Connection,
   type Edge as FlowEdge,
@@ -38,7 +39,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -182,6 +183,16 @@ function CameraFollow({ stationId, layout }: { readonly stationId: string | null
 /** Keeps the selected detail panel stable while the canvas pans or zooms. */
 function OverlayAnchor({ children }: { readonly children: ReactNode }) {
   return children === undefined ? null : <div className="selection-anchor">{children}</div>;
+}
+
+/** Keep overview captions readable without rescaling the drawing or its fit bounds. */
+function GroupDecorations({ children }: { readonly children: ReactNode }) {
+  const { zoom } = useViewport();
+  const scale = Math.max(1, Math.min(2.1, 1 / zoom));
+  return <div className="canvas-groups" aria-hidden="true" style={{
+    "--group-label-scale": scale,
+    "--group-heading-room": `${GROUP_TOP_INSET}px`,
+  } as CSSProperties}>{children}</div>;
 }
 
 /** The canvas region. */
@@ -824,7 +835,7 @@ export function Canvas({
         }}
       >
         <ViewportPortal>
-          <div className="canvas-groups" aria-hidden="true">
+          <GroupDecorations>
             {tiers.tiers.map((ids, index) => {
               const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
               const first = nodes.find((node) => node.id === ids[0]);
@@ -836,7 +847,7 @@ export function Canvas({
                 <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
               </div>;
             })}
-          </div>
+          </GroupDecorations>
         </ViewportPortal>
         {showMapAids || nodes.length === 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
         {nodes.length > 0 && showMapAids ? <MiniMap
