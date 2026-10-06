@@ -56,3 +56,5 @@ not automatically ready work.
 - UI-025 — INTEGRATED; [packet](tasks/UI-025.md), map aids visibility.
 
 - UI-026 — INTEGRATED; [packet](tasks/UI-026.md), family heading hierarchy.
+
+- UI-027 — IN_PROGRESS; [packet](tasks/UI-027.md), overview orientation.
