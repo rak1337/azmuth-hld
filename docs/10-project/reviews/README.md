@@ -95,3 +95,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-028 pre-review](2026-10-06-ui028-pre-code.md) — bounded manual-frame correction.
 
 - [UI-028 exact-code review](2026-10-06-ui028-post-code.md) — scoped family-frame approval.
+
+- [UI-029 pre-review](2026-10-06-ui029-pre-code.md) — bounded camera correction.
