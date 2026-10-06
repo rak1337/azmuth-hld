@@ -3717,3 +3717,9 @@ p {
   .present__head, .present__foot { flex-shrink: 0; }
   .present__body { min-height: 0; flex: 1 1 auto; }
 }
+
+/* At overview scale, give names priority over configuration badges. Simulate/lint cards stay complete. */
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label {
+  font-size: max(var(--text-sm), calc(var(--text-xs) * var(--node-label-scale)));
+}
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__summary { display: none; }

@@ -89,3 +89,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [PERF-003 production load evidence](PERF-003-load.json) — maintained ESM validator candidate.
 
 - [UI-033](UI-033.md) — minimap surface hierarchy.
+
+- [UI-034](UI-034.md) — overview name hierarchy.
