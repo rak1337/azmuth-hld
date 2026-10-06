@@ -58,3 +58,5 @@ not automatically ready work.
 - UI-026 — INTEGRATED; [packet](tasks/UI-026.md), family heading hierarchy.
 
 - UI-027 — INTEGRATED; [packet](tasks/UI-027.md), overview orientation.
+
+- [UI-028](tasks/UI-028.md) — manual family-frame correction.

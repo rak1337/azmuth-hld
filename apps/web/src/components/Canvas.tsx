@@ -843,6 +843,16 @@ export function Canvas({
               const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
               const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
               const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
+              // Manual positions can make a family envelope span unrelated cards.
+              // Omit that decoration until clear; never rearrange the user's layout.
+              const family = familyOf(first.kind);
+              const containsForeignCard = nodes.some((node) => {
+                const point = layout[node.id];
+                return point !== undefined && familyOf(node.kind) !== family
+                  && point.x < right + 16 && point.x + NODE_WIDTH > left - 16
+                  && point.y < bottom + 16 && point.y + NODE_HEIGHT > top - GROUP_TOP_INSET;
+              });
+              if (containsForeignCard) return null;
               return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
                 <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
               </div>;
