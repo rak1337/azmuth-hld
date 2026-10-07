@@ -114,3 +114,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-035 hyphenation evaluation](2026-10-07-ui035-hyphenation-evaluation.md) — rejected prototype and compact width next step.
 
 - [UI-036 workbench handoff](2026-10-07-ui036-workbench.md) — simplified shell and workspace separation.
+
+- [UI-036 integrated main verification](2026-10-07-ui036-main-verification.md) — current preview and next composition direction.
