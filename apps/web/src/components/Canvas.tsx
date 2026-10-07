@@ -423,7 +423,7 @@ export function Canvas({
         applyFitRef.current?.();
         return;
       }
-      const anchored = reanchorViewport(instance.getViewport(), before, next);
+      const anchored = { ...reanchorViewport(instance.getViewport(), before, next) };
       if (host.closest(".canvas-host")?.getAttribute("data-inspector") === "open" &&
           (next.width < before.width || next.height < before.height)) {
         const selectedId = host.querySelector<HTMLElement>(".react-flow__node.selected")?.dataset.id;
