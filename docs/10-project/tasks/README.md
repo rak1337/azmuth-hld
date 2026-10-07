@@ -97,3 +97,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-036](UI-036.md) — reference-led workbench simplification.
 
 - [UI-037](UI-037.md) — Design details beside drawing.
+
+- [UI-038 tasks](UI-038.md).
