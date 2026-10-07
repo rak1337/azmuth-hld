@@ -34,6 +34,7 @@ import { edgeAddRefusal, relationshipForPair } from "../graph/reducer";
 
 /** Props for the inspector. */
 export interface InspectorProps {
+  readonly directEditing?: boolean;
   readonly document: Graph;
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
@@ -170,6 +171,7 @@ function EdgeForm({
 
 /** The rename, kind, configuration, connection and delete form for one node. */
 function NodeForm({
+  directEditing = false,
   document,
   node,
   onRename,
@@ -180,6 +182,7 @@ function NodeForm({
 }: {
   readonly document: Graph;
   readonly node: Node;
+  readonly directEditing?: boolean;
   readonly onRename: InspectorProps["onRename"];
   readonly onChangeKind: InspectorProps["onChangeKind"];
   readonly onConfigure: InspectorProps["onConfigure"];
@@ -227,6 +230,7 @@ function NodeForm({
         </div>
       </header>
 
+      {directEditing ? null : (
       <TextField
         label="Name"
         value={label}
@@ -243,6 +247,7 @@ function NodeForm({
           }
         }}
       />
+      )}
 
       <Select
         label="Kind"
@@ -293,6 +298,7 @@ function NodeForm({
         );
       })}
 
+      {directEditing ? null : <>
       <p className="inspector__group">Connect</p>
       <p className="inspector__note">
         Pick a component and the relationship follows the contract matrix. No pointer required.
@@ -337,6 +343,8 @@ function NodeForm({
       >
         Add relationship
       </Button>
+
+      </>}
 
       <p className="inspector__group">{`Relationships (${String(incident.length)})`}</p>
       {incident.length === 0 ? (
@@ -418,6 +426,7 @@ export function Inspector(props: InspectorProps) {
   }
   return (
     <NodeForm
+      directEditing={props.directEditing}
       document={document}
       node={node}
       onRename={props.onRename}

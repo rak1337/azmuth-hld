@@ -114,6 +114,10 @@ export interface CanvasProps {
   readonly layout: Readonly<Record<NodeId, Point>>;
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
+  readonly namingNewComponent?: boolean;
+  readonly onRenameNode?: (id: NodeId, label: string) => void;
+  readonly onInspectNode?: (id: NodeId) => void;
+  readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
   readonly onConnect: (source: NodeId, target: NodeId) => void;
@@ -203,6 +207,10 @@ export function Canvas({
   layout,
   selection,
   onSelect,
+  namingNewComponent = false,
+  onRenameNode,
+  onInspectNode,
+  onInspectEdge,
   onMoveNode,
   onConnect,
   onAddNode,
@@ -473,6 +481,9 @@ export function Canvas({
         height: NODE_HEIGHT,
         data: {
           label: node.label,
+          naming: namingNewComponent && selection?.kind === "node" && selection.id === node.id,
+          onRename: dockSelection ? onRenameNode : undefined,
+          onConfigure: dockSelection ? onInspectNode : undefined,
           kind: node.kind,
           badge: configurationBadge(node),
           bottleneck: bottleneckStationId === node.id,
@@ -482,7 +493,7 @@ export function Canvas({
         },
         selected: selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, namingNewComponent, onRenameNode, onInspectNode, dockSelection],
   );
 
   /**
@@ -830,6 +841,7 @@ export function Canvas({
         }}
         onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
         onEdgeClick={(_event, edge) => onSelect({ kind: "edge", id: edge.id })}
+        onEdgeDoubleClick={(_event, edge) => onInspectEdge?.(edge.id)}
         onPaneMouseMove={(event) => {
           pointerRef.current = { x: event.clientX, y: event.clientY };
         }}

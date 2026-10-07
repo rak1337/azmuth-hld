@@ -11,7 +11,7 @@
  */
 
 import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -37,6 +37,9 @@ export interface NodeStateSummary {
 /** Data carried by a canvas node. */
 export interface GraphNodeData extends Record<string, unknown> {
   readonly label: string;
+  readonly naming?: boolean;
+  readonly onRename?: (id: string, label: string) => void;
+  readonly onConfigure?: (id: string) => void;
   readonly kind: NodeKind;
   readonly badge: string | null;
   /** Whether the engine reports this station as the most utilised in the run. */
@@ -52,6 +55,8 @@ export interface GraphNodeData extends Record<string, unknown> {
 
 /** A canvas node in this workbench. */
 export type CanvasFlowNode = FlowNode<GraphNodeData, "workbench">;
+
+function focusNameInput(input: HTMLInputElement | null): void { input?.focus(); input?.select(); }
 
 /**
  * The band a station's live state falls into.
@@ -82,6 +87,7 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * keeps the canvas node list stable and the figures live.
  */
 export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
+  const [renaming, setRenaming] = useState(false);
   const { frame, state: simulationState } = useSimulation();
   const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
   const live: NodeStateSummary | undefined =
@@ -121,7 +127,20 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       <div className="graph-node__head">
         <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
         <div className="graph-node__identity">
-          <span className="graph-node__label" title={data.label}>{data.label}</span>
+          {data.onRename !== undefined && (renaming || data.naming) ? (
+            <input className="graph-node__name-input nodrag nopan nowheel" aria-label="Component name" defaultValue={data.label}
+              ref={focusNameInput}
+              onClick={(event) => event.stopPropagation()}
+              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value); setRenaming(false); }}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
+                if (event.key === "Escape") { event.preventDefault(); event.currentTarget.value = data.label; event.currentTarget.blur(); }
+              }} />
+          ) : <span className="graph-node__label" title={data.onRename === undefined ? data.label : `${data.label} · double-click to rename`}
+            role={data.onRename === undefined ? undefined : "button"} tabIndex={data.onRename === undefined ? undefined : 0}
+            onKeyDown={(event) => { if (data.onRename !== undefined && (event.key === "Enter" || event.key === "F2")) { event.preventDefault(); event.stopPropagation(); setRenaming(true); } }}
+            onDoubleClick={(event) => { if (data.onRename !== undefined) { event.stopPropagation(); setRenaming(true); } }}>{data.label}</span>}
           <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         </div>
       </div>
@@ -134,6 +153,8 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
           </span>
         )}
       </div>
+      {selected && data.onConfigure !== undefined && !renaming && !data.naming ? <button type="button" className="graph-node__configure nodrag nopan"
+        aria-label={`Configure ${data.label}`} title="Advanced settings" onClick={(event) => { event.stopPropagation(); data.onConfigure?.(id); }}><Icon name="sliders" size={14} /></button> : null}
       <Handle type="source" position={Position.Right} />
     </div>
   );

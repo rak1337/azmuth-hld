@@ -1,5 +1,5 @@
 /*
- * Azmuth HLD design tokens. Dark is the default theme; light is a token swap and nothing else.
+ * Azmuth HLD design tokens. Dark-only workbench, under explicit user direction2026-10-07.
  *
  * Rules this file exists to enforce (docs/02-ui/DESIGN_STANDARD.md):
  * - This is the only file in packages/ui or apps/web that may contain a colour literal. A test fails
@@ -176,88 +176,6 @@
   --z-toast: 80;
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-
-  --color-canvas: oklch(0.965 0.004 277);
-  --color-surface: oklch(0.995 0.001 277);
-  --color-surface-raised: oklch(1 0 0);
-  --color-surface-overlay: oklch(1 0 0);
-  --color-surface-sunken: oklch(0.945 0.005 277);
-  --color-surface-hover: oklch(0.96 0.004 277);
-  --color-surface-active: oklch(0.93 0.006 277);
-  --color-scrim: oklch(0 0 0 / 0.28);
-  --color-map-mask: oklch(0 0 0 / 0.06);
-  --color-map-viewport: oklch(0.5 0 0);
-
-  --color-border: oklch(0 0 0 / 0.1);
-  --color-border-strong: oklch(0 0 0 / 0.18);
-  --color-border-focus: oklch(0.55 0.17 265);
-
-  --color-text: oklch(0.22 0.01 277);
-  --color-text-muted: oklch(0.44 0.012 277);
-  /* 0.5, not 0.58: at 0.58 the faint text on a raised card measured 4.28:1, which fails AA for the 10px
-   * captions below it. */
-  --color-text-faint: oklch(0.5 0.012 277);
-
-  --color-accent: oklch(0.55 0.17 265);
-  --color-accent-hover: oklch(0.5 0.17 265);
-  --color-accent-contrast: oklch(0.99 0 0);
-  --color-accent-soft: oklch(0.55 0.17 265 / 0.12);
-
-  --color-ok: oklch(0.53 0.14 155);
-  --color-ok-soft: oklch(0.53 0.14 155 / 0.12);
-  --color-warn: oklch(0.6 0.13 75);
-  --color-warn-soft: oklch(0.6 0.13 75 / 0.14);
-  --color-error: oklch(0.53 0.19 25);
-  --color-error-soft: oklch(0.53 0.19 25 / 0.12);
-  --color-info: oklch(0.53 0.13 240);
-  --color-info-soft: oklch(0.53 0.13 240 / 0.12);
-
-  --color-kind-service: oklch(0.55 0.17 265);
-  --color-kind-service-soft: oklch(0.55 0.17 265 / 0.12);
-  --color-kind-worker: oklch(0.53 0.13 195);
-  --color-kind-worker-soft: oklch(0.53 0.13 195 / 0.12);
-  --color-kind-database: oklch(0.52 0.13 155);
-  --color-kind-database-soft: oklch(0.52 0.13 155 / 0.12);
-  --color-kind-cache: oklch(0.55 0.12 85);
-  --color-kind-cache-soft: oklch(0.55 0.12 85 / 0.14);
-  --color-kind-queue: oklch(0.53 0.16 320);
-  --color-kind-queue-soft: oklch(0.53 0.16 320 / 0.12);
-  --color-kind-load_balancer: oklch(0.55 0.15 40);
-  --color-kind-load_balancer-soft: oklch(0.55 0.15 40 / 0.12);
-  --color-kind-external: oklch(0.48 0.02 277);
-  --color-kind-external-soft: oklch(0.48 0.02 277 / 0.12);
-
-  --color-family-clients: oklch(0.5 0.11 250);
-  --color-family-clients-soft: oklch(0.5 0.11 250 / 0.12);
-  --color-family-edge: oklch(0.5 0.11 195);
-  --color-family-edge-soft: oklch(0.5 0.11 195 / 0.12);
-  --color-family-routing: oklch(0.52 0.14 55);
-  --color-family-routing-soft: oklch(0.52 0.14 55 / 0.14);
-  --color-family-compute: oklch(0.5 0.18 290);
-  --color-family-compute-soft: oklch(0.5 0.18 290 / 0.12);
-  --color-family-data: oklch(0.52 0.13 155);
-  --color-family-data-soft: oklch(0.52 0.13 155 / 0.12);
-  --color-family-messaging: oklch(0.5 0.16 330);
-  --color-family-messaging-soft: oklch(0.5 0.16 330 / 0.12);
-  --color-family-machine_learning: oklch(0.52 0.16 20);
-  --color-family-machine_learning-soft: oklch(0.52 0.16 20 / 0.12);
-  --color-family-containers: oklch(0.5 0.03 277);
-  --color-family-containers-soft: oklch(0.5 0.03 277 / 0.12);
-
-  /* Light mode keeps the three-layer recipe: a 1px ring, a lift, then ambient depth. */
-  --shadow-border:
-    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06),
-    0 2px 4px 0 oklch(0 0 0 / 0.04);
-  --shadow-border-hover:
-    0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08),
-    0 2px 4px 0 oklch(0 0 0 / 0.06);
-  --shadow-raised:
-    0 0 0 1px oklch(0 0 0 / 0.06), 0 8px 24px -10px oklch(0 0 0 / 0.18);
-  --shadow-overlay:
-    0 0 0 1px oklch(0 0 0 / 0.08), 0 20px 50px -12px oklch(0 0 0 / 0.24);
-}
 
 /*
  * Reduced motion replaces motion with state rather than removing feedback: durations collapse and the
