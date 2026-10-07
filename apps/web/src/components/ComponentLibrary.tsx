@@ -31,8 +31,8 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
     <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }} aria-label="Component library" data-testid="component-library">
       <div className="component-library__head">
         <div>
-          <h2>Components</h2>
-          <p>Build your architecture</p>
+          <h2>Parts</h2>
+          <p>Shape your system</p>
         </div>
         <button type="button" className="component-library__close" onClick={onClose} aria-label="Close component library"><Icon name="close" size={16} /></button>
       </div>
