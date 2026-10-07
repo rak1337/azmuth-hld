@@ -109,3 +109,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-042 canvas reading](UI-042.md).
 
 - [UI-043 precise wire picking](UI-043.md).
+
+- [UI-044](UI-044.md): direct drag placement and quieter tools.

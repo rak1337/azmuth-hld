@@ -96,3 +96,5 @@ not automatically ready work.
 - [UI-042](tasks/UI-042.md): contextual wire labels and readable overview names integrated; dense route ambiguity remains.
 
 - [UI-043](tasks/UI-043.md): precise wire picking candidate a980094 integrated via3b10973; root preview confirmed.
+
+- [UI-044](tasks/UI-044.md): direct component placement, in progress.
