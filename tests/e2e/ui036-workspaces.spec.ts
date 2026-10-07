@@ -38,13 +38,13 @@ for (const width of [1440, 1280, 760]) {
     await page.mouse.down();
     await page.mouse.move(pan!.x + 24, pan!.y + 24, { steps: 4 });
     await page.mouse.up();
+    await page.getByText("Application tier", { exact: true }).click();
+    await expect(page.getByTestId("selection-overlay")).toBeVisible();
+    await page.keyboard.press("Escape");
     const camera = await page.getByTestId("canvas-surface").evaluate((surface) => {
       const matrix = new DOMMatrix(getComputedStyle(surface.querySelector(".react-flow__viewport")!).transform);
       return { zoom: Number(matrix.a.toFixed(3)), x: Number(((surface.clientWidth / 2 - matrix.e) / matrix.a).toFixed(2)), y: Number(((surface.clientHeight / 2 - matrix.f) / matrix.a).toFixed(2)) };
     });
-    await page.getByText("Application tier", { exact: true }).click();
-    await expect(page.getByTestId("selection-overlay")).toBeVisible();
-    await page.keyboard.press("Escape");
     await page.keyboard.press("k");
     await page.getByTestId("view-simulate").click();
     await expect(page.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "false");

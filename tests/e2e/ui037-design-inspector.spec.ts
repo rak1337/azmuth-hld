@@ -49,3 +49,20 @@ for (const width of [1440, 1280, 760]) for (const theme of ["dark", "light"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const width of [1440, 1280]) test(`selected reading card remains in drawing at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByTestId("template-graph-arch-video-platform").click();
+  await expect(page.locator(".graph-node")).toHaveCount(25);
+  const positions = await page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+  await page.getByText("Creator studio", { exact: true }).click();
+  await expect(page.getByTestId("design-inspector")).toBeVisible();
+  await expect.poll(async () => {
+    const drawing = (await page.getByTestId("canvas-surface").boundingBox())!;
+    const card = (await page.locator('.graph-node[data-selected="true"]').boundingBox())!;
+    return card.x >= drawing.x && card.y >= drawing.y && card.x + card.width <= drawing.x + drawing.width && card.y + card.height <= drawing.y + drawing.height;
+  }).toBe(true);
+  expect(await page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).toEqual(positions);
+});
