@@ -106,3 +106,5 @@ not automatically ready work.
 - [UI-047](tasks/UI-047.md): collapsible parts rail.
 
 - [UI-048](tasks/UI-048.md): Design visual rework in progress.
+
+- [UI-049](tasks/UI-049.md): studio overhaul.
