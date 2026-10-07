@@ -144,3 +144,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-043 candidate](2026-10-07-ui043-integration.md): exact wire choice and scoped evidence.
 
 - [UI-043 integrated preview](2026-10-07-ui043-main-verification.md): exact connection choice and remaining composition work.
+
+- [UI-044 candidate](2026-10-07-ui044-integration.md): drag/name/wire evidence.
