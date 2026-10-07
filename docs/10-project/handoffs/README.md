@@ -122,3 +122,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-037 integrated main verification](2026-10-07-ui037-main-verification.md).
 
 - [UI-038 handoffs](2026-10-07-ui038-integration.md).
+
+- [UI-038 integrated main verification](2026-10-07-ui038-main-verification.md).
