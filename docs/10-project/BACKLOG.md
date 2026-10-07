@@ -83,4 +83,4 @@ not automatically ready work.
 
 - [UI-036](tasks/UI-036.md): priority reference-led workbench simplification and workspace separation.
 
-- [UI-037](tasks/UI-037.md): requested Design inspector, composition priority.
+- [UI-037](tasks/UI-037.md): Design inspector integrated; broader graph composition remains next.
