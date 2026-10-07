@@ -91,4 +91,4 @@ not automatically ready work.
 
 - [UI-040](tasks/UI-040.md): direct canvas adding, naming, wiring and dark only integrated with scoped approval; composition remains next.
 
-- [UI-041](tasks/UI-041.md): balanced loaded-graph composition, in progress.
+- [UI-041](tasks/UI-041.md): balanced loaded-graph composition integrated; route/name refinements remain.
