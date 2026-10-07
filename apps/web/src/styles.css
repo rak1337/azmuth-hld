@@ -3900,3 +3900,12 @@ p {
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label { -webkit-line-clamp: 3; line-height: 1.1; text-wrap: pretty; font-size: clamp(var(--text-sm), calc(var(--text-xs) * var(--node-label-scale)), calc(var(--text-lg) * 1.1)); }
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon { width: 22px; height: 22px; }
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__kind { display: none; }
+
+/* Requested only where several real wires share the pointer position. */
+.wire-picker { position: fixed; z-index: var(--z-drawer); width: min(320px, calc(100vw - 16px)); max-height: min(288px, calc(100vh - 16px)); display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface-overlay); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
+.wire-picker__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+.wire-picker__head button { width: 28px; height: 28px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.wire-picker__list { overflow: auto; padding: var(--space-1); }
+.wire-picker__list button { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.wire-picker__list button:hover, .wire-picker__list button:focus-visible { background: var(--color-surface-hover); outline: 1px solid var(--color-accent); }
+.wire-picker__list small { color: var(--color-text-muted); font-size: var(--text-xs); }

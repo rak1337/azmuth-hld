@@ -254,6 +254,22 @@ export function Canvas({
     | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
     | null
   >(null);
+  const [wirePicker, setWirePicker] = useState<{ ids: string[]; x: number; y: number; restoreId: string } | null>(null);
+  const wirePickerRef = useRef<HTMLDivElement>(null);
+  const closeWirePicker = useCallback((id: string) => {
+    setWirePicker(null);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => hostRef.current?.querySelector<HTMLElement>(`.react-flow__edge[data-id="${CSS.escape(id)}"]`)?.focus()));
+  }, []);
+  useEffect(() => { if (wirePicker !== null) wirePickerRef.current?.querySelector<HTMLButtonElement>(".wire-picker__list button")?.focus(); }, [wirePicker]);
+  useEffect(() => { setWirePicker(null); }, [dockSelection, edges, layout]);
+  useEffect(() => {
+    if (wirePicker === null) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && !wirePickerRef.current?.contains(event.target)) setWirePicker(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [wirePicker]);
   const [showAllLinks, setShowAllLinks] = useState(false);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [explorerStart, setExplorerStart] = useState("");
@@ -686,10 +702,42 @@ export function Canvas({
     return kind === "" ? "var(--color-border-strong)" : `var(${kindColorVar(kind as NodeKind)})`;
   };
 
+  const pickWire = (event: { clientX: number; clientY: number }, id: string) => {
+    const instance = instanceRef.current;
+    if (!dockSelection || instance === null) { onSelect({ kind: "edge", id }); return; }
+    const at = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const tolerance = 6 / instance.getViewport().zoom;
+    const candidates = edges.filter(edge => {
+      const source = layout[edge.source], target = layout[edge.target], route = routes.get(edge.id);
+      if (source === undefined || target === undefined || route === undefined) return false;
+      const points = orthogonalPoints({ x: source.x + NODE_WIDTH, y: source.y + NODE_HEIGHT / 2 },
+        { x: target.x, y: target.y + NODE_HEIGHT / 2 }, route);
+      return points.some((point, index) => {
+        const next = points[index + 1];
+        if (next === undefined) return false;
+        const x = Math.max(Math.min(point.x, next.x), Math.min(at.x, Math.max(point.x, next.x)));
+        const y = Math.max(Math.min(point.y, next.y), Math.min(at.y, Math.max(point.y, next.y)));
+        return Math.hypot(at.x - x, at.y - y) <= tolerance;
+      });
+    });
+    if (candidates.length < 2) { setWirePicker(null); onSelect({ kind: "edge", id }); return; }
+    setWirePicker({ ids: candidates.map(edge => edge.id), restoreId: id,
+      x: Math.min(event.clientX + 12, Math.max(8, window.innerWidth - 328)),
+      y: Math.min(event.clientY + 12, Math.max(8, window.innerHeight - 300)) });
+  };
+
   return (
     <div
       className="canvas-host"
       data-testid="canvas-host"
+      onKeyDownCapture={(event) => {
+        if (!dockSelection || !(event.target instanceof Element)) return;
+        const edge = (event.target as Element).closest(".react-flow__edge");
+        const id = edge?.getAttribute("data-id");
+        if (id !== null && id !== undefined && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault(); event.stopPropagation(); onSelect({ kind: "edge", id }); closeWirePicker(id);
+        }
+      }}
       /*
        * Lets the canvas's own empty state or the presentation spotlight take precedence over the run
        * overlay, which is a sibling: two prompts over the bottom of the canvas is one too many, and a
@@ -837,16 +885,18 @@ export function Canvas({
           ) {
             return;
           }
+          setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
-        onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
-        onEdgeClick={(_event, edge) => onSelect({ kind: "edge", id: edge.id })}
-        onEdgeDoubleClick={(_event, edge) => onInspectEdge?.(edge.id)}
+        onNodeClick={(_event, node) => { setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
+        onEdgeClick={(event, edge) => pickWire(event, edge.id)}
+        onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null) onInspectEdge?.(edge.id); }}
         onPaneMouseMove={(event) => {
           pointerRef.current = { x: event.clientX, y: event.clientY };
         }}
         onPaneClick={(event) => {
           setMenu(null);
+          setWirePicker(null);
           // One click on a moving dot: hit-test the positions the overlay drew, in flow coordinates.
           if (traffic !== null && onPickRequest !== undefined) {
             const flow = instanceRef.current?.screenToFlowPosition({ x: event.clientX, y: event.clientY });
@@ -956,6 +1006,21 @@ export function Canvas({
       </ReactFlow>
 
 
+      {wirePicker === null ? null : <div ref={wirePickerRef} className="wire-picker nodrag nopan" role="dialog" aria-label="Choose connection"
+        style={{ left: wirePicker.x, top: wirePicker.y }} onKeyDown={(event) => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeWirePicker(wirePicker.restoreId); }
+        }}>
+        <div className="wire-picker__head"><span>Choose connection</span><button type="button" aria-label="Close connection chooser" onClick={() => closeWirePicker(wirePicker.restoreId)}>×</button></div>
+        <div className="wire-picker__list">{wirePicker.ids.map(id => {
+          const edge = edges.find(candidate => candidate.id === id);
+          if (edge === undefined) return null;
+          const source = nodes.find(node => node.id === edge.source)?.label ?? edge.source;
+          const target = nodes.find(node => node.id === edge.target)?.label ?? edge.target;
+          return <button key={id} type="button" onClick={() => { onSelect({ kind: "edge", id }); closeWirePicker(id); }}>
+            <span>{source} → {target}</span><small>{relationshipLabel(edge.relationship)}</small>
+          </button>;
+        })}</div>
+      </div>}
       {menu === null ? null : (
         <div
           className="canvas-menu"
@@ -1116,6 +1181,7 @@ export function Canvas({
             const instance = instanceRef.current;
             if (point !== undefined && host !== null && instance !== null) {
               const zoom = Math.max(1, instance.getViewport().zoom);
+              setWirePicker(null);
               userMovedViewportRef.current = true;
               applyViewport({
                 x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
