@@ -104,3 +104,5 @@ not automatically ready work.
 - [UI-046](tasks/UI-046.md): default names on add.
 
 - [UI-047](tasks/UI-047.md): collapsible parts rail.
+
+- [UI-048](tasks/UI-048.md): Design visual rework in progress.

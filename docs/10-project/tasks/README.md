@@ -117,3 +117,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-046](UI-046.md): default names on add.
 
 - [UI-047](UI-047.md): collapsible parts rail.
+
+- [UI-048](UI-048.md): cohesive visual rework first.
