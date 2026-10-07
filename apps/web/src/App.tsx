@@ -146,7 +146,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * them while following a request. They are reachable from the palette and from the bar, and they leave
    * again — which is the whole point of cutting five permanent regions to two.
    */
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(true);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
@@ -284,7 +284,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     (kind: NodeKind, dropPosition?: Point) => {
       setDetailsOpen(false);
       setNamingNewComponent(true);
-      setLibraryOpen(false);
       setPaletteOpen(false);
       const centre = dropPosition ?? viewportCentreRef.current?.();
       // Add near the current view, taking the first free slot instead of covering a card.

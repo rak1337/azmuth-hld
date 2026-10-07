@@ -3909,3 +3909,20 @@ p {
 .wire-picker__list button { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .wire-picker__list button:hover, .wire-picker__list button:focus-visible { background: var(--color-surface-hover); outline: 1px solid var(--color-accent); }
 .wire-picker__list small { color: var(--color-text-muted); font-size: var(--text-xs); }
+
+/* Design studio: parts stay within reach, the drawing gets its own space. */
+@media (min-width: 861px) {
+ .app[data-view="design"] .app__stage[data-library="open"], .app[data-view="design"] .app__stage[data-library="open"]:has(.canvas-toolbar) { grid-template-columns: 248px minmax(0, 1fr); }
+ .app[data-view="design"] .app__stage > .component-library[data-open="true"] { position: relative; inset: auto; width: 248px; height: 100%; border: 0; border-inline-end: 1px solid var(--color-border); border-radius: 0; box-shadow: none; }
+}
+.app[data-view="design"] .component-library__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.app[data-view="design"] .component-library__group h3 { grid-column: 1 / -1; padding-block-start: var(--space-3); }
+.app[data-view="design"] .component-library__item { min-height: 76px; flex-direction: column; justify-content: center; gap: var(--space-2); padding: var(--space-2); text-align: center; border-radius: var(--radius-md); background: var(--color-surface-raised); border: 1px solid var(--color-border); font-size: var(--text-xs); cursor: grab; }
+.app[data-view="design"] .component-library__item > svg:last-child { display: none; }
+.app[data-view="design"] .component-library__item:hover { border-color: var(--library-accent); background: var(--library-accent-soft); }
+.app[data-view="design"] .canvas-host__empty { pointer-events: none; }
+.app[data-view="design"] .canvas-host__empty-card { background: transparent; border: 0; box-shadow: none; max-width: 440px; padding: var(--space-6); }
+.app[data-view="design"] .canvas-host__empty-card .first-run__actions { pointer-events: auto; }
+.app[data-view="design"] .canvas-host__empty-card .templates { display: none; }
+.app[data-view="design"] .first-run__title { font-size: var(--text-xl); }
+.app[data-view="design"] .first-run__mark { display: none; }
