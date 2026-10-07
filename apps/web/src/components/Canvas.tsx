@@ -39,7 +39,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -112,7 +112,6 @@ export interface CanvasProps {
   readonly nodes: readonly Node[];
   readonly edges: readonly Edge[];
   readonly layout: Readonly<Record<NodeId, Point>>;
-  readonly viewMode?: "design" | "simulate";
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
@@ -202,7 +201,6 @@ export function Canvas({
   edges,
   layout,
   selection,
-  viewMode = "design",
   onSelect,
   onMoveNode,
   onConnect,
@@ -248,14 +246,6 @@ export function Canvas({
     | null
   >(null);
   const [showAllLinks, setShowAllLinks] = useState(false);
-  const previousViewRef = useRef(viewMode);
-  useLayoutEffect(() => {
-    if (previousViewRef.current !== viewMode) {
-      // Workspace chrome changes canvas size; preserve the viewed system, rather than fitting anew.
-      userMovedViewportRef.current = true;
-      previousViewRef.current = viewMode;
-    }
-  }, [viewMode]);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [explorerStart, setExplorerStart] = useState("");
   const [explorerEnd, setExplorerEnd] = useState("");

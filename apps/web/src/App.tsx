@@ -867,7 +867,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         <ComponentLibrary open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
         <div className="app__canvas">
         <Canvas
-          viewMode={viewMode}
           nodes={editor.document.nodes}
           edges={editor.document.edges}
           layout={editor.layout}
