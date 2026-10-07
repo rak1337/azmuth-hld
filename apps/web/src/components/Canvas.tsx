@@ -228,7 +228,7 @@ export function Canvas({
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
-  const [showMapAids, setShowMapAids] = useState(true);
+  const [showMapAids, setShowMapAids] = useState(false);
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -908,7 +908,7 @@ export function Canvas({
             })}
           </GroupDecorations>
         </ViewportPortal>
-        {showMapAids || nodes.length === 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        {showMapAids && nodes.length > 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
         {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"
           style={{ width: 180, height: 120, margin: "var(--space-3)" }}
@@ -1059,34 +1059,26 @@ export function Canvas({
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
-            <div className="first-run__hero">
-              <div className="first-run__intro">
-                <p className="first-run__eyebrow">System design workbench</p>
-                <h2 id="first-run-title" className="first-run__title">Design the path. See the pressure.</h2>
-                <p className="first-run__body">Place components, connect the route, then run a bounded model to see where requests wait.</p>
-                <div className="first-run__actions">
-                  <Button variant="primary" icon="plus" onClick={onAddNode}>Add first node</Button>
-                  <Button icon="folder" data-testid="load-example" onClick={onLoadExample}>Load example</Button>
-                </div>
+            <div className="first-run__intro">
+              <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
+              <h2 id="first-run-title" className="first-run__title">Start a system</h2>
+              <p className="first-run__body">Build your diagram, then explore how it behaves.</p>
+              <div className="first-run__actions">
+                <button type="button" className="start-choice" onClick={onAddNode}>
+                  <Icon name="plus" size={22} />
+                  <span><strong>Blank canvas</strong><small>Add your first component</small></span>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+                <button type="button" className="start-choice" data-testid="load-example" onClick={onLoadExample}>
+                  <Icon name="folder" size={22} />
+                  <span><strong>Example system</strong><small>Open a ready-to-edit diagram</small></span>
+                  <Icon name="chevronRight" size={16} />
+                </button>
               </div>
-              <figure className="first-run__path" aria-label="Illustrative system path">
-                <div className="first-run__path-heading">
-                  <span>Illustrative request path</span>
-                  <span>Four stages</span>
-                </div>
-                <ol className="first-run__path-stops">
-                  <li><span className="first-run__path-index ui-tabular">01</span><span>Client</span></li>
-                  <li><span className="first-run__path-index ui-tabular">02</span><span>Edge</span></li>
-                  <li><span className="first-run__path-index ui-tabular">03</span><span>Service</span></li>
-                  <li><span className="first-run__path-index ui-tabular">04</span><span>Data</span></li>
-                </ol>
-                <figcaption>Sketch the route → check the graph → simulate the load</figcaption>
-              </figure>
             </div>
             <div className="templates" data-testid="template-picker">
               <div className="templates__heading">
-                <p className="templates__title">Open a reference architecture</p>
-                <p className="templates__note">Start with a complete system graph.</p>
+                <p className="templates__title">Or start from a reference</p>
               </div>
               <TemplateList onOpen={onOpenTemplate} />
             </div>
