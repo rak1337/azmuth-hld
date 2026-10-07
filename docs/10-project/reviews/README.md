@@ -153,3 +153,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-038 connection-selection amendment](2026-10-07-ui038-selection-amendment.md).
 
 - [UI-038 reviews](2026-10-07-ui038-post-code.md).
+
+- [UI-039 reviews](2026-10-07-ui039-pre-code.md).

@@ -99,3 +99,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-037](UI-037.md) — Design details beside drawing.
 
 - [UI-038 tasks](UI-038.md).
+
+- [UI-039 tasks](UI-039.md).

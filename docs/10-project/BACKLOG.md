@@ -86,3 +86,5 @@ not automatically ready work.
 - [UI-037](tasks/UI-037.md): Design inspector integrated; broader graph composition remains next.
 
 - [UI-038](tasks/UI-038.md): whole-system entry integrated; balanced arrangement remains next.
+
+- [UI-039](tasks/UI-039.md): visible start/shell/component redesign.
