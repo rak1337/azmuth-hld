@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-07",
-    "health": "UI-039 visible redesign approved under reduced verification; main visual check pending"
+    "health": "UI-039 visible redesign integrated and confirmed on actual user preview; reduced verification per user direction"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-039",
@@ -56,7 +56,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-07-ui039-integration.md",
+  "handoff": "docs/10-project/handoffs/2026-10-07-ui039-main-verification.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
