@@ -145,3 +145,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-037 pre-code review](2026-10-07-ui037-pre-code.md) — requested Design details.
 
 - [UI-037 selection visibility amendment](2026-10-07-ui037-selection-amendment.md) — keep selected card in drawing.
+
+- [UI-037 exact candidate scoped approval](2026-10-07-ui037-post-code.md).

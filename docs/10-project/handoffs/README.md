@@ -116,3 +116,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-036 workbench handoff](2026-10-07-ui036-workbench.md) — simplified shell and workspace separation.
 
 - [UI-036 integrated main verification](2026-10-07-ui036-main-verification.md) — current preview and next composition direction.
+
+- [UI-037 approved candidate and integration instructions](2026-10-07-ui037-integration.md).

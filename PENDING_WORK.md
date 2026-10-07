@@ -14,4 +14,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-Review the new workbench as a whole against the recorded references, prioritizing coherent diagram arrangement and selected detail. UI-035 microtypography stays paused behind overall composition. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
+Review the new workbench as a whole against the recorded references, prioritizing coherent diagram arrangement; requested Design detail docking is implemented under UI-037. UI-035 microtypography stays paused behind overall composition. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
