@@ -98,3 +98,5 @@ not automatically ready work.
 - [UI-043](tasks/UI-043.md): precise wire picking candidate a980094 integrated via3b10973; root preview confirmed.
 
 - [UI-044](tasks/UI-044.md): direct component placement integrated dc1f30c via31fcfac.
+
+- [UI-045](tasks/UI-045.md): design studio first, in progress.

@@ -179,3 +179,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-044 pre-code](2026-10-07-ui044-pre-code.md): direct placement plan.
 
 - [UI-044 post-code](2026-10-07-ui044-post-code.md): exact dc1f30c approval.
+
+- [UI-045 pre-code](2026-10-07-ui045-pre-code.md): docked parts plan.
