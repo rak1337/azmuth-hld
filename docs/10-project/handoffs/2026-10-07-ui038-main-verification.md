@@ -1,0 +1,12 @@
+# UI-038 integrated main verification
+
+**Status:** integrated and scoped verification passed; broader arrangement remains pending.
+
+- Task/owner/date: UI-038, Codex desktop implementer/integrator,2026-10-07. Root `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`, main; base5638389, exact approved product a0265368f29de23b3ee186caa4d7f69a25a0c415, metadata9c41353 fast-forwarded cleanly. No product conflicts/dirty inputs. Attached task worktree/branch and ignored evidence preserved.
+- Requirements/ADRs/reviews: whole system first, requested readable exploration, ADR-0003 view separation unchanged; [candidate handoff](2026-10-07-ui038-integration.md) and [exact scoped approval](../reviews/2026-10-07-ui038-post-code.md). Distinct same-session passes, not independent.
+- Completed: complete graph on entry, explicit Read/Explore retained, Connections pick minimum1x; Design docking/Simulate preserved. No graph coordinates/routing/domain/schema/dependencies changed.
+- Passed: broad123/125 at1bd80f9 followed by final17/17 focused at a026536 after two failure repairs;491 units/typecheck/lint/build/contracts/validator drift/repo; Rust fmt/clippy/tests unchanged Rust. Six reduced-motion initial captures both themes1440x900/1280x720/760x900 actual card containment. Root repo/typecheck and isolated both-theme1280x720 headless smoke pass whole-card entry containment, readable explorer pick, explicit reading, mode transitions/no page errors; API health ok.
+- Failed then repaired: overview/manual-camera assertion and tiny picked-card zoom. No final full125/125 claim. Not verified: whole-reference parity, balanced arrangement,10% animation-panel replay, screen reader/RTL/200%/below760. Deployment not applicable.
+- Issues/blockers: no scoped blocker; wide fixed-family footprint and small overview names remain next composition task; large build chunk warning, UI-035 P3 W01 paused. Overall DONE0.
+- Runtime: rootAPI8096 PID2353/session40385 andVite5196 PID4186/session66085 owned, cwd/health/browser verified; isolated5198/session65568 stopped by owner. User tab/storage untouched. Ownership `.agent-runtime/ui038-preview.json`; root smoke `.agent-runtime/ui038-main/`; branch evidence `.agent-runtime/ui038-*`.
+- Next owner/action: Codex, design a balanced graph arrangement against recorded references; keep domain graph/declared connections authoritative. PENDING_WORK.md remains remaining-only. Broad browser journeys after major change/accumulated milestone, focused repair checks per user cadence.
