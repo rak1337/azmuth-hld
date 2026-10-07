@@ -156,3 +156,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-046 default names](2026-10-07-ui046-default-names.md): later rename only.
 
 - [UI-047 rail](2026-10-07-ui047-rail.md): collapsible shelf.
+
+- [UI-048 rework](2026-10-07-ui048-rework.md): visual composition.

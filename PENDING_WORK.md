@@ -2,6 +2,8 @@
 
 **Status:** active. Updated 2026-10-07. Start with the handoff named in `PROJECT_STATE.yaml`. Completed implementation and verification history lives in `docs/10-project/`, not this queue.
 
+**Priority override:** UI rework first; pause all other queue items until the Design experience is cohesive. UI-048 adds icon-chip cards and bottom drafting tools; broader visual approval remains open.
+
 ## Remaining work
 
 1. **Core editor usability and composition:** Flow building is the primary workspace; simulations come later under explicit user direction. Docked persistent icon-tile parts library and calm starting canvas implemented (UI-045); adds retain default names, later double-click/F2 rename (UI-046). Collapsible parts rail and quieter shelf/toolbar implemented (UI-047). Continue refining direct flow building and cohesive visual design before niche features. Direct drag placement and quieter Canvas tools implemented (UI-044); touch and zoomed-drop coverage remain. Loaded-graph visual parity: reduce residual dense route overlaps/crossings and inspect the other four reference templates; improve extreme custom-name handling. Contextual wire labels, common long-name readability and cloud infrastructure inspection are implemented (UI-042). Balanced area arrangement and video25 dark1440×900/1280×720 inspection are implemented (UI-041). Compare with the recorded `ozers/system-design-canvas`, `mingrammer/diagrams` and `mallahyari/system-design-visualizer` references. Keep declared document connections distinct from simulation-reported routes. Visual parity remains unverified.
