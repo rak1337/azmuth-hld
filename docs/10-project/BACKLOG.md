@@ -88,3 +88,5 @@ not automatically ready work.
 - [UI-038](tasks/UI-038.md): whole-system entry integrated; balanced arrangement remains next.
 
 - [UI-039](tasks/UI-039.md): visible start/shell/component redesign.
+
+- [UI-040](tasks/UI-040.md): direct canvas adding, naming, wiring; dark only. Top priority.
