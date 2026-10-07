@@ -102,3 +102,5 @@ not automatically ready work.
 - [UI-045](tasks/UI-045.md): design studio first integrated950cc11 via5b61c05.
 
 - [UI-046](tasks/UI-046.md): default names on add.
+
+- [UI-047](tasks/UI-047.md): collapsible parts rail.
