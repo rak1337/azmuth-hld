@@ -3963,3 +3963,28 @@ p {
 .app[data-view="design"] .first-run__actions .start-choice { min-height: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: transparent; }
 .app[data-view="design"] .first-run__actions .start-choice small, .app[data-view="design"] .first-run__actions .start-choice > svg { display: none; }
 @media (max-width: 600px) { .app[data-view="design"] .canvas-toolbar { inset-inline-start: var(--space-2); inset-block-end: var(--space-2); max-width: calc(100% - var(--space-4)); } }
+
+/* Studio composition: graphite desk, framed components and a deliberate product signature. */
+.studio-wordmark { display: none; }
+.app[data-view="design"] .studio-wordmark { display: inline-flex; align-items: baseline; gap: var(--space-1); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: -0.04em; color: var(--color-text); }
+.studio-wordmark span { font-weight: var(--weight-normal); color: var(--color-text-faint); }
+.app[data-view="design"] .bar__brand { gap: var(--space-5); }
+.app[data-view="design"] .bar__mark { display: none; }
+.app[data-view="design"] .bar__title { font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--color-text-muted); padding-inline-start: var(--space-5); border-inline-start: 1px solid var(--color-border); }
+.app[data-view="design"] .bar { background: var(--color-canvas); }
+.app[data-view="design"] .bar__view-switch { border: 1px solid var(--color-border); padding: var(--space-1); background: var(--color-surface); border-radius: var(--radius-md); }
+.app[data-view="design"] .component-library { background: var(--color-canvas); }
+.app[data-view="design"] .component-library__head h2 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: -0.04em; }
+.app[data-view="design"] .component-library__head p { font-size: var(--text-xs); color: var(--color-text-faint); }
+.app[data-view="design"] .component-library__search { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius-md); }
+.app[data-view="design"] .component-library__group h3 { font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+.app[data-view="design"] .component-library__item { min-height: 80px; border: 1px solid var(--color-border); background: var(--color-surface); margin-block-end: var(--space-1); }
+.app[data-view="design"] .component-library__item:hover { border-color: var(--library-accent); background: var(--library-accent-soft); }
+.app[data-view="design"] .canvas-host { background-image: radial-gradient(var(--color-border) 1px, transparent 1px); background-size: 32px 32px; }
+.app[data-view="design"] .graph-node { border: 1px solid var(--color-border-strong); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); }
+.app[data-view="design"] .graph-node__icon, .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon { border: 1px solid var(--node-accent); border-radius: var(--radius-md); }
+.app[data-view="design"] .graph-node__label { color: var(--color-text); }
+.app[data-view="design"] .canvas-toolbar { inset-inline-start: 50%; transform: translateX(-50%); border-radius: var(--radius-full); padding-inline: var(--space-3); }
+.app[data-view="design"] .canvas-toolbar .canvas-actions__trigger { border-radius: var(--radius-full); }
+.app[data-view="design"] .first-run__title { font-size: var(--text-2xl); font-weight: var(--weight-semibold); letter-spacing: -0.04em; }
+@media (max-width: 860px) { .app[data-view="design"] .studio-wordmark span { display: none; } .app[data-view="design"] .bar__brand { gap: var(--space-2); } .app[data-view="design"] .bar__title { border: 0; padding: 0; } }

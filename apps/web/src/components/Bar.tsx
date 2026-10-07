@@ -95,6 +95,7 @@ export function Bar({
         </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
         <span className="bar__product">Azmuth HLD</span>
+        <span className="studio-wordmark">azmuth<span> / studio</span></span>
         <h1 className="bar__title" title={documentTitle}>{documentTitle}</h1>
       </div>
 
