@@ -41,3 +41,25 @@ for (const width of [1440, 1280, 760]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("Workspace menu keys preserve selection and paused playback", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("load-example").click();
+  await expect(page.locator(".graph-node")).toHaveCount(8);
+  await page.getByText("Application tier", { exact: true }).click();
+  const menu = page.getByText("Workspace", { exact: true });
+  await menu.focus();
+  await menu.press("Enter");
+  await expect(page.getByTestId("bar-checks")).toBeVisible();
+  await menu.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(page.getByTestId("selection-overlay")).toBeVisible();
+  await page.getByTestId("view-simulate").click();
+  await expect(page.getByTestId("transport-play")).toBeEnabled();
+  await menu.focus();
+  await menu.press("Enter");
+  await expect(page.getByTestId("bar-checks")).toBeVisible();
+  await expect(page.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "false");
+  await menu.press("Escape");
+  await expect(menu).toBeFocused();
+});

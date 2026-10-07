@@ -691,6 +691,7 @@ export function Canvas({
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
+          event.stopPropagation();
               actionsRef.current!.open = false;
               actionsRef.current!.querySelector("summary")?.focus();
             }
