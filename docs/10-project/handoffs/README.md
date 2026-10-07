@@ -132,3 +132,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-040 direct editing integration](2026-10-07-ui040-integration.md).
 
 - [UI-040 integrated direct editing verification](2026-10-07-ui040-main-verification.md).
+
+- [UI-041 balanced composition integration](2026-10-07-ui041-integration.md).
