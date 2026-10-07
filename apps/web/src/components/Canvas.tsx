@@ -39,7 +39,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -112,6 +112,7 @@ export interface CanvasProps {
   readonly nodes: readonly Node[];
   readonly edges: readonly Edge[];
   readonly layout: Readonly<Record<NodeId, Point>>;
+  readonly viewMode?: "design" | "simulate";
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
@@ -201,6 +202,7 @@ export function Canvas({
   edges,
   layout,
   selection,
+  viewMode = "design",
   onSelect,
   onMoveNode,
   onConnect,
@@ -246,13 +248,21 @@ export function Canvas({
     | null
   >(null);
   const [showAllLinks, setShowAllLinks] = useState(false);
+  const previousViewRef = useRef(viewMode);
+  useLayoutEffect(() => {
+    if (previousViewRef.current !== viewMode) {
+      // Workspace chrome changes canvas size; preserve the viewed system, rather than fitting anew.
+      userMovedViewportRef.current = true;
+      previousViewRef.current = viewMode;
+    }
+  }, [viewMode]);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [explorerStart, setExplorerStart] = useState("");
   const [explorerEnd, setExplorerEnd] = useState("");
   const explorerTriggerRef = useRef<HTMLButtonElement>(null);
   const closeExplorer = useCallback(() => {
     setExplorerOpen(false);
-    window.requestAnimationFrame(() => explorerTriggerRef.current?.focus());
+    window.requestAnimationFrame(() => actionsRef.current?.querySelector("summary")?.focus());
   }, []);
   const validStart = nodes.some((node) => node.id === explorerStart) ? explorerStart : (nodes[0]?.id ?? "");
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
@@ -697,24 +707,16 @@ export function Canvas({
             <Icon name="chevronDown" size={13} />
           </summary>
           <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
-            <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
             <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
-            <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>
-          </div>
-        </details>
-      )}
       {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <div className="canvas-map-nav__top">
             <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => setExplorerOpen(true)}>Connections</button> : null}
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; setExplorerOpen(true); }}>Connections</button> : null}
           </div>
           <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
           </div>
           <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
             <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
               {showAllLinks ? "Quiet links" : "Show all links"}
             </Button>
@@ -724,6 +726,15 @@ export function Canvas({
       <Button size="sm" variant={showMapAids ? "secondary" : "ghost"} aria-pressed={showMapAids} title={showMapAids ? "Hide map aids" : "Show map aids"} onClick={() => setShowMapAids((shown) => !shown)}>
         Minimap &amp; zoom
       </Button>
+          </div>
+        </details>
+      )}
+      <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
+      <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
+      {needsReadingView() && presentedNodeId === null ? <>
+        <Button size="sm" onClick={applyReadingView}>Read from start</Button>
+        <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
+      </> : null}
       </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}

@@ -52,8 +52,7 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
   await page.mouse.move(host.x+48, host.y+host.height-120); await page.mouse.down();
   await page.mouse.move(host.x+108, host.y+host.height-90, {steps:8}); await page.mouse.up();
   expect(await pane.getAttribute('style')).not.toBe(before);
-  await page.getByRole('button', {name:'Canvas tools'}).click();
-  await page.getByRole('button', {name:'Overview', exact:true}).click();
+  await page.getByRole('button', {name:'Whole map', exact:true}).click();
   const node = page.locator('.react-flow__node', {hasText:'Application tier'});
   const original = await node.getAttribute('style');
   const box = (await node.boundingBox())!;

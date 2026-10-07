@@ -6,7 +6,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.goto("/");
     if (theme === "light") await page.getByTestId("theme-toggle").click();
     await expect(page.getByTestId("template-picker")).toBeVisible();
-    await expect(page.getByTestId("component-library")).toBeVisible();
+    await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(page.getByTestId("transport-play")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
   });
@@ -24,8 +24,8 @@ for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
       await expect(page.getByTestId("transport-play")).toHaveCount(0);
       await page.screenshot({ path: info.outputPath(`design-${width}-${theme}.png`) });
       const library = page.getByTestId("component-library");
-      if (width === 1440) await expect(library).toBeVisible();
-      else await page.getByTestId("toggle-library").click();
+      await expect(library).toBeHidden();
+      await page.getByTestId("toggle-library").click();
       await expect(library).toBeVisible();
       await page.getByTestId("library-search").fill("load balancer");
       await expect(page.getByTestId("library-add-load_balancer")).toBeVisible();
@@ -34,9 +34,10 @@ for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
       await page.getByTestId("view-simulate").click();
       await expect(page.getByTestId("transport-play")).toBeVisible();
       await page.screenshot({ path: info.outputPath(`simulate-${width}-${theme}.png`) });
-      await page.getByTestId("toggle-library").click();
       await expect(library).toBeHidden();
-      await page.getByTestId("toggle-library").click();
+      await expect(page.getByTestId("toggle-library")).toHaveCount(0);
+      await page.getByTestId("view-design").click();
+      await expect(library).toBeVisible();
       await page.getByTestId("library-search").fill("vector store");
       await page.getByTestId("library-add-vector_store").click();
       await expect(page.locator(".graph-node")).toHaveCount(9);

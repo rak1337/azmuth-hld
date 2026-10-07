@@ -145,7 +145,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * them while following a request. They are reachable from the palette and from the bar, and they leave
    * again — which is the whole point of cutting five permanent regions to two.
    */
-  const [libraryOpen, setLibraryOpen] = useState(() => window.innerWidth >= 1360);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
@@ -172,6 +172,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     ribbon,
     selectedRequest,
   } = simulation;
+
+  const changeView = useCallback((mode: "design" | "simulate") => {
+    if (mode === "design") {
+      simulation.pause();
+      setRunOpen(false);
+      if (simulationState.timelineOpen) simulation.toggleTimeline();
+    }
+    setViewMode(mode);
+  }, [simulation, simulationState.timelineOpen]);
 
   const document = useMemo(() => toGraph(editor), [editor]);
   /** Which of the three lenses the canvas is showing. */
@@ -553,32 +562,32 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         return;
       }
       // Playback keys. They move the playhead only; no key here can start a run.
-      if (event.key === "Enter" || event.key.toLowerCase() === "k") {
+      if (viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
         event.preventDefault();
         simulation.toggle();
         return;
       }
-      if (event.key === "ArrowRight") {
+      if (viewMode === "simulate" && event.key === "ArrowRight") {
         event.preventDefault();
         simulation.step(1);
         return;
       }
-      if (event.key === "ArrowLeft") {
+      if (viewMode === "simulate" && event.key === "ArrowLeft") {
         event.preventDefault();
         simulation.step(-1);
         return;
       }
-      if (event.key.toLowerCase() === "r") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "r") {
         event.preventDefault();
         simulation.nextRejection();
         return;
       }
-      if (event.key.toLowerCase() === "s") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "s") {
         event.preventDefault();
         simulation.nextSaturation();
         return;
       }
-      if (event.key.toLowerCase() === "t") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "t") {
         event.preventDefault();
         const nearest = nearestRequestRef.current?.();
         if (nearest !== null && nearest !== undefined) {
@@ -586,27 +595,27 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         }
         return;
       }
-      if (event.key.toLowerCase() === "f") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "f") {
         event.preventDefault();
         followSlowest();
         return;
       }
-      if (event.key.toLowerCase() === "x") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "x") {
         event.preventDefault();
         followLongestWaiting();
         return;
       }
-      if (event.key.toLowerCase() === "p") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "p") {
         event.preventDefault();
         setLens("pressure");
         return;
       }
-      if (event.key.toLowerCase() === "l") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "l") {
         event.preventDefault();
         setLens("levers");
         return;
       }
-      if (event.key === "1") {
+      if (viewMode === "simulate" && event.key === "1") {
         event.preventDefault();
         setLens("trace");
         return;
@@ -629,6 +638,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [
+    viewMode,
     checksOpen,
     clearSelection,
     diagnosticsOpen,
@@ -682,20 +692,21 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   /** The commands the palette offers, which is also where the old toolbar's actions went. */
   const commands = useMemo<readonly PaletteCommand[]>(
     () => [
-      { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: simulation.runNow, disabled: editor.document.nodes.length === 0 },
-      { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => simulation.runSweep() },
-      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => setRunOpen(true) },
-      { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => simulation.toggleTimeline() },
+      { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: () => { changeView("simulate"); simulation.runNow(); }, disabled: editor.document.nodes.length === 0 },
+      { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => { changeView("simulate"); simulation.runSweep(); } },
+      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => { changeView("simulate"); setRunOpen(true); } },
+      { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => { changeView("simulate"); simulation.toggleTimeline(); } },
       ...LENSES.map((entry) => ({
         id: `lens-${entry.id}`,
         label: `${entry.label} lens`,
         hint: entry.hint,
         run: () => {
+          changeView("simulate");
           setLens(entry.id);
         },
       })),
-      { id: "follow-slowest", label: "Follow the slowest request", hint: "F — the largest reported end-to-end latency", run: followSlowest },
-      { id: "follow-waiting", label: "Follow the request that waited longest", hint: "X — the largest sum of reported waits", run: followLongestWaiting },
+      { id: "follow-slowest", label: "Follow the slowest request", hint: "F — the largest reported end-to-end latency", run: () => { changeView("simulate"); followSlowest(); } },
+      { id: "follow-waiting", label: "Follow the request that waited longest", hint: "X — the largest sum of reported waits", run: () => { changeView("simulate"); followLongestWaiting(); } },
       { id: "undo", label: "Undo", hint: "⌘Z", run: () => dispatch({ type: "history/undo" }), disabled: !canUndo(editor) },
       { id: "redo", label: "Redo", hint: "⇧⌘Z", run: () => dispatch({ type: "history/redo" }), disabled: !canRedo(editor) },
       { id: "tidy", label: "Tidy up: arrange in layers", hint: "lay the document out in role tiers", run: handleTidy },
@@ -774,6 +785,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       setShortcutsOpen,
       simulation,
       theme,
+      changeView,
       tools,
     ],
   );
@@ -790,7 +802,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * Trace or Levers restores the overlay exactly where it was.
    */
   const selectionOverlay =
-    editor.selection === null || lens === "pressure" || tools.presenting ? undefined : (
+    editor.selection === null || (viewMode === "simulate" && lens === "pressure") || tools.presenting ? undefined : (
       <SelectionOverlay
         key={`${editor.selection.kind}:${editor.selection.id}`}
         title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
@@ -812,7 +824,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          * In the Levers lens the handles come first: the lens exists to be dragged, and a reader who has
          * to scroll past the drill-down to find the lever has been given a panel instead of a lever.
          */}
-        {lens !== "levers" || selectedNode === undefined ? null : (
+        {viewMode !== "simulate" || lens !== "levers" || selectedNode === undefined ? null : (
           <Levers
             nodeId={selectedNode.id}
             kind={selectedNode.kind}
@@ -851,10 +863,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   return (
     <div className="app" data-view={viewMode}>
-      <main className="app__stage" data-library={libraryOpen ? "open" : "closed"}>
-        <ComponentLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
+      <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
+        <ComponentLibrary open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
         <div className="app__canvas">
         <Canvas
+          viewMode={viewMode}
           nodes={editor.document.nodes}
           edges={editor.document.edges}
           layout={editor.layout}
@@ -901,7 +914,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         theme={theme}
         libraryOpen={libraryOpen}
         viewMode={viewMode}
-        onChangeView={setViewMode}
+        onChangeView={changeView}
         onToggleLibrary={() => setLibraryOpen((value) => !value)}
         onToggleTheme={() => {
           const next: Theme = theme === "dark" ? "light" : "dark";
@@ -909,7 +922,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           setTheme(next);
         }}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}
-        onOpenRun={() => { setViewMode("simulate"); setRunOpen(true); }}
+        onOpenRun={() => { changeView("simulate"); setRunOpen(true); }}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
         onOpenChecks={() => setChecksOpen(true)}

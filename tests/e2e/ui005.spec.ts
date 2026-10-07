@@ -76,7 +76,9 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
     // KNOW-002's document, loaded through the same validator path the example uses.
     await expect(page.locator(".react-flow__node")).toHaveCount(25);
+    await page.getByText("Workspace", { exact: true }).click();
     await expect(page.locator(".bar").getByText("25 components", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("transport-window")).toContainText("events");
     // The empty state, and with it the templates, is gone once a document exists.
     await expect(page.getByTestId("template-picker")).toHaveCount(0);
@@ -119,6 +121,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
     await expect(page.locator(".graph-node[data-lint]")).toHaveCount(1);
     await expect(page.locator(".graph-node[data-lint]")).toHaveAttribute("data-lint", "1");
     await expect(page.getByTestId("bar-checks")).toHaveAttribute("data-count", "1");
+    await page.getByText("Workspace", { exact: true }).click();
     await page.getByTestId("bar-checks").click();
     await expect(page.getByTestId("checks")).toContainText("isolated-component");
     await expect(page.getByTestId("checks")).toContainText("no run can exercise it");

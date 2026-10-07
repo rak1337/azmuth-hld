@@ -79,13 +79,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     const links = page.locator('.graph-edge__path:not([data-selected="true"])');
     await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
     await expect(links.first()).toHaveCSS("opacity", "0.2");
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await page.getByRole("button", { name: "Show all links" }).click();
     await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
     await expect(links.first()).toHaveCSS("opacity", "0.65");
     await page.getByRole("button", { name: "Quiet links" }).click();
     await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
     await expect(page.locator(".react-flow__minimap-node")).toHaveCount(25);
-    const navigation = await page.getByTestId("canvas-map-nav").boundingBox();
+    await page.keyboard.press("Escape");
+    const navigation = await page.getByTestId("canvas-toolbar").boundingBox();
     const map = await page.locator(".react-flow__minimap").boundingBox();
     expect(navigation).not.toBeNull();
     expect(map).not.toBeNull();
@@ -145,6 +147,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await page.getByRole("button", { name: "Read from start" }).click();
     await expectReadingHeadings(page);
+    if (!await page.getByRole("button", { name: "Connections", exact: true }).isVisible()) await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await page.getByRole("button", { name: "Connections", exact: true }).click();
     await page.getByRole("button", { name: "Close connection explorer" }).click();
     await page.getByRole("button", { name: "Read from start" }).click();
@@ -179,7 +182,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(page.locator(".present__title")).toHaveText("Public name service");
     await expect(page.locator(".present__title")).toBeFocused();
     await page.getByRole("button", { name: "Exit" }).click();
-    await expect(page.getByTestId("canvas-map-nav")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", overviewCamera!);
     await page.getByTestId("theme-toggle").click();
     await page.getByRole("button", { name: "Explore components" }).click();

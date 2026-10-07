@@ -15,6 +15,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** Opens the run panel drawer, where the engine's own figures are read after UI-005. */
 async function openRunPanel(page: Page): Promise<void> {
+  await page.getByTestId("view-simulate").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }
