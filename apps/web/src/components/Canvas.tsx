@@ -710,7 +710,7 @@ export function Canvas({
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <div className="canvas-map-nav__top">
             <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); onSelect(null); setExplorerOpen(true); }}>Connections</button> : null}
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); setExplorerOpen(true); }}>Connections</button> : null}
           </div>
           <div className="canvas-map-nav__actions">
           </div>
