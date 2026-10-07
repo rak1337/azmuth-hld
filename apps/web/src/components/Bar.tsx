@@ -18,23 +18,19 @@ import { useSimulation } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
 import { StatusBar, type ValidationState } from "./StatusBar";
-import { ThemeToggle } from "./ThemeToggle";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import type { Selection } from "../graph/model";
-import type { Theme } from "../theme";
 
 /** Props for the bar. */
 export interface BarProps {
   readonly document: Graph;
   readonly selection: Selection | null;
   readonly validation: ValidationState;
-  readonly theme: Theme;
   readonly libraryOpen: boolean;
   readonly viewMode: "design" | "simulate";
   readonly onChangeView: (mode: "design" | "simulate") => void;
   readonly onToggleLibrary: () => void;
-  readonly onToggleTheme: () => void;
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
   readonly onOpenRun: () => void;
@@ -49,12 +45,10 @@ export function Bar({
   document,
   selection,
   validation,
-  theme,
   libraryOpen,
   viewMode,
   onChangeView,
   onToggleLibrary,
-  onToggleTheme,
   onOpenDiagnostics,
   onOpenRun,
   checkCount,
@@ -116,7 +110,6 @@ export function Bar({
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
       </button>
-      <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       <details className="bar__menu" ref={menuRef} onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();

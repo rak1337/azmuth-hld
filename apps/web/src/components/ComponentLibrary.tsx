@@ -1,5 +1,5 @@
 /** Searchable, always available System Graph vocabulary. The contract owns the kinds. */
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -17,6 +17,8 @@ export interface ComponentLibraryProps {
 
 export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (open) { setQuery(""); searchRef.current?.focus(); } }, [open]);
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => NODE_FAMILIES.map((family) => ({
     family,
@@ -26,7 +28,7 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
   })).filter(({ members }) => members.length > 0), [needle]);
 
   return (
-    <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} aria-label="Component library" data-testid="component-library">
+    <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }} aria-label="Component library" data-testid="component-library">
       <div className="component-library__head">
         <div>
           <h2>Components</h2>
@@ -37,7 +39,7 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
       <label className="component-library__search">
         <Icon name="search" size={16} />
         <span className="ui-visually-hidden">Search components</span>
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search 34 components" data-testid="library-search" />
+        <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search 34 components" data-testid="library-search" />
       </label>
       <div className="component-library__list ui-scroll">
         {groups.length === 0 ? <p className="component-library__empty">No component matches that search.</p> : groups.map(({ family, members }) => (

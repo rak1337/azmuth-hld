@@ -1,9 +1,8 @@
 /**
- * Theme controller. Dark is the default and the tokens define both themes, so switching is a token
- * swap on one attribute and nothing else in the app branches on it.
+ * Dark-only theme controller. Legacy callers accept either value but always apply dark.
  */
 
-/** The two themes. */
+/** Legacy theme input retained for existing callers. */
 export type Theme = "dark" | "light";
 
 /** Storage key for the chosen theme. */
@@ -12,20 +11,22 @@ export const THEME_STORAGE_KEY = "azmuth-hld.theme";
 /** The theme used when nothing is stored. */
 export const DEFAULT_THEME: Theme = "dark";
 
-/** Reads the stored theme, falling back to the default. */
+/** Ignore historical stored light preferences. */
 export function readStoredTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : DEFAULT_THEME;
+    void stored;
+    return DEFAULT_THEME;
   } catch {
     return DEFAULT_THEME;
   }
 }
 
-/** Writes the chosen theme, ignoring storage being unavailable. */
+/** Persist dark, ignoring storage being unavailable. */
 export function storeTheme(theme: Theme): void {
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    void theme;
   } catch {
     // A blocked storage API must not break the surface; the attribute still applies for this session.
   }
@@ -33,7 +34,8 @@ export function storeTheme(theme: Theme): void {
 
 /** Applies a theme to the document root. Idempotent. */
 export function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
+  void theme;
+  document.documentElement.dataset.theme = "dark";
 }
 
 /**

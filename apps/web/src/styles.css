@@ -3853,3 +3853,42 @@ p {
   .canvas-host__empty-card .templates__list { grid-template-columns: 1fr; }
   .canvas-host__empty { padding: var(--space-4); }
 }
+
+/* UI-040: direct manipulation; configuration is requested, never forced by selection. */
+.graph-node__name-input {
+  width: 100%; min-width: 0; padding: var(--space-half) var(--space-1);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  color: var(--color-text); background: var(--color-surface-sunken);
+  border: 1px solid var(--color-accent); border-radius: var(--radius-xs); outline: none;
+}
+.graph-node__label[role="button"] { cursor: text; }
+.graph-node__configure {
+  position: absolute; inset-block-start: calc(-1 * var(--space-6)); inset-inline-end: 0;
+  display: grid; place-items: center; width: 28px; height: 28px;
+  color: var(--color-text-muted); background: var(--color-surface-raised);
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer;
+}
+.graph-node__configure:hover { color: var(--color-text); border-color: var(--color-accent); }
+.graph-node .react-flow__handle { width: 12px; height: 12px; border: 2px solid var(--node-accent); background: var(--color-canvas); }
+.graph-node .react-flow__handle::after { content: ""; position: absolute; inset: -6px; border-radius: var(--radius-full); }
+.graph-node .react-flow__handle:hover, .graph-node .react-flow__handle.connecting { background: var(--node-accent); box-shadow: 0 0 0 4px var(--node-accent-soft); }
+.canvas-host .react-flow__connection-path { stroke: var(--color-accent); stroke-width: 2; }
+.app__stage[data-library="open"], .app__stage[data-library="open"]:has(.canvas-toolbar) { grid-template-columns: minmax(0, 1fr); }
+.app__stage > .component-library[data-open="true"], .app__stage:has(.canvas-toolbar) > .component-library[data-open="true"] {
+  position: absolute; z-index: var(--z-drawer); inset-block-start: var(--space-4); inset-inline-start: var(--space-4);
+  width: min(280px, calc(100% - var(--space-6))); height: min(520px, calc(100% - var(--space-6)));
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); overflow: hidden;
+}
+.component-library__head p, .component-library__foot { display: none; }
+.component-library__group h3 { text-transform: none; letter-spacing: normal; }
+@media (max-width: 600px) {
+  .app__stage > .component-library[data-open="true"] { inset-inline-start: var(--space-2); inset-block-start: var(--space-2); }
+}
+
+/* Authoring keeps existing wires legible while labels stay contextual. */
+.app[data-view="design"] .canvas-host .graph-edge__path:not([data-selected="true"]) {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+.app[data-view="design"] .graph-edge__content[data-context-muted="true"] { opacity: 1; }
