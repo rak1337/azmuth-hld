@@ -423,7 +423,22 @@ export function Canvas({
         applyFitRef.current?.();
         return;
       }
-      applyViewport(reanchorViewport(instance.getViewport(), before, next));
+      const anchored = reanchorViewport(instance.getViewport(), before, next);
+      if (host.closest(".canvas-host")?.getAttribute("data-inspector") === "open" &&
+          (next.width < before.width || next.height < before.height)) {
+        const selectedId = host.querySelector<HTMLElement>(".react-flow__node.selected")?.dataset.id;
+        const selected = selectedId === undefined ? undefined : instance.getNode(selectedId);
+        if (selected !== undefined) {
+          const gutter = Number.parseFloat(getComputedStyle(host).getPropertyValue("--space-3")) || 0;
+          const width = (selected.measured?.width ?? NODE_WIDTH) * anchored.zoom;
+          const height = (selected.measured?.height ?? NODE_HEIGHT) * anchored.zoom;
+          const x = selected.position.x * anchored.zoom + anchored.x;
+          const y = selected.position.y * anchored.zoom + anchored.y;
+          if (width + gutter * 2 <= next.width) anchored.x += Math.max(gutter, Math.min(x, next.width - width - gutter)) - x;
+          if (height + gutter * 2 <= next.height) anchored.y += Math.max(gutter, Math.min(y, next.height - height - gutter)) - y;
+        }
+      }
+      applyViewport(anchored);
     });
     observer.observe(host);
     return () => {
