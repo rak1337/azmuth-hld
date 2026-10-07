@@ -152,3 +152,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-045 candidate](2026-10-07-ui045-integration.md): studio packet.
 
 - [UI-045 integrated studio](2026-10-07-ui045-main-verification.md): flow-first preview.
+
+- [UI-046 default names](2026-10-07-ui046-default-names.md): later rename only.
