@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-07",
-    "health": "Design composition reset under explicit user workflow override; UI-only priority"
+    "health": "Glass Design preview active; UI-only iteration, full visual approval open"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-049",
@@ -56,7 +56,7 @@
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-07-design-reset.md",
+  "handoff": "docs/10-project/handoffs/2026-10-07-glass-studio.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
