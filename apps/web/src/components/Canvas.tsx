@@ -1,4 +1,3 @@
-import { familyOf, FAMILY_LABELS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
 import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
@@ -60,7 +59,7 @@ import {
 } from "../graph/fit";
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
-import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, tieredLayout } from "../graph/layout";
+import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
@@ -115,7 +114,7 @@ export interface CanvasProps {
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
   readonly namingNewComponent?: boolean;
-  readonly onRenameNode?: (id: NodeId, label: string) => void;
+  readonly onRenameNode?: (id: NodeId, label: string, finishAdding: boolean) => void;
   readonly onInspectNode?: (id: NodeId) => void;
   readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
@@ -503,7 +502,7 @@ export function Canvas({
    * is derived from the document rather than read from the dragged positions. The positions themselves
    * stay the editor's, which is what makes a manual drag win.
    */
-  const tiers = useMemo(() => tieredLayout(nodes, edges), [nodes, edges]);
+  const compositionGroups = useMemo(() => COMPOSITION_AREAS.map(area => ({ area, ids: nodes.filter(node => compositionArea(node) === area).map(node => node.id) })), [nodes]);
 
   /**
    * The relationships touching the presented component, so the spotlight can keep them lit.
@@ -897,25 +896,25 @@ export function Canvas({
       >
         <ViewportPortal>
           <GroupDecorations>
-            {tiers.tiers.map((ids, index) => {
+            {compositionGroups.map(({ area, ids }) => {
               const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
               const first = nodes.find((node) => node.id === ids[0]);
               if (points.length === 0 || first === undefined) return null;
               const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
               const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
               const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
-              // Manual positions can make a family envelope span unrelated cards.
+              // Manual positions can make an area envelope span unrelated cards.
               // Omit that decoration until clear; never rearrange the user's layout.
-              const family = familyOf(first.kind);
+              const family = area;
               const containsForeignCard = nodes.some((node) => {
                 const point = layout[node.id];
-                return point !== undefined && familyOf(node.kind) !== family
+                return point !== undefined && compositionArea(node) !== family
                   && point.x < right + 16 && point.x + NODE_WIDTH > left - 16
                   && point.y < bottom + 16 && point.y + NODE_HEIGHT > top - GROUP_TOP_INSET;
               });
               if (containsForeignCard) return null;
-              return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
-                <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
+              return <div key={area} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
+                <span>{COMPOSITION_LABELS[area]}</span>
               </div>;
             })}
           </GroupDecorations>

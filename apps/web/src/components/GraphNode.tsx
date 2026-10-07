@@ -38,7 +38,7 @@ export interface NodeStateSummary {
 export interface GraphNodeData extends Record<string, unknown> {
   readonly label: string;
   readonly naming?: boolean;
-  readonly onRename?: (id: string, label: string) => void;
+  readonly onRename?: (id: string, label: string, finishAdding: boolean) => void;
   readonly onConfigure?: (id: string) => void;
   readonly kind: NodeKind;
   readonly badge: string | null;
@@ -131,7 +131,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
             <input className="graph-node__name-input nodrag nopan nowheel" aria-label="Component name" defaultValue={data.label}
               ref={focusNameInput}
               onClick={(event) => event.stopPropagation()}
-              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value); setRenaming(false); }}
+              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value, data.naming === true); setRenaming(false); }}
               onKeyDown={(event) => {
                 event.stopPropagation();
                 if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
