@@ -1,3 +1,4 @@
+import { NODE_FAMILIES, FAMILY_MEMBERS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
 import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
@@ -121,6 +122,7 @@ export interface CanvasProps {
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onAddNode: () => void;
+  readonly onPlaceNode?: (kind: NodeKind, position: Point) => void;
   readonly onLoadExample: () => void;
   /** Opens a reference architecture, after the authoritative validator accepted it. */
   readonly onOpenTemplate: (graph: Graph, label: string) => void;
@@ -213,6 +215,7 @@ export function Canvas({
   onMoveNode,
   onConnect,
   onAddNode,
+  onPlaceNode,
   onLoadExample,
   onOpenTemplate,
   onOpenPalette,
@@ -779,6 +782,10 @@ export function Canvas({
             <Icon name="chevronDown" size={13} />
           </summary>
           <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
+      {needsReadingView() && presentedNodeId === null ? <>
+        <Button size="sm" onClick={applyReadingView}>Read from start</Button>
+        <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
+      </> : null}
             <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
       {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
@@ -803,12 +810,19 @@ export function Canvas({
       )}
       <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
       <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
-      {needsReadingView() && presentedNodeId === null ? <>
-        <Button size="sm" onClick={applyReadingView}>Read from start</Button>
-        <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
-      </> : null}
+
       </div> : null}
-      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}>
+      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}
+        onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
+        onDrop={(event) => {
+          if (!dockSelection) return;
+          const kind = event.dataTransfer.getData("application/azmuth-component");
+          const known = NODE_FAMILIES.flatMap(family => FAMILY_MEMBERS[family]);
+          if (!known.includes(kind as NodeKind) || instanceRef.current === null) return;
+          event.preventDefault();
+          const point = instanceRef.current.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          onPlaceNode?.(kind as NodeKind, { x: point.x - NODE_WIDTH / 2, y: point.y - NODE_HEIGHT / 2 });
+        }}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
       <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
         <defs>

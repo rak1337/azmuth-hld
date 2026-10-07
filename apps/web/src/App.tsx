@@ -281,15 +281,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, [editor.selection, simulationState.selectedStationId]);
 
   const handleAddNode = useCallback(
-    (kind: NodeKind) => {
+    (kind: NodeKind, dropPosition?: Point) => {
       setDetailsOpen(false);
       setNamingNewComponent(true);
       setLibraryOpen(false);
       setPaletteOpen(false);
-      const centre = viewportCentreRef.current?.();
+      const centre = dropPosition ?? viewportCentreRef.current?.();
       // Add near the current view, taking the first free slot instead of covering a card.
       let position = centre;
-      if (centre !== undefined) {
+      if (centre !== undefined && dropPosition === undefined) {
         const occupied = Object.values(editor.layout);
         search: for (let ring = 0; ring < 12; ring += 1) {
           for (let column = ring; column >= -ring; column -= 1) for (const row of [0, ...Array.from({ length: ring }, (_, index) => [index + 1, -index - 1]).flat()]) {
@@ -893,6 +893,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onInspectNode={handleInspectNode}
           onInspectEdge={(id) => { handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
+          onPlaceNode={handleAddNode}
           onConnect={handleConnect}
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}

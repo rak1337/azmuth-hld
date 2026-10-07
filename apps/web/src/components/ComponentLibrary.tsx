@@ -47,7 +47,7 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
             <h3>{FAMILY_LABELS[family]}</h3>
             {members.map((kind) => {
               const style = { "--library-accent": `var(${kindColorVar(kind)})`, "--library-accent-soft": `var(${kindSoftVar(kind)})` } as CSSProperties;
-              return <button key={kind} type="button" className="component-library__item" style={style} onClick={() => onAdd(kind)} data-testid={`library-add-${kind}`}>
+              return <button key={kind} type="button" className="component-library__item" style={style} draggable onDragStart={(event) => { event.dataTransfer.setData("application/azmuth-component", kind); event.dataTransfer.effectAllowed = "copy"; }} onClick={() => onAdd(kind)} data-testid={`library-add-${kind}`}>
                 <span className="component-library__icon"><Icon name={NODE_KIND_ICONS[kind]} size={17} strokeWidth={1.5} /></span>
                 <span>{NODE_KIND_LABELS[kind]}</span>
                 <Icon name="plus" size={13} />
@@ -56,7 +56,7 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
           </section>
         ))}
       </div>
-      <div className="component-library__foot">Click a component to add it at the centre of your view.</div>
+      <div className="component-library__foot">Drag onto the canvas, or click to add.</div>
     </aside>
   );
 }
