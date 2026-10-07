@@ -353,6 +353,48 @@ export function tieredLayout(
   return geometry(nodes, members, tierOfNode, rowCount);
 }
 
+/** View-only reading areas; infrastructure is placement, never a request stage. */
+export const COMPOSITION_AREAS = ["entry", "services", "dependencies", "infrastructure"] as const;
+export type CompositionArea = (typeof COMPOSITION_AREAS)[number];
+export const COMPOSITION_LABELS: Record<CompositionArea, string> = {
+  entry: "Entry", services: "Services", dependencies: "Dependencies", infrastructure: "Infrastructure",
+};
+export function compositionArea(node: Node): CompositionArea {
+  const family = familyOf(node.kind);
+  if (family === "clients" || family === "edge" || family === "routing") return "entry";
+  if (family === "compute" || family === "machine_learning") return "services";
+  return family === "containers" ? "infrastructure" : "dependencies";
+}
+
+/** Keep neighbour ordering, but wrap crowded areas instead of extending the family strip. */
+function balancedPositions(nodes: readonly Node[], edges: readonly Edge[]): Record<NodeId, Point> {
+  const ordered = tieredLayout(nodes, edges).tiers.flat();
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const positions: Record<NodeId, Point> = {};
+  let left = ORIGIN_X;
+  let tallest = 0;
+  for (const area of COMPOSITION_AREAS.slice(0, 3)) {
+    const members = ordered.filter(id => { const node = byId.get(id); return node !== undefined && compositionArea(node) === area; });
+    if (members.length === 0) continue;
+    const columns = members.length > 4 ? 2 : 1;
+    const rows = Math.ceil(members.length / columns);
+    members.forEach((id, index) => {
+      positions[id] = { x: left + Math.floor(index / rows) * (NODE_WIDTH + COLUMN_GAP), y: rowTop(index % rows) };
+    });
+    tallest = Math.max(tallest, rows);
+    left += columns * (NODE_WIDTH + COLUMN_GAP) + 32;
+  }
+  const infrastructure = ordered.filter(id => { const node = byId.get(id); return node !== undefined && compositionArea(node) === "infrastructure"; });
+  const widthInColumns = Math.max(1, Math.floor((left - ORIGIN_X) / (NODE_WIDTH + COLUMN_GAP)));
+  infrastructure.forEach((id, index) => {
+    positions[id] = {
+      x: tierLeft(index % widthInColumns),
+      y: rowTop(tallest + Math.floor(index / widthInColumns)) + (tallest > 0 ? GROUP_TOP_INSET : 0),
+    };
+  });
+  return positions;
+}
+
 /** A tiered layout's positions. The editor stores positions, so this is the shape it consumes. */
 export function layeredLayout(nodes: readonly Node[], edges: readonly Edge[]): Record<NodeId, Point> {
   // The built-in web-service example is a teaching diagram. Its five family columns made the
@@ -370,7 +412,7 @@ export function layeredLayout(nodes: readonly Node[], edges: readonly Edge[]): R
       replica: { x: x(2), y: y(2) }, queue: { x: x(2), y: y(3) },
     };
   }
-  return tieredLayout(nodes, edges).positions;
+  return balancedPositions(nodes, edges);
 }
 
 /** Whether an edge must leave the row grid to reach its target, and the lane it travels in. */

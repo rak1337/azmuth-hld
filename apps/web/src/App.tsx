@@ -335,9 +335,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.document, pendingRelationship],
   );
 
-  const handleRenameOnCard = useCallback((id: string, label: string) => {
+  const handleRenameOnCard = useCallback((id: string, label: string, finishAdding: boolean) => {
     dispatch({ type: "node/rename", id, label });
-    setNamingNewComponent(false);
+    // A previous card losing focus must not cancel the newly added card's name input.
+    if (finishAdding) setNamingNewComponent(false);
   }, []);
   const handleInspectNode = useCallback((id: string) => {
     handleSelect({ kind: "node", id });
