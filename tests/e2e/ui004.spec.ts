@@ -38,6 +38,7 @@ async function openPalette(page: Page): Promise<void> {
 /** Opens the run panel drawer, which is where the engine's own figures are now read. */
 async function openRunPanel(page: Page): Promise<void> {
   await expect(page.getByTestId("canvas-host")).toBeVisible();
+  await page.getByTestId("view-simulate").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }

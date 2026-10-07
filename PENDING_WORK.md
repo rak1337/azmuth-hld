@@ -14,4 +14,4 @@ Repository ingestion, telemetry, digital twins, 3D, billing, deployment and furt
 
 ## Next bounded checkpoint
 
-Continue UI-035 with a bounded compact icon/head-spacing plan and pre-code review. Automatic hyphenation was evaluated and rejected; long-name wrapping and truncation remain pending. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.
+Prioritize UI-036: reference-led workbench simplification, separate Design/Simulate and coherent uncluttered composition. UI-035 microtypography is paused behind this work. Verify broad browser journeys after major changes or accumulated milestones; use focused checks for minor edits, following the user's cadence.

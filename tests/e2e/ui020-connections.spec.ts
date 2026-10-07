@@ -43,6 +43,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(page.locator(".graph-node")).toHaveCount(25);
     const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
     if (await dismiss.isVisible()) await dismiss.click();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     const trigger = page.getByRole("button", { name: "Connections", exact: true });
     await expect(trigger).toBeVisible();
     const beforeDock = await camera(page);
@@ -100,9 +101,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await explorer.getByLabel("From", { exact: true }).press("Escape");
     await expect(explorer).toHaveCount(0);
     await expect(page.locator('.graph-node[data-connection-muted="true"]')).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(page.getByRole("button", { name: "Canvas tools", exact: true })).toBeFocused();
     await expect.poll(async () => (await camera(page)).x).toBeCloseTo(beforeClose.x, 2);
     expect((await camera(page)).zoom).toBeCloseTo(beforeDock.zoom, 3);
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await trigger.click();
     if (await page.getByTestId("toggle-library").getAttribute("aria-expanded") === "false") await page.getByTestId("toggle-library").click();
     await page.setViewportSize({ width: 760, height: 900 });
@@ -110,7 +112,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     // Visibility alone does not detect an overlapping component library.
     await explorer.getByLabel("From", { exact: true }).click();
     await explorer.getByLabel("From", { exact: true }).press("Escape");
-    await expect(trigger).toBeFocused();
+    await expect(page.getByRole("button", { name: "Canvas tools", exact: true })).toBeFocused();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await trigger.click();
     await expectDock(page, true);
     await expect(explorer.getByRole("button", { name: "Close connection explorer" })).toBeVisible();
@@ -120,8 +123,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: join(dockEvidence, `stacked-reader-${viewport.width}-light.png`) });
     await explorer.getByRole("button", { name: "Close connection explorer" }).click();
-    await expect(trigger).toBeFocused();
+    await expect(page.getByRole("button", { name: "Canvas tools", exact: true })).toBeFocused();
     await page.setViewportSize(viewport);
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     await trigger.click();
     await explorer.getByLabel("From", { exact: true }).selectOption("web-viewer");
     await explorer.getByRole("button", { name: "Public name service", exact: true }).click();

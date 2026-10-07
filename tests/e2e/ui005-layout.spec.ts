@@ -185,6 +185,7 @@ test.describe("the fixes that removed the cut-off", () => {
      * bottom of the window from the bar's controls and inflated the document by 12px that nobody could
      * see or reach.
      */
+    await page.getByText("Workspace", { exact: true }).click();
     const hidden = await page.getByTestId("open-shortcuts").evaluate((element) => {
       const style = getComputedStyle(element, "::after");
       return { content: style.content, opacity: style.opacity };
@@ -209,6 +210,8 @@ test.describe("the fixes that removed the cut-off", () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await loadExample(page);
 
+    await page.getByText("Workspace", { exact: true }).click();
+
     // At this width the row cannot hold every figure, so the identifier is removed. Removed is not cut:
     // a clipped figure is a figure a reader cannot finish reading.
     const groups = await page.evaluate(() =>
@@ -223,7 +226,7 @@ test.describe("the fixes that removed the cut-off", () => {
     }
     expect(groups.some((group) => group.text.includes("components"))).toBe(true);
 
-    // The same row at 1440x900 has the room, so the identifier is present there.
+    // Document identifier is secondary in the workspace menu; Diagnostics retains it at every width.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(400);
     const wide = await page.evaluate(() =>

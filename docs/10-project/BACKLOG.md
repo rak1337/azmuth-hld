@@ -80,3 +80,5 @@ not automatically ready work.
 - [UI-034](tasks/UI-034.md): overview name hierarchy candidate.
 
 - [UI-035](tasks/UI-035.md): EVALUATED, hyphenation rejected; compact width alternative next for W01.
+
+- [UI-036](tasks/UI-036.md): priority reference-led workbench simplification and workspace separation.
