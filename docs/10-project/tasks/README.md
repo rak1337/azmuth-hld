@@ -95,3 +95,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-035](UI-035.md) — overview long-name wrapping follow-up.
 
 - [UI-036](UI-036.md) — reference-led workbench simplification.
+
+- [UI-037](UI-037.md) — Design details beside drawing.

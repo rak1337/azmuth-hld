@@ -155,6 +155,7 @@ export interface CanvasProps {
   readonly nearestRequestRef?: MutableRefObject<(() => number | null) | null>;
   /** The selection overlay, positioned against the selected card. */
   readonly selectionOverlay?: ReactNode;
+  readonly dockSelection?: boolean;
 }
 
 /**
@@ -223,6 +224,7 @@ export function Canvas({
   onAlign,
   nearestRequestRef,
   selectionOverlay,
+  dockSelection = false,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
@@ -258,7 +260,11 @@ export function Canvas({
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
   const explorerAvailable = traffic === null && presentedNodeId === null;
+  const inspectorVisible = dockSelection && selectionOverlay !== undefined && selectionOverlay !== null;
   const explorerVisible = explorerOpen && explorerAvailable && nodes.length > 0;
+  useEffect(() => {
+    if (!dockSelection || inspectorVisible) setExplorerOpen(false);
+  }, [dockSelection, inspectorVisible]);
   const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
   const explorerNodeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.nodeIds ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
 
@@ -666,7 +672,8 @@ export function Canvas({
       data-document={nodes.length === 0 ? "empty" : "loaded"}
       data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
       data-presentation={presentedNodeId === null ? undefined : "on"}
-      data-explorer={explorerVisible ? "open" : "closed"}
+      data-explorer={explorerVisible && !inspectorVisible ? "open" : "closed"}
+      data-inspector={inspectorVisible ? "open" : "closed"}
     >
       <div className="canvas-workspace">
       <div className="canvas-map">
@@ -703,7 +710,7 @@ export function Canvas({
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <div className="canvas-map-nav__top">
             <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; setExplorerOpen(true); }}>Connections</button> : null}
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); onSelect(null); setExplorerOpen(true); }}>Connections</button> : null}
           </div>
           <div className="canvas-map-nav__actions">
           </div>
@@ -916,9 +923,9 @@ export function Canvas({
           />
         )}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
-        <OverlayAnchor>
+        {dockSelection ? null : <OverlayAnchor>
           {selectionOverlay}
-        </OverlayAnchor>
+        </OverlayAnchor>}
       </ReactFlow>
 
 
@@ -1073,7 +1080,7 @@ export function Canvas({
       ) : null}
       </div>
       </div>
-      {explorerVisible ? (
+      {inspectorVisible ? <div className="design-inspector" data-testid="design-inspector">{selectionOverlay}</div> : explorerVisible ? (
         <ConnectionExplorer
           nodes={nodes}
           edges={edges}
