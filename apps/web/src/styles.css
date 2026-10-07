@@ -3926,3 +3926,18 @@ p {
 .app[data-view="design"] .canvas-host__empty-card .templates { display: none; }
 .app[data-view="design"] .first-run__title { font-size: var(--text-xl); }
 .app[data-view="design"] .first-run__mark { display: none; }
+
+/* A purposeful folded shelf, with a quieter drafting toolbar. */
+.parts-rail { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding-block: var(--space-4); border-inline-end: 1px solid var(--color-border); background: var(--color-surface); }
+.parts-rail button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); cursor: pointer; }
+.parts-rail button:hover { background: var(--color-surface-hover); color: var(--color-accent); }
+.parts-rail span { writing-mode: vertical-rl; color: var(--color-text-muted); font-size: var(--text-xs); letter-spacing: 0.08em; }
+@media (min-width: 861px) {
+ .app[data-view="design"] .app__stage[data-library="closed"], .app[data-view="design"] .app__stage[data-library="closed"]:has(.canvas-toolbar) { grid-template-columns: 56px minmax(0, 1fr); }
+}
+@media (max-width: 860px) { .parts-rail { position: absolute; inset-inline-start: 0; inset-block-start: var(--space-3); z-index: var(--z-drawer); border: 0; background: transparent; padding: var(--space-2); } .parts-rail span { display: none; } }
+.app[data-view="design"] .component-library__item { border-color: transparent; background: transparent; }
+.app[data-view="design"] .component-library__item:hover { border-color: var(--color-border-strong); background: var(--color-surface-hover); }
+.app[data-view="design"] .component-library__head h2 { font-size: var(--text-sm); font-weight: 600; }
+.app[data-view="design"] .component-library__group h3 { color: var(--color-text-muted); font-size: var(--text-xs); }
+.app[data-view="design"] .canvas-toolbar { padding: var(--space-1); gap: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); }
