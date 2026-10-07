@@ -629,6 +629,7 @@ export function Canvas({
         data: {
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
+          quietLabels: dockSelection,
           focused: explorerEdgeIds.has(edge.id) || (selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
           contextMuted: followed === null && (explorerEdgeIds.size > 0
             ? !explorerEdgeIds.has(edge.id)
@@ -638,7 +639,7 @@ export function Canvas({
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),
-    [edges, routes, selection, followed, explorerEdgeIds],
+    [edges, routes, selection, followed, explorerEdgeIds, dockSelection],
   );
 
   /**

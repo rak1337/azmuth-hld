@@ -3895,3 +3895,8 @@ p {
 
 /* Dense diagrams reveal a selected route without a wall of equally loud background wires. */
 .app[data-view="design"] .canvas-host[data-links="quiet"] .graph-edge__path:not([data-selected="true"]) { opacity: 0.3; }
+
+/* Overview names take the available card height instead of losing a third line to metadata. */
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label { -webkit-line-clamp: 3; line-height: 1.1; text-wrap: pretty; font-size: clamp(var(--text-sm), calc(var(--text-xs) * var(--node-label-scale)), calc(var(--text-lg) * 1.1)); }
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon { width: 22px; height: 22px; }
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__kind { display: none; }
