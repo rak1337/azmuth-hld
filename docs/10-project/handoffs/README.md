@@ -160,3 +160,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-048 rework](2026-10-07-ui048-rework.md): visual composition.
 
 - [UI-049 studio](2026-10-07-ui049-studio.md): cohesive Design visual pass.
+
+- [Design reset](2026-10-07-design-reset.md): icon-first replacement under user workflow override.
