@@ -137,3 +137,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-035 pre-code](2026-10-07-ui035-pre-code.md) — bounded hyphenation prototype.
 
 - [UI-036 pre-code review](2026-10-07-ui036-pre-code.md) — reference-led simplification plan.
+
+- [UI-036 camera amendment](2026-10-07-ui036-camera-amendment.md) — automatic fit/manual view distinction.
