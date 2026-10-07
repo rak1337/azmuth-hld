@@ -177,3 +177,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-043 exact scoped review](2026-10-07-ui043-post-code.md): candidate a980094; precise wire picking.
 
 - [UI-044 pre-code](2026-10-07-ui044-pre-code.md): direct placement plan.
+
+- [UI-044 post-code](2026-10-07-ui044-post-code.md): exact dc1f30c approval.
