@@ -113,3 +113,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-044](UI-044.md): direct drag placement and quieter tools.
 
 - [UI-045](UI-045.md): design studio first.
+
+- [UI-046](UI-046.md): default names on add.
