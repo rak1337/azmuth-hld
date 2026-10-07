@@ -362,9 +362,9 @@ export function Canvas({
   }, [applyViewport, layout, edges, routes]);
 
   const applyEntryView = useCallback(() => {
-    if (needsReadingView()) applyReadingView();
-    else applyFit();
-  }, [needsReadingView, applyReadingView, applyFit]);
+    // Establish the whole system first; reading and component exploration are explicit actions.
+    applyFit();
+  }, [applyFit]);
 
   // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
   const applyFitRef = useRef<(() => void) | null>(null);

@@ -64,7 +64,7 @@ async function expectOverviewHeadings(page: import("@playwright/test").Page) {
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
-  test(`video platform opens at reading scale and returns to overview at ${viewport.width}`, async ({ page }) => {
+  test(`video platform opens as a whole system, then supports reading and overview at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     if (viewport.width === 1280) await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
@@ -74,6 +74,21 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     if (await dismiss.isVisible()) await dismiss.click();
     await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
+    await expectOverviewHeadings(page);
+    const drawing = (await page.getByTestId("canvas-surface").boundingBox())!;
+    for (const card of await page.locator(".graph-node").all()) {
+      const box = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(drawing.x);
+      expect(box.y).toBeGreaterThanOrEqual(drawing.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(drawing.x + drawing.width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(drawing.y + drawing.height + 1);
+    }
+    await page.screenshot({ path: join(evidence, `video-entry-${viewport.width}-dark.png`) });
+    await page.getByTestId("theme-toggle").click();
+    await expectOverviewHeadings(page);
+    await page.screenshot({ path: join(evidence, `video-entry-${viewport.width}-light.png`) });
+    await page.getByTestId("theme-toggle").click();
+    await page.getByRole("button", { name: "Read from start", exact: true }).click();
     await expectReadingHeadings(page);
     const nodePositions = await page.locator(".react-flow__node").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform));
     const links = page.locator('.graph-edge__path:not([data-selected="true"])');

@@ -56,6 +56,7 @@ for (const width of [1440, 1280]) test(`selected reading card remains in drawing
   await page.goto("/");
   await page.getByTestId("template-graph-arch-video-platform").click();
   await expect(page.locator(".graph-node")).toHaveCount(25);
+  await page.getByRole("button", { name: "Read from start", exact: true }).click();
   const positions = await page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
   await page.getByText("Creator studio", { exact: true }).click();
   await expect(page.getByTestId("design-inspector")).toBeVisible();
