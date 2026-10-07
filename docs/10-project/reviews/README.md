@@ -139,3 +139,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-036 pre-code review](2026-10-07-ui036-pre-code.md) — reference-led simplification plan.
 
 - [UI-036 camera amendment](2026-10-07-ui036-camera-amendment.md) — automatic fit/manual view distinction.
+
+- [UI-036 post-code review](2026-10-07-ui036-post-code.md) — exact scoped approval and combined evidence.
