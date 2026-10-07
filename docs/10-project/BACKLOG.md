@@ -99,4 +99,4 @@ not automatically ready work.
 
 - [UI-044](tasks/UI-044.md): direct component placement integrated dc1f30c via31fcfac.
 
-- [UI-045](tasks/UI-045.md): design studio first, in progress.
+- [UI-045](tasks/UI-045.md): design studio first integrated950cc11 via5b61c05.
