@@ -154,3 +154,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-045 integrated studio](2026-10-07-ui045-main-verification.md): flow-first preview.
 
 - [UI-046 default names](2026-10-07-ui046-default-names.md): later rename only.
+
+- [UI-047 rail](2026-10-07-ui047-rail.md): collapsible shelf.
