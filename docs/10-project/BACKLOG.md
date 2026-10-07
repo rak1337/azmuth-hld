@@ -89,4 +89,4 @@ not automatically ready work.
 
 - [UI-039](tasks/UI-039.md): visible start/shell/component redesign.
 
-- [UI-040](tasks/UI-040.md): direct canvas adding, naming, wiring; dark only. Top priority.
+- [UI-040](tasks/UI-040.md): direct canvas adding, naming, wiring and dark only integrated with scoped approval; composition remains next.
