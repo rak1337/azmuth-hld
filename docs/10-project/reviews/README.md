@@ -167,3 +167,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-041 editing amendment](2026-10-07-ui041-editing-amendment.md).
 
 - [UI-041 scoped post-code review](2026-10-07-ui041-post-code.md).
+
+- [UI-042 pre-code review](2026-10-07-ui042-pre-code.md).

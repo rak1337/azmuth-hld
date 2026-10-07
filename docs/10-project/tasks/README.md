@@ -105,3 +105,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-040 tasks](UI-040.md).
 
 - [UI-041 balanced composition](UI-041.md).
+
+- [UI-042 canvas reading](UI-042.md).
