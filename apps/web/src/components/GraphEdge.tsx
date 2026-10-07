@@ -1,5 +1,5 @@
 import { useState } from "react";
-/** Quiet relationship paths; labels appear for selection, focus or pointer hover. */
+/** Quiet relationship paths; labels appear only on the wire being inspected. */
 
 import { BaseEdge, EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
 
@@ -10,6 +10,8 @@ export interface GraphEdgeRoute extends Record<string, unknown> {
   readonly route: EdgeRoute;
   readonly label: string;
   readonly focused?: boolean;
+  /** Design keeps labels local to the inspected wire; Simulate retains focused-route labels. */
+  readonly quietLabels?: boolean;
   /** Selection-only reading cue; pointer hover can reveal a quiet relationship. */
   readonly contextMuted?: boolean;
   /** Whether the edge is off the followed request's path, and is drawn at 4%. */
@@ -28,6 +30,7 @@ export function GraphEdge({
 }: EdgeProps<Edge<GraphEdgeRoute>>) {
   const [hovered, setHovered] = useState(false);
   const visible = selected || data?.focused === true || hovered;
+  const showLabel = selected || hovered || (data?.quietLabels !== true && data?.focused === true);
   const route: EdgeRoute = data?.route ?? { usesChannel: false, channelY: sourceY, stub: 0 };
   const points = orthogonalPoints({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
   const path = orthogonalPath(points);
@@ -48,7 +51,7 @@ export function GraphEdge({
         data-dimmed={data?.dimmed === true ? "true" : undefined}
         markerEnd="url(#azmuth-hld-arrow)"
       />
-      {visible ? <EdgeLabelRenderer>
+      {showLabel ? <EdgeLabelRenderer>
         <div
           className="graph-edge__label"
           data-selected={visible ? "true" : undefined}
