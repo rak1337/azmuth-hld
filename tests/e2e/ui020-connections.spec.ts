@@ -57,6 +57,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       expect(box.x + box.width).toBeLessThanOrEqual(overviewDrawing.x + overviewDrawing.width + 1);
       expect(box.y + box.height).toBeLessThanOrEqual(overviewDrawing.y + overviewDrawing.height + 1);
     }
+    await page.getByTestId("connection-explorer").getByLabel("To", { exact: true }).selectOption("dns-edge");
     await page.getByTestId("connection-explorer").getByRole("button", { name: "Public name service", exact: true }).click();
     await expect.poll(async () => (await camera(page)).zoom).toBeGreaterThanOrEqual(1);
     await expect(page.getByTestId("design-inspector")).toBeVisible();
