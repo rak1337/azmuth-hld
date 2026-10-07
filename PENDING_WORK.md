@@ -2,6 +2,8 @@
 
 **Status:** active. Updated 2026-10-07. Start with the handoff named in `PROJECT_STATE.yaml`. Completed implementation and verification history lives in `docs/10-project/`, not this queue.
 
+Icon-first Design reset implemented; remaining priority is cohesive wiring and dense composition, not simulation.
+
 **Priority override:** UI rework first; pause all other queue items until the Design experience is cohesive. UI-048 adds icon-chip cards and bottom drafting tools; UI-049 unifies header, parts shelf, cards, canvas and centred tools. Broader visual approval and responsive/dense coverage remain open.
 
 ## Remaining work
