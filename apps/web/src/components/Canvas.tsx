@@ -1152,8 +1152,8 @@ export function Canvas({
           <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
             <div className="first-run__intro">
               <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
-              <h2 id="first-run-title" className="first-run__title">Start a system</h2>
-              <p className="first-run__body">Build your diagram, then explore how it behaves.</p>
+              <h2 id="first-run-title" className="first-run__title">Build your flow</h2>
+              <p className="first-run__body">Drag a part from the library. Name it on the canvas. Wire the ports.</p>
               <div className="first-run__actions">
                 <button type="button" className="start-choice" onClick={onAddNode}>
                   <Icon name="plus" size={22} />
