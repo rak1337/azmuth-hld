@@ -158,3 +158,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-047 rail](2026-10-07-ui047-rail.md): collapsible shelf.
 
 - [UI-048 rework](2026-10-07-ui048-rework.md): visual composition.
+
+- [UI-049 studio](2026-10-07-ui049-studio.md): cohesive Design visual pass.
