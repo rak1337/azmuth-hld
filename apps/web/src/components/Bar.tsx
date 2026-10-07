@@ -120,6 +120,7 @@ export function Bar({
       <details className="bar__menu" ref={menuRef} onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
+          event.stopPropagation();
           menuRef.current!.open = false;
           menuRef.current!.querySelector("summary")?.focus();
         }
