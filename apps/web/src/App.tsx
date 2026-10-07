@@ -283,7 +283,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const handleAddNode = useCallback(
     (kind: NodeKind, dropPosition?: Point) => {
       setDetailsOpen(false);
-      setNamingNewComponent(true);
+      setNamingNewComponent(false);
       setPaletteOpen(false);
       const centre = dropPosition ?? viewportCentreRef.current?.();
       // Add near the current view, taking the first free slot instead of covering a card.
