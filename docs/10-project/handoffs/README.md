@@ -150,3 +150,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-044 integrated](2026-10-07-ui044-main-verification.md): direct placement and quiet toolbar.
 
 - [UI-045 candidate](2026-10-07-ui045-integration.md): studio packet.
+
+- [UI-045 integrated studio](2026-10-07-ui045-main-verification.md): flow-first preview.
