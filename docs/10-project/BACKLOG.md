@@ -93,4 +93,4 @@ not automatically ready work.
 
 - [UI-041](tasks/UI-041.md): balanced loaded-graph composition integrated; route/name refinements remain.
 
-- [UI-042](tasks/UI-042.md): quiet routes and readable names, in progress.
+- [UI-042](tasks/UI-042.md): contextual wire labels and readable overview names integrated; dense route ambiguity remains.

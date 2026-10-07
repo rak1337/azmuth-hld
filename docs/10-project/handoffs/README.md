@@ -138,3 +138,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-041 integrated balanced composition](2026-10-07-ui041-main-verification.md).
 
 - [UI-042 contextual routes and names integration](2026-10-07-ui042-integration.md).
+
+- [UI-042 integrated contextual routes and names](2026-10-07-ui042-main-verification.md).
