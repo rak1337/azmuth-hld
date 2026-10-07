@@ -9,16 +9,16 @@
     "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 is integrated; UI-031 narrow walkthrough and stable camera is the latest scoped UI integration. User2026-10-07 explicitly prioritizes reference-led clean UI and separate Design/Simulate workspaces (UI-036); UI-035 paused behind composition. UI-037 requested Design detail panel continues this composition scope.",
+    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. REPO-005 is integrated; UI-031 narrow walkthrough and stable camera is the latest scoped UI integration. User2026-10-07 explicitly prioritizes reference-led clean UI and separate Design/Simulate workspaces (UI-036); UI-035 paused behind composition. UI-037 requested Design detail panel continues this composition scope. UI-038 whole-system entry continues composition scope.",
     "deferred": "Further KNOW-001 work, repository ingestion, telemetry, digital twin, 3D, billing, deployment and public exposure require separate authorization. No cloud resources.",
     "owner": "Codex owns implementation and integration under the user's 2026-10-07 continuation. The user plans to select a local model later; ownership on resumption follows current user direction and the handoff."
   },
   "status": {
     "last_updated": "2026-10-07",
-    "health": "UI-037 integrated;125 Chromium journeys and main dock smoke passed; overall visual parity remains open"
+    "health": "UI-038 whole-system entry approved plan; root UI-037 preview preserved"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
-  "current_task": "UI-037",
+  "current_task": "UI-038",
   "pending_work": "PENDING_WORK.md",
   "review_status": {
     "current_stack_review": "docs/10-project/reviews/2026-09-28-current-stack-rereview.md",
