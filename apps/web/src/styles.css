@@ -3988,3 +3988,30 @@ p {
 .app[data-view="design"] .canvas-toolbar .canvas-actions__trigger { border-radius: var(--radius-full); }
 .app[data-view="design"] .first-run__title { font-size: var(--text-2xl); font-weight: var(--weight-semibold); letter-spacing: -0.04em; }
 @media (max-width: 860px) { .app[data-view="design"] .studio-wordmark span { display: none; } .app[data-view="design"] .bar__brand { gap: var(--space-2); } .app[data-view="design"] .bar__title { border: 0; padding: 0; } }
+
+/* Design reset: parts list, icon-first diagram, minimal drafting chrome. */
+.app[data-view="design"] .bar__command { display: none; }
+.app[data-view="design"] .studio-wordmark span { display: none; }
+.app[data-view="design"] .bar__view-switch { background: transparent; border: 0; }
+.app[data-view="design"] .component-library__group { display: flex; flex-direction: column; gap: var(--space-1); }
+.app[data-view="design"] .component-library__group h3 { margin-block: var(--space-4) var(--space-2); font-size: var(--text-xs); letter-spacing: normal; text-transform: none; }
+.app[data-view="design"] .component-library__item { flex-direction: row; justify-content: flex-start; min-height: 40px; gap: var(--space-3); padding: var(--space-2) var(--space-3); margin: 0; border: 0; background: transparent; text-align: start; font-size: var(--text-sm); color: var(--color-text-muted); }
+.app[data-view="design"] .component-library__item:hover { background: var(--color-surface-hover); }
+.app[data-view="design"] .component-library__icon { width: 28px; height: 28px; background: transparent; }
+.app[data-view="design"] .component-library__head { border: 0; padding-block-end: var(--space-2); }
+.app[data-view="design"] .component-library__head h2 { font-size: var(--text-base); }
+.app[data-view="design"] .component-library__head p { display: none; }
+.app[data-view="design"] .component-library__search { margin-block: var(--space-2); }
+.app[data-view="design"] .graph-node { background: var(--color-canvas); border: 0; box-shadow: none; border-radius: var(--radius-md); padding: var(--space-2); }
+.app[data-view="design"] .graph-node__head { flex-direction: column; gap: var(--space-2); text-align: center; }
+.app[data-view="design"] .graph-node__identity { width: 100%; align-items: center; text-align: center; }
+.app[data-view="design"] .graph-node__icon, .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon { width: 32px; height: 32px; border: 0; background: var(--node-accent-soft); border-radius: var(--radius-md); }
+.app[data-view="design"] .graph-node__label { font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.2; }
+.app[data-view="design"] .graph-node__kind, .app[data-view="design"] .graph-node__detail { display: none; }
+.app[data-view="design"] .graph-node__summary { position: absolute; inset-inline-end: var(--space-2); inset-block-end: var(--space-2); }
+.app[data-view="design"] .canvas-host { background-image: none; }
+.app[data-view="design"] .canvas-toolbar { box-shadow: var(--shadow-border); background: var(--color-surface); border: 0; border-radius: var(--radius-md); }
+.app[data-view="design"] .canvas-toolbar > .ui-button:first-of-type { display: none; }
+.app[data-view="design"] .canvas-group { color: var(--color-text-faint); font-size: var(--text-xs); }
+.app[data-view="design"] .react-flow__node.selected .graph-node { box-shadow: 0 0 0 1px var(--node-accent); background: var(--color-surface); }
+.app[data-view="design"] .graph-node:hover { background: var(--color-surface); }
