@@ -46,6 +46,23 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     const trigger = page.getByRole("button", { name: "Connections", exact: true });
     await expect(trigger).toBeVisible();
+    // Overview adapts to a requested rail; choosing a component enters readable detail.
+    await trigger.click();
+    await expect(page.getByTestId("connection-explorer")).toBeVisible();
+    const overviewDrawing = (await page.getByTestId("canvas-surface").boundingBox())!;
+    for (const card of await page.locator(".graph-node").all()) {
+      const box = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(overviewDrawing.x);
+      expect(box.y).toBeGreaterThanOrEqual(overviewDrawing.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(overviewDrawing.x + overviewDrawing.width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(overviewDrawing.y + overviewDrawing.height + 1);
+    }
+    await page.getByTestId("connection-explorer").getByRole("button", { name: "Public name service", exact: true }).click();
+    await expect.poll(async () => (await camera(page)).zoom).toBeGreaterThanOrEqual(1);
+    await expect(page.getByTestId("design-inspector")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Read from start", exact: true }).click();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     const beforeDock = await camera(page);
     const flowElement = await page.locator(".react-flow__viewport").elementHandle();
     await trigger.focus();

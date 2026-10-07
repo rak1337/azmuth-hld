@@ -1111,7 +1111,8 @@ export function Canvas({
             const host = hostRef.current;
             const instance = instanceRef.current;
             if (point !== undefined && host !== null && instance !== null) {
-              const zoom = instance.getViewport().zoom;
+              const zoom = Math.max(1, instance.getViewport().zoom);
+              userMovedViewportRef.current = true;
               applyViewport({
                 x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
                 y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
