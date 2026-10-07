@@ -878,6 +878,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   return (
     <div className="app" data-view={viewMode}>
       <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
+        {viewMode === "design" && !libraryOpen ? <nav className="parts-rail" aria-label="Parts library"><button type="button" aria-label="Expand components" title="Expand components" onClick={() => setLibraryOpen(true)}><Icon name="plus" size={20} /></button><span>Parts</span></nav> : null}
         <ComponentLibrary open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
         <div className="app__canvas">
         <Canvas
