@@ -187,3 +187,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-046 pre-code](2026-10-07-ui046-pre-code.md): default naming.
 
 - [UI-046 post-code](2026-10-07-ui046-post-code.md): exact default-name approval.
+
+- [UI-047 pre-code](2026-10-07-ui047-pre-code.md): rail plan.
