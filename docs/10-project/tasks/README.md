@@ -119,3 +119,5 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 - [UI-047](UI-047.md): collapsible parts rail.
 
 - [UI-048](UI-048.md): cohesive visual rework first.
+
+- [UI-049](UI-049.md): studio overhaul.
