@@ -73,6 +73,7 @@ export function ShortcutSheet({ open, onClose, viewMode = "simulate" }: Shortcut
             { title: "Drawing", items: [
               { keys: "A or /", what: "open the parts drawer" },
               { keys: "N / double-click canvas", what: "pick a component at the drawing point in Select mode" },
+              { keys: "Tab to ports · Enter / Space", what: "choose an output, then an input to connect" },
               { keys: "Drag port to empty canvas", what: "add a connected component upstream or downstream" },
               { keys: "V", what: "select and move components" },
               { keys: "H", what: "pan the canvas" },

@@ -11,7 +11,7 @@
  */
 
 import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -20,6 +20,13 @@ import { NODE_KIND_CAPTIONS } from "../graph/model";
 import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
 import { useSimulation } from "../sim/SimulationProvider";
 import type { FrameStation } from "../sim/frame";
+
+/** Keyboard activation follows React Flow's existing click-to-connect path and validation. */
+function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault(); event.stopPropagation(); event.currentTarget.click();
+  }
+}
 
 /** Live per-node figures a run supplies. UI-003 owns the producer of this value. */
 export interface NodeStateSummary {
@@ -141,7 +148,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
       data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
       style={style}
     >
-      <Handle isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="target" position={Position.Left} title="Incoming connection · click or drag from another component" />
+      <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Incoming connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="target" position={Position.Left} title="Incoming connection · click or drag from another component" />
       <div className="graph-node__head">
         <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
         <div className="graph-node__identity">
@@ -173,7 +180,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
       </div>
       {selected && data.onConfigure !== undefined && !renaming && !data.naming ? <button type="button" className="graph-node__configure nodrag nopan"
         aria-label={`Configure ${data.label}`} title="Advanced settings" onClick={(event) => { event.stopPropagation(); data.onConfigure?.(id); }}><Icon name="sliders" size={14} /></button> : null}
-      <Handle isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
+      <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Outgoing connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
     </div>
   );
 }
