@@ -1,3 +1,4 @@
+import { QuickAdd } from "./QuickAdd";
 import { DesignTools, type DrawingTool } from "./DesignTools";
 import { NODE_FAMILIES, FAMILY_MEMBERS, NODE_KIND_ICONS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
@@ -290,6 +291,9 @@ export function Canvas({
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
+  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point } | null>(null);
+  const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { setQuickAdd(null); }, [dockSelection, drawingTool]);
   const [groupSelection, setGroupSelection] = useState<readonly NodeId[] | null>(null);
   useEffect(() => { setGroupSelection(null); }, [selection, dockSelection]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -978,7 +982,16 @@ export function Canvas({
       <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
 
       </div> : null}
-      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}
+      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef} tabIndex={-1}
+        onDoubleClickCapture={event => {
+          if (!dockSelection || drawingTool !== "select" || onPlaceNode === undefined || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
+          const rect = hostRef.current?.getBoundingClientRect();
+          const instance = instanceRef.current;
+          if (rect === undefined || instance === null) return;
+          event.preventDefault(); event.stopPropagation();
+          const at = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 340, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+        }}
         onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
         onDrop={(event) => {
           if (!dockSelection) return;
@@ -1210,6 +1223,7 @@ export function Canvas({
       </ReactFlow>
 
 
+      {dockSelection && quickAdd !== null ? <QuickAdd x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} onAdd={kind => { onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
       {wirePicker === null ? null : <div ref={wirePickerRef} className="wire-picker nodrag nopan" role="dialog" aria-label="Choose connection"
         style={{ left: wirePicker.x, top: wirePicker.y }} onKeyDown={(event) => {
           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeWirePicker(wirePicker.restoreId); }
@@ -1264,7 +1278,13 @@ export function Canvas({
                 role="menuitem"
                 data-testid="canvas-menu-add"
                 onClick={() => {
-                  onOpenPalette();
+                  if (dockSelection && onPlaceNode !== undefined && instanceRef.current !== null) {
+                    const rect = hostRef.current?.getBoundingClientRect();
+                    if (rect !== undefined) {
+                      const at = instanceRef.current.screenToFlowPosition({ x: rect.x + menu.x, y: rect.y + menu.y });
+                      setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, menu.x)), y: Math.max(8, Math.min(rect.height - 340, menu.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+                    }
+                  } else onOpenPalette();
                   setMenu(null);
                 }}
               >
