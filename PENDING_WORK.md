@@ -1,11 +1,11 @@
 # Pending work
 
-**Status:** active. Updated 2026-10-08. The persistent Design rework goal is active. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
+**Status:** active. Updated 2026-10-09. The persistent Design rework goal is active. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
 
 ## Design rework acceptance
 
 1. **Visual acceptance:** compare the live empty, sparse and dense canvases against the recorded three reference screenshots. Continue refining composition, component identity, crossings and spacing. User acceptance remains open; implementation alone is not acceptance.
-2. **Remaining interaction evidence:** exercise extreme custom names, touch wiring, keyboard/screen-reader access and reduced-motion behavior. Distinguish implemented behavior from exercised behavior.
+2. **Remaining interaction evidence:** exercise touch wiring, remaining keyboard/screen-reader access and reduced-motion behavior. Extreme Unicode/unbroken names and Space activation of inline rename have been checked. Distinguish implemented behavior from exercised behavior.
 3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Verify the final combined candidate with appropriate focused checks and major browser journeys; cover remaining Simulate interactions beyond the verified supported-example run/playback and return to Design. Avoid repeated broad suites after minor styling changes.
 4. **Exact-candidate review:** inspect the final diff and evidence in a distinct review pass, record findings and resolve them. No approval or DONE until applicable acceptance evidence and review are complete.
 
