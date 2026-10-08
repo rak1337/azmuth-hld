@@ -206,3 +206,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Keyboard review continuation](2026-10-09-keyboard-review.md).
 
 - [Composition and combined candidate audit](2026-10-09-composition-audit.md).
+
+- [Dense wire corridors](2026-10-09-wire-corridors.md).
