@@ -91,7 +91,7 @@ function benchmarkNodeCount(search: string): number | null {
 function seedEditorState(): EditorState {
   const count = benchmarkNodeCount(window.location.search);
   if (count !== null) return createEditorState(createSeededGraph(count));
-  const retained = import.meta.hot?.data.editorState as EditorState | undefined;
+  const retained = import.meta.hot?.data?.editorState as EditorState | undefined;
   if (retained !== undefined) return retained;
   if (import.meta.env.DEV) {
     try { const draft = readDevelopmentDraft(window.sessionStorage); if (draft !== undefined) return draft; } catch { /* Storage may be unavailable. */ }
@@ -142,7 +142,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   // Development refreshes retain the drawing while the user watches UI changes.
   // Recovery is tab-scoped and development-only; explicit saved documents are untouched.
   useEffect(() => {
-    if (import.meta.hot !== undefined) import.meta.hot.data.editorState = editor;
+    if (import.meta.hot?.data !== undefined) import.meta.hot.data.editorState = editor;
     if (import.meta.env.DEV && benchmarkNodeCount(window.location.search) === null) {
       try { writeDevelopmentDraft(window.sessionStorage, editor); } catch { /* Keep drawing if storage is disabled. */ }
     }
