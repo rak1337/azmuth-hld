@@ -188,3 +188,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Complete connection visibility](2026-10-08-connection-visibility.md).
 
 - [Context menu keyboard access](2026-10-08-menu-access.md).
+
+- [Deterministic Shift selection](2026-10-08-shift-selection.md).
