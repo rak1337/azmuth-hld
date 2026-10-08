@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
 import { FAMILY_MEMBERS, NODE_FAMILIES, NODE_KIND_ICONS } from "../graph/families";
+import { ESSENTIAL_COMPONENTS } from "../graph/componentCatalog";
 import { NODE_KIND_LABELS } from "../graph/model";
 
-const kinds = NODE_FAMILIES.flatMap(family => FAMILY_MEMBERS[family]);
+const kinds = [...ESSENTIAL_COMPONENTS, ...NODE_FAMILIES.flatMap(family => FAMILY_MEMBERS[family]).filter(kind => !ESSENTIAL_COMPONENTS.includes(kind))];
 
 /** A transient picker at the drawing point; naming and configuration stay optional. */
 export function QuickAdd({ x, y, sourceName, reverse, allowed, onAdd, onClose }: {
@@ -16,7 +17,8 @@ export function QuickAdd({ x, y, sourceName, reverse, allowed, onAdd, onClose }:
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const matches = kinds.filter(kind => (allowed?.(kind) ?? true) && NODE_KIND_LABELS[kind].toLowerCase().includes(query.trim().toLowerCase()));
+  const needle = query.trim().toLowerCase().replaceAll("_", " ");
+  const matches = kinds.filter(kind => (allowed?.(kind) ?? true) && (NODE_KIND_LABELS[kind].toLowerCase().includes(needle) || kind.replaceAll("_", " ").includes(needle)));
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => {
     const dismiss = (event: PointerEvent) => { if (event.target instanceof Element && !root.current?.contains(event.target)) onClose(); };
