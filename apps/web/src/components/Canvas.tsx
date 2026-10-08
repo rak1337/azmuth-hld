@@ -45,7 +45,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -317,6 +317,22 @@ export function Canvas({
     | null
   >(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (menu === null || contextMenuRef.current === null || hostRef.current === null) return;
+    const element = contextMenuRef.current;
+    const clamp = () => {
+      const host = hostRef.current?.getBoundingClientRect();
+      if (host === undefined) return;
+      const box = element.getBoundingClientRect();
+      const x = Math.max(8, Math.min(menu.x, host.width - box.width - 8));
+      const y = Math.max(8, Math.min(menu.y, host.height - box.height - 8));
+      element.style.transform = `translate(${x - menu.x}px, ${y - menu.y}px)`;
+    };
+    clamp();
+    const observer = new ResizeObserver(clamp);
+    observer.observe(hostRef.current); observer.observe(element);
+    return () => observer.disconnect();
+  }, [menu]);
   useEffect(() => {
     if (menu === null) return;
     contextMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();

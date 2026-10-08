@@ -287,14 +287,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   // highlights it without changing what the overlay edits.
   useEffect(() => {
     const station = simulationState.selectedStationId;
-    if (station === null) {
+    if (viewMode !== "simulate" || station === null) {
       return;
     }
     if (editor.selection?.kind === "node" && editor.selection.id === station) {
       return;
     }
     dispatch({ type: "node/select", id: station });
-  }, [editor.selection, simulationState.selectedStationId]);
+  }, [editor.selection, simulationState.selectedStationId, viewMode]);
 
   const handleAddNode = useCallback(
     (kind: NodeKind, dropPosition?: Point) => {
