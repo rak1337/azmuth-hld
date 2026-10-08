@@ -157,3 +157,6 @@
 .quick-add__list p{padding:12px;color:#aab3c5;font-size:12px}
 .quick-add__hint{display:flex;gap:14px;padding:9px 12px;border-top:1px solid #343a46;color:#8c96a9;font-size:10px}
 .quick-add__source{padding:10px 12px 0;color:#939eb2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quick-add__source strong{color:#d9d1f5;font-weight:500}
+.flow-extension-preview{position:absolute;overflow:visible;pointer-events:none;z-index:1001}
+.flow-extension-preview path{fill:none;stroke:#b5a0fa;stroke-width:2;stroke-dasharray:6 5}
+.flow-extension-preview rect{fill:#b5a0fa0c;stroke:#b5a0fa99;stroke-width:1.5;stroke-dasharray:5 5}

@@ -61,7 +61,7 @@ import {
 
 /** Everything the reducer accepts. */
 export type EditorAction =
-  | { readonly type: "node/extend"; readonly source: NodeId; readonly kind: NodeKind; readonly position: Point }
+  | { readonly type: "node/extend"; readonly reverse?: boolean; readonly source: NodeId; readonly kind: NodeKind; readonly position: Point }
   | { readonly type: "node/add"; readonly kind: NodeKind; readonly position?: Point }
   | { readonly type: "node/rename"; readonly id: NodeId; readonly label: string }
   | { readonly type: "node/changeKind"; readonly id: NodeId; readonly kind: NodeKind }
@@ -410,9 +410,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const added = editorReducer(state, { type: "node/add", kind: action.kind, position: action.position });
       if (added.notice !== null || added.selection?.kind !== "node") return refuse(state, added.notice ?? "Component could not be added.");
       const target = added.selection.id;
-      const relationship = relationshipForPair(added.document, action.source, target);
+      const from = action.reverse ? target : action.source;
+      const to = action.reverse ? action.source : target;
+      const relationship = relationshipForPair(added.document, from, to);
       if (relationship === null) return refuse(state, "These components cannot be connected.");
-      const wired = editorReducer(added, { type: "edge/add", source: action.source, target, relationship });
+      const wired = editorReducer(added, { type: "edge/add", source: from, target: to, relationship });
       if (wired.notice !== null) return refuse(state, wired.notice);
       return commit(state, { ...coreOf(wired), selection: { kind: "node", id: target } });
     }
