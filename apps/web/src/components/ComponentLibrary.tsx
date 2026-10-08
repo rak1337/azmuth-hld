@@ -1,6 +1,7 @@
 /** Searchable, always available System Graph vocabulary. The contract owns the kinds. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { ESSENTIAL_COMPONENTS } from "../graph/componentCatalog";
 import { TemplateList } from "./TemplatePicker";
 import type { Graph, NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -18,7 +19,6 @@ export interface ComponentLibraryProps {
   readonly onOpenTemplate?: (graph: Graph, label: string) => void;
 }
 
-const ESSENTIALS: readonly NodeKind[] = ["web_client", "load_balancer", "api_gateway", "service", "database", "cache", "queue", "object_storage"];
 
 export function ComponentLibrary({ open, focusRequest = 0, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
@@ -35,7 +35,7 @@ export function ComponentLibrary({ open, focusRequest = 0, onClose, onAdd, onOpe
   const groups = useMemo(() => NODE_FAMILIES.map((family) => ({
     family,
     members: FAMILY_MEMBERS[family].filter((kind) =>
-      needle.length > 0 ? NODE_KIND_LABELS[kind].toLowerCase().includes(needle) || kind.includes(needle) : category === "essentials" ? ESSENTIALS.includes(kind) : family === category,
+      needle.length > 0 ? NODE_KIND_LABELS[kind].toLowerCase().includes(needle) || kind.includes(needle) : category === "essentials" ? ESSENTIAL_COMPONENTS.includes(kind) : family === category,
     ),
   })).filter(({ members }) => members.length > 0), [needle, category]);
 
