@@ -932,7 +932,7 @@ export function Canvas({
       }}
       onKeyDownCapture={(event) => {
         if (!dockSelection || !(event.target instanceof Element)) return;
-        if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
+        if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"], button, summary, [role="dialog"], [role="menu"], [role="toolbar"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
           event.preventDefault(); event.stopPropagation(); onDeleteNodes(groupSelection); setGroupSelection(null); return;
         }
         if (drawingTool === "select" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .drawing-tools, .group-tools')) {
