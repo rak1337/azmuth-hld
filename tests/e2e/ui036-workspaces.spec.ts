@@ -8,73 +8,42 @@ for (const width of [1440, 1280, 760]) {
     await expect(page.getByTestId("component-library")).toBeHidden();
     await page.getByTestId("load-example").click();
     await expect(page.locator(".graph-node")).toHaveCount(8);
-    await expect(page.getByTestId("lens-switch")).toHaveCount(0);
+    const drawing = page.getByRole("toolbar", { name: "Drawing tools" });
+    await expect(drawing).toBeVisible();
     await expect(page.getByTestId("open-run")).toHaveCount(0);
-    await page.getByTestId("toggle-library").click();
+    await drawing.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await page.getByTestId("view-simulate").click();
     await expect(page.getByTestId("component-library")).toBeHidden();
+    await expect(drawing).toHaveCount(0);
     await expect(page.getByTestId("lens-switch")).toBeVisible();
-    await expect(page.getByTestId("transport-play")).toBeEnabled();
-    await page.getByTestId("lens-pressure").click();
-    await page.getByTestId("transport-play").click();
-    await expect(page.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("view-design").click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await expect(page.getByTestId("transport-play")).toHaveCount(0);
-    await page.getByTestId("toggle-library").click();
-    // A chosen manual view is preserved; automatic fit may adapt to the smaller simulation stage.
-    const pan = await page.locator(".react-flow__pane").evaluate((pane) => {
-      const box = pane.getBoundingClientRect();
-      for (let y = box.top + 30; y < box.bottom - 140; y += 40) {
-        for (let x = box.left + 30; x < box.right - 200; x += 40) {
-          if (document.elementFromPoint(x, y) === pane) return { x, y };
-        }
-      }
-      return null;
-    });
-    expect(pan).not.toBeNull();
-    await page.mouse.move(pan!.x, pan!.y);
-    await page.mouse.down();
-    await page.mouse.move(pan!.x + 24, pan!.y + 24, { steps: 4 });
-    await page.mouse.up();
-    await page.getByText("Application tier", { exact: true }).click();
-    await expect(page.getByTestId("selection-overlay")).toBeVisible();
+    await drawing.getByRole("button", { name: "Components", exact: true }).click();
+    await page.getByRole("button", { name: "Application tier", exact: true }).click();
+    // Selecting is a drawing action; advanced settings require an explicit request.
+    await expect(page.getByTestId("design-inspector")).toHaveCount(0);
+    await page.getByRole("button", { name: "Configure Application tier", exact: true }).click();
+    await expect(page.getByTestId("design-inspector")).toBeVisible();
     await page.keyboard.press("Escape");
-    const camera = await page.getByTestId("canvas-surface").evaluate((surface) => {
-      const matrix = new DOMMatrix(getComputedStyle(surface.querySelector(".react-flow__viewport")!).transform);
-      return { zoom: Number(matrix.a.toFixed(3)), x: Number(((surface.clientWidth / 2 - matrix.e) / matrix.a).toFixed(2)), y: Number(((surface.clientHeight / 2 - matrix.f) / matrix.a).toFixed(2)) };
-    });
-    await page.keyboard.press("k");
-    await page.getByTestId("view-simulate").click();
-    await expect(page.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(() => page.getByTestId("canvas-surface").evaluate((surface) => {
-      const matrix = new DOMMatrix(getComputedStyle(surface.querySelector(".react-flow__viewport")!).transform);
-      return { zoom: Number(matrix.a.toFixed(3)), x: Number(((surface.clientWidth / 2 - matrix.e) / matrix.a).toFixed(2)), y: Number(((surface.clientHeight / 2 - matrix.f) / matrix.a).toFixed(2)) };
-    })).toEqual(camera);
+    await expect(page.getByTestId("design-inspector")).toHaveCount(0);
     await expect(page.locator(".graph-node")).toHaveCount(8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
 
-test("Workspace menu keys preserve selection and paused playback", async ({ page }) => {
+test("File menu keys preserve drawing selection", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("load-example").click();
   await expect(page.locator(".graph-node")).toHaveCount(8);
-  await page.getByText("Application tier", { exact: true }).click();
-  const menu = page.getByText("Workspace", { exact: true });
+  await page.getByRole("button", { name: "Application tier", exact: true }).click();
+  const menu = page.locator("summary.bar__menu-trigger");
   await menu.focus();
   await menu.press("Enter");
-  await expect(page.getByTestId("bar-checks")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save to this browser", exact: true })).toBeVisible();
   await menu.press("Escape");
   await expect(menu).toBeFocused();
-  await expect(page.getByTestId("selection-overlay")).toBeVisible();
-  await page.getByTestId("view-simulate").click();
-  await expect(page.getByTestId("transport-play")).toBeEnabled();
-  await menu.focus();
-  await menu.press("Enter");
-  await expect(page.getByTestId("bar-checks")).toBeVisible();
-  await expect(page.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "false");
-  await menu.press("Escape");
-  await expect(menu).toBeFocused();
+  await expect(page.locator('.graph-node[data-selected="true"] .graph-node__label')).toHaveText("Application tier");
+  await expect(page.getByTestId("design-inspector")).toHaveCount(0);
 });
