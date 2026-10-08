@@ -200,3 +200,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Playable regression and build](2026-10-09-playable-regression.md).
 
 - [Picker accessible context and date correction](2026-10-08-picker-context.md).
+
+- [Name and keyboard continuation](2026-10-09-name-keyboard.md).
