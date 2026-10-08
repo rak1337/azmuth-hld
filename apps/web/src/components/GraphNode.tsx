@@ -157,7 +157,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
               }} />
           ) : <span className="graph-node__label" title={data.onRename === undefined ? data.label : `${data.label} · double-click to rename`}
             role={data.onRename === undefined ? undefined : "button"} tabIndex={data.onRename === undefined ? undefined : 0}
-            onKeyDown={(event) => { if (data.onRename !== undefined && (event.key === "Enter" || event.key === "F2")) { event.preventDefault(); event.stopPropagation(); setRenaming(true); } }}
+            onKeyDown={(event) => { if (data.onRename !== undefined && (event.key === "Enter" || event.key === " " || event.key === "F2")) { event.preventDefault(); event.stopPropagation(); setRenaming(true); } }}
             onDoubleClick={(event) => { if (data.onRename !== undefined) { event.stopPropagation(); setRenaming(true); } }}>{data.label}</span>}
           <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         </div>
