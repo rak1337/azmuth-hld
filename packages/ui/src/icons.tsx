@@ -48,6 +48,7 @@ export const ICON_NAMES = [
   "info",
   "sliders",
   "cursor",
+  "hand",
   "keyboard",
   "list",
   // UI-004 component vocabulary. One glyph per kind, so a WAF, a vector store and a training job are
@@ -180,6 +181,7 @@ export const ICON_PATHS: Record<IconName, readonly string[]> = {
   check: ["M20 6 9 17l-5-5"],
   info: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M12 16v-4", "M12 8h.01"],
   sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
+  hand: ["M8 12V6a2 2 0 0 1 4 0v6", "M12 12V4a2 2 0 0 1 4 0v8", "M16 12V7a2 2 0 0 1 4 0v9c0 4-2 6-6 6h-1c-2 0-3-1-4-2l-5-6a2 2 0 0 1 3-3l1 1", "M8 12v-1"],
   cursor: ["M3 3l7.1 18 2.4-7.5L20 11.1z"],
   keyboard: ["M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M7 10h.01", "M11 10h.01", "M15 10h.01", "M8 14h8"],
   // `list` is a plain list of rows. It deliberately no longer shares `queue`'s path: the toolbar draws
