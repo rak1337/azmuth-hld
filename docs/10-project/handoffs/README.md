@@ -208,3 +208,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Composition and combined candidate audit](2026-10-09-composition-audit.md).
 
 - [Dense wire corridors](2026-10-09-wire-corridors.md).
+
+- [Keyboard wiring ports](2026-10-09-keyboard-ports.md).
