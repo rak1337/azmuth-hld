@@ -211,3 +211,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-050 drawing-point picker evidence; no approval](2026-10-08-ui050-quick-add-evidence.md).
 
 - [UI-050 flow extension evidence; no approval](2026-10-08-ui050-extend-evidence.md).
+
+- [UI-050 bidirectional drawing evidence; no approval](2026-10-08-ui050-bidirectional-evidence.md).
