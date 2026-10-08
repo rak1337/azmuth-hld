@@ -196,3 +196,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Narrow flow extension](2026-10-08-narrow-extension.md).
 
 - [Quick picker keyboard activation](2026-10-08-picker-keyboard.md).
+
+- [Playable regression and build](2026-10-09-playable-regression.md).
