@@ -906,6 +906,18 @@ export function Canvas({
         if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
           event.preventDefault(); event.stopPropagation(); onDeleteNodes(groupSelection); setGroupSelection(null); return;
         }
+        if (drawingTool === "select" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .drawing-tools, .group-tools')) {
+          const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+          const ids = groupSelection ?? (selection?.kind === "node" ? [selection.id] : []);
+          if (direction !== undefined && ids.length > 0) {
+            event.preventDefault(); event.stopPropagation();
+            const distance = event.shiftKey ? 64 : 16;
+            const positions = Object.fromEntries(ids.flatMap(id => layout[id] === undefined ? [] : [[id, { x: layout[id]!.x + direction[0]! * distance, y: layout[id]!.y + direction[1]! * distance }]]));
+            if (ids.length > 1 && onMoveNodes !== undefined) onMoveNodes(positions);
+            else ids.forEach(id => { if (positions[id] !== undefined) onMoveNode(id, positions[id]!); });
+            return;
+          }
+        }
         const edge = (event.target as Element).closest(".react-flow__edge");
         const id = edge?.getAttribute("data-id");
         if (id !== null && id !== undefined && (event.key === "Enter" || event.key === " ")) {
