@@ -215,3 +215,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-050 bidirectional drawing evidence; no approval](2026-10-08-ui050-bidirectional-evidence.md).
 
 - [UI-050 keyboard placement evidence; no approval](2026-10-08-ui050-keyboard-placement-evidence.md).
+
+- [UI-050 combined evidence; no approval](2026-10-09-ui050-combined-evidence.md).
