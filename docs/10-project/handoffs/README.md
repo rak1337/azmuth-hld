@@ -210,3 +210,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Dense wire corridors](2026-10-09-wire-corridors.md).
 
 - [Keyboard wiring ports](2026-10-09-keyboard-ports.md).
+
+- [Acceptance audit continuation](2026-10-09-acceptance-audit.md).
