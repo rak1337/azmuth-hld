@@ -1,6 +1,6 @@
 # Pending work
 
-**Status:** active. Updated 2026-10-09. The persistent Design rework goal is active. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
+**Status:** blocked on external acceptance evidence. Updated 2026-10-09. The persistent Design rework goal is blocked pending visual feedback and device evidence; implementation is preserved. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
 
 ## Design rework acceptance
 
