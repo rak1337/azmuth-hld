@@ -6,7 +6,7 @@
 
 1. **Visual acceptance:** compare the live empty, sparse and dense canvases against the recorded three reference screenshots. Continue refining composition, component identity, crossings and spacing. User acceptance remains open; implementation alone is not acceptance.
 2. **Remaining interaction evidence:** exercise touch wiring, remaining keyboard/screen-reader access and reduced-motion behavior. Extreme Unicode/unbroken names and Space activation of inline rename have been checked. Distinguish implemented behavior from exercised behavior.
-3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Verify the final combined candidate with appropriate focused checks and major browser journeys; cover remaining Simulate interactions beyond the verified supported-example run/playback and return to Design. Avoid repeated broad suites after minor styling changes.
+3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Final product40ee215 build and28 focused checks passed. Complete remaining major browser journeys; cover remaining Simulate interactions beyond the verified supported-example run/playback and return to Design. Avoid repeated broad suites after minor styling changes.
 4. **Exact-candidate review:** inspect the final diff and evidence in a distinct review pass, record findings and resolve them. No approval or DONE until applicable acceptance evidence and review are complete.
 
 ## Separate project follow-ups
