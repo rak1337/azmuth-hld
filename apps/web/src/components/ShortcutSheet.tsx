@@ -79,6 +79,7 @@ export function ShortcutSheet({ open, onClose, viewMode = "simulate" }: Shortcut
               { keys: "F", what: "focus selected components or a connection" },
               { keys: "Hold Space", what: "pan temporarily; release to return" },
               { keys: "F2 / double-click", what: "rename a component inline" },
+              { keys: "Arrow keys / Shift+arrows", what: "move selected components one / four grid steps" },
               { keys: "Shift-drag", what: "select several components" },
               { keys: "⌘/Ctrl Z", what: "undo a document edit" },
               { keys: "Shift+Ctrl/⌘ Z", what: "redo it" },
