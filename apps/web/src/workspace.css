@@ -125,3 +125,10 @@
 .app[data-view="design"] .react-flow__handle.connectingto.valid::after { background:#c0afff; border-color:#c0afff; opacity:1; }
 .app[data-view="design"] .react-flow__handle.connectingto:not(.valid)::after { background:var(--color-error); border-color:var(--color-error); opacity:1; }
 .app[data-view="design"] .react-flow__handle.connectingto:not(.valid) { cursor:not-allowed; }
+
+.app[data-view="design"] .graph-node[data-connection-target="valid"] { border-color:#b7a4fa; opacity:1; box-shadow:0 0 0 2px #b7a4fa26,0 8px 24px #0005; }
+.app[data-view="design"] .graph-node[data-connection-target="valid"][data-connection-direction="source"] .react-flow__handle.target::after,
+.app[data-view="design"] .graph-node[data-connection-target="valid"][data-connection-direction="target"] .react-flow__handle.source::after { border-color:#c0afff; background:#c0afff; opacity:1; }
+.app[data-view="design"] .graph-node[data-connection-target="blocked"] { opacity:.35; }
+.app[data-view="design"] .graph-node[data-connection-target="source"] { opacity:1; }
+.app[data-view="design"] .graph-node__label { overflow-wrap:normal; word-break:normal; }
