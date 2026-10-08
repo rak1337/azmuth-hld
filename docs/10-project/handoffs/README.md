@@ -198,3 +198,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Quick picker keyboard activation](2026-10-08-picker-keyboard.md).
 
 - [Playable regression and build](2026-10-09-playable-regression.md).
+
+- [Picker accessible context and date correction](2026-10-08-picker-context.md).
