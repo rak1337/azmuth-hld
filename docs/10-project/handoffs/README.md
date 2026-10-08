@@ -218,3 +218,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Drawing-region toolbar](2026-10-09-map-toolbar.md).
 
 - [Final desktop acceptance boundary](2026-10-09-final-acceptance-boundary.md).
+
+- [Acceptance boundary revalidation 1](2026-10-09-acceptance-wait-1.md).
