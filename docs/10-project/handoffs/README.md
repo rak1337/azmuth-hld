@@ -216,3 +216,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Workspace journey reconciliation](2026-10-09-workspace-journey.md).
 
 - [Drawing-region toolbar](2026-10-09-map-toolbar.md).
+
+- [Final desktop acceptance boundary](2026-10-09-final-acceptance-boundary.md).
