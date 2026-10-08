@@ -199,3 +199,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-049 pre-code](2026-10-07-ui049-pre-code.md): overhaul plan.
 
 - [UI-049 post-code](2026-10-07-ui049-post-code.md): exact studio review.
+
+- [UI-050 workflow](2026-10-08-ui050-workflow.md): explicit override and bounded evidence; no approval.

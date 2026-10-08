@@ -1,0 +1,14 @@
+# Canvas-first overhaul checkpoint
+
+**Status:** implemented candidate; visual acceptance and post-code review open.
+
+- Task UI-050 / Codex desktop /2026-10-08 Asia/Kolkata.
+- Root `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`; codex/dusk-workspace; base d3a65b791044315339e6dbe92fb9b86b01c0643a; product candidate 6a52ca31f45de42daba3ebad088771ab4048ab87. No main integration or independent approval claim.
+- Earlier uncommitted dusk code preserved through replacement in the candidate commit. Final metadata-only commit updates queue/state/records. Screenshot `.agent-runtime/canvas-overhaul-2026-10-08.jpg` is local ignored evidence.
+- Requirements: structural flow-first overhaul inspired by the three recorded repositories, dark only, collapsible library, default names, direct ports and later inline rename. User workflow override recorded in the UI-050 workflow record; ADR-0003 applies. No Rust/contract/simulation semantic changes or new dependencies.
+- Implemented: full-width canvas; default collapsed floating 260px tile drawer with search/category; dedicated drawing toolbar including Select/Pan, undo/redo, Arrange and More; separate Fit/zoom; visible browser Save/Open/file commands; calmer component glyph/name/type hierarchy; no automatic area boxes in Design. Wider invisible port hit area with small visible dots. Design first-add camera jump removed. Shared old glass/dusk tail removed; workspace composition owns a separate stylesheet.
+- Passed: final pnpm web typecheck/lint, git diff --check. CUA direct drag/click add, default names, Service→Database wiring, undo/redo, inline rename, actual pan translation, Arrange, drawer collapse, first-drop camera retention, example validator acceptance and desktop1440×900/narrow390×844 inspection. Latest cosmetic port-hit-area/heading changes did not replay the journey under user preference.
+- Not run: broad application suites, Rust suites (no Rust edits), assistive technology, touch/zoomed drops, reduced-motion browser, animated engine performance or full simulation regression. Reduced-motion CSS disables new tile transition; no new engine animations.
+- Known issues: drawer may cover content until collapsed or Fit; mobile large-graph overview needs zoom; dense templates/extreme names still need inspection. No full-product DONE or user visual approval.
+- Preview recovered after connection refused: owned Vite5196/session45879 and API8096/session5683; left running. IAB tab1 contains disposable two-node flow demonstration, marked deliverable; temporary tab2 closed and viewport override reset. No stored browser system overwritten, no deployment.
+- Next owner Codex: continue Design composition/dense-template readability and exact-candidate review. Do not restart superseded glass/dusk or niche simulation work. PENDING_WORK.md contains remaining work only.
