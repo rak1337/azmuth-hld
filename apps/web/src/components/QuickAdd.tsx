@@ -7,8 +7,8 @@ import { NODE_KIND_LABELS } from "../graph/model";
 const kinds = NODE_FAMILIES.flatMap(family => FAMILY_MEMBERS[family]);
 
 /** A transient picker at the drawing point; naming and configuration stay optional. */
-export function QuickAdd({ x, y, sourceName, allowed, onAdd, onClose }: {
-  readonly x: number; readonly y: number; readonly sourceName?: string; readonly allowed?: (kind: NodeKind) => boolean;
+export function QuickAdd({ x, y, sourceName, reverse, allowed, onAdd, onClose }: {
+  readonly x: number; readonly y: number; readonly reverse?: boolean; readonly sourceName?: string; readonly allowed?: (kind: NodeKind) => boolean;
   readonly onAdd: (kind: NodeKind) => void; readonly onClose: () => void;
 }) {
   const listId = useId();
@@ -16,7 +16,7 @@ export function QuickAdd({ x, y, sourceName, allowed, onAdd, onClose }: {
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const matches = kinds.filter(kind => (allowed?.(kind) ?? true) && NODE_KIND_LABELS[kind].toLowerCase().includes(query.toLowerCase()));
+  const matches = kinds.filter(kind => (allowed?.(kind) ?? true) && NODE_KIND_LABELS[kind].toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => {
     const dismiss = (event: PointerEvent) => { if (event.target instanceof Element && !root.current?.contains(event.target)) onClose(); };
@@ -31,7 +31,7 @@ export function QuickAdd({ x, y, sourceName, allowed, onAdd, onClose }: {
     if (event.key === "ArrowUp") { event.preventDefault(); setActive(value => Math.max(0, value - 1)); }
     if (event.key === "Enter" && matches[active] !== undefined) { event.preventDefault(); onAdd(matches[active]); }
   }}>
-    {sourceName === undefined ? null : <div className="quick-add__source">Connect from <strong>{sourceName}</strong></div>}
+    {sourceName === undefined ? null : <div className="quick-add__source">{reverse ? "Connect to " : "Connect from "}<strong>{sourceName}</strong></div>}
     <div className="quick-add__search"><Icon name="search" size={15} /><input ref={input} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={matches[active] === undefined ? undefined : `${listId}-${matches[active]}`} aria-label="Search components here" placeholder="Find a component…" value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} /><button type="button" aria-label="Close quick add" onClick={onClose}>×</button></div>
     <div className="quick-add__list" id={listId} role="listbox" aria-label="Components to add">{matches.map((kind, index) => <button type="button" id={`${listId}-${kind}`} role="option" aria-selected={index === active} key={kind} onPointerMove={() => setActive(index)} onClick={() => onAdd(kind)}><Icon name={NODE_KIND_ICONS[kind]} size={18} /><span>{NODE_KIND_LABELS[kind]}</span><span className="quick-add__enter">↵</span></button>)}{matches.length === 0 ? <p>No matching components</p> : null}</div>
     <div className="quick-add__hint">↑ ↓ choose <span>↵ add</span><span>esc close</span></div>

@@ -128,7 +128,7 @@ export interface CanvasProps {
   readonly onMoveNodes?: (positions: Readonly<Record<NodeId, Point>>) => void;
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
   readonly canConnect?: (source: NodeId, target: NodeId) => boolean;
-  readonly onExtend?: (source: NodeId, kind: NodeKind, point: Point) => void;
+  readonly onExtend?: (source: NodeId, kind: NodeKind, point: Point, reverse?: boolean) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onAddNode: () => void;
   readonly onUndo?: () => void;
@@ -294,7 +294,7 @@ export function Canvas({
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
-  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId } | null>(null);
+  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId; reverse?: boolean } | null>(null);
   const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => { setQuickAdd(null); }, [dockSelection, drawingTool]);
   const [groupSelection, setGroupSelection] = useState<readonly NodeId[] | null>(null);
@@ -470,7 +470,7 @@ export function Canvas({
 
   const focusSelection = useCallback(() => {
     const host = hostRef.current;
-    if (host === null || (selection === null && (groupSelection?.length ?? 0) === 0)) return;
+    if (host === null || (dockSelection && groupSelection !== null ? groupSelection.length === 0 : selection === null)) return;
     userMovedViewportRef.current = true;
     const inset = dockSelection && libraryOpen && host.clientWidth > 700 ? 280 : 0;
     if (groupSelection !== null && groupSelection.length > 0) {
@@ -512,6 +512,16 @@ export function Canvas({
       } else if (event.key.toLowerCase() === "v") setDrawingTool("select");
       else if (event.key.toLowerCase() === "h") setDrawingTool("pan");
       else if (event.key === "Escape") setGroupSelection(null);
+      else if (event.key.toLowerCase() === "n" && drawingTool === "select" && onPlaceNode !== undefined) {
+        const rect = hostRef.current?.getBoundingClientRect();
+        if (rect === undefined || instanceRef.current === null) return;
+        event.preventDefault();
+        const pointer = pointerRef.current;
+        const x = pointer !== null && pointer.x >= rect.x && pointer.x <= rect.right ? pointer.x : rect.x + rect.width / 2;
+        const y = pointer !== null && pointer.y >= rect.y && pointer.y <= rect.bottom ? pointer.y : rect.y + rect.height / 2;
+        const at = instanceRef.current.screenToFlowPosition({ x, y });
+        setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, x - rect.x)), y: Math.max(8, Math.min(rect.height - 366, y - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+      }
       else if (event.key.toLowerCase() === "f") { event.preventDefault(); focusSelection(); }
     };
     const keyUp = (event: KeyboardEvent) => { if (event.code === "Space" && heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
@@ -520,7 +530,7 @@ export function Canvas({
     window.addEventListener("keyup", keyUp);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", blur); };
-  }, [dockSelection, drawingTool, focusSelection]);
+  }, [dockSelection, drawingTool, focusSelection, onPlaceNode]);
 
   const applyEntryView = useCallback(() => {
     // Establish the whole system first; reading and component exploration are explicit actions.
@@ -927,7 +937,7 @@ export function Canvas({
         <button type="button" aria-label="Delete selected components" title="Delete selected components" onClick={() => { onDeleteNodes?.(groupSelection); setGroupSelection(null); }}><Icon name="trash" size={14} /></button>
         <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
       </div> : null}
-      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={selection === null && (groupSelection?.length ?? 0) === 0 ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
@@ -993,7 +1003,7 @@ export function Canvas({
           if (rect === undefined || instance === null) return;
           event.preventDefault(); event.stopPropagation();
           const at = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 340, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
         }}
         onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
         onDrop={(event) => {
@@ -1159,11 +1169,11 @@ export function Canvas({
           else moved.forEach(item => onMoveNode(item.id, item.position));
         }}
         onConnectEnd={(event, connection) => {
-          if (!dockSelection || drawingTool !== "select" || onExtend === undefined || connection.isValid || connection.fromHandle?.type !== "source" || connection.fromNode === null || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
+          if (!dockSelection || drawingTool !== "select" || onExtend === undefined || connection.isValid || connection.fromHandle === null || connection.fromNode === null || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
           const rect = hostRef.current?.getBoundingClientRect();
           if (rect === undefined || instanceRef.current === null || !("clientX" in event)) return;
           const at = instanceRef.current.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 340, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, source: connection.fromNode.id });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, source: connection.fromNode.id, reverse: connection.fromHandle.type === "target" });
         }}
         onConnect={(connection: Connection) => {
           if (connection.source !== null && connection.target !== null) {
@@ -1171,6 +1181,18 @@ export function Canvas({
           }
         }}
       >
+        {dockSelection && quickAdd?.source !== undefined && layout[quickAdd.source] !== undefined ? <ViewportPortal>
+          <svg className="flow-extension-preview" width="1" height="1" aria-hidden="true">
+            <path markerStart={quickAdd.reverse ? "url(#azmuth-hld-arrow)" : undefined} markerEnd={quickAdd.reverse ? undefined : "url(#azmuth-hld-arrow)"} d={(() => {
+              const at = layout[quickAdd.source]!;
+              const x1 = at.x + (quickAdd.reverse ? 0 : NODE_WIDTH), y1 = at.y + NODE_HEIGHT / 2;
+              const x2 = quickAdd.point.x + (quickAdd.reverse ? NODE_WIDTH : 0), y2 = quickAdd.point.y + NODE_HEIGHT / 2;
+              const bend = Math.max(60, Math.abs(x2 - x1) / 2), direction = quickAdd.reverse ? -1 : 1;
+              return `M${x1},${y1} C${x1 + direction * bend},${y1} ${x2 - direction * bend},${y2} ${x2},${y2}`;
+            })()} />
+            <rect x={quickAdd.point.x} y={quickAdd.point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx="12" />
+          </svg>
+        </ViewportPortal> : null}
         {dockSelection ? null : <ViewportPortal>
           <GroupDecorations>
             {compositionGroups.map(({ area, ids }) => {
@@ -1233,7 +1255,7 @@ export function Canvas({
       </ReactFlow>
 
 
-      {dockSelection && quickAdd !== null ? <QuickAdd sourceName={nodes.find(node => node.id === quickAdd.source)?.label} x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} allowed={kind => { const source = nodes.find(node => node.id === quickAdd.source); return source === undefined || allowedRelationships(source.kind, kind).length > 0; }} onAdd={kind => { if (quickAdd.source !== undefined) onExtend?.(quickAdd.source, kind, quickAdd.point); else onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
+      {dockSelection && quickAdd !== null ? <QuickAdd reverse={quickAdd.reverse} sourceName={nodes.find(node => node.id === quickAdd.source)?.label} x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} allowed={kind => { const source = nodes.find(node => node.id === quickAdd.source); return source === undefined || (quickAdd.reverse ? allowedRelationships(kind, source.kind) : allowedRelationships(source.kind, kind)).length > 0; }} onAdd={kind => { if (quickAdd.source !== undefined) onExtend?.(quickAdd.source, kind, quickAdd.point, quickAdd.reverse); else onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
       {wirePicker === null ? null : <div ref={wirePickerRef} className="wire-picker nodrag nopan" role="dialog" aria-label="Choose connection"
         style={{ left: wirePicker.x, top: wirePicker.y }} onKeyDown={(event) => {
           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeWirePicker(wirePicker.restoreId); }
@@ -1292,7 +1314,7 @@ export function Canvas({
                     const rect = hostRef.current?.getBoundingClientRect();
                     if (rect !== undefined) {
                       const at = instanceRef.current.screenToFlowPosition({ x: rect.x + menu.x, y: rect.y + menu.y });
-                      setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, menu.x)), y: Math.max(8, Math.min(rect.height - 340, menu.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+                      setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, menu.x)), y: Math.max(8, Math.min(rect.height - 366, menu.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
                     }
                   } else onOpenPalette();
                   setMenu(null);

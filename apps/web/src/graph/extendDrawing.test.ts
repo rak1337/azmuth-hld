@@ -19,3 +19,13 @@ it("refuses an invalid source without leaving an orphan card", () => {
  expect(next.document).toBe(state.document);
  expect(next.past).toEqual(state.past);
 });
+it("extends an inbound port with the new component as source", () => {
+ const state = createEditorState(exampleGraph());
+ const target = state.document.nodes.find(node => node.kind === "database")!.id;
+ const next = editorReducer(state, { type: "node/extend", source: target, reverse: true, kind: "service", position: { x: 900, y: 400 } });
+ expect(next.notice).toBeNull();
+ const added = next.document.nodes.at(-1)!;
+ expect(next.document.edges.at(-1)).toMatchObject({ source: added.id, target });
+ expect(next.past).toHaveLength(1);
+ expect(editorReducer(next, { type: "history/undo" }).document).toEqual(state.document);
+});
