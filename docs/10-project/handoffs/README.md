@@ -190,3 +190,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Context menu keyboard access](2026-10-08-menu-access.md).
 
 - [Deterministic Shift selection](2026-10-08-shift-selection.md).
+
+- [Narrow placement and Design selection](2026-10-08-narrow-placement.md).

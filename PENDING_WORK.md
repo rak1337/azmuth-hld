@@ -5,7 +5,7 @@
 ## Design rework acceptance
 
 1. **Visual acceptance:** compare the live empty, sparse and dense canvases against the recorded three reference screenshots. Continue refining composition, component identity, crossings and spacing. User acceptance remains open; implementation alone is not acceptance.
-2. **Remaining interaction evidence:** exercise extreme custom names, narrow-screen quick-add/flow extension, touch wiring, keyboard/screen-reader access and reduced-motion behavior. Distinguish implemented behavior from exercised behavior.
+2. **Remaining interaction evidence:** exercise extreme custom names, narrow-screen flow extension, touch wiring, keyboard/screen-reader access and reduced-motion behavior. Distinguish implemented behavior from exercised behavior.
 3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Verify the final combined candidate with appropriate focused checks and major browser journeys; check that Simulate still works separately. Avoid repeated broad suites after minor styling changes.
 4. **Exact-candidate review:** inspect the final diff and evidence in a distinct review pass, record findings and resolve them. No approval or DONE until applicable acceptance evidence and review are complete.
 
