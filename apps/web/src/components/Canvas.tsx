@@ -315,6 +315,14 @@ export function Canvas({
     | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
     | null
   >(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (menu === null) return;
+    contextMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const dismiss = (event: PointerEvent) => { if (event.target instanceof Element && !contextMenuRef.current?.contains(event.target)) setMenu(null); };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [menu]);
   const [wirePicker, setWirePicker] = useState<{ ids: string[]; x: number; y: number; restoreId: string } | null>(null);
   const wirePickerRef = useRef<HTMLDivElement>(null);
   const closeWirePicker = useCallback((id: string) => {
@@ -906,7 +914,7 @@ export function Canvas({
         if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
           event.preventDefault(); event.stopPropagation(); onDeleteNodes(groupSelection); setGroupSelection(null); return;
         }
-        if (drawingTool === "select" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .drawing-tools, .group-tools')) {
+        if (drawingTool === "select" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .drawing-tools, .group-tools')) {
           const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
           const ids = groupSelection ?? (selection?.kind === "node" ? [selection.id] : []);
           if (direction !== undefined && ids.length > 0) {
@@ -1286,8 +1294,22 @@ export function Canvas({
       </div>}
       {menu === null ? null : (
         <div
+          ref={contextMenuRef}
           className="canvas-menu"
           role="menu"
+          aria-label={menu.kind === "node" ? "Component actions" : "Canvas actions"}
+          onKeyDown={event => {
+            event.stopPropagation();
+            if (event.key === "Escape") { event.preventDefault(); setMenu(null); hostRef.current?.focus({ preventScroll: true }); }
+            if (event.key === "Tab") setMenu(null);
+            const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')];
+            const index = items.indexOf(document.activeElement as HTMLButtonElement);
+            if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && items.length > 0) {
+              event.preventDefault();
+              const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+              items[next]?.focus();
+            }
+          }}
           data-testid="canvas-menu"
           style={{ left: `${String(menu.x)}px`, top: `${String(menu.y)}px` }}
         >
