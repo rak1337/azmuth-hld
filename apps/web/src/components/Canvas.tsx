@@ -931,6 +931,7 @@ export function Canvas({
        */
       data-drawing-tool={dockSelection ? drawingTool : undefined}
       data-document={nodes.length === 0 ? "empty" : "loaded"}
+      data-connection-view={dockSelection && showAllLinks ? "all" : "context"}
       data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
       data-presentation={presentedNodeId === null ? undefined : "on"}
       data-explorer={explorerVisible && !inspectorVisible ? "open" : "closed"}
@@ -949,7 +950,7 @@ export function Canvas({
         <button type="button" aria-label="Delete selected components" title="Delete selected components" onClick={() => { onDeleteNodes?.(groupSelection); setGroupSelection(null); }}><Icon name="trash" size={14} /></button>
         <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
       </div> : null}
-      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showAllLinks={showAllLinks} onAllLinks={() => setShowAllLinks(value => !value)} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"

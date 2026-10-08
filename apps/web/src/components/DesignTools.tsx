@@ -15,6 +15,8 @@ interface DesignToolsProps {
   readonly redoAvailable: boolean;
   readonly hasNodes: boolean;
   readonly onFocus?: () => void;
+  readonly showAllLinks: boolean;
+  readonly onAllLinks: () => void;
   readonly showMinimap: boolean;
   readonly onMinimap: () => void;
   readonly onConnections: () => void;
@@ -22,7 +24,7 @@ interface DesignToolsProps {
 }
 
 /** Drawing actions stay on the drawing surface; simulation has its own transport. */
-export function DesignTools({ tool, onTool, libraryOpen, onParts, onArrange, onUndo, onRedo, undoAvailable, redoAvailable, hasNodes, onFocus, showMinimap, onMinimap, onConnections, onReadingView }: DesignToolsProps) {
+export function DesignTools({ tool, onTool, libraryOpen, onParts, onArrange, onUndo, onRedo, undoAvailable, redoAvailable, hasNodes, onFocus, showAllLinks, onAllLinks, showMinimap, onMinimap, onConnections, onReadingView }: DesignToolsProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   return <div className="drawing-tools" role="toolbar" aria-label="Drawing tools">
     <button type="button" className="drawing-tools__parts" aria-label="Components" title="Components · A or /" aria-expanded={libraryOpen} aria-controls="component-library" onClick={onParts}><Icon name="plus" size={18} /><span>Components</span></button>
@@ -38,6 +40,7 @@ export function DesignTools({ tool, onTool, libraryOpen, onParts, onArrange, onU
       <summary aria-label="More drawing tools" title="More drawing tools"><Icon name="chevronDown" size={16} /></summary>
       <div onClick={() => { menuRef.current!.open = false; }}>
         <button type="button" disabled={onFocus === undefined} onClick={onFocus}>Focus selection · F</button>
+        <button type="button" aria-pressed={showAllLinks} onClick={onAllLinks}>{showAllLinks ? "Focus connections around selection" : "Show all connections"}</button>
         <button type="button" aria-pressed={showMinimap} onClick={onMinimap}>{showMinimap ? "Hide minimap" : "Show minimap"}</button>
         <button type="button" disabled={!hasNodes} onClick={onConnections}>Explore connections</button>
         {onReadingView === undefined ? null : <button type="button" onClick={onReadingView}>Read from start</button>}
