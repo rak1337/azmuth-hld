@@ -14,7 +14,7 @@ describe("flow-first Design workspace", () => {
     expect(document.querySelector(".react-flow")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Design your system." })).toBeInTheDocument();
     expect(screen.getByTestId("component-library")).not.toBeVisible();
-    fireEvent.click(within(screen.getByRole("toolbar", { name: "Drawing tools" })).getByRole("button", { name: "Components", exact: true }));
+    fireEvent.click(within(screen.getByRole("toolbar", { name: "Drawing tools" })).getByRole("button", { name: "Components" }));
     expect(screen.getByTestId("component-library")).toBeVisible();
     expect(screen.getByTestId("library-add-service")).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("library-search"), { target: { value: "vector" } });
@@ -33,7 +33,7 @@ describe("flow-first Design workspace", () => {
   it("adds with a default name, renames later inline, and undoes the rename", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Service\s*Click to add/ }));
-    const name = screen.getByRole("button", { name: "Service 1", exact: true });
+    const name = screen.getByRole("button", { name: "Service 1" });
     expect(name).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Component name" })).toBeNull();
     expect(screen.queryByLabelText("Relationship to")).toBeNull();
@@ -42,9 +42,9 @@ describe("flow-first Design workspace", () => {
     const input = screen.getByRole("textbox", { name: "Component name" });
     fireEvent.change(input, { target: { value: "Orders API" } });
     fireEvent.blur(input);
-    expect(screen.getByRole("button", { name: "Orders API", exact: true })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Undo", exact: true }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Service 1", exact: true })).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Orders API" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Service 1" })).toBeInTheDocument());
   });
 
   it("keeps developer prose off the product surface", () => {
