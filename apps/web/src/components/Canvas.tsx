@@ -32,6 +32,7 @@ import {
   MiniMap,
   ReactFlow,
   useReactFlow,
+  useStoreApi,
   useViewport,
   ViewportPortal,
   type Connection,
@@ -213,6 +214,18 @@ function GroupDecorations({ children }: { readonly children: ReactNode }) {
 function ViewportTools({ onFit }: { readonly onFit: () => void }) {
   const flow = useReactFlow();
   const { zoom } = useViewport();
+  const store = useStoreApi();
+  useEffect(() => {
+    const cancel = () => { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); };
+    const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
+    const pointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(".react-flow__handle") && store.getState().connectionClickStartHandle !== null) cancel();
+    };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("pointerdown", pointerDown);
+    window.addEventListener("blur", cancel);
+    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("pointerdown", pointerDown); window.removeEventListener("blur", cancel); };
+  }, [store]);
   return <div className="viewport-tools nopan nodrag" role="group" aria-label="Zoom">
     <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut(); }}>−</button>
     <span className="viewport-tools__percentage" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
@@ -611,6 +624,7 @@ export function Canvas({
           naming: namingNewComponent && selection?.kind === "node" && selection.id === node.id,
           onRename: dockSelection ? onRenameNode : undefined,
           onConfigure: dockSelection ? onInspectNode : undefined,
+          canConnect: dockSelection ? canConnect : undefined,
           kind: node.kind,
           badge: configurationBadge(node),
           bottleneck: bottleneckStationId === node.id,
@@ -620,7 +634,7 @@ export function Canvas({
         },
         selected: selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection, canConnect],
   );
 
   /**

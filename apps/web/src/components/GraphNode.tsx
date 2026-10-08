@@ -40,6 +40,7 @@ export interface GraphNodeData extends Record<string, unknown> {
   readonly naming?: boolean;
   readonly onRename?: (id: string, label: string, finishAdding: boolean) => void;
   readonly onConfigure?: (id: string) => void;
+  readonly canConnect?: (source: string, target: string) => boolean;
   readonly kind: NodeKind;
   readonly badge: string | null;
   /** Whether the engine reports this station as the most utilised in the run. */
@@ -114,6 +115,11 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   const bottleneck = simulationState.bottleneckStationId === id;
 
   const zoom = useStore((state) => state.transform[2]);
+  const connectionFrom = useStore((state) => state.connection.fromNode?.id ?? state.connectionClickStartHandle?.nodeId ?? null);
+  const connectionFromType = useStore((state) => state.connection.fromHandle?.type ?? state.connectionClickStartHandle?.type ?? null);
+  const connectionTarget = data.canConnect === undefined || connectionFrom === null ? undefined :
+    connectionFrom === id ? "source" :
+      (connectionFromType === "target" ? data.canConnect(id, connectionFrom) : data.canConnect(connectionFrom, id)) ? "valid" : "blocked";
   const compact = zoom < 0.75 && (data.lint ?? []).length === 0;
 
   const style = {
@@ -127,6 +133,8 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       className="graph-node"
       data-overview={compact ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
+      data-connection-target={connectionTarget}
+      data-connection-direction={connectionTarget === undefined ? undefined : connectionFromType}
       data-dimmed={data.dimmed === true ? "true" : undefined}
       data-connection-muted={data.connectionMuted === true ? "true" : undefined}
       /* The named checks this card fails, so a reader and a test can both see there is one. */

@@ -88,6 +88,8 @@ function benchmarkNodeCount(search: string): number | null {
 
 /** Initial editor state: empty, or the deterministic benchmark seed when the query asks for one. */
 function seedEditorState(): EditorState {
+  const retained = import.meta.hot?.data.editorState as EditorState | undefined;
+  if (retained !== undefined) return retained;
   const count = benchmarkNodeCount(window.location.search);
   return count === null ? createEmptyEditorState() : createEditorState(createSeededGraph(count));
 }
@@ -132,6 +134,9 @@ function emptyDocument(): Graph {
 function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
+  // Development refreshes retain the drawing while the user watches UI changes.
+  // The tab-local HMR snapshot never writes browser storage or a contract document.
+  useEffect(() => { if (import.meta.hot !== undefined) import.meta.hot.data.editorState = editor; }, [editor]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [namingNewComponent, setNamingNewComponent] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
