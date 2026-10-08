@@ -31,11 +31,13 @@ export function QuickAdd({ x, y, sourceName, reverse, allowed, onAdd, onClose }:
     if (event.key === "Escape") { event.preventDefault(); onClose(); }
     if (event.key === "ArrowDown") { event.preventDefault(); setActive(value => Math.max(0, Math.min(matches.length - 1, value + 1))); }
     if (event.key === "ArrowUp") { event.preventDefault(); setActive(value => Math.max(0, value - 1)); }
-    if (event.key === "Enter" && matches[active] !== undefined) { event.preventDefault(); onAdd(matches[active]); }
+    if (event.key === "Home" && event.target === input.current) { event.preventDefault(); setActive(0); }
+    if (event.key === "End" && event.target === input.current) { event.preventDefault(); setActive(Math.max(0, matches.length - 1)); }
+    if (event.key === "Enter" && (event.target === input.current || (event.target instanceof Element && event.target.getAttribute("role") === "option")) && matches[active] !== undefined) { event.preventDefault(); onAdd(matches[active]); }
   }}>
     {sourceName === undefined ? null : <div className="quick-add__source">{reverse ? "Connect to " : "Connect from "}<strong>{sourceName}</strong></div>}
     <div className="quick-add__search"><Icon name="search" size={15} /><input ref={input} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={matches[active] === undefined ? undefined : `${listId}-${matches[active]}`} aria-label="Search components here" placeholder="Find a component…" value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} /><button type="button" aria-label="Close quick add" onClick={onClose}>×</button></div>
-    <div className="quick-add__list" id={listId} role="listbox" aria-label="Components to add">{matches.map((kind, index) => <button type="button" id={`${listId}-${kind}`} role="option" aria-selected={index === active} key={kind} onPointerMove={() => setActive(index)} onClick={() => onAdd(kind)}><Icon name={NODE_KIND_ICONS[kind]} size={18} /><span>{NODE_KIND_LABELS[kind]}</span><span className="quick-add__enter">↵</span></button>)}{matches.length === 0 ? <p>No matching components</p> : null}</div>
+    <div className="quick-add__list" id={listId} role="listbox" aria-label="Components to add">{matches.map((kind, index) => <button type="button" tabIndex={-1} id={`${listId}-${kind}`} role="option" aria-selected={index === active} key={kind} onPointerMove={() => setActive(index)} onClick={() => onAdd(kind)}><Icon name={NODE_KIND_ICONS[kind]} size={18} /><span>{NODE_KIND_LABELS[kind]}</span><span className="quick-add__enter">↵</span></button>)}{matches.length === 0 ? <p>No matching components</p> : null}</div>
     <div className="quick-add__hint">↑ ↓ choose <span>↵ add</span><span>esc close</span></div>
   </div>;
 }
