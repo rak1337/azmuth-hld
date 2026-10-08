@@ -176,3 +176,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Drawing-point picker checkpoint](2026-10-08-quick-add.md).
 
 - [Flow extension checkpoint](2026-10-08-extend-flow.md).
+
+- [Bidirectional flow checkpoint](2026-10-08-bidirectional-flow.md).
