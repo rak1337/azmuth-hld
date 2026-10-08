@@ -202,3 +202,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Picker accessible context and date correction](2026-10-08-picker-context.md).
 
 - [Name and keyboard continuation](2026-10-09-name-keyboard.md).
+
+- [Keyboard review continuation](2026-10-09-keyboard-review.md).
