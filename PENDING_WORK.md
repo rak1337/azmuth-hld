@@ -6,7 +6,7 @@
 
 1. **Visual acceptance:** compare the live empty, sparse and dense canvases against the recorded three reference screenshots. Continue refining composition, component identity, crossings and spacing. User acceptance remains open; implementation alone is not acceptance.
 2. **Remaining interaction evidence:** exercise touch wiring, remaining keyboard/screen-reader access and reduced-motion behavior. Extreme Unicode/unbroken names and Space activation of inline rename have been checked. Distinguish implemented behavior from exercised behavior.
-3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Final product6114683 build and33 focused checks passed; App expectations now match dark-only flow-first Design. Complete remaining major browser journeys; cover remaining Simulate interactions beyond the verified supported-example run/playback and return to Design. Avoid repeated broad suites after minor styling changes.
+3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Final product6114683 build and33 focused checks passed; App expectations now match dark-only flow-first Design; UI036 source and manual workspace journey reconciled. Complete remaining major browser journeys; cover remaining Simulate interactions beyond the verified supported-example run/playback and return to Design. Avoid repeated broad suites after minor styling changes.
 4. **Exact-candidate review:** final diff inspected and findings fixed at6114683; resolve remaining acceptance limits recorded in the combined audit before a full verdict. No approval or DONE until applicable acceptance evidence and review are complete.
 
 ## Separate project follow-ups

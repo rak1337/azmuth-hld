@@ -212,3 +212,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Keyboard wiring ports](2026-10-09-keyboard-ports.md).
 
 - [Acceptance audit continuation](2026-10-09-acceptance-audit.md).
+
+- [Workspace journey reconciliation](2026-10-09-workspace-journey.md).
