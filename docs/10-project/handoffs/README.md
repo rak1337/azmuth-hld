@@ -184,3 +184,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Drawing staples checkpoint](2026-10-08-drawing-staples.md).
 
 - [Component identity checkpoint](2026-10-08-component-identity.md).
+
+- [Complete connection visibility](2026-10-08-connection-visibility.md).
