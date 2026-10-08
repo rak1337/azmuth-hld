@@ -925,6 +925,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onInspectNode={handleInspectNode}
           onInspectEdge={(id) => { setLibraryOpen(false); handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
+          onMoveNodes={positions => dispatch({ type: "layout/apply", layout: { ...editor.layout, ...positions } })}
           onUndo={() => dispatch({ type: "history/undo" })}
           onRedo={() => dispatch({ type: "history/redo" })}
           undoAvailable={canUndo(editor)}
@@ -946,6 +947,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           lintByNode={checks.byNode}
           onPickRequest={(request) => selectRequest(request)}
           onDeleteSelection={handleDeleteSelection}
+          onDeleteNodes={ids => { dispatch({ type: "nodes/delete", ids }); dispatch({ type: "node/select", id: null }); selectStation(null); }}
           onTidy={handleTidy}
           onResetLayout={handleResetLayout}
           onAlign={handleAlign}

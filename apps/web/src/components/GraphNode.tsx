@@ -92,7 +92,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
   useEffect(() => {
     if (!selected || data.onRename === undefined) return;
     const rename = (event: KeyboardEvent) => {
-      if (event.key !== "F2" || document.querySelector('[role="dialog"]') !== null ||
+      if (event.key !== "F2" || document.querySelectorAll(".react-flow__node.selected").length !== 1 || document.querySelector('[role="dialog"]') !== null ||
           (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
       event.preventDefault(); setRenaming(true);
     };

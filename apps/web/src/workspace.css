@@ -134,3 +134,14 @@
 .app[data-view="design"] .graph-node__label { overflow-wrap:normal; word-break:normal; }
 
 .app[data-view="design"] .graph-edge__halo { fill:none; stroke:var(--color-canvas); stroke-width:5; stroke-linejoin:round; stroke-linecap:round; pointer-events:none; }
+
+.group-tools { position:absolute; z-index:16; top:20px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px; padding:5px; border:1px solid #414755; border-radius:10px; background:#20242c; box-shadow:0 8px 24px #0004; max-width:calc(100% - 24px); }
+.group-tools > span { padding:0 9px; white-space:nowrap; color:#b2bbcd; font-size:11px; }
+.group-tools button,.group-tools summary { display:flex; align-items:center; justify-content:center; min-height:30px; padding:6px 9px; border:0; border-radius:6px; font:inherit; font-size:11px; background:transparent; color:#d2d8e4; cursor:pointer; white-space:nowrap; }
+.group-tools button:hover,.group-tools summary:hover { background:#333846; }
+.group-tools details { position:relative; }
+.group-tools summary { list-style:none; }
+.group-tools summary::-webkit-details-marker { display:none; }
+.group-tools details > div { position:absolute; top:calc(100% + 12px); left:0; min-width:155px; padding:5px; background:#20242c; border:1px solid #414755; border-radius:9px; box-shadow:0 8px 24px #0005; }
+.group-tools details > div button { width:100%; justify-content:flex-start; }
+.group-tools button:disabled { opacity:.3; cursor:default; }

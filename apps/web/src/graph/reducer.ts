@@ -67,6 +67,7 @@ export type EditorAction =
   | { readonly type: "node/configure"; readonly id: NodeId; readonly configuration: NodeConfigurationInput }
   | { readonly type: "node/move"; readonly id: NodeId; readonly position: Point }
   | { readonly type: "node/delete"; readonly id: NodeId }
+  | { readonly type: "nodes/delete"; readonly ids: readonly NodeId[] }
   | { readonly type: "node/select"; readonly id: NodeId | null }
   | {
       readonly type: "edge/add";
@@ -477,6 +478,20 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       });
     }
 
+    case "nodes/delete": {
+      const ids = new Set(action.ids.filter(id => findNode(state.document, id) !== undefined));
+      if (ids.size === 0) return state;
+      for (const id of ids) {
+        const refusal = deleteRefusal(state.document, id);
+        if (refusal !== null) return refuse(state, refusal);
+      }
+      const document = { ...state.document,
+        nodes: state.document.nodes.filter(node => !ids.has(node.id)),
+        edges: state.document.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target)) };
+      const layout = Object.fromEntries(Object.entries(state.layout).filter(([id]) => !ids.has(id)));
+      return commit(state, { document, layout, counter: state.counter, selection: selectionAfter(document, state.selection) });
+    }
+
     case "node/delete": {
       const node = findNode(state.document, action.id);
       if (node === undefined) {
@@ -616,13 +631,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const ids = new Set(state.document.nodes.map((node) => node.id));
       const next: Record<NodeId, Point> = {};
       for (const [id, position] of Object.entries(action.layout)) {
-        if (ids.has(id)) {
+        if (ids.has(id) && Number.isFinite(position.x) && Number.isFinite(position.y)) {
           next[id] = position;
         }
       }
       for (const [index, node] of state.document.nodes.entries()) {
         next[node.id] ??= state.layout[node.id] ?? positionForIndex(index);
       }
+      if (Object.entries(next).every(([id, at]) => state.layout[id]?.x === at.x && state.layout[id]?.y === at.y)) return state;
       return commit(state, { ...coreOf(state), layout: next });
     }
 
