@@ -1219,11 +1219,15 @@ export function Canvas({
           else moved.forEach(item => onMoveNode(item.id, item.position));
         }}
         onConnectEnd={(event, connection) => {
-          if (!dockSelection || drawingTool !== "select" || onExtend === undefined || connection.isValid || connection.fromHandle === null || connection.fromNode === null || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
+          if (!dockSelection || drawingTool !== "select" || onExtend === undefined || connection.isValid || connection.fromHandle === null || connection.fromNode === null || event.type === "touchcancel") return;
+          const release = "changedTouches" in event ? event.changedTouches[0] : event;
+          if (release === undefined || !Number.isFinite(release.clientX) || !Number.isFinite(release.clientY)) return;
+          const target = document.elementFromPoint(release.clientX, release.clientY);
+          if (target === null || !target.classList.contains("react-flow__pane")) return;
           const rect = hostRef.current?.getBoundingClientRect();
-          if (rect === undefined || instanceRef.current === null || !("clientX" in event)) return;
-          const at = instanceRef.current.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, source: connection.fromNode.id, reverse: connection.fromHandle.type === "target" });
+          if (rect === undefined || instanceRef.current === null) return;
+          const at = instanceRef.current.screenToFlowPosition({ x: release.clientX, y: release.clientY });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, release.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, release.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, source: connection.fromNode.id, reverse: connection.fromHandle.type === "target" });
         }}
         onConnect={(connection: Connection) => {
           if (connection.source !== null && connection.target !== null) {
