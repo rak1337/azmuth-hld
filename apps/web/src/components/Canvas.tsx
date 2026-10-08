@@ -28,6 +28,7 @@ import { overlappingCardPairs } from "../graph/overlap";
 
 import {
   Controls,
+  ConnectionLineType,
   MiniMap,
   ReactFlow,
   useReactFlow,
@@ -121,6 +122,7 @@ export interface CanvasProps {
   readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
+  readonly canConnect?: (source: NodeId, target: NodeId) => boolean;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onAddNode: () => void;
   readonly onUndo?: () => void;
@@ -207,6 +209,19 @@ function GroupDecorations({ children }: { readonly children: ReactNode }) {
   } as CSSProperties}>{children}</div>;
 }
 
+/** A live view control, subscribed to React Flow rather than a second zoom state. */
+function ViewportTools({ onFit }: { readonly onFit: () => void }) {
+  const flow = useReactFlow();
+  const { zoom } = useViewport();
+  return <div className="viewport-tools nopan nodrag" role="group" aria-label="Zoom">
+    <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut(); }}>−</button>
+    <span className="viewport-tools__percentage" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
+    <button type="button" aria-label="Zoom in" onClick={() => { void flow.zoomIn(); }}>+</button>
+    <span className="viewport-tools__divider" />
+    <button type="button" onClick={onFit} title="Fit the whole diagram">Fit</button>
+  </div>;
+}
+
 /** The canvas region. */
 export function Canvas({
   nodes,
@@ -220,6 +235,7 @@ export function Canvas({
   onInspectEdge,
   onMoveNode,
   onConnect,
+  canConnect,
   onUndo,
   onRedo,
   undoAvailable = false,
@@ -390,15 +406,79 @@ export function Canvas({
         { x: a.x + NODE_WIDTH, y: a.y + NODE_HEIGHT / 2 }, { x: b.x, y: b.y + NODE_HEIGHT / 2 }, route);
     });
     const left = Math.min(bounds.x - 16, ...vertices.map(p => p.x));
-    const top = Math.min(bounds.y - GROUP_TOP_INSET, ...vertices.map(p => p.y));
+    const top = Math.min(bounds.y - (dockSelection ? 16 : GROUP_TOP_INSET), ...vertices.map(p => p.y));
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    const inset = dockSelection && libraryOpen && rect.width > 700 ? 320 : 0;
+    const inset = dockSelection && libraryOpen && rect.width > 700 ? 280 : 0;
     const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
       { width: Math.max(200, rect.width - inset), height: rect.height - (dockSelection ? 100 : 0) });
-    applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 70 : 0) });
+    applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 20 : 0) });
   }, [applyViewport, layout, edges, routes, dockSelection, libraryOpen]);
+
+  const previousDrawerInsetRef = useRef(0);
+  const libraryOpenRef = useRef(libraryOpen);
+  useEffect(() => {
+    libraryOpenRef.current = libraryOpen;
+    const host = hostRef.current, instance = instanceRef.current;
+    if (!dockSelection || host === null || instance === null) return;
+    const inset = libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    const delta = (inset - previousDrawerInsetRef.current) / 2;
+    previousDrawerInsetRef.current = inset;
+    if (delta !== 0) {
+      const viewport = instance.getViewport();
+      let x = viewport.x + delta;
+      const at = selection?.kind === "node" ? layout[selection.id] : undefined;
+      if (inset > 0 && at !== undefined && NODE_WIDTH * viewport.zoom < host.clientWidth - inset - 48) {
+        const screenX = at.x * viewport.zoom + x;
+        x += Math.max(inset + 24, Math.min(screenX, host.clientWidth - NODE_WIDTH * viewport.zoom - 24)) - screenX;
+      }
+      applyViewport({ ...viewport, x });
+    }
+  }, [libraryOpen, dockSelection, applyViewport, selection, layout]);
+
+  const focusSelection = useCallback(() => {
+    const host = hostRef.current;
+    if (host === null || selection === null) return;
+    userMovedViewportRef.current = true;
+    const inset = dockSelection && libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    if (selection.kind === "node") {
+      const at = layout[selection.id];
+      if (at === undefined) return;
+      applyViewport({ x: (host.clientWidth + inset) / 2 - at.x - NODE_WIDTH / 2,
+        y: host.clientHeight * .45 - at.y - NODE_HEIGHT / 2, zoom: 1 });
+    } else {
+      const edge = edges.find(candidate => candidate.id === selection.id);
+      if (edge === undefined) return;
+      const points = [layout[edge.source], layout[edge.target]].filter((point): point is Point => point !== undefined);
+      const bounds = contentBounds(points);
+      if (bounds === null) return;
+      const fitted = fitViewport(bounds, { width: Math.max(200, host.clientWidth - inset), height: host.clientHeight - 100 });
+      applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + 40 });
+    }
+  }, [selection, layout, edges, dockSelection, libraryOpen, applyViewport]);
+
+  const heldToolRef = useRef<DrawingTool | null>(null);
+  useEffect(() => {
+    if (!dockSelection) return;
+    const keyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('[role="dialog"]') !== null ||
+          (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+      if (event.code === "Space" && !(target instanceof Element && target.closest('button, summary, [role="button"]'))) {
+        event.preventDefault();
+        if (!event.repeat) { heldToolRef.current = drawingTool; setDrawingTool("pan"); }
+      } else if (event.key.toLowerCase() === "v") setDrawingTool("select");
+      else if (event.key.toLowerCase() === "h") setDrawingTool("pan");
+      else if (event.key.toLowerCase() === "f") { event.preventDefault(); focusSelection(); }
+    };
+    const keyUp = (event: KeyboardEvent) => { if (event.code === "Space" && heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
+    const blur = () => { if (heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", blur); };
+  }, [dockSelection, drawingTool, focusSelection]);
 
   const applyEntryView = useCallback(() => {
     // Establish the whole system first; reading and component exploration are explicit actions.
@@ -441,6 +521,9 @@ export function Canvas({
       const before = previous;
       previous = next;
       observedCanvasSizeRef.current = next;
+      const drawerInset = dockSelection && libraryOpenRef.current && next.width > 700 ? 280 : 0;
+      const drawerDelta = (drawerInset - previousDrawerInsetRef.current) / 2;
+      previousDrawerInsetRef.current = drawerInset;
       // The first observation has no prior canvas centre to preserve. Reanchoring from 0×0
       // would move a just-applied reading camera into the lower right corner.
       if (before.width <= 0 || before.height <= 0) return;
@@ -463,6 +546,7 @@ export function Canvas({
         return;
       }
       const anchored = { ...reanchorViewport(instance.getViewport(), before, next) };
+      anchored.x += drawerDelta;
       if (host.closest(".canvas-host")?.getAttribute("data-inspector") === "open" &&
           (next.width < before.width || next.height < before.height)) {
         const selectedId = host.querySelector<HTMLElement>(".react-flow__node.selected")?.dataset.id;
@@ -483,7 +567,7 @@ export function Canvas({
     return () => {
       observer.disconnect();
     };
-  }, [applyViewport]);
+  }, [applyViewport, dockSelection]);
 
   /**
    * The canvas nodes.
@@ -501,6 +585,18 @@ export function Canvas({
    * run is playing.
    */
   const followed = traffic?.pathStationIds ?? null;
+  const neighborhood = useMemo(() => {
+    const ids = new Set<NodeId>();
+    if (!dockSelection || selection === null) return ids;
+    if (selection.kind === "node") {
+      ids.add(selection.id);
+      for (const edge of edges) if (edge.source === selection.id || edge.target === selection.id) { ids.add(edge.source); ids.add(edge.target); }
+    } else {
+      const edge = edges.find(candidate => candidate.id === selection.id);
+      if (edge !== undefined) { ids.add(edge.source); ids.add(edge.target); }
+    }
+    return ids;
+  }, [dockSelection, selection, edges]);
   const flowNodes = useMemo<CanvasFlowNode[]>(
     () =>
       nodes.map((node, index) => ({
@@ -519,12 +615,12 @@ export function Canvas({
           badge: configurationBadge(node),
           bottleneck: bottleneckStationId === node.id,
           dimmed: followed === null ? false : !followed.has(node.id),
-          connectionMuted: explorerNodeIds.size > 0 && !explorerNodeIds.has(node.id),
+          connectionMuted: explorerNodeIds.size > 0 ? !explorerNodeIds.has(node.id) : neighborhood.size > 0 && !neighborhood.has(node.id),
           lint: lintByNode?.get(node.id) ?? [],
         },
         selected: selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, namingNewComponent, onRenameNode, onInspectNode, dockSelection],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection],
   );
 
   /**
@@ -699,7 +795,7 @@ export function Canvas({
       const rect = hostRef.current?.getBoundingClientRect();
       const origin =
         pointer ??
-        (rect === undefined ? null : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        (rect === undefined ? null : { x: rect.x + (rect.width + (dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0)) / 2, y: rect.y + rect.height / 2 });
       if (origin === null) {
         return null;
       }
@@ -768,7 +864,7 @@ export function Canvas({
     >
       <div className="canvas-workspace">
       <div className="canvas-map">
-      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={selection === null ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
@@ -826,11 +922,6 @@ export function Canvas({
       <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
 
       </div> : null}
-      {dockSelection ? <div className="viewport-tools" role="group" aria-label="Zoom">
-        <button type="button" aria-label="Zoom out" onClick={() => { void instanceRef.current?.zoomOut(); }}>−</button>
-        <button type="button" onClick={applyFit} title="Fit the whole diagram">Fit</button>
-        <button type="button" aria-label="Zoom in" onClick={() => { void instanceRef.current?.zoomIn(); }}>+</button>
-      </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}
         onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
         onDrop={(event) => {
@@ -867,6 +958,9 @@ export function Canvas({
         minZoom={CANVAS_MIN_ZOOM}
         maxZoom={CANVAS_MAX_ZOOM}
         nodesConnectable
+        connectionLineType={dockSelection ? ConnectionLineType.SmoothStep : ConnectionLineType.Bezier}
+        connectionLineStyle={dockSelection ? { stroke: "var(--color-accent)", strokeWidth: 2 } : undefined}
+        isValidConnection={connection => connection.source !== null && connection.target !== null && connection.source !== connection.target && (canConnect?.(connection.source, connection.target) ?? true)}
         deleteKeyCode={null}
         // A drawing surface without these reads as unfinished; all of them are view state.
         snapToGrid
@@ -889,7 +983,7 @@ export function Canvas({
               return { x: 0, y: 0 };
             }
             const centre = instance.screenToFlowPosition({
-              x: rect.x + rect.width / 2,
+              x: rect.x + (rect.width + (dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0)) / 2,
               y: rect.y + rect.height / 2,
             });
             return {
@@ -1033,6 +1127,7 @@ export function Canvas({
             followStationId={traffic.followStationId}
           />
         )}
+        {dockSelection ? <ViewportTools onFit={applyFit} /> : null}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
         {dockSelection ? null : <OverlayAnchor>
           {selectionOverlay}

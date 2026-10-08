@@ -11,7 +11,7 @@
  */
 
 import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -88,6 +88,16 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  */
 export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   const [renaming, setRenaming] = useState(false);
+  useEffect(() => {
+    if (!selected || data.onRename === undefined) return;
+    const rename = (event: KeyboardEvent) => {
+      if (event.key !== "F2" || document.querySelector('[role="dialog"]') !== null ||
+          (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+      event.preventDefault(); setRenaming(true);
+    };
+    window.addEventListener("keydown", rename);
+    return () => window.removeEventListener("keydown", rename);
+  }, [selected, data.onRename]);
   const { frame, state: simulationState } = useSimulation();
   const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
   const live: NodeStateSummary | undefined =
