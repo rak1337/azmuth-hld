@@ -108,3 +108,5 @@ not automatically ready work.
 - [UI-048](tasks/UI-048.md): Design visual rework in progress.
 
 - [UI-049](tasks/UI-049.md): studio overhaul.
+
+- [UI-050](tasks/UI-050.md): implementation checkpoint; visual acceptance and exact-candidate review open.

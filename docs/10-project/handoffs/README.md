@@ -164,3 +164,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Design reset](2026-10-07-design-reset.md): icon-first replacement under user workflow override.
 
 - [Glass studio](2026-10-07-glass-studio.md): visible glass flow-building preview.
+
+- [Canvas overhaul](2026-10-08-canvas-overhaul.md): latest Design checkpoint.
