@@ -203,3 +203,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-050 workflow](2026-10-08-ui050-workflow.md): explicit override and bounded evidence; no approval.
 
 - [UI-050 drawing evidence: observed flows; no approval](2026-10-08-ui050-drawing-evidence.md).
+
+- [UI-050 compact drawing evidence; no approval](2026-10-08-ui050-compact-evidence.md).
