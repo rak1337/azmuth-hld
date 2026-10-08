@@ -176,3 +176,6 @@
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon svg{width:18px;height:18px}
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label{font-size:clamp(13px,calc(13px * var(--node-label-scale)),19.5px);line-height:1.2;max-height:47px;-webkit-line-clamp:2;overflow:hidden}
 .app[data-view="design"] .graph-node__label:focus-visible{outline:1px solid #b5a0fa;outline-offset:3px;border-radius:3px}
+.app[data-view="design"] .canvas-host[data-connection-view="all"] .graph-edge__content[data-context-muted="true"]{opacity:1}
+.app[data-view="design"] .canvas-host[data-connection-view="all"] .graph-node[data-connection-muted="true"]:not([data-selected="true"]){opacity:1}
+.app[data-view="design"] .canvas-host[data-links="quiet"] .graph-edge__path:not([data-selected="true"]){opacity:.45}
