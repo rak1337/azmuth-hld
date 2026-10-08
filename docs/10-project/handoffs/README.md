@@ -220,3 +220,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Final desktop acceptance boundary](2026-10-09-final-acceptance-boundary.md).
 
 - [Acceptance boundary revalidation 1](2026-10-09-acceptance-wait-1.md).
+
+- [Acceptance boundary revalidation 2](2026-10-09-acceptance-wait-2.md).
