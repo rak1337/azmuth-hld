@@ -205,3 +205,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-050 drawing evidence: observed flows; no approval](2026-10-08-ui050-drawing-evidence.md).
 
 - [UI-050 compact drawing evidence; no approval](2026-10-08-ui050-compact-evidence.md).
+
+- [UI-050 group drawing evidence; no approval](2026-10-08-ui050-group-evidence.md).

@@ -170,3 +170,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Drawing workspace: interaction and dense-diagram checkpoint](2026-10-08-drawing-workspace.md).
 
 - [Compact drawing checkpoint](2026-10-08-compact-drawing.md).
+
+- [Group drawing checkpoint](2026-10-08-group-drawing.md).
