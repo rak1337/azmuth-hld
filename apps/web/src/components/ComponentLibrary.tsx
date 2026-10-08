@@ -5,7 +5,7 @@ import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
 
 import {
-  FAMILY_LABELS, FAMILY_MEMBERS, NODE_FAMILIES, NODE_KIND_ICONS, kindColorVar, kindSoftVar,
+  FAMILY_LABELS, FAMILY_MEMBERS, NODE_FAMILIES, NODE_KIND_ICONS, kindColorVar, kindSoftVar, type NodeFamily,
 } from "../graph/families";
 import { NODE_KIND_LABELS } from "../graph/model";
 
@@ -15,24 +15,27 @@ export interface ComponentLibraryProps {
   readonly onAdd: (kind: NodeKind) => void;
 }
 
+const ESSENTIALS: readonly NodeKind[] = ["web_client", "load_balancer", "api_gateway", "service", "database", "cache", "queue", "object_storage"];
+
 export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<NodeFamily | "essentials">("essentials");
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) { setQuery(""); searchRef.current?.focus(); } }, [open]);
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => NODE_FAMILIES.map((family) => ({
     family,
     members: FAMILY_MEMBERS[family].filter((kind) =>
-      needle.length === 0 || NODE_KIND_LABELS[kind].toLowerCase().includes(needle) || kind.includes(needle),
+      needle.length > 0 ? NODE_KIND_LABELS[kind].toLowerCase().includes(needle) || kind.includes(needle) : category === "essentials" ? ESSENTIALS.includes(kind) : family === category,
     ),
-  })).filter(({ members }) => members.length > 0), [needle]);
+  })).filter(({ members }) => members.length > 0), [needle, category]);
 
   return (
     <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }} aria-label="Component library" data-testid="component-library">
       <div className="component-library__head">
         <div>
-          <h2>Parts</h2>
-          <p>Shape your system</p>
+          <h2>Components</h2>
+          <p>Click to add. Drag to place.</p>
         </div>
         <button type="button" className="component-library__close" onClick={onClose} aria-label="Close component library"><Icon name="close" size={16} /></button>
       </div>
@@ -41,10 +44,17 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
         <span className="ui-visually-hidden">Search components</span>
         <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search 34 components" data-testid="library-search" />
       </label>
+      <label className="parts-category">
+        <span>Collection</span>
+        <select aria-label="Component category" value={category} onChange={event => { setCategory(event.target.value as NodeFamily | "essentials"); setQuery(""); }}>
+          <option value="essentials">Essentials</option>
+          {NODE_FAMILIES.map(family => <option key={family} value={family}>{FAMILY_LABELS[family]}</option>)}
+        </select>
+      </label>
       <div className="component-library__list ui-scroll">
         {groups.length === 0 ? <p className="component-library__empty">No component matches that search.</p> : groups.map(({ family, members }) => (
-          <section key={family} className="component-library__group" aria-label={FAMILY_LABELS[family]}>
-            <h3>{FAMILY_LABELS[family]}</h3>
+          <section key={family} className="component-library__group">
+            {needle.length > 0 ? <h3>{FAMILY_LABELS[family]}</h3> : null}<div className="parts-grid">
             {members.map((kind) => {
               const style = { "--library-accent": `var(${kindColorVar(kind)})`, "--library-accent-soft": `var(${kindSoftVar(kind)})` } as CSSProperties;
               return <button key={kind} type="button" className="component-library__item" style={style} draggable onDragStart={(event) => { event.dataTransfer.setData("application/azmuth-component", kind); event.dataTransfer.effectAllowed = "copy"; }} onClick={() => onAdd(kind)} data-testid={`library-add-${kind}`}>
@@ -53,10 +63,10 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
                 <Icon name="plus" size={13} />
               </button>;
             })}
-          </section>
+          </div></section>
         ))}
       </div>
-      <div className="component-library__foot">Drag onto the canvas, or click to add.</div>
+      <div className="component-library__foot">Wire parts using the ports on each side.</div>
     </aside>
   );
 }

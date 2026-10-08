@@ -38,6 +38,8 @@ export interface BarProps {
   readonly checkCount: number;
   readonly documentChecks: readonly string[];
   readonly onOpenChecks: () => void;
+  readonly onSave: () => void;
+  readonly onLoad: () => void;
 }
 
 /** The single permanent bar. */
@@ -54,6 +56,8 @@ export function Bar({
   checkCount,
   documentChecks,
   onOpenChecks,
+  onSave,
+  onLoad,
 }: BarProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const documentTitle = document.graph_id === "graph-untitled"
@@ -95,7 +99,7 @@ export function Bar({
         </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
         <span className="bar__product">Azmuth HLD</span>
-        <span className="studio-wordmark">azmuth<span> / studio</span></span>
+        <span className="studio-wordmark">azmuth<span> / canvas</span></span>
         <h1 className="bar__title" title={documentTitle}>{documentTitle}</h1>
       </div>
 
@@ -121,10 +125,15 @@ export function Bar({
       }} onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) menuRef.current!.open = false;
       }}>
-        <summary className="bar__menu-trigger">Workspace <Icon name="chevronDown" size={13} /></summary>
+        <summary className="bar__menu-trigger">File <Icon name="chevronDown" size={13} /></summary>
         <div className="bar__menu-panel" onClick={(event) => {
           if ((event.target as Element).closest("button")) menuRef.current!.open = false;
         }}>
+      <div className="workspace-file-actions">
+        <button type="button" onClick={onSave}><Icon name="save" size={16} />Save to this browser</button>
+        <button type="button" onClick={onLoad}><Icon name="folder" size={16} />Open saved system</button>
+        <button type="button" onClick={() => setPaletteOpen(true)}><Icon name="list" size={16} />Export &amp; more commands</button>
+      </div>
       <div className="bar__doc">
         <StatusBar document={document} selection={selection} validation={validation} />
       </div>

@@ -146,7 +146,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * them while following a request. They are reachable from the palette and from the bar, and they leave
    * again — which is the whole point of cutting five permanent regions to two.
    */
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
@@ -216,14 +216,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     fittedShapeRef.current = shape;
     const loadedAnotherGraph = fittedGraphIdRef.current !== document.graph_id;
     fittedGraphIdRef.current = document.graph_id;
-    if (document.nodes.length === 0 || (!loadedAnotherGraph && document.nodes.length > 1)) {
+    if (document.nodes.length === 0 || (!loadedAnotherGraph && (viewMode === "design" || document.nodes.length > 1))) {
       return;
     }
     window.requestAnimationFrame(() => {
       if (loadedAnotherGraph) entryViewRef.current?.();
       else fitViewRef.current?.();
     });
-  }, [document]);
+  }, [document, viewMode]);
 
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
   useEffect(() => {
@@ -878,11 +878,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   return (
     <div className="app" data-view={viewMode}>
       <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
-        {viewMode === "design" && !libraryOpen ? <nav className="parts-rail" aria-label="Parts library"><button type="button" aria-label="Expand components" title="Expand components" onClick={() => setLibraryOpen(true)}><Icon name="plus" size={20} /></button><span>Parts</span></nav> : null}
+
         <ComponentLibrary open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
+          libraryOpen={libraryOpen}
           nodes={editor.document.nodes}
           edges={editor.document.edges}
           layout={editor.layout}
@@ -893,12 +894,16 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onInspectNode={handleInspectNode}
           onInspectEdge={(id) => { handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
+          onUndo={() => dispatch({ type: "history/undo" })}
+          onRedo={() => dispatch({ type: "history/redo" })}
+          undoAvailable={canUndo(editor)}
+          redoAvailable={canRedo(editor)}
           onPlaceNode={handleAddNode}
           onConnect={handleConnect}
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}
           onOpenTemplate={handleOpenTemplate}
-          onOpenPalette={() => setLibraryOpen((open) => !open)}
+          onOpenPalette={() => { if (viewMode === "design") setLibraryOpen(value => !value); else setPaletteOpen(true); }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -935,6 +940,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         viewMode={viewMode}
         onChangeView={changeView}
         onToggleLibrary={() => setLibraryOpen((value) => !value)}
+        onSave={() => void handleSave()}
+        onLoad={handleLoad}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}
         onOpenRun={() => { changeView("simulate"); setRunOpen(true); }}
         checkCount={checks.checks.length}

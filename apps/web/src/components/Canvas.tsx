@@ -1,4 +1,5 @@
-import { NODE_FAMILIES, FAMILY_MEMBERS } from "../graph/families";
+import { DesignTools, type DrawingTool } from "./DesignTools";
+import { NODE_FAMILIES, FAMILY_MEMBERS, NODE_KIND_ICONS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
 import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
@@ -58,7 +59,7 @@ import {
   reanchorViewport,
   type CanvasSize,
 } from "../graph/fit";
-import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
+import { configurationBadge, relationshipLabel, NODE_KIND_LABELS, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
@@ -122,6 +123,10 @@ export interface CanvasProps {
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onAddNode: () => void;
+  readonly onUndo?: () => void;
+  readonly onRedo?: () => void;
+  readonly undoAvailable?: boolean;
+  readonly redoAvailable?: boolean;
   readonly onPlaceNode?: (kind: NodeKind, position: Point) => void;
   readonly onLoadExample: () => void;
   /** Opens a reference architecture, after the authoritative validator accepted it. */
@@ -161,6 +166,7 @@ export interface CanvasProps {
   /** The selection overlay, positioned against the selected card. */
   readonly selectionOverlay?: ReactNode;
   readonly dockSelection?: boolean;
+  readonly libraryOpen?: boolean;
 }
 
 /**
@@ -214,7 +220,10 @@ export function Canvas({
   onInspectEdge,
   onMoveNode,
   onConnect,
-  onAddNode,
+  onUndo,
+  onRedo,
+  undoAvailable = false,
+  redoAvailable = false,
   onPlaceNode,
   onLoadExample,
   onOpenTemplate,
@@ -235,10 +244,12 @@ export function Canvas({
   nearestRequestRef,
   selectionOverlay,
   dockSelection = false,
+  libraryOpen = false,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
   const [showMapAids, setShowMapAids] = useState(false);
+  const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -383,9 +394,11 @@ export function Canvas({
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    applyViewport(fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
-      { width: rect.width, height: rect.height }));
-  }, [applyViewport, layout, edges, routes]);
+    const inset = dockSelection && libraryOpen && rect.width > 700 ? 320 : 0;
+    const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
+      { width: Math.max(200, rect.width - inset), height: rect.height - (dockSelection ? 100 : 0) });
+    applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 70 : 0) });
+  }, [applyViewport, layout, edges, routes, dockSelection, libraryOpen]);
 
   const applyEntryView = useCallback(() => {
     // Establish the whole system first; reading and component exploration are explicit actions.
@@ -746,6 +759,7 @@ export function Canvas({
        * overlay, which is a sibling: two prompts over the bottom of the canvas is one too many, and a
        * "run simulation" button on a document with no components is an affordance that cannot work.
        */
+      data-drawing-tool={dockSelection ? drawingTool : undefined}
       data-document={nodes.length === 0 ? "empty" : "loaded"}
       data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
       data-presentation={presentedNodeId === null ? undefined : "on"}
@@ -754,7 +768,7 @@ export function Canvas({
     >
       <div className="canvas-workspace">
       <div className="canvas-map">
-      {nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
@@ -809,8 +823,13 @@ export function Canvas({
         </details>
       )}
       <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
-      <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
+      <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
 
+      </div> : null}
+      {dockSelection ? <div className="viewport-tools" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom out" onClick={() => { void instanceRef.current?.zoomOut(); }}>−</button>
+        <button type="button" onClick={applyFit} title="Fit the whole diagram">Fit</button>
+        <button type="button" aria-label="Zoom in" onClick={() => { void instanceRef.current?.zoomIn(); }}>+</button>
       </div> : null}
       <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef}
         onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
@@ -852,8 +871,9 @@ export function Canvas({
         // A drawing surface without these reads as unfinished; all of them are view state.
         snapToGrid
         snapGrid={SNAP_GRID as unknown as [number, number]}
-        selectionOnDrag
-        panOnDrag={[0, 1, 2]}
+        selectionOnDrag={!dockSelection || drawingTool === "select"}
+        nodesDraggable={!dockSelection || drawingTool === "select"}
+        panOnDrag={dockSelection && drawingTool === "select" ? [1, 2] : [0, 1, 2]}
         selectionKeyCode="Shift"
         panOnScroll
         zoomOnDoubleClick={false}
@@ -959,7 +979,7 @@ export function Canvas({
           }
         }}
       >
-        <ViewportPortal>
+        {dockSelection ? null : <ViewportPortal>
           <GroupDecorations>
             {compositionGroups.map(({ area, ids }) => {
               const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
@@ -983,8 +1003,8 @@ export function Canvas({
               </div>;
             })}
           </GroupDecorations>
-        </ViewportPortal>
-        {showMapAids && nodes.length > 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        </ViewportPortal>}
+        {!dockSelection && showMapAids && nodes.length > 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
         {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"
           style={{ width: 180, height: 120, margin: "var(--space-3)" }}
@@ -1152,12 +1172,15 @@ export function Canvas({
           <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
             <div className="first-run__intro">
               <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
-              <h2 id="first-run-title" className="first-run__title">Build your flow</h2>
-              <p className="first-run__body">Drag a part from the library. Name it on the canvas. Wire the ports.</p>
+              <h2 id="first-run-title" className="first-run__title">Design your system.</h2>
+              <p className="first-run__body">Start with a component. Build the flow, connection by connection.</p>
+              <div className="starter-parts" aria-label="Start with a component">
+                {(["web_client", "service", "database"] as const).map(kind => <button key={kind} type="button" onClick={() => onPlaceNode?.(kind, viewportCentreRef.current?.() ?? { x: 0, y: 0 })}><Icon name={NODE_KIND_ICONS[kind]} size={28} /><span>{NODE_KIND_LABELS[kind]}</span><small>Click to add</small></button>)}
+              </div>
               <div className="first-run__actions">
-                <button type="button" className="start-choice" onClick={onAddNode}>
+                <button type="button" className="start-choice" onClick={onOpenPalette}>
                   <Icon name="plus" size={22} />
-                  <span><strong>Blank canvas</strong><small>Add your first component</small></span>
+                  <span><strong>Browse components</strong><small>Add your first component</small></span>
                   <Icon name="chevronRight" size={16} />
                 </button>
                 <button type="button" className="start-choice" data-testid="load-example" onClick={onLoadExample}>
