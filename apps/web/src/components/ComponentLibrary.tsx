@@ -1,7 +1,8 @@
 /** Searchable, always available System Graph vocabulary. The contract owns the kinds. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import type { NodeKind } from "@azmuth-hld/contracts";
+import { TemplateList } from "./TemplatePicker";
+import type { Graph, NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
 
 import {
@@ -11,17 +12,25 @@ import { NODE_KIND_LABELS } from "../graph/model";
 
 export interface ComponentLibraryProps {
   readonly open: boolean;
+  readonly focusRequest?: number;
   readonly onClose: () => void;
   readonly onAdd: (kind: NodeKind) => void;
+  readonly onOpenTemplate?: (graph: Graph, label: string) => void;
 }
 
 const ESSENTIALS: readonly NodeKind[] = ["web_client", "load_balancer", "api_gateway", "service", "database", "cache", "queue", "object_storage"];
 
-export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps) {
+export function ComponentLibrary({ open, focusRequest = 0, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"parts" | "templates">("parts");
   const [category, setCategory] = useState<NodeFamily | "essentials">("essentials");
   const searchRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setQuery(""); searchRef.current?.focus(); } }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    setTab("parts"); setQuery("");
+    const frame = requestAnimationFrame(() => searchRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open, focusRequest]);
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => NODE_FAMILIES.map((family) => ({
     family,
@@ -34,11 +43,16 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
     <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }} aria-label="Component library" data-testid="component-library">
       <div className="component-library__head">
         <div>
-          <h2>Components</h2>
-          <p>Click to add. Drag to place.</p>
+          <h2>{tab === "parts" ? "Components" : "Templates"}</h2>
+          <p>{tab === "parts" ? "Click to add. Drag to place." : "Start with a complete flow."}</p>
         </div>
         <button type="button" className="component-library__close" onClick={onClose} aria-label="Close component library"><Icon name="close" size={16} /></button>
       </div>
+      {onOpenTemplate === undefined ? null : <div className="library-tabs" role="group" aria-label="Library contents">
+        <button type="button" aria-pressed={tab === "parts"} onClick={() => setTab("parts")}>Parts</button>
+        <button type="button" aria-pressed={tab === "templates"} onClick={() => setTab("templates")}>Templates</button>
+      </div>}
+      {tab === "templates" && onOpenTemplate !== undefined ? <div className="library-templates ui-scroll"><TemplateList onOpen={(graph, label) => { onClose(); onOpenTemplate(graph, label); }} /></div> : <>
       <label className="component-library__search">
         <Icon name="search" size={16} />
         <span className="ui-visually-hidden">Search components</span>
@@ -66,7 +80,8 @@ export function ComponentLibrary({ open, onClose, onAdd }: ComponentLibraryProps
           </div></section>
         ))}
       </div>
-      <div className="component-library__foot">Wire parts using the ports on each side.</div>
+      </>}
+      <div className="component-library__foot">{tab === "parts" ? "Wire parts using the ports on each side." : "Open a reference architecture, then make it yours."}</div>
     </aside>
   );
 }

@@ -62,7 +62,7 @@ import {
   type Selection,
 } from "./graph/model";
 import { loadStoredGraph, saveGraph } from "./graph/persistence";
-import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
+import { canRedo, canUndo, editorReducer, relationshipForPair, edgeAddRefusal } from "./graph/reducer";
 import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { PressureHeadline } from "./sim/PressureHeadline";
@@ -147,6 +147,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * again — which is the whole point of cutting five permanent regions to two.
    */
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [partsFocusRequest, setPartsFocusRequest] = useState(0);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => Point) | null>(null);
@@ -306,6 +307,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.layout, setPaletteOpen],
   );
 
+  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+    const sourceKind = findNode(editor.document, source)?.kind;
+    const targetKind = findNode(editor.document, target)?.kind;
+    const relationship = pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
+      isRelationshipAllowed(sourceKind, pendingRelationship, targetKind) ? pendingRelationship : relationshipForPair(editor.document, source, target);
+    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
+  }, [editor.document, pendingRelationship]);
+
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
       setDetailsOpen(false);
@@ -340,6 +349,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     if (finishAdding) setNamingNewComponent(false);
   }, []);
   const handleInspectNode = useCallback((id: string) => {
+    setLibraryOpen(false);
     handleSelect({ kind: "node", id });
     setDetailsOpen(true);
   }, [handleSelect]);
@@ -555,6 +565,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           setRunOpen(false);
         } else if (simulationState.timelineOpen) {
           simulation.toggleTimeline();
+        } else if (viewMode === "design" && libraryOpen) {
+          setLibraryOpen(false);
         } else if (!typing) {
           clearSelection();
         }
@@ -565,6 +577,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       // Let native controls consume Space before the canvas shortcut sees it.
       if (event.code === "Space" && target instanceof HTMLElement && target.closest("button, summary, [role='button']")) {
+        return;
+      }
+      if (viewMode === "design" && event.code === "Space") return;
+      if (viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
+        event.preventDefault();
+        if (!simulationState.paletteOpen && !simulationState.shortcutsOpen) { setDetailsOpen(false); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }
         return;
       }
       if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
@@ -663,6 +681,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     };
   }, [
     viewMode,
+    libraryOpen,
     checksOpen,
     clearSelection,
     diagnosticsOpen,
@@ -879,7 +898,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     <div className="app" data-view={viewMode}>
       <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
 
-        <ComponentLibrary open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
+        <ComponentLibrary focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
@@ -892,7 +911,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           namingNewComponent={viewMode === "design" && namingNewComponent}
           onRenameNode={handleRenameOnCard}
           onInspectNode={handleInspectNode}
-          onInspectEdge={(id) => { handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
+          onInspectEdge={(id) => { setLibraryOpen(false); handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
           onUndo={() => dispatch({ type: "history/undo" })}
           onRedo={() => dispatch({ type: "history/redo" })}
@@ -900,10 +919,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           redoAvailable={canRedo(editor)}
           onPlaceNode={handleAddNode}
           onConnect={handleConnect}
+          canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}
           onOpenTemplate={handleOpenTemplate}
-          onOpenPalette={() => { if (viewMode === "design") setLibraryOpen(value => !value); else setPaletteOpen(true); }}
+          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryOpen(value => !value); } else setPaletteOpen(true); }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -960,7 +980,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         stations={stations}
         onSelectStation={(id) => handleSelect({ kind: "node", id })}
       />
-      <ShortcutSheet open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation run">
         <RunPanel document={editor.document} />

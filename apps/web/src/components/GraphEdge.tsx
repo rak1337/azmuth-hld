@@ -18,6 +18,26 @@ export interface GraphEdgeRoute extends Record<string, unknown> {
   readonly dimmed?: boolean;
 }
 
+/** Round drawing corners without changing the engine's shared orthogonal route. */
+function drawingPath(points: readonly { x: number; y: number }[]): string {
+  points = points.filter((point, index) => index === 0 || point.x !== points[index - 1]!.x || point.y !== points[index - 1]!.y);
+  const first = points[0];
+  if (first === undefined) return "";
+  let path = `M ${first.x} ${first.y}`;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const before = points[index - 1]!, at = points[index]!, after = points[index + 1]!;
+    const incoming = Math.hypot(at.x - before.x, at.y - before.y);
+    const outgoing = Math.hypot(after.x - at.x, after.y - at.y);
+    const radius = Math.min(10, incoming / 2, outgoing / 2);
+    if (radius === 0) continue;
+    const enter = { x: at.x - (at.x - before.x) * radius / incoming, y: at.y - (at.y - before.y) * radius / incoming };
+    const leave = { x: at.x + (after.x - at.x) * radius / outgoing, y: at.y + (after.y - at.y) * radius / outgoing };
+    path += ` L ${enter.x} ${enter.y} Q ${at.x} ${at.y} ${leave.x} ${leave.y}`;
+  }
+  const last = points[points.length - 1]!;
+  return `${path} L ${last.x} ${last.y}`;
+}
+
 /** One relationship edge. */
 export function GraphEdge({
   id,
@@ -33,7 +53,7 @@ export function GraphEdge({
   const showLabel = selected || hovered || (data?.quietLabels !== true && data?.focused === true);
   const route: EdgeRoute = data?.route ?? { usesChannel: false, channelY: sourceY, stub: 0 };
   const points = orthogonalPoints({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
-  const path = orthogonalPath(points);
+  const path = data?.quietLabels === true ? drawingPath(points) : orthogonalPath(points);
   const label = routeLabelPoint(points);
 
   return (

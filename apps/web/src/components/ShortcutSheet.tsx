@@ -47,11 +47,12 @@ export const LENS_SHORTCUTS: readonly Shortcut[] = [
 /** Props for the sheet. */
 export interface ShortcutSheetProps {
   readonly open: boolean;
+  readonly viewMode?: "design" | "simulate";
   readonly onClose: () => void;
 }
 
 /** The `?` sheet. */
-export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
+export function ShortcutSheet({ open, onClose, viewMode = "simulate" }: ShortcutSheetProps) {
   if (!open) {
     return null;
   }
@@ -68,10 +69,25 @@ export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
           </button>
         </header>
         <div className="shortcuts__columns">
-          {[
+          {(viewMode === "design" ? [
+            { title: "Drawing", items: [
+              { keys: "A or /", what: "open the parts drawer" },
+              { keys: "V", what: "select and move components" },
+              { keys: "H", what: "pan the canvas" },
+              { keys: "F", what: "focus the selected component or connection" },
+              { keys: "Hold Space", what: "pan temporarily; release to return" },
+              { keys: "F2 / double-click", what: "rename a component inline" },
+              { keys: "Shift-drag", what: "select several components" },
+              { keys: "⌘/Ctrl Z", what: "undo a document edit" },
+              { keys: "Shift+Ctrl/⌘ Z", what: "redo it" },
+              { keys: "Delete", what: "delete the selected component or connection" },
+              { keys: "⌘/Ctrl K", what: "open commands" },
+              { keys: "Esc", what: "close this, or clear the selection" },
+            ] },
+          ] : [
             { title: "Playback", items: PLAYBACK_SHORTCUTS },
             { title: "What you are looking at", items: LENS_SHORTCUTS },
-          ].map((group) => (
+          ]).map((group) => (
             <section className="shortcuts__group" key={group.title}>
               <h3 className="shortcuts__group-title">{group.title}</h3>
               <dl className="shortcuts__list">

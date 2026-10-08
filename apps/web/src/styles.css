@@ -3891,7 +3891,7 @@ p {
   stroke-width: 1.5;
   opacity: 0.85;
 }
-.app[data-view="design"] .graph-edge__content[data-context-muted="true"] { opacity: 1; }
+
 
 /* Dense diagrams reveal a selected route without a wall of equally loud background wires. */
 .app[data-view="design"] .canvas-host[data-links="quiet"] .graph-edge__path:not([data-selected="true"]) { opacity: 0.3; }
