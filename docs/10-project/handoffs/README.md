@@ -168,3 +168,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Canvas overhaul](2026-10-08-canvas-overhaul.md): latest Design checkpoint.
 
 - [Drawing workspace: interaction and dense-diagram checkpoint](2026-10-08-drawing-workspace.md).
+
+- [Compact drawing checkpoint](2026-10-08-compact-drawing.md).
