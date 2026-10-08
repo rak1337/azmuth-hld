@@ -293,6 +293,7 @@ export function Canvas({
   const [showMapAids, setShowMapAids] = useState(false);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
+  const shiftSelectionRef = useRef<readonly NodeId[] | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
   const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId; reverse?: boolean } | null>(null);
   const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
@@ -909,6 +910,10 @@ export function Canvas({
     <div
       className="canvas-host"
       data-testid="canvas-host"
+      onPointerDownCapture={event => {
+        if (dockSelection && event.shiftKey && event.target instanceof Element && event.target.closest(".react-flow__node")) shiftSelectionRef.current = groupSelection ?? (selection?.kind === "node" ? [selection.id] : []);
+        else shiftSelectionRef.current = null;
+      }}
       onKeyDownCapture={(event) => {
         if (!dockSelection || !(event.target instanceof Element)) return;
         if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
@@ -1077,7 +1082,7 @@ export function Canvas({
         zoomOnDoubleClick={false}
         multiSelectionKeyCode="Shift"
         onNodesChange={changes => {
-          if (!dockSelection || !changes.some(change => change.type === "select")) return;
+          if (!dockSelection || shiftSelectionRef.current !== null || !changes.some(change => change.type === "select")) return;
           setGroupSelection(before => {
             const next = new Set(before ?? (selection?.kind === "node" ? [selection.id] : []));
             for (const change of changes) if (change.type === "select") { if (change.selected) next.add(change.id); else next.delete(change.id); }
@@ -1128,7 +1133,15 @@ export function Canvas({
           setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
-        onNodeClick={(event, node) => { if (dockSelection && (drawingTool === "pan" || event.shiftKey)) return; setGroupSelection(null); setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
+        onNodeClick={(event, node) => {
+          if (dockSelection && drawingTool === "pan") return;
+          if (dockSelection && event.shiftKey) {
+            const ids = new Set(shiftSelectionRef.current ?? groupSelection ?? (selection?.kind === "node" ? [selection.id] : []));
+            if (ids.has(node.id)) ids.delete(node.id); else ids.add(node.id);
+            setGroupSelection([...ids]); setWirePicker(null); queueMicrotask(() => { shiftSelectionRef.current = null; }); return;
+          }
+          setGroupSelection(null); setWirePicker(null); onSelect({ kind: "node", id: node.id });
+        }}
         onEdgeClick={(event, edge) => { if (!dockSelection || drawingTool === "select") pickWire(event, edge.id); }}
         onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null && (!dockSelection || drawingTool === "select")) onInspectEdge?.(edge.id); }}
         onPaneMouseMove={(event) => {
