@@ -166,3 +166,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Glass studio](2026-10-07-glass-studio.md): visible glass flow-building preview.
 
 - [Canvas overhaul](2026-10-08-canvas-overhaul.md): latest Design checkpoint.
+
+- [Drawing workspace: interaction and dense-diagram checkpoint](2026-10-08-drawing-workspace.md).
