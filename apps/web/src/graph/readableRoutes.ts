@@ -3,7 +3,7 @@ import type { Point } from "./model";
 import { NODE_HEIGHT, NODE_WIDTH, ROW_GAP, orthogonalPoints, routeLength, type EdgeRoute } from "./layout";
 
 /** A route is tested against actual view positions, including manually moved cards. */
-export function readableRoutes(edges: readonly Edge[], positions: Readonly<Record<NodeId, Point>>, geometry = { width: NODE_WIDTH, height: NODE_HEIGHT }): ReadonlyMap<string, EdgeRoute> {
+export function readableRoutes(edges: readonly Edge[], positions: Readonly<Record<NodeId, Point>>, geometry = { width: NODE_WIDTH, height: NODE_HEIGHT }, preference: "crossings" | "compact" = "crossings"): ReadonlyMap<string, EdgeRoute> {
   const { width, height } = geometry;
   const result = new Map<string, EdgeRoute>();
   const alternatives = new Map<string, EdgeRoute[]>();
@@ -79,7 +79,8 @@ export function readableRoutes(edges: readonly Edge[], positions: Readonly<Recor
           if (edge.source !== other.source && edge.source !== other.target &&
             edge.target !== other.source && edge.target !== other.target) crossings += crossingCount(points, otherPoints);
         }
-        return crossings * 10000 + overlap * 2 + routeLength(points);
+        // Design balances distance against crossings instead of spending the whole canvas on detours.
+        return crossings * (preference === "compact" ? 160 : 10000) + overlap * 2 + routeLength(points);
       };
       let best = current, bestScore = score(current);
       for (const route of alternatives.get(edge.id) ?? []) {

@@ -1,3 +1,4 @@
+import { readDevelopmentDraft, writeDevelopmentDraft } from "./graph/developmentDraft";
 /**
  * The workbench.
  *
@@ -88,10 +89,14 @@ function benchmarkNodeCount(search: string): number | null {
 
 /** Initial editor state: empty, or the deterministic benchmark seed when the query asks for one. */
 function seedEditorState(): EditorState {
+  const count = benchmarkNodeCount(window.location.search);
+  if (count !== null) return createEditorState(createSeededGraph(count));
   const retained = import.meta.hot?.data.editorState as EditorState | undefined;
   if (retained !== undefined) return retained;
-  const count = benchmarkNodeCount(window.location.search);
-  return count === null ? createEmptyEditorState() : createEditorState(createSeededGraph(count));
+  if (import.meta.env.DEV) {
+    try { const draft = readDevelopmentDraft(window.sessionStorage); if (draft !== undefined) return draft; } catch { /* Storage may be unavailable. */ }
+  }
+  return createEmptyEditorState();
 }
 
 /** The workbench application. */
@@ -135,8 +140,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
   // Development refreshes retain the drawing while the user watches UI changes.
-  // The tab-local HMR snapshot never writes browser storage or a contract document.
-  useEffect(() => { if (import.meta.hot !== undefined) import.meta.hot.data.editorState = editor; }, [editor]);
+  // Recovery is tab-scoped and development-only; explicit saved documents are untouched.
+  useEffect(() => {
+    if (import.meta.hot !== undefined) import.meta.hot.data.editorState = editor;
+    if (import.meta.env.DEV && benchmarkNodeCount(window.location.search) === null) {
+      try { writeDevelopmentDraft(window.sessionStorage, editor); } catch { /* Keep drawing if storage is disabled. */ }
+    }
+  }, [editor]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [namingNewComponent, setNamingNewComponent] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
@@ -359,13 +369,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     setDetailsOpen(true);
   }, [handleSelect]);
 
-  const handleDeleteSelection = useCallback(() => {
-    if (selectedNode !== undefined) {
-      dispatch({ type: "node/delete", id: selectedNode.id });
-    } else if (selectedEdge !== undefined) {
-      dispatch({ type: "edge/delete", id: selectedEdge.id });
-    }
-  }, [selectedNode, selectedEdge]);
+  const handleDeleteSelection = useCallback((selection: Selection | null = editor.selection) => {
+    if (selection?.kind === "node") dispatch({ type: "node/delete", id: selection.id });
+    else if (selection?.kind === "edge") dispatch({ type: "edge/delete", id: selection.id });
+  }, [editor.selection]);
 
   const handleTidy = useCallback(() => {
     dispatch({ type: "layout/apply", layout: layeredLayout(editor.document.nodes, editor.document.edges) });

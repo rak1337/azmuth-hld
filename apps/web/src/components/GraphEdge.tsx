@@ -1,7 +1,7 @@
 import { useState } from "react";
 /** Quiet relationship paths; labels appear only on the wire being inspected. */
 
-import { BaseEdge, EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, useStore, type Edge, type EdgeProps } from "@xyflow/react";
 
 import { orthogonalPath, orthogonalPoints, routeLabelPoint, type EdgeRoute } from "../graph/layout";
 
@@ -41,6 +41,8 @@ function drawingPath(points: readonly { x: number; y: number }[]): string {
 /** One relationship edge. */
 export function GraphEdge({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -49,12 +51,15 @@ export function GraphEdge({
   selected,
 }: EdgeProps<Edge<GraphEdgeRoute>>) {
   const [hovered, setHovered] = useState(false);
+  const dragging = useStore(state => state.nodeLookup.get(source)?.dragging === true || state.nodeLookup.get(target)?.dragging === true);
   const visible = selected || data?.focused === true || hovered;
   const showLabel = selected || hovered || (data?.quietLabels !== true && data?.focused === true);
   const route: EdgeRoute = data?.route ?? { usesChannel: false, channelY: sourceY, stub: 0 };
   const points = orthogonalPoints({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
-  const path = data?.quietLabels === true ? drawingPath(points) : orthogonalPath(points);
-  const label = routeLabelPoint(points);
+  const live = data?.quietLabels === true && dragging ? getSmoothStepPath({ sourceX, sourceY, targetX, targetY,
+    sourcePosition: Position.Right, targetPosition: Position.Left, borderRadius: 10, offset: 24 }) : null;
+  const path = live?.[0] ?? (data?.quietLabels === true ? drawingPath(points) : orthogonalPath(points));
+  const label = live === null ? routeLabelPoint(points) : { x: live[1], y: live[2] };
 
   return (
     <g
@@ -63,6 +68,7 @@ export function GraphEdge({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
+      {data?.quietLabels === true ? <path className="graph-edge__halo" d={path} aria-hidden="true" /> : null}
       <BaseEdge
         id={id}
         path={path}
