@@ -156,3 +156,4 @@
 .quick-add__enter{margin-left:auto;opacity:0}.quick-add__list button[aria-selected="true"] .quick-add__enter{opacity:.6}
 .quick-add__list p{padding:12px;color:#aab3c5;font-size:12px}
 .quick-add__hint{display:flex;gap:14px;padding:9px 12px;border-top:1px solid #343a46;color:#8c96a9;font-size:10px}
+.quick-add__source{padding:10px 12px 0;color:#939eb2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quick-add__source strong{color:#d9d1f5;font-weight:500}

@@ -931,6 +931,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           undoAvailable={canUndo(editor)}
           redoAvailable={canRedo(editor)}
           onPlaceNode={handleAddNode}
+          onExtend={(source, kind, position) => { setDetailsOpen(false); setNamingNewComponent(false); dispatch({ type: "node/extend", source, kind, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
           onConnect={handleConnect}
           canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
