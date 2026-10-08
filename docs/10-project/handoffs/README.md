@@ -172,3 +172,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Compact drawing checkpoint](2026-10-08-compact-drawing.md).
 
 - [Group drawing checkpoint](2026-10-08-group-drawing.md).
+
+- [Drawing-point picker checkpoint](2026-10-08-quick-add.md).
