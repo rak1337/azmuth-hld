@@ -123,6 +123,7 @@ export interface CanvasProps {
   readonly onInspectNode?: (id: NodeId) => void;
   readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
+  readonly onMoveNodes?: (positions: Readonly<Record<NodeId, Point>>) => void;
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
   readonly canConnect?: (source: NodeId, target: NodeId) => boolean;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
@@ -162,6 +163,7 @@ export interface CanvasProps {
   /** Called when the reader picks a request by clicking near it, or `null` when the click missed. */
   readonly onPickRequest?: (request: number | null) => void;
   readonly onDeleteSelection?: (selection?: Selection) => void;
+  readonly onDeleteNodes?: (ids: readonly NodeId[]) => void;
   readonly onTidy?: () => void;
   readonly onResetLayout?: () => void;
   readonly onAlign?: (command: AlignCommand, ids: readonly NodeId[]) => void;
@@ -252,6 +254,7 @@ export function Canvas({
   onInspectNode,
   onInspectEdge,
   onMoveNode,
+  onMoveNodes,
   onConnect,
   canConnect,
   onUndo,
@@ -272,6 +275,7 @@ export function Canvas({
   lintByNode,
   onPickRequest,
   onDeleteSelection,
+  onDeleteNodes,
   onTidy,
   onResetLayout,
   onAlign,
@@ -286,6 +290,8 @@ export function Canvas({
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
+  const [groupSelection, setGroupSelection] = useState<readonly NodeId[] | null>(null);
+  useEffect(() => { setGroupSelection(null); }, [selection, dockSelection]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   /**
    * The viewport this canvas last set, and whether the reader has moved it since.
@@ -457,9 +463,19 @@ export function Canvas({
 
   const focusSelection = useCallback(() => {
     const host = hostRef.current;
-    if (host === null || selection === null) return;
+    if (host === null || (selection === null && (groupSelection?.length ?? 0) === 0)) return;
     userMovedViewportRef.current = true;
     const inset = dockSelection && libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    if (groupSelection !== null && groupSelection.length > 0) {
+      const points = groupSelection.flatMap(id => layout[id] === undefined ? [] : [layout[id]!]);
+      const bounds = contentBounds(points);
+      if (bounds !== null) {
+        const fitted = fitViewport(bounds, { width: Math.max(200, host.clientWidth - inset), height: host.clientHeight - 100 });
+        applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + 20 });
+      }
+      return;
+    }
+    if (selection === null) return;
     if (selection.kind === "node") {
       const at = layout[selection.id];
       if (at === undefined) return;
@@ -474,7 +490,7 @@ export function Canvas({
       const fitted = fitViewport(bounds, { width: Math.max(200, host.clientWidth - inset), height: host.clientHeight - 100 });
       applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + 40 });
     }
-  }, [selection, layout, edges, dockSelection, libraryOpen, applyViewport]);
+  }, [selection, groupSelection, layout, edges, dockSelection, libraryOpen, applyViewport]);
 
   const heldToolRef = useRef<DrawingTool | null>(null);
   useEffect(() => {
@@ -488,6 +504,7 @@ export function Canvas({
         if (!event.repeat) { heldToolRef.current = drawingTool; setDrawingTool("pan"); }
       } else if (event.key.toLowerCase() === "v") setDrawingTool("select");
       else if (event.key.toLowerCase() === "h") setDrawingTool("pan");
+      else if (event.key === "Escape") setGroupSelection(null);
       else if (event.key.toLowerCase() === "f") { event.preventDefault(); focusSelection(); }
     };
     const keyUp = (event: KeyboardEvent) => { if (event.code === "Space" && heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
@@ -605,7 +622,13 @@ export function Canvas({
   const followed = traffic?.pathStationIds ?? null;
   const neighborhood = useMemo(() => {
     const ids = new Set<NodeId>();
-    if (!dockSelection || selection === null) return ids;
+    if (!dockSelection) return ids;
+    if (groupSelection !== null) {
+      for (const id of groupSelection) ids.add(id);
+      for (const edge of edges) if (groupSelection.includes(edge.source) || groupSelection.includes(edge.target)) { ids.add(edge.source); ids.add(edge.target); }
+      return ids;
+    }
+    if (selection === null) return ids;
     if (selection.kind === "node") {
       ids.add(selection.id);
       for (const edge of edges) if (edge.source === selection.id || edge.target === selection.id) { ids.add(edge.source); ids.add(edge.target); }
@@ -614,7 +637,7 @@ export function Canvas({
       if (edge !== undefined) { ids.add(edge.source); ids.add(edge.target); }
     }
     return ids;
-  }, [dockSelection, selection, edges]);
+  }, [dockSelection, selection, edges, groupSelection]);
   const flowNodes = useMemo<CanvasFlowNode[]>(
     () =>
       nodes.map((node, index) => ({
@@ -637,9 +660,9 @@ export function Canvas({
           connectionMuted: explorerNodeIds.size > 0 ? !explorerNodeIds.has(node.id) : neighborhood.size > 0 && !neighborhood.has(node.id),
           lint: lintByNode?.get(node.id) ?? [],
         },
-        selected: selection?.kind === "node" && selection.id === node.id,
+        selected: dockSelection && groupSelection !== null ? groupSelection.includes(node.id) : selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection, canConnect],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection, canConnect, groupSelection],
   );
 
   /**
@@ -777,8 +800,8 @@ export function Canvas({
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
           quietLabels: dockSelection,
-          focused: explorerEdgeIds.has(edge.id) || (selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
-          contextMuted: followed === null && (explorerEdgeIds.size > 0
+          focused: explorerEdgeIds.has(edge.id) || (dockSelection && groupSelection !== null ? groupSelection.includes(edge.source) || groupSelection.includes(edge.target) : false) || ((!dockSelection || groupSelection === null) && selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
+          contextMuted: followed === null && (dockSelection && groupSelection !== null ? groupSelection.length > 0 && !groupSelection.includes(edge.source) && !groupSelection.includes(edge.target) : explorerEdgeIds.size > 0
             ? !explorerEdgeIds.has(edge.id)
             : selection !== null && (selection.kind === "node"
               ? selection.id !== edge.source && selection.id !== edge.target
@@ -786,7 +809,7 @@ export function Canvas({
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),
-    [edges, routes, selection, followed, explorerEdgeIds, dockSelection],
+    [edges, routes, selection, followed, explorerEdgeIds, dockSelection, groupSelection],
   );
 
   /**
@@ -863,6 +886,9 @@ export function Canvas({
       data-testid="canvas-host"
       onKeyDownCapture={(event) => {
         if (!dockSelection || !(event.target instanceof Element)) return;
+        if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
+          event.preventDefault(); event.stopPropagation(); onDeleteNodes(groupSelection); setGroupSelection(null); return;
+        }
         const edge = (event.target as Element).closest(".react-flow__edge");
         const id = edge?.getAttribute("data-id");
         if (id !== null && id !== undefined && (event.key === "Enter" || event.key === " ")) {
@@ -883,7 +909,18 @@ export function Canvas({
     >
       <div className="canvas-workspace">
       <div className="canvas-map">
-      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={selection === null ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection && drawingTool === "select" && groupSelection !== null && groupSelection.length > 1 ? <div className="group-tools" role="toolbar" aria-label="Selected components">
+        <span>{groupSelection.length} selected</span>
+        <button type="button" onClick={focusSelection} title="Focus selection · F">Focus</button>
+        <details><summary>Align</summary><div>
+          {(["left", "right", "top", "bottom", "distribute-x", "distribute-y"] as const).map(command => <button key={command} type="button" disabled={command.startsWith("distribute") && groupSelection.length < 3} onClick={event => { onAlign?.(command, groupSelection); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
+            {{ left: "Align left", right: "Align right", top: "Align top", bottom: "Align bottom", "distribute-x": "Space horizontally", "distribute-y": "Space vertically" }[command]}
+          </button>)}
+        </div></details>
+        <button type="button" aria-label="Delete selected components" title="Delete selected components" onClick={() => { onDeleteNodes?.(groupSelection); setGroupSelection(null); }}><Icon name="trash" size={14} /></button>
+        <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
+      </div> : null}
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={selection === null && (groupSelection?.length ?? 0) === 0 ? undefined : focusSelection} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
@@ -992,6 +1029,14 @@ export function Canvas({
         panOnScroll
         zoomOnDoubleClick={false}
         multiSelectionKeyCode="Shift"
+        onNodesChange={changes => {
+          if (!dockSelection || !changes.some(change => change.type === "select")) return;
+          setGroupSelection(before => {
+            const next = new Set(before ?? (selection?.kind === "node" ? [selection.id] : []));
+            for (const change of changes) if (change.type === "select") { if (change.selected) next.add(change.id); else next.delete(change.id); }
+            return [...next];
+          });
+        }}
         onSelectionChange={({ nodes: selected }) => {
           selectedIdsRef.current = selected.map((node) => node.id);
         }}
@@ -1036,7 +1081,7 @@ export function Canvas({
           setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
-        onNodeClick={(_event, node) => { if (dockSelection && drawingTool === "pan") return; setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
+        onNodeClick={(event, node) => { if (dockSelection && (drawingTool === "pan" || event.shiftKey)) return; setGroupSelection(null); setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
         onEdgeClick={(event, edge) => { if (!dockSelection || drawingTool === "select") pickWire(event, edge.id); }}
         onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null && (!dockSelection || drawingTool === "select")) onInspectEdge?.(edge.id); }}
         onPaneMouseMove={(event) => {
@@ -1044,6 +1089,7 @@ export function Canvas({
         }}
         onPaneClick={(event) => {
           if (dockSelection && drawingTool === "pan") return;
+          setGroupSelection(null);
           setMenu(null);
           setWirePicker(null);
           // One click on a moving dot: hit-test the positions the overlay drew, in flow coordinates.
@@ -1087,7 +1133,15 @@ export function Canvas({
             id: node.id,
           });
         }}
-        onNodeDragStop={(_event, node) => onMoveNode(node.id, { x: node.position.x, y: node.position.y })}
+        onNodeDragStop={(_event, node, moved) => {
+          if (moved.length > 1 && onMoveNodes !== undefined) onMoveNodes(Object.fromEntries(moved.map(item => [item.id, { x: item.position.x, y: item.position.y }])));
+          else onMoveNode(node.id, { x: node.position.x, y: node.position.y });
+        }}
+        onSelectionDragStop={(_event, moved) => {
+          const positions = Object.fromEntries(moved.map(item => [item.id, { x: item.position.x, y: item.position.y }]));
+          if (onMoveNodes !== undefined) onMoveNodes(positions);
+          else moved.forEach(item => onMoveNode(item.id, item.position));
+        }}
         onConnect={(connection: Connection) => {
           if (connection.source !== null && connection.target !== null) {
             onConnect(connection.source, connection.target);
