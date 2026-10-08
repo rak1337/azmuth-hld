@@ -33,6 +33,7 @@ import {
   ReactFlow,
   useReactFlow,
   useStoreApi,
+  useStore,
   useViewport,
   ViewportPortal,
   type Connection,
@@ -160,7 +161,7 @@ export interface CanvasProps {
   readonly lintByNode?: ReadonlyMap<string, readonly string[]>;
   /** Called when the reader picks a request by clicking near it, or `null` when the click missed. */
   readonly onPickRequest?: (request: number | null) => void;
-  readonly onDeleteSelection?: () => void;
+  readonly onDeleteSelection?: (selection?: Selection) => void;
   readonly onTidy?: () => void;
   readonly onResetLayout?: () => void;
   readonly onAlign?: (command: AlignCommand, ids: readonly NodeId[]) => void;
@@ -215,6 +216,10 @@ function ViewportTools({ onFit }: { readonly onFit: () => void }) {
   const flow = useReactFlow();
   const { zoom } = useViewport();
   const store = useStoreApi();
+  const connectable = useStore(state => state.nodesConnectable);
+  useEffect(() => {
+    if (!connectable) { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); }
+  }, [connectable, store]);
   useEffect(() => {
     const cancel = () => { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); };
     const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
@@ -374,7 +379,7 @@ export function Canvas({
    * on React Flow having measured the cards yet: calling it in the frame a document lands is exact, not
    * approximate. `graph/fit.ts` holds the policy; the numbers are asserted in `fit.test.ts`.
    */
-  const routes = useMemo(() => readableRoutes(edges, layout), [edges, layout]);
+  const routes = useMemo(() => readableRoutes(edges, layout, undefined, dockSelection ? "compact" : "crossings"), [edges, layout, dockSelection]);
   const overlapPairs = useMemo(() => overlappingCardPairs(nodes.map((node) => node.id), layout), [nodes, layout]);
 
   const needsReadingView = useCallback(() => {
@@ -971,7 +976,8 @@ export function Canvas({
         edgeTypes={edgeTypes}
         minZoom={CANVAS_MIN_ZOOM}
         maxZoom={CANVAS_MAX_ZOOM}
-        nodesConnectable
+        nodesConnectable={!dockSelection || drawingTool === "select"}
+        elementsSelectable={!dockSelection || drawingTool === "select"}
         connectionLineType={dockSelection ? ConnectionLineType.SmoothStep : ConnectionLineType.Bezier}
         connectionLineStyle={dockSelection ? { stroke: "var(--color-accent)", strokeWidth: 2 } : undefined}
         isValidConnection={connection => connection.source !== null && connection.target !== null && connection.source !== connection.target && (canConnect?.(connection.source, connection.target) ?? true)}
@@ -1030,13 +1036,14 @@ export function Canvas({
           setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
-        onNodeClick={(_event, node) => { setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
-        onEdgeClick={(event, edge) => pickWire(event, edge.id)}
-        onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null) onInspectEdge?.(edge.id); }}
+        onNodeClick={(_event, node) => { if (dockSelection && drawingTool === "pan") return; setWirePicker(null); onSelect({ kind: "node", id: node.id }); }}
+        onEdgeClick={(event, edge) => { if (!dockSelection || drawingTool === "select") pickWire(event, edge.id); }}
+        onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null && (!dockSelection || drawingTool === "select")) onInspectEdge?.(edge.id); }}
         onPaneMouseMove={(event) => {
           pointerRef.current = { x: event.clientX, y: event.clientY };
         }}
         onPaneClick={(event) => {
+          if (dockSelection && drawingTool === "pan") return;
           setMenu(null);
           setWirePicker(null);
           // One click on a moving dot: hit-test the positions the overlay drew, in flow coordinates.
@@ -1182,15 +1189,14 @@ export function Canvas({
                   setMenu(null);
                 }}
               >
-                <Icon name="cursor" size={13} /> Select and open
+                <Icon name="cursor" size={13} /> Select component
               </button>
               <button
                 type="button"
                 role="menuitem"
                 data-testid="canvas-menu-delete"
                 onClick={() => {
-                  onSelect({ kind: "node", id: menu.id });
-                  onDeleteSelection?.();
+                  onDeleteSelection?.({ kind: "node", id: menu.id });
                   setMenu(null);
                 }}
               >

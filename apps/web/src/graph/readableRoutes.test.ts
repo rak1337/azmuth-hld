@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Edge } from "@azmuth-hld/contracts";
 import { ARCHITECTURE_TEMPLATES } from "./architectures";
 import { exampleGraph } from "./example";
-import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, routeLength, tieredLayout } from "./layout";
+import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, routeEdges, routeLength, tieredLayout, layeredLayout } from "./layout";
 import type { Point } from "./model";
 import { readableRoutes } from "./readableRoutes";
 
@@ -36,6 +36,23 @@ describe("readable relationship routes", () => {
       expect(drawn.reduce((sum, line) => sum + routeLength(line), 0)).toBeLessThan(previous.reduce((sum, line) => sum + routeLength(line), 0));
     });
   }
+  it("keeps compact Design routes clear and shorter across the reference diagrams", () => {
+    let compactLength = 0, crossingLength = 0;
+    for (const { graph } of ARCHITECTURE_TEMPLATES) {
+      const positions = layeredLayout(graph.nodes, graph.edges);
+      const compact = paths(graph.edges, positions, readableRoutes(graph.edges, positions, undefined, "compact"));
+      const original = paths(graph.edges, positions);
+      assertClear(compact, positions);
+      for (const [index, line] of compact.entries()) {
+        expect(line[0]).toEqual(original[index]![0]);
+        expect(line[line.length - 1]).toEqual(original[index]![original[index]!.length - 1]);
+      }
+      const shorter = compact.reduce((sum, line) => sum + routeLength(line), 0);
+      const prior = original.reduce((sum, line) => sum + routeLength(line), 0);
+      compactLength += shorter; crossingLength += prior;
+    }
+    expect(compactLength).toBeLessThan(crossingLength);
+  });
   it("routes around a manually moved obstacle and distinguishes parallel relationships", () => {
     const edges: Edge[] = [{ id: "read", source: "a", target: "b", relationship: "reads_from" },
       { id: "write", source: "a", target: "b", relationship: "writes_to" }];
@@ -49,6 +66,7 @@ describe("readable relationship routes", () => {
     const edges: Edge[] = [{ id: "one", source: "a", target: "b", relationship: "calls" }];
     const positions = { a: { x: 0, y: 200 }, b: { x: 550, y: 420 }, obstacle: { x: 215, y: 275 }, other: { x: 325, y: 90 } };
     assertClear(paths(edges, positions), positions);
+    assertClear(paths(edges, positions, readableRoutes(edges, positions, undefined, "compact")), positions);
   });
 });
 

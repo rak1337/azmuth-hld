@@ -87,7 +87,7 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * arrived through the node list would hide the card on every animation frame. Reading the frame here
  * keeps the canvas node list stable and the figures live.
  */
-export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
+export function GraphNode({ id, data, selected, isConnectable }: NodeProps<CanvasFlowNode>) {
   const [renaming, setRenaming] = useState(false);
   useEffect(() => {
     if (!selected || data.onRename === undefined) return;
@@ -141,7 +141,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
       style={style}
     >
-      <Handle type="target" position={Position.Left} title="Incoming connection · click or drag from another component" />
+      <Handle isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="target" position={Position.Left} title="Incoming connection · click or drag from another component" />
       <div className="graph-node__head">
         <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
         <div className="graph-node__identity">
@@ -173,7 +173,7 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
       </div>
       {selected && data.onConfigure !== undefined && !renaming && !data.naming ? <button type="button" className="graph-node__configure nodrag nopan"
         aria-label={`Configure ${data.label}`} title="Advanced settings" onClick={(event) => { event.stopPropagation(); data.onConfigure?.(id); }}><Icon name="sliders" size={14} /></button> : null}
-      <Handle type="source" position={Position.Right} title="Connect to another component · click or drag" />
+      <Handle isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
     </div>
   );
 }
