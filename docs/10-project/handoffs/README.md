@@ -180,3 +180,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Bidirectional flow checkpoint](2026-10-08-bidirectional-flow.md).
 
 - [Keyboard placement checkpoint](2026-10-08-keyboard-placement.md).
+
+- [Drawing staples checkpoint](2026-10-08-drawing-staples.md).
