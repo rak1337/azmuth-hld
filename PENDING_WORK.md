@@ -1,20 +1,22 @@
 # Pending work
 
-**Status:** active. Updated 2026-10-08. Start with the handoff in `PROJECT_STATE.yaml`. Implementation history belongs in the task and handoff records.
+**Status:** active. Updated 2026-10-08. The persistent Design rework goal is active. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
 
-**Priority:** finish the Design experience before simulation or niche features. The glass/dusk directions are superseded. UI-050 replaces the reserved component column and inherited mixed dock with a full-width canvas, collapsible searchable tile drawer, drawing toolbar, explicit Select/Pan modes, separate zoom controls and inline naming. Default names, direct wiring and placement are implemented.
+## Design rework acceptance
 
-## Remaining work
+1. **Visual acceptance:** compare the live empty, sparse and dense canvases against the recorded three reference screenshots. Continue refining composition, component identity, crossings and spacing. User acceptance remains open; implementation alone is not acceptance.
+2. **Remaining interaction evidence:** exercise extreme custom names, group keyboard placement, narrow-screen quick-add/flow extension, touch wiring, keyboard/screen-reader access and reduced-motion behavior. Distinguish implemented behavior from exercised behavior.
+3. **Combined regression:** reconcile historical expectations with the new drawer, drawing toolbar and dark-only Design. Verify the final combined candidate with appropriate focused checks and major browser journeys; check that Simulate still works separately. Avoid repeated broad suites after minor styling changes.
+4. **Exact-candidate review:** inspect the final diff and evidence in a distinct review pass, record findings and resolve them. No approval or DONE until applicable acceptance evidence and review are complete.
 
-1. **Design usability and visual acceptance:** evaluate the new composition with the user; refine component identity and dense-wire readability against the recorded `ozers/system-design-canvas`, `mingrammer/diagrams` and `mallahyari/system-design-visualizer` references. Continue visual acceptance on dense diagrams and broader extreme custom names. Drawer opening preserves zoom and keeps the selected component clear on desktop; Fit reserves the drawer and drawing toolbar. All six reference templates have been inspected with validator acceptance. Design uses compact obstacle-aware routes and crossing gaps; some crossings remain. Complete/focused connection visibility is available under More drawing tools without clearing selection. Live drag wires follow ports and settle onto the routed path at release. Names now use the full card width below the icon/type header; overview labels are contained. Long inline names retain their full accessible title but show two visual lines; broader extreme-name coverage remains. Narrow overview needs zoom to read a large graph. Zoomed drag placement is verified; touch wiring remains unverified. Development reload now restores document and layout; camera/undo history are not recovered across a full reload. Production persistence still uses explicit Save/Open.
-2. **Regression and review:** reconcile historical browser expectations with the new toolbar, collapsed drawer and dark-only flow. UI-050 has essential browser evidence, typecheck and lint; four focused group-editing tests pass; broad suites, assistive technology coverage, reduced-motion browser coverage and simulation regression remain pending. Obtain an exact-candidate post-code review before claiming approval or DONE. Reconcile historical task statuses and clarify independent document-byte and collection maxima.
-3. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public exposure. Deployment requires separate authorization.
-4. **GitHub Pull Shark:** suitable genuinely merged pull requests under the user's account remain pending, subject to authenticated access.
+## Separate project follow-ups
 
-## Deferred
+- Reconcile historical task statuses and clarify independent document-byte and collection maxima.
+- Authentication and rate limiting before any public API exposure; deployment needs separate authorization.
+- GitHub Pull Shark: suitable genuinely merged pull requests under the user's account, subject to authenticated access.
 
-Simulation expansion, repository ingestion, telemetry, digital twins, 3D, billing, deployment and further KNOW-001 work stay outside the current UI priority. No cloud resources.
+## Boundaries
 
-## Next checkpoint
+Prioritize Design before simulation expansion or niche features. Keep default names, later inline rename, direct wiring, collapsible parts and user-controlled viewport. Preserve domain/view separation and existing work. Repository ingestion, telemetry, digital twins, 3D, billing, deployment, cloud resources and further KNOW-001 work remain deferred.
 
-Continue with clearer dense-wire routing and visual acceptance. Keyboard drawing, live zoom, template gallery, selected-component focus, drawer visibility and valid connection drops, compatible-target feedback, click-wire cancellation, Pan edit isolation and correct contextual deletion, consistent multi-selection, contextual group focus/alignment and atomic group movement/deletion with Undo and compact double-click/contextual component picking at the drawing point plus upstream/downstream wire-to-empty additions with one Undo, pending card/wire preview N quick-picking and keyboard grid-step placement are implemented. Keep default names, later inline rename, direct port wiring and user-controlled viewport. Verify journeys after a major interaction change, not after every style edit. Do not replay superseded visual branches or infer user approval from implementation.
+Development reload currently retains graph/layout, not camera or undo; production persistence remains explicit Save/Open. Any expansion of that behavior must be deliberate and verified.
