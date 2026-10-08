@@ -44,12 +44,16 @@ export function readableRoutes(edges: readonly Edge[], positions: Readonly<Recor
     let bestScore = best === undefined ? Infinity : routeLength(orthogonalPoints(source, target, best));
     for (const base of candidates) {
       const channelY = base + (lanes.get(base) ?? 0) * 10;
-      const route: EdgeRoute = { usesChannel: true, channelY, stub };
-      const points = orthogonalPoints(source, target, route);
-      if (!clear(points)) continue;
-      choices.push(route);
-      const score = routeLength(points) + (lanes.get(base) ?? 0) * 24;
-      if (score < bestScore) { best = route; bestScore = score; }
+      // Distinct departures keep fan-out wires traceable instead of stacking their vertical trunks.
+      // Every alternative still passes the same card-obstacle check.
+      for (const departure of preference === "compact" ? [16, 24, 32, 40] : [stub]) {
+        const route: EdgeRoute = { usesChannel: true, channelY, stub: departure };
+        const points = orthogonalPoints(source, target, route);
+        if (!clear(points)) continue;
+        choices.push(route);
+        const score = routeLength(points) + (lanes.get(base) ?? 0) * 24;
+        if (score < bestScore) { best = route; bestScore = score; }
+      }
     }
     const detour = best === undefined ? findDetour(source, target, boxes.map(([, p]) => p), width, height, clear) : undefined;
     const chosen = best ?? { usesChannel: true, channelY: bottom + ROW_GAP / 2 + result.size * 10, stub,
