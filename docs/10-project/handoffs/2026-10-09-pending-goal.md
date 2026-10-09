@@ -85,3 +85,17 @@ presentation linked heading focus and details Endscrollremaining0 observed. Scre
 `.agent-runtime/connection-reader-390-2026-10-09.png`. API started on verified-free8096, owned
 execsession34810; Vite5196 proxy now healthy. Isolated test tab closed and viewport reset; usertab
 preserved. No real touch, speech or media emulation claim. Remaining old suite paths still pending.
+
+
+### Historical status reconciliation completed
+
+[Status audit](../reviews/2026-10-09-status-reconciliation.md) verifies recorded commits against
+local main d3a65b7 and candidate branch b31d60d. Living headers/index updated; original packet
+context labelled historical and immutable review/handoff verdicts preserved. UI046–049 approved
+candidates are main ancestors, UI050cdf7311 is branch-only. Original UI0017ac12a0/SIM001522caef
+are not main ancestors; remediation2414d2a/2e272b4 is, so no original-candidate integration inferred.
+ADR007/008 index now Proposed/implemented and scoped current review; no invented formal acceptance.
+ADR011/012 index reflects integrated model/trace implementation. UI035 rejected prototype superseded,
+no W01 retroactive pass. State open findings reconciled. Repo integrity/diff checks passed; documentation
+only, no application checks rerun. Historical task reconciliation removed from pending. Next remaining
+local work: broader browser source/runtime reconciliation. External GitHub/device evidence remains.

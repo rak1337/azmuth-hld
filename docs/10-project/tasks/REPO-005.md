@@ -1,6 +1,9 @@
 # REPO-005 — simplify the active repository surface
 
-**Status:** in progress. **Owner:** Codex, sole integrator. **Base:** `304044e`; **branch/worktree:** `codex/repo-005-structure`, `.worktrees/codex-repo-003`. **Authorization:** user's 2026-09-29 request to restructure before more features.
+**Status:** Corrected structure candidate integrated on main at `77f6142`; not whole-product DONE. Historical packet context follows.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+**Historical packet status:** in progress. **Owner:** Codex, sole integrator. **Base:** `304044e`; **branch/worktree:** `codex/repo-005-structure`, `.worktrees/codex-repo-003`. **Authorization:** user's 2026-09-29 request to restructure before more features.
 
 ## Scope
 

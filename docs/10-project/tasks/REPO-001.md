@@ -1,6 +1,9 @@
 # REPO-001 — Repository map and dead-code cleanup
 
-**Status:** authorized by the user's 2026-09-23 request to clarify backend/frontend, remove unnecessary material and audit protocol boundaries. Owner and integrator: Codex desktop. Branch `codex/repo-audit`; worktree `.worktrees/codex-repo-audit`; base `bf18859`.
+**Status:** Scoped review; integrated into main at `2fe0547`, not DONE. Historical packet context follows.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+**Historical packet status:** authorized by the user's 2026-09-23 request to clarify backend/frontend, remove unnecessary material and audit protocol boundaries. Owner and integrator: Codex desktop. Branch `codex/repo-audit`; worktree `.worktrees/codex-repo-audit`; base `bf18859`.
 
 ## Scope
 

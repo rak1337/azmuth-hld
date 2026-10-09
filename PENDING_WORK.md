@@ -9,7 +9,6 @@
 
 ## Separate project follow-ups
 
-- Reconcile historical task statuses against exact review/integration evidence; preserve historical verdicts.
 - GitHub Pull Shark: suitable genuinely merged pull requests under the user account, subject to authenticated access.
 
 ## Boundaries

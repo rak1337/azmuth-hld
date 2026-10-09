@@ -1,6 +1,9 @@
 # KNOW-001 — Knowledge spike
 
-Status: IN_PROGRESS
+**Status:** INTEGRATED historical implementation on main; original review/authorization context is historical. No retroactive approval of original candidates; current-stack R01–R09 review applies only to 4f3c148. Further KNOW-001 work deferred. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+Historical packet status: IN_PROGRESS
 Release: R0; milestone M0.4; priority P1; owner deepseek-flash (DSH delegated subagent).
 Harness: DeepSeek Harness (DSH), delegated subagent session; parent session `session-aa07373d-fb85-413b-b445-5ce57a3b4930`. Integrator: UNKNOWN at time of writing.
 
