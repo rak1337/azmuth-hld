@@ -33,3 +33,17 @@ and introduced current mode-aware command entry helper.30 tests discovered, not 
 Repo integrity passed. User/external edit removed PENDING_WORK Boundaries during this turn; preserved
 without staging/reverting. Whole-tree whitespace check reports its extra blank EOF; changed test files
 whitespace checked separately. Next remains current browser runtime and residual old layout assumptions.
+
+
+Runtime supplement2026-10-10: verified-free5198 owned Vite session34278 started against API8096.
+CUA FileSave validated8nodes10edges; inline Application tier→Changed afterSave; Open restored
+Application tier, changednamecount0. Independentorigin avoids overwriting user's saved5196 graph.
+Simulate keyboard Home+5PageUp reached500ms; primary waiting4/utilisation969‰ observed. Screenshot
+.agent-runtime/simulate-midpoint-2026-10-10.png. Added current persistence journey, runner discovery1;
+no runtime runner/full-suite claim. Temporary tab closed and owned preview stoppedCtrlC; userpreview
+untouched. Repo integrity/diff check on owned files applies; user's pending-file removal still preserved.
+GitHub authenticated access checked directly: repo /pulls returns404 with Signin/Signup, no signed-in
+session. gh absent including /opt/homebrew/bin; no GH_TOKEN/GITHUB_TOKEN env or gh hosts config
+(only existence booleans checked, no secrets read/logged).
+access; no PR created/merged or badge claim. Still meaningful local browser work remains, so persistent
+goal is not marked blocked. Next: unresolved layout assertions/runtime refusal/share evidence.
