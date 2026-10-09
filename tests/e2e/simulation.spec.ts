@@ -3,8 +3,8 @@ import { seekPlayback } from "./helpers/playback";
  * UI-003's recorded end-to-end journey, against the running API and engine.
  *
  * Criterion 11 asks for a journey that runs the example, scrubs it, opens a station and changes a
- * parameter. This spec does exactly that against the real `POST /graphs/simulate` on 5194 through the
- * workbench's dev proxy on 5193, and it asserts the engine's own figures rather than the surface's
+ * parameter. This spec does exactly that against the real `POST /graphs/simulate` through the
+ * configured workbench dev proxy, and it asserts the engine's own figures rather than the surface's
  * opinion of them: `primary` as the bottleneck at 969 per-mille, the covered window, the trace length,
  * the drill-down's bucket table, and the delta after an arrival-interval edit.
  *

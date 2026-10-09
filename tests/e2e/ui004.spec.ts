@@ -4,7 +4,7 @@ import { openWorkbenchCommands } from "./helpers/commands";
  * UI-004's recorded end-to-end journeys, against the running API and engine.
  *
  * Every number asserted here is the engine's own, taken from the real `POST /graphs/simulate` and
- * `POST /graphs/capacity` on 5194 through the workbench on 5193. The journeys cover the packet's
+ * `POST /graphs/capacity` through the configured workbench proxy. The journeys cover the packet's
  * criteria: the palette offers the whole vocabulary, the example lays out in tiers with no edge crossing
  * a card, every component draws an interior the run fills in, a sweep answers with saturation and a
  * change to make, and the frame rate is measured per playback speed.
@@ -97,7 +97,8 @@ test.describe("the palette offers the contract's whole vocabulary", () => {
 
     // A kind the palette could not previously offer produces a card that renders.
     await page.getByTestId("palette-kind-training_job").click();
-    await expect(page.locator(".react-flow__node", { hasText: "Training job" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Training job 1", exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Component name", exact: true })).toHaveCount(0);
 
     // And every relationship is selectable where the matrix permits it. Adding a component closes the
     // palette and selects the new card, so the relationship list is reopened over that selection.
