@@ -39,3 +39,9 @@ native File summary. UI004/UI005/validation command entries use current Design F
 commands or Simulate Commands through helpers/commands.ts.30 tests discovered across those three
 suites; discovery is not runtime verification. Download/export runtime evidence is in the palette
 handoff; validation refusal and broader historical runtime checks remain open.
+
+Current runtime supplement2026-10-10: CUA on independent local origin5198 verified Design File
+Save→inline unsaved rename→Open restores Application tier and removes changed name. Then Simulate
+keyboard Home/fivePageUp reaches500ms; primary waiting4/utilisation969‰ matches historical assertions.
+Added design-persistence.spec.ts preserving that current entry flow. One discovered test, direct CUA
+journey executed; no full Playwright runner pass claim. User saved origin5196 was not modified.
