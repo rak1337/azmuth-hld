@@ -1,5 +1,7 @@
 # Local API access post-code review
 
+**Status:** recorded scoped post-code review.
+
 **Candidate:**217c1aa. **Verdict:** APPROVE for local executable admission and development proxy.
 Same-session Codex post-code pass, separate from implementation; not independent security review
 or authorization for public exposure. Earlier pre-code input remains in the pending-goal handoff.
