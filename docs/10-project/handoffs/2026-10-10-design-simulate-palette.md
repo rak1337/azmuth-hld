@@ -103,3 +103,13 @@ existing linked palette review supplement; same-session scoped verdict, not inde
 whole-product approval. Read current worktree/status and retained user pending edit. Reviewed
 remaining simulation helper entry source: Simulate Run and Commands paths still exist; no
 unnecessary substitution made. Browser runtime/source coverage remains genuinely open.
+
+
+2026-10-10 direct CUA input rerun journey at33b1b21 product: loaded validated example,
+Simulate Run panel initially completed1 with150ingress/969‰primary/1851events. Arrival interval
+20→40ms first marked old figures stale, then completed2 with75ingress/619‰primary, delta
+-350‰ and941events. Commands→Causal timeline rendered canvas and8stations/100msbuckets/
+covered1000ms, complete all941eventsretained. Screenshot .agent-runtime/input-rerun-2026-10-10.png.
+Temporary tab closed, no graph save or persistent user document mutation. This proves input
+rerun and timeline report replacement; does not prove exact network request count or full
+historical frame-rate suite. Remaining browser coverage/device/GitHub access remains open.

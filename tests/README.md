@@ -67,3 +67,13 @@ Training job1 and Service1 inserted with default names; no inline rename input/p
 Selected Service permits calls/reads, disables shards; choosing calls sets pressed true.
 UI004 now explicitly asserts default-name insertion without rename input. Historical port
 comments and nonexistent reduced-motion project description corrected to current config.
+
+
+2026-10-10 direct CUA input rerun journey at33b1b21 product: loaded validated example,
+Simulate Run panel initially completed1 with150ingress/969‰primary/1851events. Arrival interval
+20→40ms first marked old figures stale, then completed2 with75ingress/619‰primary, delta
+-350‰ and941events. Commands→Causal timeline rendered canvas and8stations/100msbuckets/
+covered1000ms, complete all941eventsretained. Screenshot .agent-runtime/input-rerun-2026-10-10.png.
+Temporary tab closed, no graph save or persistent user document mutation. This proves input
+rerun and timeline report replacement; does not prove exact network request count or full
+historical frame-rate suite. Remaining browser coverage/device/GitHub access remains open.
