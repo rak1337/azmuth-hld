@@ -10,7 +10,7 @@
 ## Separate project follow-ups
 
 - Reconcile historical task statuses against exact review/integration evidence; preserve historical verdicts.
-- Implement/verify local API authentication and rate limiting. Process now rejects non-loopback binding (two focused tests passed); this guard does not complete authentication/rate limiting. Full Rust checks remain. Deployment/public exposure require separate authorization.
+- Implement/verify local API authentication and rate limiting. Loopback guard and optional server-only bearer policy/shared request budget implemented; three security tests and API clippy passed. Credential comparison, proxy integration, broader security tests/full Rust checks and review remain. Deployment/public exposure require separate authorization.
 - GitHub Pull Shark: suitable genuinely merged pull requests under the user account, subject to authenticated access.
 
 ## Boundaries
