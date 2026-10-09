@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 /**
  * The canvas does not clip its own drawing.
  *
@@ -69,7 +70,7 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
 async function loadTemplate(page: Page, id: string, nodes: number): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.getByTestId(`template-${id}`).click();
+  await selectReferenceTemplate(page, id);
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
   if (await apply.isVisible().catch(() => false)) {

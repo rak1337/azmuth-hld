@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 /**
  * UI-005's recorded end-to-end journeys, against the running API and engine.
  *
@@ -33,7 +34,7 @@ async function open(page: Page): Promise<void> {
 /** Opens a reference architecture from the empty state, through the validator. */
 async function openTemplate(page: Page, id: string): Promise<void> {
   await open(page);
-  await page.getByTestId(`template-${id}`).click();
+  await selectReferenceTemplate(page, id);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

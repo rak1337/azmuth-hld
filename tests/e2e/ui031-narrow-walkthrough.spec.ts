@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const width of [700, 900]) {
@@ -6,7 +7,7 @@ for (const width of [700, 900]) {
       await page.setViewportSize({ width, height: 720 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
-      await page.getByTestId("template-graph-arch-video-platform").click();
+      await selectReferenceTemplate(page, "graph-arch-video-platform");
       await expect(page.locator(".graph-node").first()).toBeVisible();
       const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
       if (await dismiss.isVisible()) await dismiss.click();
