@@ -185,7 +185,7 @@ test.describe("the fixes that removed the cut-off", () => {
      * bottom of the window from the bar's controls and inflated the document by 12px that nobody could
      * see or reach.
      */
-    await page.getByText("Workspace", { exact: true }).click();
+    await page.locator("summary.bar__menu-trigger").click();
     const hidden = await page.getByTestId("open-shortcuts").evaluate((element) => {
       const style = getComputedStyle(element, "::after");
       return { content: style.content, opacity: style.opacity };
@@ -210,7 +210,7 @@ test.describe("the fixes that removed the cut-off", () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await loadExample(page);
 
-    await page.getByText("Workspace", { exact: true }).click();
+    await page.locator("summary.bar__menu-trigger").click();
 
     // At this width the row cannot hold every figure, so the identifier is removed. Removed is not cut:
     // a clipped figure is a figure a reader cannot finish reading.

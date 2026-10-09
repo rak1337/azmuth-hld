@@ -26,3 +26,10 @@
 - Exact next action for Codex: continue remaining browser source/runtime reconciliation with exports
   evidence now available, verify share through supported native clipboard surface if feasible, and
   authenticated GitHub follow-up. Preserve the new user-preferred palette/layout combination.
+
+
+Continuation: reconciled obsolete Workspace entry in UI004/UI005/UI005-layout/UI006/validation
+and introduced current mode-aware command entry helper.30 tests discovered, not runtime pass.
+Repo integrity passed. User/external edit removed PENDING_WORK Boundaries during this turn; preserved
+without staging/reverting. Whole-tree whitespace check reports its extra blank EOF; changed test files
+whitespace checked separately. Next remains current browser runtime and residual old layout assumptions.

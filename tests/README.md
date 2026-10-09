@@ -33,3 +33,9 @@ Other historical suites remain under reconciliation; no full historical browser 
 
 UI006 empty entry and UI007 reference containment now use Components/Design Fit; simulation-only
 palette checks explicitly enter Simulate.25 tests discovered across those files; no new runtime pass.
+
+2026-10-10 command/status entry reconciliation: remaining Workspace text locators now use the
+native File summary. UI004/UI005/validation command entries use current Design File → Export & more
+commands or Simulate Commands through helpers/commands.ts.30 tests discovered across those three
+suites; discovery is not runtime verification. Download/export runtime evidence is in the palette
+handoff; validation refusal and broader historical runtime checks remain open.
