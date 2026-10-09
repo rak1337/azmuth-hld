@@ -4,9 +4,9 @@
 
 ## Design rework acceptance
 
-1. **Visual acceptance:** empty/sparse/dense comparisons with the three recorded references are documented; user acceptance of the current composition remains open. User review is explicitly deferred by the 2026-10-09 instruction “just go ahead, wont review it now”. This is not a blocker to authorized implementation and is not approval.
+1. **Visual acceptance:** empty/sparse/dense comparisons with the three recorded references are documented; user acceptance of the current composition remains open. User review is explicitly deferred by the 2026-10-09 instruction “just go ahead, wont review it now”. Latest instruction “dont defer for anything, assume something and proceed” directs autonomous implementation decisions without waiting for review; no user acceptance is fabricated.
 2. **Device evidence:** actual touch wiring, screen-reader output and reduced-motion browser behavior remain unexercised. Keyboard wiring, menus, picker, names, group operations and responsive detail bounds have evidence. The current browser controls do not expose touch/media emulation; compatible execution or real-device evidence is needed for final acceptance, without blocking current drawing improvements.
-3. **Final acceptance verdict:** desktop diff/evidence reviewed and known findings fixed; withhold full approval/DONE until remaining acceptance evidence is resolved. Build and 33 focused checks at6114683 passed; dd26480 toolbar CSS bounds checked. Candidate1007ed6 vacant quick-add: typecheck/lint and eight focused tests passed; desktop and390px placement observed. UI036/UI037 updated and8 cases discovered, automated execution unclaimed.
+3. **Final acceptance verdict:** desktop diff/evidence reviewed and known findings fixed; withhold full approval/DONE until remaining acceptance evidence is resolved. Build and 33 focused checks at6114683 passed; dd26480 toolbar CSS bounds checked. Candidate1007ed6 vacant quick-add: desktop and390px placement observed. Candidate da420ea extends visible vacancy bounds to click-add and excludes the open drawer; typecheck/lint and eight focused tests passed, new browser journey unclaimed. UI036/UI037 updated and8 cases discovered, automated execution unclaimed.
 
 ## Separate project follow-ups
 
