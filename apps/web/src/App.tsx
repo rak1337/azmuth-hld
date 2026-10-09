@@ -1,4 +1,4 @@
-import { vacantCardPosition } from "./graph/placement";
+import { vacantCardPosition, type PlacementAnchor } from "./graph/placement";
 import { readDevelopmentDraft, writeDevelopmentDraft } from "./graph/developmentDraft";
 /**
  * The workbench.
@@ -166,7 +166,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const [partsFocusRequest, setPartsFocusRequest] = useState(0);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
-  const viewportCentreRef = useRef<(() => Point) | null>(null);
+  const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
   const entryViewRef = useRef<(() => void) | null>(null);
   /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
@@ -306,7 +306,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       // Add near the current view, taking the first free slot instead of covering a card.
       let position = centre;
       if (centre !== undefined && dropPosition === undefined) {
-        position = vacantCardPosition(centre, Object.values(editor.layout));
+        position = vacantCardPosition(centre, Object.values(editor.layout), viewportCentreRef.current?.().bounds);
       }
       dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
     },

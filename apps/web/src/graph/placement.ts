@@ -4,6 +4,8 @@ import type { Point } from "./model";
 export interface PlacementBounds { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
 /** Prefer a vacant visible slot; explicit drag/context placement never uses this search. */
+export type PlacementAnchor = Point & { readonly bounds?: PlacementBounds };
+
 export function vacantCardPosition(origin: Point, occupied: readonly Point[], bounds?: PlacementBounds): Point {
   let fallback: Point | undefined;
   for (let ring = 0; ring < 12; ring++) {
