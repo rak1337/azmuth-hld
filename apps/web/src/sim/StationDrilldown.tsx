@@ -385,10 +385,12 @@ export function StationDrilldown() {
             <RequestPath index={frameIndex} request={followed.request} />
           )}
 
-          <h4 className="drill__section">This station&apos;s slice of the timeline</h4>
+          <h4 className="drill__section">Most recent trace event</h4>
           {slice === null ? (
             <p className="drill__unavailable">
-              No trace event has happened at this station at or before this position.
+              {frame.lastEvent === null
+                ? "No retained trace event has happened at or before this position."
+                : "The most recent trace event belongs to another station. Open the causal timeline to inspect earlier events."}
             </p>
           ) : (
             <button

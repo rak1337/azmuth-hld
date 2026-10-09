@@ -84,3 +84,15 @@ selection. Screenshot .agent-runtime/default-name-insertion-2026-10-10.png. Temp
 closed, no save/user storage write. UI004 assertion now explicit on default name/no rename
 input. Corrected historical port and nonexistent reduced-motion project comments; no
 actual-device claim. Current browser queue and authenticated GitHub/device blockers remain.
+
+
+Inspector supplement2026-10-10: direct CUA Simulate500ms Primary database detail shows
+waiting4/utilisation969‰ and real retained bucket/request rows. Discovered incorrect empty
+message: slice only represents frame.lastEvent when it belongs to selected station, so it
+cannot establish that the station has no earlier events. Changed heading to Most recent
+trace event, distinguishes no retained event from event belonging to another station. No
+engine/index/contract behavior changed. Typecheck/lint passed; HMR browser corrected message
+visible alongside unchanged measured figures. Screenshot .agent-runtime/inspector-event-context-2026-10-10.png.
+Temporary tab closed. Scoped post-code review: actual diff is conditional copy only, accurately
+describes existing latest-event selection and retained-trace limitations; no new derived
+simulation claim. Candidate approval record pending exact SHA; no main integration claim.
