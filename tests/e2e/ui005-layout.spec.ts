@@ -1,5 +1,5 @@
 /**
- * The two regions fit the window, at 1440x900 and at 1280x720, in dark mode.
+ * The current canvas and floating controls fit the window, at 1440x900 and at 1280x720, in dark mode.
  *
  * This is the gate for the defect the user reported: "cant see the bottom ones its cut off". Measured on the
  * surface before the two-region layout, the document was 911px tall inside a 900px box with
@@ -12,7 +12,7 @@
  * reachable by panning and zooming, which is the canvas's whole interaction; `ui-visually-hidden` is
  * excluded because clipping it is what makes it accessible.
  *
- * The captures this gate inspects are written to `docs/10-project/evidence/ui-005/`.
+ * Captures are written to `test-results/ui-005-current/`.
  */
 
 import { mkdirSync } from "node:fs";
@@ -138,7 +138,7 @@ async function measure(page: Page) {
 }
 
 for (const viewport of VIEWPORTS) {
-  test.describe(`the two regions at ${viewport.name}`, () => {
+  test.describe(`the canvas workspace at ${viewport.name}`, () => {
     for (const theme of THEMES) {
       test(`${theme}: the document does not overflow and nothing is clipped`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -206,39 +206,32 @@ test.describe("the fixes that removed the cut-off", () => {
     expect(after.document.scrollHeight).toBe(after.document.clientHeight);
   });
 
-  test("the status bar drops the graph identifier rather than cutting it", async ({ page }) => {
+  test("File status fits and Diagnostics retains the graph identifier", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await loadExample(page);
 
     await page.locator("summary.bar__menu-trigger").click();
 
-    // At this width the row cannot hold every figure, so the identifier is removed. Removed is not cut:
-    // a clipped figure is a figure a reader cannot finish reading.
-    const groups = await page.evaluate(() =>
-      [...document.querySelectorAll(".statusbar__group")].map((group) => ({
-        clientWidth: group.clientWidth,
-        scrollWidth: group.scrollWidth,
-        text: (group.textContent ?? "").trim(),
-      })),
-    );
-    for (const group of groups) {
-      expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth + 1);
+    for (const width of [1280, 1440]) {
+      await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
+      await expect(page.locator(".bar__menu-panel")).toBeVisible();
+      const groups = await page.locator(".statusbar__group").evaluateAll((elements) =>
+        elements.filter((element) => element.getBoundingClientRect().width > 0).map((element) => ({
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+        })),
+      );
+      expect(groups.length).toBeGreaterThan(0);
+      for (const group of groups) {
+        expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth + 1);
+      }
+      await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible();
     }
-    expect(groups.some((group) => group.text.includes("components"))).toBe(true);
 
-    // Document identifier is secondary in the workspace menu; Diagnostics retains it at every width.
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(400);
-    const wide = await page.evaluate(() =>
-      [...document.querySelectorAll(".statusbar__group")].map((group) => ({
-        clientWidth: group.clientWidth,
-        scrollWidth: group.scrollWidth,
-        text: (group.textContent ?? "").trim(),
-      })),
-    );
-    for (const group of wide) {
-      expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth + 1);
-    }
-    expect(wide.some((group) => group.text.includes("graph-web-service-example"))).toBe(true);
+    // textContent also includes hidden identifiers; verify the user-facing Diagnostics path.
+    await page.getByRole("button", { name: "Diagnostics", exact: true }).click();
+    const diagnostics = page.getByRole("dialog", { name: "Diagnostics" });
+    await expect(diagnostics.getByText("graph-web-service-example", { exact: true })).toBeVisible();
+
   });
 });

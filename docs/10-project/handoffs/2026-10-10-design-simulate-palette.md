@@ -57,3 +57,12 @@ was written.” Screenshot .agent-runtime/validation-refusal-2026-10-10.png. Tem
 and owned preview stopped; user5196/API8096 retained. This exercises unavailable transport,
 not malformed-200 interception or every historical journey. Next: remaining layout/runtime
 assertions and supported share-link round-trip; actual device and GitHub auth limitations remain.
+
+
+Layout supplement2026-10-10: UI005-layout descriptions now reflect canvas composition and
+current screenshot directory. File status assertion excludes hidden groups and checks real
+Diagnostics rather than inferring visible graph identity from hidden textContent. CUA1280x720
+and1440x900 body client/scroll dimensions matched; visible status groups334px matched their
+scroll widths. Diagnostics graph id observed. Screenshot .agent-runtime/file-layout-2026-10-10.png.
+Temporary tab closed, viewport override reset. Four tests discovered; broader clipping/tooltip
+runner checks not executed. No product change or new product approval inferred.
