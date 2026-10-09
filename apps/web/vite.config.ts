@@ -26,6 +26,19 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "graph-validator", test: /graph\/generated\/graph\.js$/ },
+            { name: "react-runtime", test: /node_modules\/(?:react-dom|react|scheduler)\// },
+            { name: "canvas-runtime", test: /node_modules\/(?:@xyflow\/|d3-)/ },
+          ],
+        },
+      },
+    },
+  },
   preview: {
     host: "127.0.0.1",
     port: 4173,
