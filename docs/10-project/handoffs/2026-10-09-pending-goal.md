@@ -10,3 +10,9 @@
 - Review: implementation check only; separate post-code review remains after production smoke. No independent approval or task DONE.
 - Pending: production smoke; stale browser expectations; historical statuses/limit docs; local authentication/rate limiting; actual device evidence; authenticated legitimate GitHub action. External limitations remain explicit, not assumptions of completion.
 - Preview: existing user preview preserved; no process stopped or restarted. Next owner/action: Codex start an owned isolated production preview after checking its port, verify split-chunk startup, then reconcile browser tests.
+
+## Production smoke and post-code check
+
+At product19ea777, free port5197 checked before starting owned Vite preview session78702. Production page loaded dark canvas; default Service1 creation and inline rename to Production service passed; browser error logs empty. Screenshot `.agent-runtime/production-split-2026-10-09.jpg`. Test tab closed and owned preview stopped via Ctrl-C (terminal exit1 from interrupt, not application test failure). Preview log recorded API proxy ECONNREFUSED8080 on simulation request: default API was absent; no simulation/connectivity claim. User dev preview untouched.
+
+Separate same-session post-code check of config19ea777: installed Rolldown API used; explicit groups match graph validator, exact React package paths and @xyflow/d3 paths; production startup and frontend interactions pass. Scoped bundle change approved; not independent review or whole product. Chunk warning removed without raising warning threshold; total initial loading not claimed reduced. Pending bundle item closed. Next: stale browser theme/layout expectations, retaining actual validation/simulation assertions and documenting source-only versus runner evidence.

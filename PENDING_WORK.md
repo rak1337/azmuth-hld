@@ -6,7 +6,6 @@
 
 - Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
 - Reconcile historical theme/layout browser expectations; full historical browser suite green is not claimed.
-- Production chunk splitting build/lint passed and warning removed; verify split-chunk browser startup before closing this item. Largest chunk442.07kB; no initial-load improvement claimed.
 
 ## Separate project follow-ups
 
