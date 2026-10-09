@@ -12,6 +12,20 @@ import { defineConfig } from "vitest/config";
  */
 const apiTarget = process.env.AZMUTH_HLD_API_PROXY_TARGET ?? "http://127.0.0.1:8080";
 
+// Server-only: never use a VITE_* variable or expose the credential to browser code.
+const apiToken = process.env.AZMUTH_HLD_API_TOKEN;
+if (apiToken !== undefined) {
+  const target = new URL(apiTarget);
+  if (
+    !/^[A-Za-z0-9._~-]{32,256}$/.test(apiToken) ||
+    target.protocol !== "http:" ||
+    !["127.0.0.1", "[::1]", "localhost"].includes(target.hostname) ||
+    target.username || target.password
+  ) {
+    throw new Error("Invalid local API proxy access configuration");
+  }
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -22,6 +36,7 @@ export default defineConfig({
       "/api": {
         target: apiTarget,
         changeOrigin: false,
+        ...(apiToken === undefined ? {} : { headers: { Authorization: `Bearer ${apiToken}` } }),
         rewrite: (path) => path.replace(/^\/api/, ""),
       },
     },

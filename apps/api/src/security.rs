@@ -2,6 +2,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use subtle::ConstantTimeEq;
+
 use axum::http::{
     StatusCode,
     header::{AUTHORIZATION, RETRY_AFTER, WWW_AUTHENTICATE},
@@ -75,15 +77,15 @@ impl AccessPolicy {
 }
 
 fn same_token(expected: &str, candidate: &str) -> bool {
-    // Fixed upper bound: no early exit on a matching credential prefix.
-    let mut difference = expected.len() ^ candidate.len();
-    for index in 0..256 {
-        difference |= usize::from(
-            expected.as_bytes().get(index).copied().unwrap_or(0)
-                ^ candidate.as_bytes().get(index).copied().unwrap_or(0),
-        );
+    // Reject oversized input independently of the secret, then compare equal-sized buffers.
+    if candidate.len() > 256 {
+        return false;
     }
-    difference == 0
+    let mut expected_bytes = [0_u8; 256];
+    let mut candidate_bytes = [0_u8; 256];
+    expected_bytes[..expected.len()].copy_from_slice(expected.as_bytes());
+    candidate_bytes[..candidate.len()].copy_from_slice(candidate.as_bytes());
+    bool::from(expected_bytes.ct_eq(&candidate_bytes) & expected.len().ct_eq(&candidate.len()))
 }
 
 pub(crate) async fn admit(
@@ -136,4 +138,21 @@ pub(crate) async fn admit(
             .into_response();
     }
     next.run(request).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_token;
+
+    #[test]
+    fn credential_comparison_requires_exact_length_and_content() {
+        let token = "a".repeat(32);
+        assert!(same_token(&token, &token));
+        assert!(!same_token(&token, &"a".repeat(31)));
+        assert!(!same_token(&token, &"a".repeat(33)));
+        assert!(!same_token(&token, &format!("{token}\0")));
+        assert!(!same_token(&token, &format!("b{}", "a".repeat(31))));
+        assert!(!same_token(&token, &"a".repeat(257)));
+        assert!(same_token(&"z".repeat(256), &"z".repeat(256)));
+    }
 }
