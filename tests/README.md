@@ -110,3 +110,13 @@ Step hint hardcoded perhour despite selected persecond; changed to selectedunit/
 without semantic changes. Typecheck/lint passed; hot update reset mode/panel while preserving
 graph; reopened Simulate Run sweep and verified corrected hint. Screenshot
 .agent-runtime/capacity-unit-hint-2026-10-10.png. Temporary tab closed; no graph save.
+
+
+2026-10-10 playback capability boundary: CUA read-only evaluate does not expose performance
+or window.__dshUi003FrameProbe (probe undefined), so planned all-speed frame measurement
+was not obtained. Actual matchMedia reduced=false. UI0.05x playback reached1000ms, stopped
+aria-pressedfalse, eight cards;8x Home/Play reached1000ms and stopped with eight visible cards.
+Screenshot .agent-runtime/playback-boundary-2026-10-10.png. Temporary tab closed. This is
+playback endpoint evidence, not frame-rate/intermediate paint or actual reduced-motion proof.
+Frame-rate browser evidence remains open because current control surface cannot read probe.
+Following-turn exacta8df047 copy review persisted in linked review, no independent claim.
