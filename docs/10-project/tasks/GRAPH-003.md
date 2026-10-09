@@ -1,6 +1,9 @@
 # GRAPH-003 — Component and relationship vocabulary expansion
 
-**Status:** authorized by the user on 2026-09-20 ("so much stuff is missing, add them all"); not started.
+**Status:** INTEGRATED historical implementation on main; original review/authorization context is historical. No retroactive approval of original candidates; current-stack R01–R09 review applies only to 4f3c148. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+**Historical packet status:** authorized by the user on 2026-09-20 ("so much stuff is missing, add them all"); not started.
 **Owner:** DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930
 **Branch:** `deepseek/graph-003` **Worktree:** `.worktrees/graph-003` **Base:** current `main`
 

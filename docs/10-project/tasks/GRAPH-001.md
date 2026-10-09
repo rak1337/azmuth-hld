@@ -1,6 +1,9 @@
 # GRAPH-001 — System Graph contract v0
 
-Status: READY for pre-code review. No contract code exists; `docs/01-architecture/SYSTEM_GRAPH.md` is still a draft, not an approved wire contract.
+**Status:** INTEGRATED historical implementation on main; original review/authorization context is historical. No retroactive approval of original candidates; current-stack R01–R09 review applies only to 4f3c148. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+Historical packet status: READY for pre-code review. No contract code exists; `docs/01-architecture/SYSTEM_GRAPH.md` is still a draft, not an approved wire contract.
 Release: R0; milestone M0.2; priority P0.
 Owner: unassigned. Integrator: DeepSeek session `session-aa07373d-fb85-413b-b445-5ce57a3b4930`.
 Base: to be `deepseek/boot-001` @ `d20fb270a683e5b8838b0b9dc57f691824cb7d18`, because GRAPH-001 depends on BOOT-001 and BOOT-001 is not yet reviewed or integrated.

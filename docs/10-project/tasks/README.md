@@ -5,7 +5,7 @@
 A packet is written before code and states scope, non-goals, acceptance criteria and required evidence.
 Current work is in [PENDING_WORK.md](../../../PENDING_WORK.md) and `PROJECT_STATE.yaml`; [../BACKLOG.md](../BACKLOG.md) retains historical candidate status.
 
-## Open
+## Current and integrated task records
 
 | Task | Packet | Status |
 |---|---|---|
@@ -51,11 +51,11 @@ Rows below name original task-branch verdicts. The [current-stack re-review](../
 | Task | Packet | Status |
 |---|---|---|
 | PREP-001 | [PREP-001.md](PREP-001.md) | Done (preparation) |
-| BOOT-001 | [BOOT-001.md](BOOT-001.md) | Approved for the bootstrap only, not integrated |
-| GRAPH-001 | [GRAPH-001.md](GRAPH-001.md) | Remediated, awaiting re-review |
-| GRAPH-002 | [GRAPH-002.md](GRAPH-002.md) | Implemented, unreviewed |
-| UI-001 | [UI-001.md](UI-001.md) | Remediated, awaiting re-review; surface rejected, superseded by UI-002 |
-| SIM-001 | [SIM-001.md](SIM-001.md) | Remediated, awaiting re-review |
+| BOOT-001 | [BOOT-001.md](BOOT-001.md) | Integrated original candidate d20fb270; historical bootstrap verdict retained |
+| GRAPH-001 | [GRAPH-001.md](GRAPH-001.md) | Original verdict retained; current R01–R09 triggers separately reviewed at4f3c148 |
+| GRAPH-002 | [GRAPH-002.md](GRAPH-002.md) | Integrated historical implementation; scoped current boundary review at4f3c148, no retroactive candidate verdict |
+| UI-001 | [UI-001.md](UI-001.md) | Original verdict retained; integrated current implementation separately reviewed at4f3c148; surface superseded |
+| SIM-001 | [SIM-001.md](SIM-001.md) | Original verdict retained; current R01–R09 triggers separately reviewed at4f3c148 |
 | RENAME-001 | — | Superseded by RENAME-002 |
 
 New packets start from [../templates/TASK.md](../templates/TASK.md).
@@ -80,11 +80,11 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 
 - [PERF-001](PERF-001.md) — production load-cost audit.
 
-- [PERF-002](PERF-002.md) — planned precompiled-validator evaluation; [PERF-001 raw results](PERF-001-results.json).
+- [PERF-002](PERF-002.md) — completed precompiled-validator evaluation; [PERF-001 raw results](PERF-001-results.json).
 
 - PERF-002 experiment evidence: [parity](PERF-002-parity.json), [baseline load](PERF-002-baseline-load.json), [prototype load](PERF-002-prototype-load.json), [disposable patch](PERF-002-prototype.patch).
 
-- [PERF-003](PERF-003.md) — maintained validator adoption candidate, planned.
+- [PERF-003](PERF-003.md) — maintained validator adoption, integrated with scoped acceptance.
 
 - [PERF-003 production load evidence](PERF-003-load.json) — maintained ESM validator candidate.
 
@@ -92,7 +92,7 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 
 - [UI-034](UI-034.md) — overview name hierarchy.
 
-- [UI-035](UI-035.md) — overview long-name wrapping follow-up.
+- [UI-035](UI-035.md) — superseded overview wrapping proposal.
 
 - [UI-036](UI-036.md) — reference-led workbench simplification.
 
@@ -114,12 +114,14 @@ New packets start from [../templates/TASK.md](../templates/TASK.md).
 
 - [UI-045](UI-045.md): design studio first.
 
-- [UI-046](UI-046.md): default names on add.
+- [UI-046](UI-046.md): integrated scoped default names on add.
 
-- [UI-047](UI-047.md): collapsible parts rail.
+- [UI-047](UI-047.md): integrated scoped collapsible parts rail.
 
-- [UI-048](UI-048.md): cohesive visual rework first.
+- [UI-048](UI-048.md): integrated scoped visual rework, superseded by UI-050.
 
-- [UI-049](UI-049.md): studio overhaul.
+- [UI-049](UI-049.md): integrated scoped studio overhaul, superseded by UI-050.
 
-- [UI-050](UI-050.md): canvas-first composition and direct drawing.
+- [UI-050](UI-050.md): locally technically reviewed canvas-first drawing; main integration unclaimed.
+
+Current status reconciliation: [evidence audit](../reviews/2026-10-09-status-reconciliation.md). UI046–UI049 approved candidates are main ancestors; UI050 is locally reviewed but not integrated. UI035 proposal superseded by the new composition.

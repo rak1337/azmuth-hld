@@ -9,7 +9,6 @@
 
 ## Separate project follow-ups
 
-- Reconcile historical task statuses against exact review/integration evidence; preserve historical verdicts.
 
 ## Boundaries
 

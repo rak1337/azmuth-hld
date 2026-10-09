@@ -105,8 +105,8 @@ not automatically ready work.
 
 - [UI-047](tasks/UI-047.md): collapsible parts rail.
 
-- [UI-048](tasks/UI-048.md): Design visual rework in progress.
+- [UI-048](tasks/UI-048.md): integrated scoped visual rework, superseded by UI-050.
 
 - [UI-049](tasks/UI-049.md): studio overhaul.
 
-- [UI-050](tasks/UI-050.md): implementation checkpoint; visual acceptance and exact-candidate review open.
+- [UI-050](tasks/UI-050.md): local implementation technically approved atcdf7311; main integration and device/user evidence unclaimed.

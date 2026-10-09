@@ -25,10 +25,9 @@
     "scope": "R01-R09 resolved on reviewed main 4f3c148; later scoped integrations are recorded separately. No whole-product DONE claim.",
     "historical_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "open": [
-      "Loaded-graph visual parity and combined review",
-      "Public API authentication and rate limiting before any exposure",
-      "P3 documentation clarification for independent document-byte and collection maxima",
-      "UI-035 overview long-name wrapping (W01, P3)"
+      "Historical browser expectations and current journey coverage",
+      "Actual touch, screen-reader speech and reduced-motion device evidence",
+      "Main integration of local Design/security candidates unclaimed; no public exposure approval"
     ]
   },
   "decisions": [
@@ -55,7 +54,8 @@
     "implementation_post_review": "docs/10-project/reviews/2026-10-09-ui050-current-candidate-audit.md",
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md",
-    "local_api_access": "docs/10-project/reviews/2026-10-09-local-api-access.md"
+    "local_api_access": "docs/10-project/reviews/2026-10-09-local-api-access.md",
+    "status_reconciliation": "docs/10-project/reviews/2026-10-09-status-reconciliation.md"
   },
   "handoff": "docs/10-project/handoffs/2026-10-09-pending-goal.md",
   "metrics": {

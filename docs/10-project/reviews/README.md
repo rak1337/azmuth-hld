@@ -225,3 +225,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [UI-050 current candidate audit](2026-10-09-ui050-current-candidate-audit.md).
 
 - [Local API access post-code review](2026-10-09-local-api-access.md).
+
+- [Historical status reconciliation](2026-10-09-status-reconciliation.md).
