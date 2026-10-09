@@ -40,3 +40,9 @@ At productd500020, isolated restored preview: File→Diagnostics displayed5000 n
 ## Current reference template entry paths
 
 Shared tests/e2e/helpers/templates.ts opens Components if hidden, selects Templates, then existing stable template id. Seven suites UI005/UI007/UI008/UI012/UI020/UI031/UI037 now invoke it rather than absent initial template buttons. Caller validation/apply-unverified/simulation assertions preserved.46 cases discovered across7 files; discovery is not runtime verification. Diff whitespace passed. No product/runtime changes. Next: remaining old Canvas tools/automatic inspector/theme paths in UI008/UI012/UI020/UI031 and current browser bounds checks, plus broader pending API/security/status work.
+
+## API security pre-code checkpoint
+
+Base74cdb0b. Authorized pending API security scope: transport-only local credentials and rate limiting; no public exposure/account system/domain contract changes. First bounded patch rejects non-loopback configured addresses before bind; default127.0.0.1 and IPv6 loopback remain usable. Tests must cover wildcard/public refusal and loopback acceptance. Codex same-session pre-code review: APPROVED for this transport boundary patch; no architecture or dependency change, separate post-code review remains. Implementer acknowledges the scope and must not describe the bind guard alone as authentication/rate limiting completion.
+
+API bind patch completed: require_loopback before TcpListener bind. cargo fmt passed; two binary tests passed IPv4/IPv6 loopbacks and wildcard/private/public refusal. Diff whitespace passed. Full workspace clippy/tests not run yet; authentication/rate limiting still pending. Same-session post-code check: refusal occurs before bind and exposes no secrets, preserves configured localhost ports. No running API/preview restarted. Next: explicit local credential/rate-limiter configuration, request-path denial tests and full Rust checks; no API security completion claim.
