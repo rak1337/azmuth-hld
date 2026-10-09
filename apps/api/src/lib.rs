@@ -22,6 +22,9 @@ use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
 use serde::Serialize;
 use tokio::sync::Semaphore;
 
+mod security;
+pub use security::AccessPolicy;
+
 mod capacity;
 mod simulate;
 
@@ -188,6 +191,14 @@ fn validate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
 /// analysis. No graph storage, mutation or persistence route exists, and none is planned here.
 pub fn router() -> Router {
     router_with_state(ApiState::default())
+}
+
+/// Build a local router with graph-route access controls; health remains a liveness endpoint.
+pub fn router_with_access(policy: AccessPolicy) -> Router {
+    router_with_state(ApiState::default()).layer(axum::middleware::from_fn_with_state(
+        policy,
+        security::admit,
+    ))
 }
 
 fn router_with_state(state: ApiState) -> Router {
