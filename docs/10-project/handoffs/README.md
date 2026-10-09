@@ -230,3 +230,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Resumed acceptance audit 2](2026-10-09-resumed-acceptance-2.md).
 
 - [Vacant keyboard quick-add](2026-10-09-vacant-quick-add.md).
+
+- [Visible click-add checkpoint](2026-10-09-visible-click-add.md).
