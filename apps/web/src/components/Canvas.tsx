@@ -1,4 +1,4 @@
-import { vacantCardPosition } from "../graph/placement";
+import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
 import { allowedRelationships } from "../graph/matrix";
 import { QuickAdd } from "./QuickAdd";
 import { DesignTools, type DrawingTool } from "./DesignTools";
@@ -145,7 +145,7 @@ export interface CanvasProps {
   /** Opens the existing document-derived component walk. */
   readonly onExploreComponents: () => void;
   /** Filled in on init so the palette can place a node where the user is actually looking. */
-  readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
+  readonly viewportCentreRef: MutableRefObject<(() => PlacementAnchor) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
   /** The readable entry camera used when a newly loaded system is too wide to read at overview scale. */
@@ -546,7 +546,8 @@ export function Canvas({
         const x = pointer !== null && pointer.x >= rect.x && pointer.x <= rect.right ? pointer.x : rect.x + rect.width / 2;
         const y = pointer !== null && pointer.y >= rect.y && pointer.y <= rect.bottom ? pointer.y : rect.y + rect.height / 2;
         const at = instanceRef.current.screenToFlowPosition({ x, y });
-        const corner = instanceRef.current.screenToFlowPosition({ x: rect.x + 16, y: rect.y + 16 });
+        const inset = libraryOpenRef.current && rect.width > 700 ? 280 : 0;
+        const corner = instanceRef.current.screenToFlowPosition({ x: rect.x + inset + 16, y: rect.y + 16 });
         const far = instanceRef.current.screenToFlowPosition({ x: rect.right - 16, y: rect.bottom - 100 });
         const point = vacantCardPosition({ x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, Object.values(layout), { left: corner.x, top: corner.y, right: far.x, bottom: far.y });
         setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, x - rect.x)), y: Math.max(8, Math.min(rect.height - 366, y - rect.y)), point });
@@ -1123,7 +1124,11 @@ export function Canvas({
               x: rect.x + (rect.width + (dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0)) / 2,
               y: rect.y + rect.height / 2,
             });
+            const inset = dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0;
+            const corner = instance.screenToFlowPosition({ x: rect.x + inset + 16, y: rect.y + 16 });
+            const far = instance.screenToFlowPosition({ x: rect.right - 16, y: rect.bottom - 100 });
             return {
+              bounds: { left: corner.x, top: corner.y, right: far.x, bottom: far.y },
               x: Math.round(centre.x - NODE_WIDTH / 2),
               y: Math.round(centre.y - NODE_HEIGHT / 2),
             };
@@ -1468,7 +1473,7 @@ export function Canvas({
               <h2 id="first-run-title" className="first-run__title">Design your system.</h2>
               <p className="first-run__body">Start with a component. Build the flow, connection by connection.</p>
               <div className="starter-parts" aria-label="Start with a component">
-                {(["web_client", "service", "database"] as const).map(kind => <button key={kind} type="button" onClick={() => onPlaceNode?.(kind, viewportCentreRef.current?.() ?? { x: 0, y: 0 })}><Icon name={NODE_KIND_ICONS[kind]} size={28} /><span>{NODE_KIND_LABELS[kind]}</span><small>Click to add</small></button>)}
+                {(["web_client", "service", "database"] as const).map(kind => <button key={kind} type="button" onClick={() => { const at = viewportCentreRef.current?.() ?? { x: 0, y: 0 }; onPlaceNode?.(kind, { x: at.x, y: at.y }); }}><Icon name={NODE_KIND_ICONS[kind]} size={28} /><span>{NODE_KIND_LABELS[kind]}</span><small>Click to add</small></button>)}
               </div>
               <div className="first-run__actions">
                 <button type="button" className="start-choice" onClick={onOpenPalette}>
