@@ -283,7 +283,7 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
           label="Step"
           value={settings.stepValue}
           minimum={1}
-          hint="added in requests per hour"
+          hint="added in the selected unit, per ingress"
           onChange={(stepValue) => {
             onSettings({ ...settings, stepValue });
           }}

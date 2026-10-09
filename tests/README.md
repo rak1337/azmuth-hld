@@ -100,3 +100,13 @@ no save/user document modification. Domain validity not inferred from rendered e
 canvas drag changed viewport0,0→110,60 atscale1; node layout544,290 stayed unchanged.
 Screenshot .agent-runtime/design-pointer-movement-2026-10-10.png. Added Design pointer/history
 assertion. Temporary tab closed; no savedgraph mutation. This is mouse evidence, not touch.
+
+
+2026-10-10 CUA capacity success/refusal:10points10complete, saturationprimary959‰ at
+144000requests/hour, ceiling189completed, offered990‰, projection492‰ matched. Duration
+86400000ms led runrefused, then sweeprefused bucket_count10000limit/864000observed; no
+capacity result shown. Exact network request count not checked. Discovered misleading
+Step hint hardcoded perhour despite selected persecond; changed to selectedunit/peringress
+without semantic changes. Typecheck/lint passed; hot update reset mode/panel while preserving
+graph; reopened Simulate Run sweep and verified corrected hint. Screenshot
+.agent-runtime/capacity-unit-hint-2026-10-10.png. Temporary tab closed; no graph save.
