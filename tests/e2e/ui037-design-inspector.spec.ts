@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 1280, 760, 390]) {
@@ -8,7 +9,7 @@ for (const width of [1440, 1280, 760, 390]) {
     const tools = page.getByRole("toolbar", { name: "Drawing tools" });
     await tools.getByRole("button", { name: "Components", exact: true }).click();
     await page.getByRole("button", { name: "Templates", exact: true }).click();
-    await page.getByTestId("template-graph-arch-video-platform").click();
+    await selectReferenceTemplate(page, "graph-arch-video-platform");
     await expect(page.locator(".graph-node")).toHaveCount(25);
     await page.getByRole("button", { name: "Fit", exact: true }).click();
     const positions = await page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));

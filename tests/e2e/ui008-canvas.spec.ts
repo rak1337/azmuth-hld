@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 import { test, expect, type Page } from '@playwright/test';
 
 async function example(page: Page) {
@@ -82,7 +83,7 @@ test('reduced motion keeps detail and playback available', async ({page}, info) 
 test('large architecture fits and supports focused inspection', async ({page}, info) => {
   await page.setViewportSize({width:1280,height:720});
   await page.goto('/');
-  await page.getByRole('button',{name:/Video platform/}).click();
+  await selectReferenceTemplate(page, "graph-arch-video-platform");
   await expect(page.locator('.graph-node')).toHaveCount(25);
   await page.getByTestId('view-simulate').click();
   await expect(page.getByTestId('overlay-run-badge')).toBeVisible();
