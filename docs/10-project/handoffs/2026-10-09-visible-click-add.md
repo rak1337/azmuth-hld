@@ -33,3 +33,7 @@ Fresh local visual inspection of all three recorded reference images: ozers uses
 ## Dense composition correction
 
 Cloud control plane25 cards/44 relationships loaded in isolated browser at61% fit. Existing quiet policy considered zoom only, leaving the dense graph with prominent wire bundles. Design now also uses quiet links above24 relationships and reduces unselected quiet-wire opacity to.22; selected/focused paths keep prominence and all-links override retained. Browser data-links observed quiet after HMR; selecting Compute service control plane and F raised zoom to100% for full identity reading. Screenshot `.agent-runtime/dense-focus-2026-10-09.jpg`; temporary tab closed. Typecheck/diff passed before product commit. No graph/domain changes or full acceptance claim. Next: final current-candidate static/build and review audit, including remaining device limitations. All-links override not re-exercised after this correction.
+
+## Current-candidate build and focused audit
+
+At product0d9f2bd: production build including validators/typecheck passed; lint passed;23 focused tests across App,placement,groupEditing,extendDrawing,card-geometry passed. Existing bundle warning retained. [Current candidate audit](../reviews/2026-10-09-ui050-current-candidate-audit.md) maps evidence and limits requirement by requirement. Pending queue now contains only remaining checks/follow-ups. No final approval or DONE. Next: all-links override, library drag and duplicate refusal final regression, then available acceptance evidence.

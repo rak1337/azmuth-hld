@@ -221,3 +221,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [Keyboard review and remediation](2026-10-09-ui050-keyboard-review.md).
 
 - [Combined acceptance audit](2026-10-09-ui050-acceptance-audit.md).
+
+- [UI-050 current candidate audit](2026-10-09-ui050-current-candidate-audit.md).
