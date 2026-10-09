@@ -34,7 +34,7 @@ const VIEWPORTS = [
   { name: "1280x720", width: 1280, height: 720 },
 ] as const;
 
-const THEMES = ["dark", "light"] as const;
+const THEMES = ["dark"] as const;
 
 /** The two architectures the template pass opens: the widest and the deepest of the six. */
 const TEMPLATES = [

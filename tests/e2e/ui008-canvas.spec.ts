@@ -10,11 +10,11 @@ async function example(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [1280, 720]]) {
-  for (const theme of ['dark', 'light']) {
+  for (const theme of ['dark']) {
     test(`compact canvas ${width}x${height} ${theme}`, async ({ page }, info) => {
       await page.setViewportSize({width: width!, height: height!});
       await example(page);
-      if (theme === 'light') await page.getByTestId('theme-toggle').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('.graph-edge__label')).toHaveCount(0);
       await expect(page.locator('.graph-node .interior')).toHaveCount(0);
       const metrics = await page.locator('.graph-node').evaluateAll(nodes => nodes.map(node => {

@@ -56,13 +56,9 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 }
 
-/** Switches to a theme and waits for the attribute to move. */
-async function useTheme(page: Page, theme: "dark" | "light"): Promise<void> {
-  const current = await page.locator("html").getAttribute("data-theme");
-  if (current !== theme) {
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  }
+/** Assert the supported dark theme. */
+async function useTheme(page: Page): Promise<void> {
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -442,25 +438,22 @@ test.describe("the frame rate is measured, not assumed", () => {
 });
 
 test.describe("the surface is captured at 1440x900", () => {
-  test("dark and light, with a card, the rail and the sweep", async ({ page }) => {
+  test("dark mode, with a card, the rail and the sweep", async ({ page }) => {
     await loadExampleAndRun(page);
     await page.getByTestId("transport-scrubber").fill("500");
 
-    // Fit-zoom canvases, both themes, before anything zooms in: these are the shots a reviewer reads
+    // Fit-zoom canvases, dark mode, before anything zooms in: these are the shots a reviewer reads
     // the layout from.
-    await useTheme(page, "dark");
+    await useTheme(page);
     await page.screenshot({ path: `${EVIDENCE}/01-run-dark-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/02-canvas-dark-1440x900.png` });
     await openPalette(page);
     await page.screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
     await page.keyboard.press("Escape");
 
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/09-run-light-1440x900.png` });
-    await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/10-canvas-light-1440x900.png` });
-    await page.screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
+    await useTheme(page);
     await page.keyboard.press("Escape");
-    await useTheme(page, "dark");
+    await useTheme(page);
 
     // A single card at reading size, so the interior is inspected and not guessed at.
     const zoomIn = page.locator(".react-flow__controls-zoomin");
