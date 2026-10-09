@@ -99,3 +99,10 @@ ADR011/012 index reflects integrated model/trace implementation. UI035 rejected 
 no W01 retroactive pass. State open findings reconciled. Repo integrity/diff checks passed; documentation
 only, no application checks rerun. Historical task reconciliation removed from pending. Next remaining
 local work: broader browser source/runtime reconciliation. External GitHub/device evidence remains.
+
+
+Additional source reconciliation: UI007 template containment uses current Design Fit (its example
+simulation journeys retain their simulation controls). UI006 first-run drawer uses current Components;
+empty export/presentation checks explicitly enter Simulate before command palette.25 tests discovered,
+not runtime pass; no product change or full suite replay. Next verify exports/share/simulation current
+journeys and inspect remaining historical assumptions.

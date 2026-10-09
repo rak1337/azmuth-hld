@@ -30,3 +30,6 @@ entry point. Runner discovery finds ten tests; this is not a ten-test runtime pa
 verified template loading, chain/branch/unreachable selection, Escape and close-button focus return,
 390px reader/details containment, focus100%, and presentation linked heading focus/details scrolling.
 Other historical suites remain under reconciliation; no full historical browser green claim.
+
+UI006 empty entry and UI007 reference containment now use Components/Design Fit; simulation-only
+palette checks explicitly enter Simulate.25 tests discovered across those files; no new runtime pass.
