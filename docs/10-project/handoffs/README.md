@@ -234,3 +234,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Visible click-add checkpoint](2026-10-09-visible-click-add.md).
 
 - [Pending-work goal](2026-10-09-pending-goal.md).
+
+- [Design layout with Simulate palette](2026-10-10-design-simulate-palette.md).
