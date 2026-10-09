@@ -977,7 +977,7 @@ export function Canvas({
         <span>{groupSelection.length} selected</span>
         <button type="button" onClick={focusSelection} title="Focus selection · F">Focus</button>
         <details><summary>Align</summary><div>
-          {(["left", "right", "top", "bottom", "distribute-x", "distribute-y"] as const).map(command => <button key={command} type="button" disabled={command.startsWith("distribute") && groupSelection.length < 3} onClick={event => { onAlign?.(command, groupSelection); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
+          {(["left", "right", "top", "bottom", "distribute-x", "distribute-y"] as const).map(command => <button key={command} type="button" aria-label={{ left: "Align left", right: "Align right", top: "Align top", bottom: "Align bottom", "distribute-x": "Space horizontally", "distribute-y": "Space vertically" }[command]} disabled={command.startsWith("distribute") && groupSelection.length < 3} onClick={event => { onAlign?.(command, groupSelection); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
             {{ left: "Align left", right: "Align right", top: "Align top", bottom: "Align bottom", "distribute-x": "Space horizontally", "distribute-y": "Space vertically" }[command]}
           </button>)}
         </div></details>
