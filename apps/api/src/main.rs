@@ -19,6 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let configured = std::env::var(ENV_ADDR).unwrap_or_else(|_| DEFAULT_ADDR.to_owned());
     let addr: SocketAddr = configured.parse()?;
+    require_loopback(addr)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!(
         service = SERVICE_NAME,
@@ -35,4 +36,43 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// Stops the server on Ctrl-C. No other shutdown path exists at bootstrap.
 async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
+}
+
+/// This local-only process must not listen on public or wildcard interfaces.
+fn require_loopback(addr: SocketAddr) -> Result<(), std::io::Error> {
+    if addr.ip().is_loopback() {
+        Ok(())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "API binding is restricted to loopback; public exposure is not supported",
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::require_loopback;
+
+    #[test]
+    fn allows_ipv4_and_ipv6_loopback() {
+        for addr in ["127.0.0.1:8080", "127.0.0.2:8080", "[::1]:8080"] {
+            assert!(require_loopback(addr.parse().unwrap()).is_ok());
+        }
+    }
+
+    #[test]
+    fn refuses_wildcards_and_non_loopback_interfaces() {
+        for addr in [
+            "0.0.0.0:8080",
+            "[::]:8080",
+            "192.168.1.2:8080",
+            "203.0.113.1:8080",
+        ] {
+            assert_eq!(
+                require_loopback(addr.parse().unwrap()).unwrap_err().kind(),
+                std::io::ErrorKind::PermissionDenied
+            );
+        }
+    }
 }
