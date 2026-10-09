@@ -966,7 +966,7 @@ export function Canvas({
       data-drawing-tool={dockSelection ? drawingTool : undefined}
       data-document={nodes.length === 0 ? "empty" : "loaded"}
       data-connection-view={dockSelection && showAllLinks ? "all" : "context"}
-      data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
+      data-links={(needsReadingView() || (dockSelection && edges.length > 24)) && !showAllLinks ? "quiet" : "all"}
       data-presentation={presentedNodeId === null ? undefined : "on"}
       data-explorer={explorerVisible && !inspectorVisible ? "open" : "closed"}
       data-inspector={inspectorVisible ? "open" : "closed"}
