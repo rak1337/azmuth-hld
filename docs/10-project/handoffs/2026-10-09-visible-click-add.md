@@ -15,3 +15,7 @@
 ## Edge placement continuation
 
 Productc863e0e, based on8f2e879, clamps the search anchor to the visible card-sized area before vacancy search. This corrects partially hidden corner adds while preserving explicit placement and existing cards. Four focused placement tests and web typecheck passed; diff whitespace passed. No additional browser journey or full acceptance claim. Worktree/owner/requirements/preview ownership and remaining verification limits above still apply. Next: combined drawing journey at current product rather than repeated minor-style checks.
+
+## Combined drawing journey at productc863e0e
+
+2026-10-09: isolated localhost tab successfully loaded from running preview. Starter Service1 added with default name and no form. Drawer Database2 click-add: Service screen684,354–876,446, Database954,354–1146,446; both visible and separated on1280px canvas with drawer open. Click outgoing Service then incoming Database created “reads from” relationship. Drawer collapse passed. Double-click name, enter Orders API, Enter commit passed. Undo restored Service1 with wire retained; Redo restored Orders API; Fit retained100% readable cards. Screenshot `.agent-runtime/combined-drawing-2026-10-09.jpg`; temporary tab closed, user graph untouched. This adds direct current-candidate evidence for these flows, not real-touch, all group/pan/extension paths, independent approval or full acceptance. Next: remaining combined coverage and composition review against recorded references; use judgment without waiting for user review.
