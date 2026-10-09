@@ -13,3 +13,5 @@ The browser journeys exercise keyboard flows and visible text status in selected
 ## Pending-work reconciliation2026-10-09
 
 UI009 now covers dark overlap recovery with normal and reduced motion at both1280/1440 widths, preserving drag/recovery assertions. UI010 now uses current sparse starter and Components drawer controls, dark-only layout checks, and a legacy stored-light preference regression. Playwright `--list` discovers8 cases across these2 files; this is source/discovery evidence, not browser execution. Remaining historical suites still need scoped reconciliation. No full suite green claim.
+
+UI013/UI034 source now follows current floating tools, zoom/minimap separation, drawer templates and overview Focus.8 cases discovered; runtime execution unclaimed. Remaining stale suites stay explicitly pending.
