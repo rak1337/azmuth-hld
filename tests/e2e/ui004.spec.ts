@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { openWorkbenchCommands } from "./helpers/commands";
 /**
  * UI-004's recorded end-to-end journeys, against the running API and engine.
@@ -196,7 +197,7 @@ test.describe("a run shows what is inside each component", () => {
     page,
   }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     // UI-008 moved full interiors into selection detail. Every example card remains inspectable.
     const cards = page.locator(".react-flow__node");
@@ -237,7 +238,7 @@ test.describe("a run shows what is inside each component", () => {
 
   test("follows one request end to end and sums its hops against the reported latency", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("drill-panel")).toBeVisible();
     await expect(page.getByTestId("drill-path-hint")).toBeVisible();
@@ -267,7 +268,7 @@ test.describe("a run shows what is inside each component", () => {
 
   test("draws traffic on the route a request took", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     const drawn = await page.evaluate(() => {
       const probe = (
@@ -367,7 +368,7 @@ test.describe("the frame rate is measured, not assumed", () => {
         await page.getByTestId("transport-play").click();
       }
       await page.getByTestId("transport-speed-" + speed).click();
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
       await page.getByTestId("transport-play").click();
@@ -422,7 +423,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
     }
 
     // Recorded in the evidence with the hardware, the graph shape and the event count.
@@ -441,7 +442,7 @@ test.describe("the frame rate is measured, not assumed", () => {
 test.describe("the surface is captured at 1440x900", () => {
   test("dark mode, with a card, the rail and the sweep", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     // Fit-zoom canvases, dark mode, before anything zooms in: these are the shots a reviewer reads
     // the layout from.

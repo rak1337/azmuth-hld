@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { selectReferenceTemplate } from "./helpers/templates";
 import { test, expect, type Page } from '@playwright/test';
 
@@ -73,7 +74,7 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
 test('reduced motion keeps detail and playback available', async ({page}, info) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await example(page);
-  await page.getByTestId('transport-scrubber').fill('500');
+  await seekPlayback(page, 500);
   await page.locator('.react-flow__node',{hasText:'Primary database'}).click();
   await expect(page.getByTestId('interior-figure-waiting')).toHaveText('4');
   await expect(page.getByTestId('traffic-canvas')).toBeVisible();
@@ -101,7 +102,7 @@ test('playhead changes do not move the status strip or component boxes', async (
   }));
   const before = await geometry();
   for (const position of ['100','500','1000']) {
-    await page.getByTestId('transport-scrubber').fill(position);
+    await seekPlayback(page, Number(position));
     expect(await geometry()).toEqual(before);
   }
 });
