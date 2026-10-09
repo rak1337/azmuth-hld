@@ -129,3 +129,10 @@ edge and File2components/1relationship. No relationship or naming form opened. U
 edge; Redo restores it. Screenshot .agent-runtime/direct-port-wire-2026-10-10.png. Added current
 Design port/history browser assertion. Temporary tab closed; not actual touch/drag evidence,
 no save/user document modification. Domain validity not inferred from rendered edge alone.
+
+
+2026-10-10 native CUA pointer Design journey: Service1 drag changed layout translate
+544,290→656,336; toolbarUndo restored complete original node style. Pan mode native blank
+canvas drag changed viewport0,0→110,60 atscale1; node layout544,290 stayed unchanged.
+Screenshot .agent-runtime/design-pointer-movement-2026-10-10.png. Added Design pointer/history
+assertion. Temporary tab closed; no savedgraph mutation. This is mouse evidence, not touch.
