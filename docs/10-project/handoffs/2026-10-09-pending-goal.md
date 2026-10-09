@@ -32,3 +32,7 @@ Seven suites UI004/UI005/UI005-layout/UI006/UI006-reduced-motion/UI007/UI008 upd
 ## Independent-limit presentation
 
 Productd500020: Diagnostics now shows generated max_document_bytes beside generated node/edge maxima and explains independent application. Domain constants verified5000/20000/2097152; SYSTEM_GRAPH validation section already clarifies independence. Typecheck/lint/diff passed. Browser attempt found5196 connection refused; authoritative lsof confirmed absent listener, then owned Vite session14315 started5196 with8096 proxy. No unowned process stopped. API8096 health unverified. Browser Diagnostics verification remains next; do not call limit presentation closed until rendered evidence. Historical task reconciliation remains separate. Existing documents and prior reviews preserved.
+
+## Independent limits verified and closed
+
+At productd500020, isolated restored preview: File→Diagnostics displayed5000 nodes,20000 edges,2097152 bytes and explanation of independent caps. Screenshot `.agent-runtime/independent-limits-2026-10-09.jpg`; test tab closed, user work untouched. Prior typecheck/lint passed. Separate same-session check confirms values sourced from generated CONTRACT_LIMITS, no new domain model or limit change. Scoped limit-presentation follow-up closed; historical task statuses remain pending. Preview Vite14315 previously started, API unavailability remained honestly shown in Diagnostics; no backend success claim. Next: resume current browser-test entry/control reconciliation and local API security work under active goal.

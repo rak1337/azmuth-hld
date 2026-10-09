@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-09",
-    "health": "Pending-work goal: bundle follow-up closed; UI009/UI010 dark/current expectations reconciled with8 cases discovered, remaining suites and execution pending"
+    "health": "Pending goal active: bundle split and independent limit presentation verified/closed; stale browser paths, historical statuses, API security and external evidence remain"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
