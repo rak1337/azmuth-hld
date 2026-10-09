@@ -77,3 +77,11 @@ covered1000ms, complete all941eventsretained. Screenshot .agent-runtime/input-re
 Temporary tab closed, no graph save or persistent user document mutation. This proves input
 rerun and timeline report replacement; does not prove exact network request count or full
 historical frame-rate suite. Remaining browser coverage/device/GitHub access remains open.
+
+
+2026-10-10 direct CUA Design history journey: first-run Service insert shows Service1 with
+no rename popup; double-click inline rename→Checkout service; Undo restores Service1 and
+removes changed name; Redo restores Checkout service. Select/Delete gives zero cards and
+first-run state; Undo restores one Checkout service. Added design-history.spec.ts for this
+current entry path. Screenshot .agent-runtime/design-history-2026-10-10.png. Temporary tab
+closed; no document saved. Runtime evidence is direct CUA, not runner-wide green.
