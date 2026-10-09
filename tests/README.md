@@ -9,3 +9,7 @@ Unit tests live beside their owning Rust and TypeScript modules. `tests/e2e/` co
 ## Accessibility scope
 
 The browser journeys exercise keyboard flows and visible text status in selected routes. Components can be found by name from Commands; the current canvas and command path have not received a full accessibility audit. No WCAG conformance is claimed.
+
+## Pending-work reconciliation2026-10-09
+
+UI009 now covers dark overlap recovery with normal and reduced motion at both1280/1440 widths, preserving drag/recovery assertions. UI010 now uses current sparse starter and Components drawer controls, dark-only layout checks, and a legacy stored-light preference regression. Playwright `--list` discovers8 cases across these2 files; this is source/discovery evidence, not browser execution. Remaining historical suites still need scoped reconciliation. No full suite green claim.
