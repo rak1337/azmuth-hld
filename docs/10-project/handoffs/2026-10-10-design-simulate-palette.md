@@ -47,3 +47,13 @@ session. gh absent including /opt/homebrew/bin; no GH_TOKEN/GITHUB_TOKEN env or 
 (only existence booleans checked, no secrets read/logged).
 access; no PR created/merged or badge claim. Still meaningful local browser work remains, so persistent
 goal is not marked blocked. Next: unresolved layout assertions/runtime refusal/share evidence.
+
+
+Validation refusal supplement2026-10-10 at d47eb31: owned isolated Vite5198 session20018
+pointed at verified-empty API8099. CUA Example system returned HTTP502 and held the graph at
+zero components. Explicit Apply unverified applied eight components with the unverified notice
+and File status. File Save then displayed “Save refused: validation unavailable” and “Nothing
+was written.” Screenshot .agent-runtime/validation-refusal-2026-10-10.png. Temporary tab closed
+and owned preview stopped; user5196/API8096 retained. This exercises unavailable transport,
+not malformed-200 interception or every historical journey. Next: remaining layout/runtime
+assertions and supported share-link round-trip; actual device and GitHub auth limitations remain.
