@@ -1,19 +1,19 @@
 # Pending work
 
-**Status:** final acceptance incomplete. Updated2026-10-09. Continue autonomously using judgment; user review is not a prerequisite. Do not invent user approval. Start with the handoff in PROJECT_STATE.yaml. Completed changes and exact evidence belong in task/handoff/review records.
+**Status:** local Design implementation technically reviewed atcdf7311. Updated2026-10-09. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
 
-## Design rework
+## Design follow-ups
 
-- Actual touch wiring, screen-reader output and reduced-motion browser behavior remain unexercised. Current browser controls do not provide touch/media emulation. Keep these limits honest while proceeding with available work.
-- Final exact-candidate acceptance audit remains incomplete; no DONE or independent approval claim. Latest production build and23 focused tests passed at0d9f2bd; zoom-policy candidatecdf7311 build/typecheck/lint and normal zoom browser check passed; current combined drawing/group/pan/extension and25-card evidence recorded. User visual acceptance remains unknown under instruction to proceed without review.
+- Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
+- Reconcile historical theme/layout browser expectations; full historical browser suite green is not claimed.
+- Existing production bundle warning remains (1,222.31kB minified /249.78kB gzip).
 
 ## Separate project follow-ups
 
-- Reconcile historical theme/layout browser expectations; full suite green is not claimed.
 - Reconcile historical task statuses and independent document-byte/collection maxima.
 - Authentication/rate limiting before public API exposure; deployment requires separate authorization.
 - GitHub Pull Shark: suitable genuinely merged pull requests under the user account, subject to authenticated access.
 
 ## Boundaries
 
-Prioritize Design before simulation expansion or niche features. Preserve domain/view separation and existing user work. Repository ingestion, telemetry, digital twins,3D,billing,deployment,cloud resources and further KNOW-001 work remain deferred. Development reload retains graph/layout, not camera/Undo; production persistence is explicit Save/Open.
+Local Design candidate is preserved on codex/dusk-workspace; main integration and whole-product DONE are unclaimed. Preserve domain/view separation and user work. Repository ingestion, telemetry, digital twins,3D,billing,deployment,cloud resources and further KNOW-001 work remain deferred. Development reload retains graph/layout, not camera/Undo; production persistence is explicit Save/Open.
