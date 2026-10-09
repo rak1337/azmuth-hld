@@ -52,3 +52,22 @@ API bind patch completed: require_loopback before TcpListener bind. cargo fmt pa
 Transport-only AccessPolicy and router_with_access implemented under user's pending API-security authorization. Main reads server-only AZMUTH_HLD_API_TOKEN (optional development mode; if set32–256 allowed ASCII bearer characters) and AZMUTH_HLD_API_REQUESTS_PER_MINUTE (1–10000, default60). No token Debug/log/frontend storage. Guard precedes graph body parsing/CPU handlers; health exempt. Process-wide fixed60-second request window shared across routes, no unbounded per-peer map;401 Bearer challenge,429 Retry-After60, poisoned lock503. Loopback guard retained. Legacy router() remains test/local composition without policy; main uses guarded router.
 
 cargo check/format passed;3 security integration tests passed; API all-targets clippy -D warnings passed after adding missing test crate docs. Full workspace checks remain. Review limits: fixed-bound hand-written credential comparison must receive further scrutiny/replacement with vetted comparison; invalid attempts not charged to authenticated budget; fixed-window boundary burst permitted; not a public multi-user security service. No secret generated or logged, no active API restarted, no public exposure. No final security approval. Next: vetted credential comparison, duplicate-header/concurrent-window tests, trusted server-side proxy credential path and full Rust verification/docs. Authentication/rate item remains pending verification.
+
+
+### Local access hardening checkpoint
+
+Replaced handwritten token comparison with pinned subtle 2.6.1 (BSD-3-Clause, verified installed
+crate metadata). Equal-sized 256-byte buffers and constant-time length equality reject padding
+and prefix mismatches. Duplicate credential and concurrent admission tests passed (7 admitted,
+33 denied under 40 concurrent requests). All workspace fmt/clippy/tests passed before the added
+comparison regression test; web typecheck/lint passed. Live ephemeral API/proxy smoke on owned
+8098/5198 returned direct401, proxy415/415, budget429, health200; temporary processes terminated,
+credential never logged. Existing preview untouched. Comparison regression recheck and final
+post-code review remain. `gh auth status` could not execute: gh is not installed; no authentication
+or GitHub publication claim. Server-only proxy credential forwarding limited to loopback HTTP.
+
+
+Local API completion: product217c1aa scoped post-code review APPROVE at
+[local access review](../reviews/2026-10-09-local-api-access.md). Final comparison regression and
+API suite/clippy passed. Local API pending item removed; public exposure remains deferred. Next:
+remaining browser expectations and historical task status audit. Persistent goal stays active.

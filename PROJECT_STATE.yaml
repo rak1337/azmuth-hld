@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-09",
-    "health": "Pending goal active: bundle split and independent limit presentation verified/closed; stale browser paths, historical statuses, API security and external evidence remain"
+    "health": "Pending goal active: local API access, bundle split and independent limits completed; browser reconciliation, historical statuses and external evidence remain"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -54,7 +54,8 @@
     "implementation_pre_review": "docs/10-project/reviews/2026-10-08-ui050-workflow.md",
     "implementation_post_review": "docs/10-project/reviews/2026-10-09-ui050-current-candidate-audit.md",
     "ui_001_failure_record": "docs/10-project/reviews/2026-09-20-UI-001-failure-record.md",
-    "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md"
+    "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md",
+    "local_api_access": "docs/10-project/reviews/2026-10-09-local-api-access.md"
   },
   "handoff": "docs/10-project/handoffs/2026-10-09-pending-goal.md",
   "metrics": {
