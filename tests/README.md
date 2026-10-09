@@ -50,3 +50,8 @@ journey executed; no full Playwright runner pass claim. User saved origin5196 wa
 Example remained unapplied at zero components; explicit Apply unverified showed eight with
 unverified status; File Save refused and reported nothing written. Temporary runtime removed.
 Unavailable transport is exercised; malformed-200 report browser interception remains unrun.
+
+2026-10-10 UI005-layout status assertion now checks visible File groups rather than hidden
+textContent and opens Diagnostics to read the graph identifier. Direct CUA observed body
+1280x720/1440x900 without document overflow, visible groups334px with scrollWidth334px,
+and Diagnostics graph-web-service-example. Four tests discovered, not a full runner pass.
