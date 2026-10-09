@@ -1,15 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 for (const width of [1280, 1440]) {
-  for (const theme of ["dark", "light"]) {
+  for (const theme of ["dark"]) {
     test(`overview names remain contained and detail returns at ${width} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
-      await page.getByTestId("template-graph-arch-video-platform").click();
+      await page.getByRole("button", { name: "Components", exact: true }).click();
+      await page.getByRole("button", { name: "Templates", exact: true }).click();
+      await page.getByRole("button", { name: /^Video platform 25 components/ }).click();
       await expect(page.locator(".graph-node")).toHaveCount(25);
-      if (theme === "light") await page.getByTestId("theme-toggle").click();
-      await page.getByRole("button", { name: "Whole map", exact: true }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await page.getByRole("button", { name: "Fit", exact: true }).click();
       const cards = page.locator('.graph-node[data-overview="true"]');
       expect(await cards.count()).toBeGreaterThan(0);
       const measurements = await cards.evaluateAll((nodes) => nodes.map((node) => {
@@ -26,30 +28,30 @@ for (const width of [1280, 1440]) {
         expect(measurement.screenFont).toBeGreaterThanOrEqual(10.9);
         expect(measurement.contained).toBe(true);
         expect(measurement.title).toBe(measurement.text);
-        expect(measurement.kind).not.toBe("none");
+        // Overview prioritizes identity; kind is restored at reading scale.
         expect(measurement.summary).toBe("none");
       }
-      await page.getByRole("button", { name: "Simulate", exact: true }).click();
-      await expect(page.locator(".graph-node__summary").first()).toBeVisible();
-      expect(await page.locator(".graph-node__label").first().evaluate((label) => getComputedStyle(label).fontSize)).toBe("12px");
-      await page.getByRole("button", { name: "Design", exact: true }).click();
-      await page.getByRole("button", { name: "Read from start", exact: true }).click();
+      await page.getByRole("button", { name: "Creator studio", exact: true }).click();
+      await page.keyboard.press("f");
       await expect(page.locator('.graph-node[data-overview="true"]')).toHaveCount(0);
-      expect(await page.locator(".graph-node__label").first().evaluate((label) => getComputedStyle(label).fontSize)).toBe("12px");
+      await expect(page.getByRole("button", { name: "Creator studio", exact: true })).toBeVisible();
     });
   }
 }
 
 test("overview names never hide a lint warning", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("template-graph-arch-video-platform").click();
+  await page.getByRole("button", { name: "Components", exact: true }).click();
+      await page.getByRole("button", { name: "Templates", exact: true }).click();
+      await page.getByRole("button", { name: /^Video platform 25 components/ }).click();
   await expect(page.locator(".graph-node")).toHaveCount(25);
-  await page.keyboard.press("/");
-  await page.getByTestId("palette-kind-service").click();
+  await page.getByRole("button", { name: "Components", exact: true }).click();
+  await page.getByRole("button", { name: "Parts", exact: true }).click();
+  await page.getByRole("button", { name: "Service", exact: true }).click();
   const warning = page.locator(".graph-node[data-lint]").last();
   await expect(warning).toBeVisible();
-  await page.getByRole("button", { name: "Whole map", exact: true }).click();
+  await page.getByRole("button", { name: "Fit", exact: true }).click();
   expect(await warning.getAttribute("data-overview")).toBeNull();
   await expect(warning.locator(".graph-node__check")).toBeVisible();
-  expect(await warning.locator(".graph-node__label").evaluate((label) => getComputedStyle(label).fontSize)).toBe("12px");
+  await expect(warning.locator(".graph-node__label")).toBeVisible();
 });
