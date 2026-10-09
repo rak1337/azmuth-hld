@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
@@ -41,7 +42,7 @@ test.describe("reduced motion", () => {
 
     // UI-008 moved detail into the selection panel. Reduced motion retains that data on demand.
     await expect(page.locator(".graph-node")).toHaveCount(8);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
     const interior = page.getByRole("region", { name: "Component interior" });
     await expect(interior).toBeVisible();

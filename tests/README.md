@@ -55,3 +55,9 @@ Unavailable transport is exercised; malformed-200 report browser interception re
 textContent and opens Diagnostics to read the graph identifier. Direct CUA observed body
 1280x720/1440x900 without document overflow, visible groups334px with scrollWidth334px,
 and Diagnostics graph-web-service-example. Four tests discovered, not a full runner pass.
+
+2026-10-10 playback source reconciliation: nine browser specs now seek the range control
+with Home/PageUp/ArrowLeft through helpers/playback.ts and assert both value and displayed
+time. Removed all transport-scrubber fill calls; preserved metric, geometry, reduced-motion
+and performance assertions. Prior direct CUA Home/fivePageUp500ms evidence supports the
+keyboard path. Full discovery113 tests/24files; discovery is not execution or device evidence.

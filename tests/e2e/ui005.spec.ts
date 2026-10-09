@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { openWorkbenchCommands } from "./helpers/commands";
 import { selectReferenceTemplate } from "./helpers/templates";
 /**
@@ -131,7 +132,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
 test.describe("one request, from arrival to completion", () => {
   test("follows the slowest request and draws its life to scale in time", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     // A first-time viewer's first question, answered by one key: the slowest request the trace reports.
     await page.keyboard.press("f");
@@ -160,7 +161,7 @@ test.describe("one request, from arrival to completion", () => {
 
   test("lists what the request was queued behind, by request id, when a segment is clicked", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.keyboard.press("x");
 
     // Click the report's own slowest wait, which is the segment the queue belongs to.
@@ -176,7 +177,7 @@ test.describe("one request, from arrival to completion", () => {
 
   test("clicking a moving dot selects it", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     // The overlay reports what it drew, so the click can be aimed at a request the trace reports.
     const probe = await page.evaluate(() => {
       return (
@@ -198,7 +199,7 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
     await loadExampleAndRun(page);
     await page.keyboard.press("f");
     await expect(page.getByTestId("ribbon")).toBeVisible();
-    await page.getByTestId("transport-scrubber").fill("0");
+    await seekPlayback(page, 0);
     await page.getByTestId("transport-speed-0.5").click();
     await page.getByTestId("transport-play").click();
 
@@ -302,7 +303,7 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     });
 
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.keyboard.press("l");
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("levers")).toBeVisible();
@@ -389,7 +390,7 @@ test.describe("the frame rate is measured, not assumed", () => {
         await page.getByTestId("transport-play").click();
       }
       await page.getByTestId("transport-speed-" + speed).click();
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
       await page.getByTestId("transport-play").click();
       const measured = await page.evaluate(async () => {
@@ -443,7 +444,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
     }
 
     // Recorded in the evidence with the hardware, the graph shape and the event count.
@@ -459,7 +460,7 @@ test.describe("the frame rate is measured, not assumed", () => {
 
   test("draws one particle layer, as a single canvas", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     // The whole overlay is one drawing surface: no element per request, whatever the trace holds.
     await expect(page.locator("canvas.traffic-canvas")).toHaveCount(1);
     const probe = await page.evaluate(() => {
@@ -474,7 +475,7 @@ test.describe("the frame rate is measured, not assumed", () => {
 test.describe("the surface is captured at 1440x900", () => {
   test("dark mode, every lens, and the two dialogs", async ({ page }) => {
     await openTemplate(page, "graph-arch-video-platform");
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     await useTheme(page);
     await page.screenshot({ path: `${EVIDENCE}/01-template-run-dark-1440x900.png` });

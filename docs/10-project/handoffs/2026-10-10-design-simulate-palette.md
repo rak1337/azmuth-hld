@@ -66,3 +66,12 @@ and1440x900 body client/scroll dimensions matched; visible status groups334px ma
 scroll widths. Diagnostics graph id observed. Screenshot .agent-runtime/file-layout-2026-10-10.png.
 Temporary tab closed, viewport override reset. Four tests discovered; broader clipping/tooltip
 runner checks not executed. No product change or new product approval inferred.
+
+
+Playback source supplement2026-10-10: replaced transport range fill calls in nine suites
+with a shared keyboard seek helper. It reads each coarse movement, fine-adjusts and asserts
+input/displayed time; bounds and nonresponding controls fail explicitly. This closes the known
+unsupported text-fill action observed in CUA; retains original semantics, motion, geometry
+and performance checks. Full discovery113tests/24files, not runtime pass. Existing500ms CUA
+evidence verifies the keyboard route, not every helper target or historical suite. No product
+change. User pending edit preserved. Next: residual palette/inspector actions and runtime.

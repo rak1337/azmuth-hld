@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -92,7 +93,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
     await page.getByTestId("transport-play").click();
   }
   await page.getByTestId("transport-speed-" + speed).click();
-  await page.getByTestId("transport-scrubber").fill("0");
+  await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
   await page.getByTestId("transport-play").click();

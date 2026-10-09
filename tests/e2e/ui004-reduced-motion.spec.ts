@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 /**
  * UI-004's reduced-motion pass.
  *
@@ -28,11 +29,11 @@ test("every interior stays complete, and the playhead still works", async ({ pag
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 
   // Scrub with the preference on: the surface still moves, and no figure is missing at rest.
-  await page.getByTestId("transport-scrubber").fill("0");
+  await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
-  await page.getByTestId("transport-scrubber").fill("500");
+  await seekPlayback(page, 500);
   await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
-  await page.getByTestId("transport-scrubber").fill("900");
+  await seekPlayback(page, 900);
   await expect(page.getByTestId("transport-time")).toHaveText("900 ms");
 
   const cards = page.locator(".react-flow__node");
