@@ -121,3 +121,11 @@ removes changed name; Redo restores Checkout service. Select/Delete gives zero c
 first-run state; Undo restores one Checkout service. Added design-history.spec.ts for this
 current entry path. Screenshot .agent-runtime/design-history-2026-10-10.png. Temporary tab
 closed; no document saved. Runtime evidence is direct CUA, not runner-wide green.
+
+
+2026-10-10 direct CUA port wiring: first-run Service1 plus drawer Database2 (global insertion
+number), close drawer, click outgoing Service1 then incoming Database2 yields one rendered
+edge and File2components/1relationship. No relationship or naming form opened. Undo removes
+edge; Redo restores it. Screenshot .agent-runtime/direct-port-wire-2026-10-10.png. Added current
+Design port/history browser assertion. Temporary tab closed; not actual touch/drag evidence,
+no save/user document modification. Domain validity not inferred from rendered edge alone.
