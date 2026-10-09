@@ -1,12 +1,12 @@
 # Pending work
 
-**Status:** acceptance pending. Updated 2026-10-09. The persistent Design rework goal resumed; visual feedback and device evidence remain pending; implementation is preserved. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
+**Status:** acceptance pending. Updated 2026-10-09. The user explicitly deferred visual review and authorized continued Design work; implementation proceeds without claiming approval. Start with the handoff named in `PROJECT_STATE.yaml`; implementation history and evidence belong in task/handoff records.
 
 ## Design rework acceptance
 
-1. **Visual acceptance:** empty/sparse/dense comparisons with the three recorded references are documented; user acceptance of the current composition remains open. A concrete feedback request is pending. Do not infer approval from silence or continue arbitrary minor edits without a discovered defect or direction.
-2. **Device evidence:** actual touch wiring, screen-reader output and reduced-motion browser behavior remain unexercised. Keyboard wiring, menus, picker, names, group operations and responsive detail bounds have evidence. The current browser controls do not expose touch/media emulation; compatible execution or real-device evidence is needed.
-3. **Final acceptance verdict:** desktop diff/evidence reviewed and known findings fixed; withhold full approval/DONE until remaining acceptance evidence is resolved. Build33 focused checks at6114683 passed; latest productdd26480 toolbar CSS bounds checked. UI036/UI037 updated and8 cases discovered, automated execution unclaimed.
+1. **Visual acceptance:** empty/sparse/dense comparisons with the three recorded references are documented; user acceptance of the current composition remains open. User review is explicitly deferred by the 2026-10-09 instruction “just go ahead, wont review it now”. This is not a blocker to authorized implementation and is not approval.
+2. **Device evidence:** actual touch wiring, screen-reader output and reduced-motion browser behavior remain unexercised. Keyboard wiring, menus, picker, names, group operations and responsive detail bounds have evidence. The current browser controls do not expose touch/media emulation; compatible execution or real-device evidence is needed for final acceptance, without blocking current drawing improvements.
+3. **Final acceptance verdict:** desktop diff/evidence reviewed and known findings fixed; withhold full approval/DONE until remaining acceptance evidence is resolved. Build and 33 focused checks at6114683 passed; dd26480 toolbar CSS bounds checked. Candidate1007ed6 vacant quick-add: typecheck/lint and eight focused tests passed; desktop and390px placement observed. UI036/UI037 updated and8 cases discovered, automated execution unclaimed.
 
 ## Separate project follow-ups
 
