@@ -10,7 +10,7 @@
 ## Separate project follow-ups
 
 - Reconcile historical task statuses against exact review/integration evidence; preserve historical verdicts.
-- Authentication/rate limiting before public API exposure; deployment requires separate authorization.
+- Implement/verify local API authentication and rate limiting. Process now rejects non-loopback binding (two focused tests passed); this guard does not complete authentication/rate limiting. Full Rust checks remain. Deployment/public exposure require separate authorization.
 
 ## Boundaries
 
