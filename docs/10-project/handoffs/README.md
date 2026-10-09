@@ -226,3 +226,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [External acceptance blocker](2026-10-09-acceptance-blocked.md).
 
 - [Resumed acceptance audit 1](2026-10-09-resumed-acceptance-1.md).
+
+- [Resumed acceptance audit 2](2026-10-09-resumed-acceptance-2.md).
