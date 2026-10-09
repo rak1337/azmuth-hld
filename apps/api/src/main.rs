@@ -7,7 +7,7 @@ use std::net::SocketAddr;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use azmuth_hld_api::{DEFAULT_ADDR, ENV_ADDR, SERVICE_NAME, router};
+use azmuth_hld_api::{AccessPolicy, DEFAULT_ADDR, ENV_ADDR, SERVICE_NAME, router_with_access};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,6 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let configured = std::env::var(ENV_ADDR).unwrap_or_else(|_| DEFAULT_ADDR.to_owned());
     let addr: SocketAddr = configured.parse()?;
     require_loopback(addr)?;
+    let policy = AccessPolicy::from_env()?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!(
         service = SERVICE_NAME,
@@ -27,7 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "Azmuth HLD API listening"
     );
 
-    axum::serve(listener, router())
+    axum::serve(listener, router_with_access(policy))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
