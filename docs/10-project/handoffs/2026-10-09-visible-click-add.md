@@ -45,3 +45,7 @@ Isolated browser: drawer Service and Database native drags to620,300 and920,300 
 ## Motion handling checkpoint
 
 Productcdf7311 from9e4fb41: zoom buttons now specify150ms normal transition and0ms under prefers-reduced-motion, matching selection-center behavior. Typecheck/lint and whitespace passed. This is a small view-only change; no additional journey run and prior build23 tests remain at0d9f2bd, not this revision. Actual reduced-motion media/device behavior unverified; current browser does not expose media emulation. No user review wait, no acceptance invention. Next: final build atcdf7311 and available motion evidence; actual touch/speech/media evidence cannot be replaced with assumptions.
+
+## Exact latest build and live zoom
+
+At productcdf7311 (documentation ce19576), production build including validator/typecheck passed. JS1,222.31kB/gzip249.78kB warning retained. Isolated browser Service1 default added; zoom100→120→100 observed after normal zoom controls; screenshot `.agent-runtime/zoom-current-2026-10-09.jpg`; tab closed. Live capabilities re-inspected: visibility and viewport only, no touch/media emulation or screen-reader speech capability. Do not restart/repeat tests to manufacture missing device evidence. This is first current blocker audit after useful available checks were exhausted; actual device/assistive output requires external capability/evidence. User review remains unknown and is not awaited. Goal cannot be honestly marked complete with required evidence missing. No approval/DONE or integration claim.
