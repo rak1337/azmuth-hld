@@ -45,3 +45,8 @@ Save→inline unsaved rename→Open restores Application tier and removes change
 keyboard Home/fivePageUp reaches500ms; primary waiting4/utilisation969‰ matches historical assertions.
 Added design-persistence.spec.ts preserving that current entry flow. One discovered test, direct CUA
 journey executed; no full Playwright runner pass claim. User saved origin5196 was not modified.
+
+2026-10-10 direct CUA failure journey: isolated Vite5198 against absent API8099 returned502.
+Example remained unapplied at zero components; explicit Apply unverified showed eight with
+unverified status; File Save refused and reported nothing written. Temporary runtime removed.
+Unavailable transport is exercised; malformed-200 report browser interception remains unrun.
