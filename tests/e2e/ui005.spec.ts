@@ -5,7 +5,7 @@ import { selectReferenceTemplate } from "./helpers/templates";
  * UI-005's recorded end-to-end journeys, against the running API and engine.
  *
  * Everything asserted here is either the engine's own number or the trace's own timestamp, taken from the
- * real `POST /graphs/simulate` and `POST /graphs/capacity` on 5194 through the workbench on 5193. The
+ * real `POST /graphs/simulate` and `POST /graphs/capacity` through the configured workbench proxy. The
  * journeys walk the packet's criteria in the order a person would: a first contact that is not an empty
  * rectangle, one request followed from arrival to completion with its ribbon, slowing down that actually
  * follows and dwells, a binding constraint named with the line saying what would not help, levers dragged

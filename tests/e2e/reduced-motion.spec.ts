@@ -6,8 +6,8 @@ import { seekPlayback } from "./helpers/playback";
  * the particles are drawn at the position the trace reports for this instant with no interpolation, the
  * scrubber still moves, and the drill-down and the timeline are exactly as they were.
  *
- * This spec runs under the `chromium-reduced-motion` project, whose `reducedMotion: "reduce"` makes
- * `prefers-reduced-motion: reduce` match in the page.
+ * This spec explicitly emulates reduced motion and asserts that the media query matches.
+ * Browser emulation does not establish actual device reduced-motion behavior.
  */
 
 import { expect, test } from "@playwright/test";

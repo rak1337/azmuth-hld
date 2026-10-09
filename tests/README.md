@@ -61,3 +61,9 @@ with Home/PageUp/ArrowLeft through helpers/playback.ts and assert both value and
 time. Removed all transport-scrubber fill calls; preserved metric, geometry, reduced-motion
 and performance assertions. Prior direct CUA Home/fivePageUp500ms evidence supports the
 keyboard path. Full discovery113 tests/24files; discovery is not execution or device evidence.
+
+2026-10-10 direct CUA vocabulary journey:34kinds/16relationship buttons, vector filter1,
+Training job1 and Service1 inserted with default names; no inline rename input/popup on insert.
+Selected Service permits calls/reads, disables shards; choosing calls sets pressed true.
+UI004 now explicitly asserts default-name insertion without rename input. Historical port
+comments and nonexistent reduced-motion project description corrected to current config.

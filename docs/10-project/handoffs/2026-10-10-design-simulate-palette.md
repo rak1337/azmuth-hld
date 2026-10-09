@@ -75,3 +75,12 @@ unsupported text-fill action observed in CUA; retains original semantics, motion
 and performance checks. Full discovery113tests/24files, not runtime pass. Existing500ms CUA
 evidence verifies the keyboard route, not every helper target or historical suite. No product
 change. User pending edit preserved. Next: residual palette/inspector actions and runtime.
+
+
+Vocabulary supplement2026-10-10: CUA current Design File command palette verified34kinds,
+16relationship buttons (15plusInfer), vector filter1, Training job1/Service1 default insertion
+without rename popup. Service calls/reads enabled, shards disabled; calls pressed true after
+selection. Screenshot .agent-runtime/default-name-insertion-2026-10-10.png. Temporary tab
+closed, no save/user storage write. UI004 assertion now explicit on default name/no rename
+input. Corrected historical port and nonexistent reduced-motion project comments; no
+actual-device claim. Current browser queue and authenticated GitHub/device blockers remain.
