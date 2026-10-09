@@ -37,3 +37,12 @@ corrected message and measured waiting4/utilisation969‰. Screenshot and cleanu
 current handoff. No blocking findings in this scope. Not a full browser-suite, actual device,
 independent review or user approval; main integration unclaimed. Later test-only candidates
 are not retroactively approved by this exact product verdict.
+
+## Capacity step wording supplement
+
+**Verdict:** APPROVE exacta8df047 for CapacityPanel Step hint only. Codex2026-10-10
+following-turn post-code inspection, same-session not independent. Diff replaces hardcoded
+perhour with selectedunit/peringress, matching settings.unit used by sweep. No model/request
+change. Typecheck/lint passed, CUA corrected hint visible. Success/refusal evidence in handoff
+predates the copy edit and is not presented as a full re-run of that candidate. No blocking
+findings in this scope; no main integration or whole-product/user approval inferred.
