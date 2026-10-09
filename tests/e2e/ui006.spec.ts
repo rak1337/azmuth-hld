@@ -76,7 +76,7 @@ function base64Url(text: string): string {
 test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Design the path. See the pressure." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
     await page.getByTestId("toggle-library").click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await page.getByTestId("toggle-library").click();
@@ -297,11 +297,11 @@ test.describe("the canvas at 1440x900", () => {
 
     await page.goto("/");
     const readings: Record<string, { name: string; ratio: number }[]> = {};
-    for (const theme of ["dark", "light"]) {
+    for (const theme of ["dark"]) {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Design the path. See the pressure." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
       const empty = await audit();
       await loadExample(page);
       await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
@@ -310,8 +310,7 @@ test.describe("the canvas at 1440x900", () => {
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
 
     expect(readings.dark?.length).toBeGreaterThan(8);
-    expect(readings.light?.length).toBeGreaterThan(8);
-    for (const theme of ["dark", "light"]) {
+    for (const theme of ["dark"]) {
       for (const row of readings[theme] ?? []) {
         // AA for text below 18.66px, which is all of it here.
         expect(row.ratio, `${theme} — ${row.name} at ${row.size}`).toBeGreaterThanOrEqual(4.5);

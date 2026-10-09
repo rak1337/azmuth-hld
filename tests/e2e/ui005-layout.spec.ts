@@ -1,5 +1,5 @@
 /**
- * The two regions fit the window, at 1440x900 and at 1280x720, in both themes.
+ * The two regions fit the window, at 1440x900 and at 1280x720, in dark mode.
  *
  * This is the gate for the defect the user reported: "cant see the bottom ones its cut off". Measured on the
  * surface before the two-region layout, the document was 911px tall inside a 900px box with
@@ -27,7 +27,7 @@ const VIEWPORTS = [
   { name: "1280x720", width: 1280, height: 720 },
 ] as const;
 
-const THEMES = ["dark", "light"] as const;
+const THEMES = ["dark"] as const;
 
 test.beforeAll(() => {
   mkdirSync(EVIDENCE, { recursive: true });

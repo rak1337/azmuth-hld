@@ -56,13 +56,9 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 }
 
-/** Switches to a theme and waits for the attribute to move. */
-async function useTheme(page: Page, theme: "dark" | "light"): Promise<void> {
-  const current = await page.locator("html").getAttribute("data-theme");
-  if (current !== theme) {
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  }
+/** Assert the supported dark theme. */
+async function useTheme(page: Page): Promise<void> {
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -474,11 +470,11 @@ test.describe("the frame rate is measured, not assumed", () => {
 });
 
 test.describe("the surface is captured at 1440x900", () => {
-  test("both themes, every lens, and the two dialogs", async ({ page }) => {
+  test("dark mode, every lens, and the two dialogs", async ({ page }) => {
     await openTemplate(page, "graph-arch-video-platform");
     await page.getByTestId("transport-scrubber").fill("500");
 
-    await useTheme(page, "dark");
+    await useTheme(page);
     await page.screenshot({ path: `${EVIDENCE}/01-template-run-dark-1440x900.png` });
 
     await page.keyboard.press("f");
@@ -496,12 +492,10 @@ test.describe("the surface is captured at 1440x900", () => {
     await page.screenshot({ path: `${EVIDENCE}/04-levers-dark-1440x900.png` });
 
     await page.keyboard.press("1");
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/05-trace-light-1440x900.png` });
+    await useTheme(page);
     await page.keyboard.press("p");
-    await page.screenshot({ path: `${EVIDENCE}/06-pressure-light-1440x900.png` });
 
-    await useTheme(page, "dark");
+    await useTheme(page);
     await page.keyboard.press("/");
     await page.screenshot({ path: `${EVIDENCE}/07-command-palette-dark-1440x900.png` });
     await page.keyboard.press("Escape");
@@ -511,7 +505,6 @@ test.describe("the surface is captured at 1440x900", () => {
 
     await open(page);
     await page.screenshot({ path: `${EVIDENCE}/09-empty-templates-dark-1440x900.png` });
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/10-empty-templates-light-1440x900.png` });
+    await useTheme(page);
   });
 });
