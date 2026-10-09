@@ -96,3 +96,10 @@ visible alongside unchanged measured figures. Screenshot .agent-runtime/inspecto
 Temporary tab closed. Scoped post-code review: actual diff is conditional copy only, accurately
 describes existing latest-event selection and retained-trace limitations; no new derived
 simulation claim. Candidate approval record pending exact SHA; no main integration claim.
+
+
+Following-turn post-code inspection2026-10-10: exact33b1b21 inspector wording approved in
+existing linked palette review supplement; same-session scoped verdict, not independent or
+whole-product approval. Read current worktree/status and retained user pending edit. Reviewed
+remaining simulation helper entry source: Simulate Run and Commands paths still exist; no
+unnecessary substitution made. Browser runtime/source coverage remains genuinely open.
