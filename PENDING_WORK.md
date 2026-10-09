@@ -5,7 +5,7 @@
 ## Design follow-ups
 
 - Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
-- Reconcile historical theme/layout browser expectations; full historical browser suite green is not claimed.
+- Reconcile remaining historical theme/layout browser expectations and verify current journeys. UI009/UI010 source updated;8 tests discovered, execution not claimed. Full historical browser suite green is not claimed.
 
 ## Separate project follow-ups
 
