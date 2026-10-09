@@ -17,3 +17,5 @@ UI009 now covers dark overlap recovery with normal and reduced motion at both128
 UI013/UI034 source now follows current floating tools, zoom/minimap separation, drawer templates and overview Focus.8 cases discovered; runtime execution unclaimed. Remaining stale suites stay explicitly pending.
 
 UI004/UI005/UI005-layout/UI006/UI006-reduced-motion/UI007/UI008 now target supported dark mode;65 cases discovered, execution unclaimed. Some old toolbar/template/inspector paths still await reconciliation.
+
+UI005/UI007/UI008/UI012/UI020/UI031/UI037 now open reference templates through the shared current drawer helper, with caller validation unchanged.46 cases discovered; runtime execution unclaimed.
