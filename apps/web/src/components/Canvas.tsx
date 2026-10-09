@@ -238,9 +238,9 @@ function ViewportTools({ onFit }: { readonly onFit: () => void }) {
     return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("pointerdown", pointerDown); window.removeEventListener("blur", cancel); };
   }, [store]);
   return <div className="viewport-tools nopan nodrag" role="group" aria-label="Zoom">
-    <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut(); }}>−</button>
+    <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>−</button>
     <span className="viewport-tools__percentage" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
-    <button type="button" aria-label="Zoom in" onClick={() => { void flow.zoomIn(); }}>+</button>
+    <button type="button" aria-label="Zoom in" onClick={() => { void flow.zoomIn({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>+</button>
     <span className="viewport-tools__divider" />
     <button type="button" onClick={onFit} title="Fit the whole diagram">Fit</button>
   </div>;
