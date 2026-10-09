@@ -37,3 +37,7 @@ Cloud control plane25 cards/44 relationships loaded in isolated browser at61% fi
 ## Current-candidate build and focused audit
 
 At product0d9f2bd: production build including validators/typecheck passed; lint passed;23 focused tests across App,placement,groupEditing,extendDrawing,card-geometry passed. Existing bundle warning retained. [Current candidate audit](../reviews/2026-10-09-ui050-current-candidate-audit.md) maps evidence and limits requirement by requirement. Pending queue now contains only remaining checks/follow-ups. No final approval or DONE. Next: all-links override, library drag and duplicate refusal final regression, then available acceptance evidence.
+
+## Final desktop regressions at unchanged product0d9f2bd
+
+Isolated browser: drawer Service and Database native drags to620,300 and920,300 created default-named cards without naming form. Port-click Service→Database created one edge; repeated identical port-click sequence left edge count1. Dense cloud template loaded25/44; More→Show all connections observed data-links all, More→Focus connections around selection restored quiet. Auto-close and changed action label are expected; refreshed DOM used after stale selector attempt. Screenshot `.agent-runtime/final-dense-regression-2026-10-09.jpg`; temporary tab closed. Latest desktop regressions now passed; no real device/assistive-technology evidence inferred. Next: available final acceptance/device evidence; user review is not awaited.

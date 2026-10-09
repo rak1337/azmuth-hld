@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-09",
-    "health": "Design0d9f2bd production build/lint and23 focused tests passed; current requirement audit recorded, remaining regressions/device evidence explicit"
+    "health": "Design0d9f2bd core desktop journeys, drag/duplicate/all-links regressions and build/lint23 tests passed; device evidence and final acceptance remain"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
