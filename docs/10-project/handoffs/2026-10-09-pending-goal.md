@@ -36,3 +36,7 @@ Productd500020: Diagnostics now shows generated max_document_bytes beside genera
 ## Independent limits verified and closed
 
 At productd500020, isolated restored preview: File→Diagnostics displayed5000 nodes,20000 edges,2097152 bytes and explanation of independent caps. Screenshot `.agent-runtime/independent-limits-2026-10-09.jpg`; test tab closed, user work untouched. Prior typecheck/lint passed. Separate same-session check confirms values sourced from generated CONTRACT_LIMITS, no new domain model or limit change. Scoped limit-presentation follow-up closed; historical task statuses remain pending. Preview Vite14315 previously started, API unavailability remained honestly shown in Diagnostics; no backend success claim. Next: resume current browser-test entry/control reconciliation and local API security work under active goal.
+
+## Current reference template entry paths
+
+Shared tests/e2e/helpers/templates.ts opens Components if hidden, selects Templates, then existing stable template id. Seven suites UI005/UI007/UI008/UI012/UI020/UI031/UI037 now invoke it rather than absent initial template buttons. Caller validation/apply-unverified/simulation assertions preserved.46 cases discovered across7 files; discovery is not runtime verification. Diff whitespace passed. No product/runtime changes. Next: remaining old Canvas tools/automatic inspector/theme paths in UI008/UI012/UI020/UI031 and current browser bounds checks, plus broader pending API/security/status work.
