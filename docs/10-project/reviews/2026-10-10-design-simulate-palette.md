@@ -19,3 +19,21 @@ Passed: web typecheck/lint after initial patch, production build (validator drif
 on final CSS candidate; largest JS442.45kB, no500kB warning. Repository integrity checked with records.
 Not run: full historical browser suite, Rust (CSS-only), actual touch/speech/reduced-motion device.
 No new test required for this low-impact palette change; no main integration or whole-product approval.
+
+## Inspector event context supplement
+
+**Verdict:** APPROVE exact candidate33b1b214e77e04a2149fb4e0c4f494711d1a2646 for
+StationDrilldown latest-event wording only. Reviewer Codex desktop,2026-10-10; distinct
+post-code inspection in the following goal continuation, same-session and not independent.
+
+Inspected committed diff and slice definition: slice uses frame.lastEvent only when its
+stationId matches the selected station. Previous no-event-at-station claim was unsupported
+whenever a different station owned the latest event. New heading identifies the most recent
+event, and conditional text distinguishes absent retained event from another station's event.
+Existing clickable event path, engine figures, contracts and view/domain boundaries unchanged.
+
+Evidence: prior candidate web typecheck/lint passed; live HMR CUA500ms Primary database shows
+corrected message and measured waiting4/utilisation969‰. Screenshot and cleanup recorded in
+current handoff. No blocking findings in this scope. Not a full browser-suite, actual device,
+independent review or user approval; main integration unclaimed. Later test-only candidates
+are not retroactively approved by this exact product verdict.
