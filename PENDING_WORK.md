@@ -5,7 +5,7 @@
 ## Design follow-ups
 
 - Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
-- Reconcile remaining historical theme/layout browser expectations and verify current journeys. UI009/UI010/UI013/UI034 current paths updated (16 discovered); seven additional suites now dark-only (65 discovered). Remaining old template/toolbar/inspector paths and runtime verification are still open. Full historical browser suite green is not claimed.
+- Reconcile remaining historical theme/layout browser expectations and verify current journeys. UI009/UI010/UI013/UI034 current paths updated (16 discovered); seven additional suites now dark-only (65 discovered). UI012/UI020/UI031 entry paths now reconciled (10 discovered), with current reader/presentation narrow browser evidence and repaired Escape focus return. Remaining historical paths and broader runtime verification are still open. Full historical browser suite green is not claimed.
 
 ## Separate project follow-ups
 

@@ -71,3 +71,17 @@ Local API completion: product217c1aa scoped post-code review APPROVE at
 [local access review](../reviews/2026-10-09-local-api-access.md). Final comparison regression and
 API suite/clippy passed. Local API pending item removed; public exposure remains deferred. Next:
 remaining browser expectations and historical task status audit. Persistent goal stays active.
+
+
+### Reader journey reconciliation
+
+UI012/UI020/UI031 now use current dark Design controls and Configure → Present entry; runner
+finds10 tests, discovery only. Browser exposed connection-reader close focusing body because the
+obsolete actionsRef points at the simulation toolbar. Fixed closeExplorer to focus Design's More
+summary via the canvas host; simulation retains its existing summary. Direct CUA Escape and Close
+both returned focus to More. At390×900, reader/details rect0,482,390,418 and documentwidth390:
+no horizontal overflow. Declared metadata chain, branches, unreachable direction, selection focus100%,
+presentation linked heading focus and details Endscrollremaining0 observed. Screenshot:
+`.agent-runtime/connection-reader-390-2026-10-09.png`. API started on verified-free8096, owned
+execsession34810; Vite5196 proxy now healthy. Isolated test tab closed and viewport reset; usertab
+preserved. No real touch, speech or media emulation claim. Remaining old suite paths still pending.

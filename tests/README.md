@@ -19,3 +19,14 @@ UI013/UI034 source now follows current floating tools, zoom/minimap separation, 
 UI004/UI005/UI005-layout/UI006/UI006-reduced-motion/UI007/UI008 now target supported dark mode;65 cases discovered, execution unclaimed. Some old toolbar/template/inspector paths still await reconciliation.
 
 UI005/UI007/UI008/UI012/UI020/UI031/UI037 now open reference templates through the shared current drawer helper, with caller validation unchanged.46 cases discovered; runtime execution unclaimed.
+
+
+Current Design entry reconciliation (2026-10-09): UI012, UI020 and UI031 use the drawing menu,
+Fit/focus and explicit Configure → Present paths. Dark-only checks replace obsolete theme toggles.
+The connection reader retains reachable/unreachable chain, branch expansion, keyboard dismissal,
+focus restoration, geometry preservation and narrow containment assertions. Presentation retains
+scroll-to-end, linked navigation, heading focus and camera restoration assertions through its current
+entry point. Runner discovery finds ten tests; this is not a ten-test runtime pass. CUA directly
+verified template loading, chain/branch/unreachable selection, Escape and close-button focus return,
+390px reader/details containment, focus100%, and presentation linked heading focus/details scrolling.
+Other historical suites remain under reconciliation; no full historical browser green claim.

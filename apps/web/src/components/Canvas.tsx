@@ -364,8 +364,11 @@ export function Canvas({
   const explorerTriggerRef = useRef<HTMLButtonElement>(null);
   const closeExplorer = useCallback(() => {
     setExplorerOpen(false);
-    window.requestAnimationFrame(() => actionsRef.current?.querySelector("summary")?.focus());
-  }, []);
+    window.requestAnimationFrame(() => {
+      if (dockSelection) hostRef.current?.closest(".canvas-host")?.querySelector<HTMLElement>('summary[aria-label="More drawing tools"]')?.focus();
+      else actionsRef.current?.querySelector("summary")?.focus();
+    });
+  }, [dockSelection]);
   const validStart = nodes.some((node) => node.id === explorerStart) ? explorerStart : (nodes[0]?.id ?? "");
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
