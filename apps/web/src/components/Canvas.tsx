@@ -1,3 +1,4 @@
+import { vacantCardPosition } from "../graph/placement";
 import { allowedRelationships } from "../graph/matrix";
 import { QuickAdd } from "./QuickAdd";
 import { DesignTools, type DrawingTool } from "./DesignTools";
@@ -545,7 +546,10 @@ export function Canvas({
         const x = pointer !== null && pointer.x >= rect.x && pointer.x <= rect.right ? pointer.x : rect.x + rect.width / 2;
         const y = pointer !== null && pointer.y >= rect.y && pointer.y <= rect.bottom ? pointer.y : rect.y + rect.height / 2;
         const at = instanceRef.current.screenToFlowPosition({ x, y });
-        setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, x - rect.x)), y: Math.max(8, Math.min(rect.height - 366, y - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+        const corner = instanceRef.current.screenToFlowPosition({ x: rect.x + 16, y: rect.y + 16 });
+        const far = instanceRef.current.screenToFlowPosition({ x: rect.right - 16, y: rect.bottom - 100 });
+        const point = vacantCardPosition({ x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, Object.values(layout), { left: corner.x, top: corner.y, right: far.x, bottom: far.y });
+        setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, x - rect.x)), y: Math.max(8, Math.min(rect.height - 366, y - rect.y)), point });
       }
       else if (event.key.toLowerCase() === "f") { event.preventDefault(); focusSelection(); }
     };
@@ -555,7 +559,7 @@ export function Canvas({
     window.addEventListener("keyup", keyUp);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", blur); };
-  }, [dockSelection, drawingTool, focusSelection, onPlaceNode]);
+  }, [dockSelection, drawingTool, focusSelection, onPlaceNode, layout]);
 
   const applyEntryView = useCallback(() => {
     // Establish the whole system first; reading and component exploration are explicit actions.

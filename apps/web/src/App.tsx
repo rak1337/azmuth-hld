@@ -1,3 +1,4 @@
+import { vacantCardPosition } from "./graph/placement";
 import { readDevelopmentDraft, writeDevelopmentDraft } from "./graph/developmentDraft";
 /**
  * The workbench.
@@ -305,17 +306,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       // Add near the current view, taking the first free slot instead of covering a card.
       let position = centre;
       if (centre !== undefined && dropPosition === undefined) {
-        const occupied = Object.values(editor.layout);
-        search: for (let ring = 0; ring < 12; ring += 1) {
-          for (let column = ring; column >= -ring; column -= 1) for (const row of [0, ...Array.from({ length: ring }, (_, index) => [index + 1, -index - 1]).flat()]) {
-            if (Math.max(Math.abs(row), Math.abs(column)) !== ring) continue;
-            const candidate = { x: centre.x + column * 270, y: centre.y + row * 156 };
-            if (occupied.every(point => Math.abs(point.x - candidate.x) >= 208 || Math.abs(point.y - candidate.y) >= 108)) {
-              position = candidate;
-              break search;
-            }
-          }
-        }
+        position = vacantCardPosition(centre, Object.values(editor.layout));
       }
       dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
     },
