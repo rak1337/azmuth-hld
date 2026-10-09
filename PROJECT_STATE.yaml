@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-09",
-    "health": "Design0d9f2bd core desktop journeys, drag/duplicate/all-links regressions and build/lint23 tests passed; device evidence and final acceptance remain"
+    "health": "Designcdf7311 zoom transitions respect reduced-motion in code; typecheck/lint passed; actual device evidence and final candidate acceptance remain"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",

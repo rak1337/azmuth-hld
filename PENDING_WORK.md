@@ -5,7 +5,7 @@
 ## Design rework
 
 - Actual touch wiring, screen-reader output and reduced-motion browser behavior remain unexercised. Current browser controls do not provide touch/media emulation. Keep these limits honest while proceeding with available work.
-- Final exact-candidate acceptance audit remains incomplete; no DONE or independent approval claim. Latest build/lint and23 focused tests passed at0d9f2bd; current combined drawing/group/pan/extension and25-card evidence recorded. User visual acceptance remains unknown under instruction to proceed without review.
+- Final exact-candidate acceptance audit remains incomplete; no DONE or independent approval claim. Latest production build and23 focused tests passed at0d9f2bd; zoom-policy candidatecdf7311 typecheck/lint passed and needs final build; current combined drawing/group/pan/extension and25-card evidence recorded. User visual acceptance remains unknown under instruction to proceed without review.
 
 ## Separate project follow-ups
 

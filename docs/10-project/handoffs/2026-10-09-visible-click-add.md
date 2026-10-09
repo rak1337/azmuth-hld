@@ -41,3 +41,7 @@ At product0d9f2bd: production build including validators/typecheck passed; lint 
 ## Final desktop regressions at unchanged product0d9f2bd
 
 Isolated browser: drawer Service and Database native drags to620,300 and920,300 created default-named cards without naming form. Port-click Service→Database created one edge; repeated identical port-click sequence left edge count1. Dense cloud template loaded25/44; More→Show all connections observed data-links all, More→Focus connections around selection restored quiet. Auto-close and changed action label are expected; refreshed DOM used after stale selector attempt. Screenshot `.agent-runtime/final-dense-regression-2026-10-09.jpg`; temporary tab closed. Latest desktop regressions now passed; no real device/assistive-technology evidence inferred. Next: available final acceptance/device evidence; user review is not awaited.
+
+## Motion handling checkpoint
+
+Productcdf7311 from9e4fb41: zoom buttons now specify150ms normal transition and0ms under prefers-reduced-motion, matching selection-center behavior. Typecheck/lint and whitespace passed. This is a small view-only change; no additional journey run and prior build23 tests remain at0d9f2bd, not this revision. Actual reduced-motion media/device behavior unverified; current browser does not expose media emulation. No user review wait, no acceptance invention. Next: final build atcdf7311 and available motion evidence; actual touch/speech/media evidence cannot be replaced with assumptions.
