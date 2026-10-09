@@ -1,3 +1,4 @@
+import { openWorkbenchCommands } from "./helpers/commands";
 /**
  * UI-004's recorded end-to-end journeys, against the running API and engine.
  *
@@ -31,7 +32,7 @@ const NODE_HEIGHT = 76;
 async function openPalette(page: Page): Promise<void> {
   // The key is only heard once the surface exists; `goto` resolves before the first effect.
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.keyboard.press("/");
+  await openWorkbenchCommands(page);
   await expect(page.getByTestId("command-palette")).toBeVisible();
 }
 

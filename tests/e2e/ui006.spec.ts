@@ -490,7 +490,7 @@ test.describe("the share link", () => {
     await expect(freshPage.getByText("Shared document loaded")).toBeVisible({ timeout: 30_000 });
     await expect(freshPage.locator(".graph-node")).toHaveCount(8);
     await expect(freshPage.locator(".graph-node__label", { hasText: "Primary database" })).toBeVisible();
-    await freshPage.getByText("Workspace", { exact: true }).click();
+    await freshPage.locator("summary.bar__menu-trigger").click();
     await expect(freshPage.getByText("Checked by the validator")).toBeVisible();
     // The same document, compared by what it declares rather than by the order a renderer happened to
     // paint it in: the identifier, the counts, and every component name.

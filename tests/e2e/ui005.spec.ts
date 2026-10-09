@@ -1,3 +1,4 @@
+import { openWorkbenchCommands } from "./helpers/commands";
 import { selectReferenceTemplate } from "./helpers/templates";
 /**
  * UI-005's recorded end-to-end journeys, against the running API and engine.
@@ -73,7 +74,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
     // KNOW-002's document, loaded through the same validator path the example uses.
     await expect(page.locator(".react-flow__node")).toHaveCount(25);
-    await page.getByText("Workspace", { exact: true }).click();
+    await page.locator("summary.bar__menu-trigger").click();
     await expect(page.locator(".bar").getByText("25 components", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("transport-window")).toContainText("events");
@@ -87,7 +88,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
     await expect(page.locator(".app__rail")).toHaveCount(0);
     await expect(page.getByTestId("palette-filter")).toHaveCount(0);
 
-    await page.keyboard.press("/");
+    await openWorkbenchCommands(page);
     await expect(page.getByTestId("command-palette")).toBeVisible();
     await expect(page.getByTestId("palette-count")).toHaveText("34 of 34 components shown");
     await expect(page.locator("[data-kind]")).toHaveCount(34);
@@ -112,13 +113,13 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
   test("lints the document as it is drawn, naming the rule", async ({ page }) => {
     await open(page);
-    await page.keyboard.press("/");
+    await openWorkbenchCommands(page);
     await page.getByTestId("palette-kind-service").click();
     // A component nothing routes into or out of fails two named checks, inline on its own card.
     await expect(page.locator(".graph-node[data-lint]")).toHaveCount(1);
     await expect(page.locator(".graph-node[data-lint]")).toHaveAttribute("data-lint", "1");
     await expect(page.getByTestId("bar-checks")).toHaveAttribute("data-count", "1");
-    await page.getByText("Workspace", { exact: true }).click();
+    await page.locator("summary.bar__menu-trigger").click();
     await page.getByTestId("bar-checks").click();
     await expect(page.getByTestId("checks")).toContainText("isolated-component");
     await expect(page.getByTestId("checks")).toContainText("no run can exercise it");
@@ -497,7 +498,7 @@ test.describe("the surface is captured at 1440x900", () => {
     await page.keyboard.press("p");
 
     await useTheme(page);
-    await page.keyboard.press("/");
+    await openWorkbenchCommands(page);
     await page.screenshot({ path: `${EVIDENCE}/07-command-palette-dark-1440x900.png` });
     await page.keyboard.press("Escape");
     await page.keyboard.press("?");
