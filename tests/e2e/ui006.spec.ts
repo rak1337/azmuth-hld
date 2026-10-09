@@ -77,10 +77,10 @@ test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
-    await page.getByTestId("toggle-library").click();
+    await page.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
-    await page.getByTestId("toggle-library").click();
-    await expect(page.getByTestId("template-picker")).toBeVisible();
+    await page.getByRole("button", { name: "Components", exact: true }).click();
+    await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(page.getByTestId("load-example")).toBeVisible();
 
     // A run prompt over an empty document would be an affordance that cannot work.
@@ -91,6 +91,7 @@ test.describe("the first-run state", () => {
     // UI-006 stated this on the dropdown's disabled item and its `title`. The dropdown is gone (UI-005 made
     // the palette the one command surface), so the assertion moved to the closest surviving surface: the
     // palette command's own disabled state and its hint, which is now where the reason is rendered.
+    await page.getByTestId("view-simulate").click();
     await openPalette(page);
     await expect(page.getByTestId("command-export-png")).toBeDisabled();
     await expect(page.getByTestId("command-export-svg")).toBeDisabled();
