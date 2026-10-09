@@ -10,7 +10,6 @@
 ## Separate project follow-ups
 
 - Reconcile historical task statuses against exact review/integration evidence; preserve historical verdicts.
-- Implement/verify local API authentication and rate limiting. Loopback guard and optional server-only bearer policy/shared request budget implemented; three security tests and API clippy passed. Credential comparison, proxy integration, broader security tests/full Rust checks and review remain. Deployment/public exposure require separate authorization.
 
 ## Boundaries
 
