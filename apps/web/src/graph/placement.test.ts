@@ -17,3 +17,14 @@ it("finds another slot when the usual adjacent positions are occupied", () => {
   const at = vacantCardPosition({ x: 0, y: 0 }, occupied);
   expect(occupied.every(p => Math.abs(p.x - at.x) >= 208 || Math.abs(p.y - at.y) >= 108)).toBe(true);
 });
+
+it("keeps a card fully visible when quick-add starts at either viewport corner", () => {
+  const bounds = { left: 280, top: 16, right: 640, bottom: 500 };
+  for (const origin of [{ x: 0, y: 0 }, { x: 639, y: 499 }]) {
+    const at = vacantCardPosition(origin, [], bounds);
+    expect(at.x).toBeGreaterThanOrEqual(bounds.left);
+    expect(at.y).toBeGreaterThanOrEqual(bounds.top);
+    expect(at.x + 192).toBeLessThanOrEqual(bounds.right);
+    expect(at.y + 92).toBeLessThanOrEqual(bounds.bottom);
+  }
+});
