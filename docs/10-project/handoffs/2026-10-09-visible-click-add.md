@@ -11,3 +11,7 @@
 - Known issues: no full visual acceptance or exact-candidate approval; vacancy fallback can extend outside a completely occupied viewport. Original browser error-tab restoration remained policy-blocked; no bypass attempted.
 - Preview: existing owned Vite42363/API55815 from prior checkpoint, not re-polled this turn; do not assume liveness from these handles alone. No process restarted or killed. Reserved paths: none.
 - Next / owner: Codex continue substantive flow-first usability and final combined evidence; do not ask user to review before proceeding. Remaining work in PENDING_WORK.md.
+
+## Edge placement continuation
+
+Productc863e0e, based on8f2e879, clamps the search anchor to the visible card-sized area before vacancy search. This corrects partially hidden corner adds while preserving explicit placement and existing cards. Four focused placement tests and web typecheck passed; diff whitespace passed. No additional browser journey or full acceptance claim. Worktree/owner/requirements/preview ownership and remaining verification limits above still apply. Next: combined drawing journey at current product rather than repeated minor-style checks.
