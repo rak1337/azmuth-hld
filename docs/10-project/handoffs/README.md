@@ -232,3 +232,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Vacant keyboard quick-add](2026-10-09-vacant-quick-add.md).
 
 - [Visible click-add checkpoint](2026-10-09-visible-click-add.md).
+
+- [Pending-work goal](2026-10-09-pending-goal.md).
