@@ -289,3 +289,12 @@ accepted8nodes10edges. Visible Diagnostics JSON exactly matches exported graph. 
 Both loader formats and failure/recovery are browser-evidenced. This is independent
 encoder interoperability, not the actual Copyshare clipboard payload; clipboard gap remains.
 No dependency/product/domain change or full browser-suite claim.
+
+
+2026-10-10 request-follow runtime: fresh CUA example in Simulate, native slider
+Home plus five PageUp reaches 500 ms. Primary database shows four waiting and one
+serving. Following visible request 253 shows three hops summing to 141 ms and
+reported end-to-end 141 ms, with explicit matching-total message. Screenshot:
+`.agent-runtime/request-follow-total-2026-10-10.png`. This verifies one request
+path, not every request or the slowest-request shortcut. No product changes or
+full-suite claim. Temporary verification tab closed; user preview remains running.
