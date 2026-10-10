@@ -26,12 +26,13 @@
  *   the walk is the same and nothing is available only while something moves.
  */
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 
 import type { Graph, NodeId } from "@azmuth-hld/contracts";
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
 
 import { NODE_KIND_ICONS, kindColorVar, kindSoftVar } from "../graph/families";
+import { NODE_HEIGHT } from "../graph/layout";
 import { NODE_KIND_LABELS, type Point } from "../graph/model";
 import { ComponentInterior } from "../sim/ComponentInterior";
 import { stationMetrics, stationSeries } from "../sim/frame";
@@ -68,6 +69,25 @@ export function PresentationMode({
   const step = steps[index];
   const stepIndexById = useMemo(() => new Map(steps.map((item, at) => [item.node.id, at])), [steps]);
 
+  const panelRef = useRef<HTMLElement | null>(null);
+  const { frame, report } = useSimulation();
+  // Reserve the focused card's actual screen height above the reading panel.
+  // A viewport-height cap alone ignores the simulation chrome and can cover the card.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const canvas = panel?.closest(".app")?.querySelector<HTMLElement>('[data-testid="canvas-surface"]');
+    if (panel === null || canvas === null || canvas === undefined) return;
+    const reserveCard = () => {
+      const card = step === undefined ? null : canvas.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(step.node.id)}"]`);
+      const cardHeight = Math.max(NODE_HEIGHT, card?.getBoundingClientRect().height ?? NODE_HEIGHT);
+      const available = panel.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top - cardHeight - 24;
+      panel.style.maxHeight = `${Math.max(100, Math.min(window.innerHeight * 0.45, available))}px`;
+    };
+    reserveCard();
+    const observer = new ResizeObserver(reserveCard);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [step]);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const linkJumpRef = useRef(false);
@@ -147,7 +167,7 @@ export function PresentationMode({
 
   if (step === undefined) {
     return (
-      <section className="present" aria-label="Component presentation">
+      <section ref={panelRef} className="present" aria-label="Component presentation">
         <div className="present__empty">
           <p className="present__empty-title">Nothing to present</p>
           <p className="present__note">
@@ -162,7 +182,6 @@ export function PresentationMode({
   }
 
   const { node, familyLabel, kindCaption, incoming, outgoing, configuration } = step;
-  const { frame, report } = useSimulation();
   const station = frame?.stations.find((candidate) => candidate.id === node.id) ?? null;
   const metrics = report === null ? null : stationMetrics(report, node.id);
   const series = report === null ? null : stationSeries(report, node.id);
@@ -173,7 +192,7 @@ export function PresentationMode({
   } as CSSProperties;
 
   return (
-    <section className="present" aria-label="Component presentation" aria-live="polite" style={accent}>
+    <section ref={panelRef} className="present" aria-label="Component presentation" aria-live="polite" style={accent}>
       <header className="present__head">
         <span className="present__icon">
           <Icon name={NODE_KIND_ICONS[node.kind]} size={18} strokeWidth={2} />

@@ -430,3 +430,18 @@ frame/event semantics unchanged. Focused frame/workbench tests50/50passed, web
 lint/typecheck passed. Native mobile390 evidence: Fit usable during template notice;
 Configure Creator studio opens inspector at482px directly below418px canvas;
 normal viewport restored. New CI pending; no measured FPS improvement inferred.
+
+
+2026-10-11 CI/presentation repair: observed completed run38069003671 web
+job114262399389 at29be1a9:110functional pass,1presentation-overlap fail,
+5performance did not run due project dependency. Pan all4widths, overview2widths,
+mobile inspector, clipping and mode isolation now pass. CUA reproduces EdgeCDN
+bottom298.8 versus paneltop284 on1280×720. Panel45vh cap ignored canvaschrome.
+PresentationMode now reserves actual focused-card height plus24px above the panel
+using observed canvas bounds; Canvas positions card within panel's actual clear
+region. Moving simulation hook above empty conditional also preserves hook order.
+Native full8stepwalk: allcards contained, nooverlap, paneltop316/cardbottom≤300.
+No test thresholds removed; new CI must run all111+5 before integration. Latest
+production build at29be1a9 passed, largestJS442.85kB;50focused frame/workbench pass.
+PRbody updated and verified after reload to current evidence, removing obsolete
+clipboard gap. No merge/whole-stack approval claim; user queue deletion preserved.

@@ -796,11 +796,15 @@ export function Canvas({
       const width = node.measured?.width ?? NODE_WIDTH;
       const height = node.measured?.height ?? NODE_HEIGHT;
       const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
+      const panel = hostRef.current?.closest(".app")?.querySelector(".present")?.getBoundingClientRect();
+      const lowerEdge = Math.min(rect.bottom, panel === undefined ? rect.bottom : panel.top - 16);
+      const screenCentreY = Math.max(height * zoom / 2 + 8,
+        Math.min(rect.height * PRESENTED_VIEWPORT_SHARE, lowerEdge - rect.top - height * zoom / 2 - 8));
       applyViewport(
         {
           x: rect.width / 2 - centre.x * zoom,
           // Above the presentation card, at a readable scale.
-          y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * zoom,
+          y: screenCentreY - centre.y * zoom,
           zoom,
         },
         duration,
