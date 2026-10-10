@@ -200,3 +200,12 @@ No deployment, cloud resource, public exposure, force-push or fabricated approva
 User Boundaries deletion remains unstaged. Main integration unclaimed. To continue meaningfully,
 source-only historical audit can proceed; remaining unavailable browser/device/auth checks need
 capability or external-state change. Do not re-run ineffective clipboard/probe attempts as progress.
+
+
+2026-10-10 source audit UI006 contrast: historical ui-empty selectors omitted current
+first-run content. Replaced with first-run title/body/starter name/hint/browse action and
+assert every required first-run reading exists. Excludes zero-sized hidden samples instead
+of treating hidden status text as visible coverage.4.5threshold retained; renamed dark-only
+case to match supported theme. Full source type compilation passed;15UI006tests discovered.
+Actual computed contrast pass not executed; browser evaluate canvas drawing is outside
+current read-only inspection surface. No device/FPS/clipboard result fabricated.
