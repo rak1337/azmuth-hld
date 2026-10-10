@@ -501,8 +501,15 @@ test.describe("the share link", () => {
     // paint it in: the identifier, the counts, and every component name.
     await expect(freshPage.locator(".statusbar__figure", { hasText: "8 components" })).toBeVisible();
     await expect(freshPage.locator(".statusbar__figure", { hasText: "10 relationships" })).toBeVisible();
-    // The compact status bar hides the identifier visually, but keeps it in the document.
-    await expect(freshPage.locator(".statusbar__figure", { hasText: "graph-web-service-example" })).toHaveText("graph-web-service-example");
+    // Verify the identifier through the visible Diagnostics surface, rather than hidden chrome.
+    await freshPage.getByRole("button", { name: "Diagnostics", exact: true }).click();
+    const diagnostics = freshPage.getByRole("dialog", { name: "Diagnostics" });
+    await expect(diagnostics.getByText("graph-web-service-example", { exact: true })).toBeVisible();
+    const sharedDocument = JSON.parse(await diagnostics.locator("pre").innerText());
+    expect(sharedDocument.graph_id).toBe("graph-web-service-example");
+    expect(sharedDocument.nodes).toHaveLength(8);
+    expect(sharedDocument.edges).toHaveLength(10);
+    await freshPage.keyboard.press("Escape");
     const labels = await freshPage.locator(".graph-node__label").allTextContents();
     const expected = [
       "Edge CDN",

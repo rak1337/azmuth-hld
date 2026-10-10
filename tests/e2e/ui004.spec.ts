@@ -10,7 +10,7 @@ import { openWorkbenchCommands } from "./helpers/commands";
  * change to make, and the frame rate is measured per playback speed.
  *
  * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-004/`,
- * at 1440x900 in both themes, from the same run the assertions use.
+ * at 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
 import { mkdirSync } from "node:fs";
