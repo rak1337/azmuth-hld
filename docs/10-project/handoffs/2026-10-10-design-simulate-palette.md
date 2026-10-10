@@ -371,3 +371,22 @@ repo integrity passed. No production colors or simulation semantics changed.
 Updated CI is pending; no full browser-suite, exact-stack approval, merge or
 badge claim. Screenshot .agent-runtime/github-draft-pr-1-2026-10-10.png.
 User PENDING_WORK Boundaries deletion remains unstaged, preserved.
+
+
+2026-10-10 autonomous PR continuation: user explicitly authorizes self review,
+fixes and merge without waiting except credentials. This is not independent approval.
+PR1 current head5fecf7e:6Rust/integrity checks green, web push/PR fail in browser
+journeys after unit/typecheck/lint/contracts/validators pass. Downloaded real log
+archive via GitHub UI: Downloads/logs_103123686807.zip,0_web.txt authoritative.
+116Chromium journeys74pass42fail. Copied-share fragment clipboard round-trip
+passes(ui006:468), reduced-motion emulation passes including UI006 four journeys;
+actual device evidence stays missing. FPS measured20–29, below thresholds, no
+unavailable-probe excuse for CI. Other failures: clipping, presentation overlap,
+interior selection, pan gesture, layout long tasks. Do not relax thresholds.
+Prepared drawer-scoped template selectors(shared helper/UI013/UI034), Simulate
+shortcut sheet entry, explicit overview zoom before measurement and title full-name
+containment with rename help. CUA reproduces two global template matches, scoped
+click loads25cards and two explicit zoom-out clicks render25overview cards.
+Screenshot .agent-runtime/scoped-template-regression-2026-10-10.png.
+All browser-spec sources compile; new CI pending. No merge or exact-stack approval.
+Goal work resumed under user instruction; tool status cannot be set active by agent.

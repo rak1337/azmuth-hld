@@ -8,10 +8,13 @@ for (const width of [1280, 1440]) {
       await page.goto("/");
       await page.getByRole("button", { name: "Components", exact: true }).click();
       await page.getByRole("button", { name: "Templates", exact: true }).click();
-      await page.getByRole("button", { name: /^Video platform 25 components/ }).click();
+      await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
       await expect(page.locator(".graph-node")).toHaveCount(25);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await page.getByRole("button", { name: "Fit", exact: true }).click();
+      // Explicitly enter overview; Fit may stay at reading scale on a large viewport.
+      await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+      await page.getByRole("button", { name: "Zoom out", exact: true }).click();
       const cards = page.locator('.graph-node[data-overview="true"]');
       expect(await cards.count()).toBeGreaterThan(0);
       const measurements = await cards.evaluateAll((nodes) => nodes.map((node) => {
@@ -27,7 +30,7 @@ for (const width of [1280, 1440]) {
       for (const measurement of measurements) {
         expect(measurement.screenFont).toBeGreaterThanOrEqual(10.9);
         expect(measurement.contained).toBe(true);
-        expect(measurement.title).toBe(measurement.text);
+        expect(measurement.title).toContain(measurement.text);
         // Overview prioritizes identity; kind is restored at reading scale.
         expect(measurement.summary).toBe("none");
       }
@@ -43,7 +46,7 @@ test("overview names never hide a lint warning", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Components", exact: true }).click();
       await page.getByRole("button", { name: "Templates", exact: true }).click();
-      await page.getByRole("button", { name: /^Video platform 25 components/ }).click();
+      await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
   await expect(page.locator(".graph-node")).toHaveCount(25);
   await page.getByRole("button", { name: "Components", exact: true }).click();
   await page.getByRole("button", { name: "Parts", exact: true }).click();

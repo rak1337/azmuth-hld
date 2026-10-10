@@ -104,6 +104,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
   test("documents every key it listens for", async ({ page }) => {
     await open(page);
+    await page.getByTestId("view-simulate").click();
     await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts")).toBeVisible();
     await expect(page.getByTestId("shortcuts")).toContainText("follow the slowest request");
