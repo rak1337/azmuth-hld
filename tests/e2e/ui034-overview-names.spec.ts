@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const width of [1280, 1440]) {
+for (const width of [390, 1280, 1440]) {
   for (const theme of ["dark"]) {
     test(`overview names remain contained and detail returns at ${width} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
@@ -22,6 +22,7 @@ for (const width of [1280, 1440]) {
         const rect = label.getBoundingClientRect(), box = node.getBoundingClientRect();
         const zoom = box.width / (node as HTMLElement).offsetWidth;
         return { screenFont: parseFloat(getComputedStyle(label).fontSize) * zoom,
+          lineHeight: parseFloat(getComputedStyle(label).lineHeight) * zoom, labelHeight: rect.height,
           contained: rect.x >= box.x && rect.right <= box.right + 1 && rect.y >= box.y && rect.bottom <= box.bottom + 1,
           title: label.title, text: label.textContent,
           kind: getComputedStyle(node.querySelector(".graph-node__kind")!).display,
@@ -30,6 +31,7 @@ for (const width of [1280, 1440]) {
       for (const measurement of measurements) {
         expect(measurement.screenFont).toBeGreaterThanOrEqual(10.9);
         expect(measurement.contained).toBe(true);
+        expect(measurement.labelHeight).toBeGreaterThanOrEqual(measurement.lineHeight - 1);
         expect(measurement.title).toContain(measurement.text);
         // Overview prioritizes identity; kind is restored at reading scale.
         expect(measurement.summary).toBe("none");
