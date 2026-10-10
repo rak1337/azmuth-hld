@@ -310,3 +310,16 @@ time. Screenshot `.agent-runtime/slowest-request-2026-10-10.png`. This covers
 static shortcut/ribbon/queue inspection, not animated dwell or FPS. Locator
 body.press failed to focus body through CUA; supported native tab key succeeded.
 No product change, broad suite or device result claimed. Temporary tab closed.
+
+
+2026-10-10 remaining expectation audit: UI005 canvas table-stakes journey
+now opens Canvas tools → Minimap & zoom before asserting map aids, and checks
+both absent initially. Fresh CUA example confirms zero aids initially, both
+visible after toggle. Screenshot `.agent-runtime/optional-map-aids-2026-10-10.png`.
+UI006 share journey now checks graph id in visible Diagnostics and parses its
+raw document for8nodes10edges, rather than hidden status text; previous v0/v1
+CUA loader evidence covers that surface, actual copied clipboard still unavailable.
+UI004/UI005 screenshot headers now say supported dark theme. All browser-spec
+sources compile with pinned TypeScript6; no runner/full-suite claim. No product
+code changed. Temporary tab closed; user's PENDING_WORK Boundaries deletion
+remains unstaged and preserved.

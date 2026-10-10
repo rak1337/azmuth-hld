@@ -12,7 +12,7 @@ import { selectReferenceTemplate } from "./helpers/templates";
  * on the card with the previous run kept as a ghost, and the chrome cut to two regions.
  *
  * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-005/`, at
- * 1440x900 in both themes, from the same run the assertions use.
+ * 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
 import { mkdirSync } from "node:fs";
@@ -362,8 +362,14 @@ test.describe("the chrome is two regions", () => {
 
   test("offers the canvas table stakes", async ({ page }) => {
     await loadExampleAndRun(page);
+    // Map aids are optional chrome in the current canvas, revealed on demand.
+    await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+    await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
+    await page.getByRole("button", { name: "Minimap & zoom", exact: true }).click();
     await expect(page.locator(".react-flow__minimap")).toBeVisible();
     await expect(page.locator(".react-flow__controls")).toBeVisible();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
 
     // A right-click on a card opens its menu, and on the pane the document's own actions.
     await canvasNode(page, "Job queue").click({ button: "right" });
