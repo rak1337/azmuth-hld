@@ -597,7 +597,9 @@ export function Canvas({
     if (host === null) {
       return;
     }
-    let previous: CanvasSize = { width: 0, height: 0 };
+    // Mode changes replace this observer while retaining the same canvas and viewport.
+    // Keep its last measured size so Design → Simulate is handled as a real resize.
+    let previous: CanvasSize = observedCanvasSizeRef.current ?? { width: 0, height: 0 };
     const observer = new ResizeObserver(() => {
       const next: CanvasSize = { width: host.clientWidth, height: host.clientHeight };
       if (next.width === previous.width && next.height === previous.height) {

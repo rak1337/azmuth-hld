@@ -17,6 +17,15 @@ for (const width of [1440, 1280, 760]) {
     await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(drawing).toHaveCount(0);
     await expect(page.getByTestId("lens-switch")).toBeVisible();
+    // Simulate changes the available canvas height; the initial drawing fit must adapt.
+    await expect.poll(() => page.locator(".canvas-surface").evaluate(host => {
+      const box = host.getBoundingClientRect();
+      return [...host.querySelectorAll(".graph-node")].every(node => {
+        const card = node.getBoundingClientRect();
+        return card.top >= box.top - 1 && card.bottom <= box.bottom + 1
+          && card.left >= box.left - 1 && card.right <= box.right + 1;
+      });
+    })).toBe(true);
     await page.getByTestId("view-design").click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await expect(page.getByTestId("transport-play")).toHaveCount(0);

@@ -390,3 +390,13 @@ click loads25cards and two explicit zoom-out clicks render25overview cards.
 Screenshot .agent-runtime/scoped-template-regression-2026-10-10.png.
 All browser-spec sources compile; new CI pending. No merge or exact-stack approval.
 Goal work resumed under user instruction; tool status cannot be set active by agent.
+
+
+2026-10-10 mode-resize implementation repair: CI clipping showed Job queue below
+canvas bottom820 at876. Canvas resize observer was recreated on dockSelection
+change with prior size0, skipping mode resize handling. It now seeds previous
+from retained observedCanvasSizeRef, respecting user-panned versus fitted policy.
+Fresh CUA1280viewport Design example → Simulate shows all8cards inside canvas
+bounds top200 bottom640, lowest card582.94. Screenshot mode-resize-fit-2026-10-10.png.
+Existing UI036 gains measured containment regression on mode switch. Web lint and
+typecheck passed; browser-spec compilation passed for selector edits. New CI pending.
