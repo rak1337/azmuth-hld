@@ -347,3 +347,11 @@ Screenshot `.agent-runtime/design-keyboard-modes-2026-10-10.png`. Normal current
 viewport only; no speech/touch/reduced-motion device or full suite claim. Tabclosed.
 No implementation changes; existing UI013/UI036 assertions correspond to observed
 current behavior. User pending-file deletion preserved.
+
+
+2026-10-10 GitHub access correction: BatchMode strict-host SSH authentication
+succeeds as rak1337. Published codex/dusk-workspace without force-push; remote
+ls-remote exactly matches f201b2c4e78961a74e7fcc53f5118e05817f722b.
+Earlier no-auth wording was too broad: Git transport works; PR API/browser auth
+remains unavailable. No PR, merge or badge claimed. User pending-file Boundaries
+deletion is preserved unstaged; only owned access correction staged.
