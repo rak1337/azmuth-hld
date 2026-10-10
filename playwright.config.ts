@@ -4,6 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
  * BOOT-001 smoke journey. Both servers are started by Playwright and must be genuinely reachable;
  * the API must be bound to 127.0.0.1:8080 and the web dev server to 127.0.0.1:5173.
  */
+// Timing gates need exclusive browser CPU, rather than measuring another journey's contention.
+// The same five tests and their thresholds run after the functional journeys, one at a time.
+const measuredJourneys = /records a frame rate|the frame rate is measured, not assumed.*records a reading|perceived smoothness/;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -16,7 +20,16 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:5173",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: measuredJourneys },
+    {
+      name: "chromium-performance",
+      use: { ...devices["Desktop Chrome"] },
+      grep: measuredJourneys,
+      dependencies: ["chromium"],
+      workers: 1,
+    },
+  ],
   webServer: [
     {
       command: "cargo run -p azmuth-hld-api",
