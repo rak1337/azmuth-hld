@@ -256,3 +256,13 @@ slider shortcuts and Escape. CUA afterHMR serviceHome+14Right→15 with playback
 service replicas3→6threeRight and card6replicas. Typecheck/lint passed. UI005 nowasserts
 playhead unchanged across lever keyboard edits. No engine or domain behavior change.
 Scoped post-code review of exact candidate remains next; no main integration claim.
+
+
+2026-10-10 native range regression checkpoint: exact0d243e2 focused workbench test
+passes1/15skipped. It verifies defaults not canceled for eight native range keys, no
+global playhead effect from range event, and bodyArrowRight still works. jsdom doesnot
+move sliders; earlier CUA service15/replicas6 proves native behavior. Scoped post-code
+approval persisted in linked review, same-session not independent. No broader suiteclaim.
+User pending deletion retained; local Vite69051/API21531 remain owned preview handles.
+Next meaningful action: remaining historical assertions and available browser evidence;
+clipboard/probe/device/GitHub dependencies unchanged.
