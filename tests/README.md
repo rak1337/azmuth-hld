@@ -173,3 +173,12 @@ decoding error and preserves usable first-run state; Example then validates and 
 eightcards. Separate v0base64url{hello:world} shows not-SystemGraph refusal, zero cards.
 Temporary tabs6/7closed. These verify damaged/non-document failure and recovery only;
 actual Copyshare clipboard round-trip remains missing. No saved user graph modified.
+
+
+2026-10-10 real export share-loader success: existing actual downloaded JSON graph
+used to construct documented uncompressedv0base64url fragment externally, not through
+hidden browser APIs. Fresh CUA tab shows Shared document loaded8nodes10edgesaccepted
+by validator. FileDiagnostics visiblepre parsed and JSON.stringify exactly matches exported
+document including configuration/relationships/provenance. Temporary tab8closed. This proves
+v0decoder/validation/document preservation; not compressedv1 Copyshare/nativeclipboard
+round-trip, so original clipboard gap stays open. No user stored graph changed.
