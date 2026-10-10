@@ -166,3 +166,10 @@ text-fill in UI005Levers; service slider nowHome+14ArrowRight(min1target15), rep
 3→6threeArrowRight, retaining value/request/document assertions. Renamed replica case to
 keyboard adjustment rather than claiming pointer drag. Source compile/discovery checked;
 Levers runtime still unverified. No product/API/domain change.
+
+
+2026-10-10 share failure runtime: CUA damaged1.notbase64atall!! fragment shows named
+decoding error and preserves usable first-run state; Example then validates and shows
+eightcards. Separate v0base64url{hello:world} shows not-SystemGraph refusal, zero cards.
+Temporary tabs6/7closed. These verify damaged/non-document failure and recovery only;
+actual Copyshare clipboard round-trip remains missing. No saved user graph modified.
