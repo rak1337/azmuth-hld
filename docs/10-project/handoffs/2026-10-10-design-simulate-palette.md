@@ -323,3 +323,13 @@ UI004/UI005 screenshot headers now say supported dark theme. All browser-spec
 sources compile with pinned TypeScript6; no runner/full-suite claim. No product
 code changed. Temporary tab closed; user's PENDING_WORK Boundaries deletion
 remains unstaged and preserved.
+
+
+2026-10-10 screenshot journey reconciliation: UI004 also used zoom controls
+without revealing optional map aids; now opens Canvas tools and Minimap & zoom.
+CUA fresh example confirms two Zoom In clicks move rendered viewport scale from
+0.76875 to1.107, two Zoom Out clicks return0.76875 (translation rounding0.001px).
+Screenshot `.agent-runtime/optional-zoom-2026-10-10.png`; temporary tab closed.
+All browser spec sources compile with pinned TypeScript6. Reduced-motion specs
+already explicitly emulate the preference and distinguish device evidence;
+no device or full-suite pass inferred from source inspection. No product change.
