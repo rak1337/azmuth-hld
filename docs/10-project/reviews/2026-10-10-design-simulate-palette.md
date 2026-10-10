@@ -46,3 +46,20 @@ perhour with selectedunit/peringress, matching settings.unit used by sweep. No m
 change. Typecheck/lint passed, CUA corrected hint visible. Success/refusal evidence in handoff
 predates the copy edit and is not presented as a full re-run of that candidate. No blocking
 findings in this scope; no main integration or whole-product/user approval inferred.
+
+## Native range key priority supplement
+
+**Verdict:** APPROVE exact0d243e2ca0c36044e936753046513b9037864795 for App native range
+key priority and focused regression. Codex2026-10-10 distinct following-turn post-code
+inspection, same-session not independent. Read actual input classification/global handlers:
+range controls previously excluded from typing guard, so global ArrowRight/Left prevented
+native defaults. New guard returns only for native range-navigation keys; preserves
+Escape/lens/follow shortcuts and body playback. Canvas handler already excludes inputs.
+No API/domain/metrics/layout changes.
+
+Evidence:28999b6 web typecheck/lint passed; CUA service15ms and replicas6 with unchanged
+playhead70ms. Focused workbench regression at0d243e2 passed1/15skipped: eight range
+keys not canceled, playhead unchanged, body ArrowRight still steps. jsdom native slider
+movement not claimed; CUA provides actual control evidence. UI005 current keyboard
+assertions preserve run/document checks. No blocking findings in this scope. Full browser
+suite, actual-device results, main integration and user acceptance remain unclaimed.
