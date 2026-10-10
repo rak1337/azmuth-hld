@@ -218,3 +218,15 @@ loaded. Read-only CSS samples for five current first-run selectors saved
 Grid gradient exists behind text: contrast must consider its brightest white9percent dots,
 not merely canvas base. Temporary successful tab3closed. Numeric contrast calculation
 remains next; no contrast pass yet. New runtime sessions retained for user preview.
+
+
+2026-10-10 first-run contrast calculation: read actual CSS inputs from current browser
+(.agent-runtime/first-run-colors-2026-10-10.json), converted Oklch to sRGB then WCAG relative
+luminance. Transparent ancestors skipped; grid-backed text uses brightest9percentwhite
+dot composited over canvas, opaque starter buttons use their own background. Ratios: title
+14.941, body6.345, startername13.384, starterhint5.079, browseaction6.902. All five exceed
+4.5; title also exceeds its large-text requirement. Numeric results saved
+.agent-runtime/first-run-contrast-2026-10-10.json. This establishes these five CSS samples
+only, not all text/focus/hover/state, full browser runner or actual device accessibility.
+No product change or new palette adjustment required. Next: remaining loaded-view sampling
+and source/runtime coverage, while copied clipboard/probe/device/GitHub gaps remain.
