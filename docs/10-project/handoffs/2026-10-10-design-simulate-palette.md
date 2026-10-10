@@ -266,3 +266,10 @@ approval persisted in linked review, same-session not independent. No broader su
 User pending deletion retained; local Vite69051/API21531 remain owned preview handles.
 Next meaningful action: remaining historical assertions and available browser evidence;
 clipboard/probe/device/GitHub dependencies unchanged.
+
+
+2026-10-10 share failure runtime: CUA damaged1.notbase64atall!! fragment shows named
+decoding error and preserves usable first-run state; Example then validates and shows
+eightcards. Separate v0base64url{hello:world} shows not-SystemGraph refusal, zero cards.
+Temporary tabs6/7closed. These verify damaged/non-document failure and recovery only;
+actual Copyshare clipboard round-trip remains missing. No saved user graph modified.
