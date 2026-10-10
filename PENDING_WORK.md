@@ -7,7 +7,7 @@
 ## Design follow-ups
 
 - Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
-- Finish browser CI reconciliation and implementation regressions. Authoritative PR CI at8717c44 ran116Chromium journeys:102passed14failed, improving from74passed42failed. Mode-change fitting and ambiguous template entry are repaired. Current repairs address overview label scaling, Pan starting on wires, mobile notices intercepting Fit, presentation-camera timing and an obsolete Levers message assertion. Playback FPS/layout-long-task failures remain under investigation; preserve thresholds. Copied-share and reduced-motion emulation passed; actual-device behavior is still unverified. Latest observed logs: GitHub Actions run38066865302, web job114256169880.
+- Finish browser CI reconciliation and implementation regressions. Authoritative PR CI at29be1a9 passed110functional journeys; one presentation-overlap failure blocked the five performance cases. Pan at390/760/1280/1440, overview names, mobile inspector, template entry and mode fitting now pass. Presentation panel sizing is repaired using actual canvas/card bounds; native CUA walk verifies all8cards contained and clear of the panel. Updated CI remains pending, including performance thresholds. Copied-share and reduced-motion emulation passed; actual-device behavior is still unverified. Latest observed run38069003671, web job114262399389.
 
 ## Separate project follow-ups
 
