@@ -246,3 +246,12 @@ text-fill in UI005Levers; service slider nowHome+14ArrowRight(min1target15), rep
 3→6threeArrowRight, retaining value/request/document assertions. Renamed replica case to
 keyboard adjustment rather than claiming pointer drag. Source compile/discovery checked;
 Levers runtime still unverified. No product/API/domain change.
+
+
+2026-10-10 Levers runtime found actual keyboard conflict: App global ArrowRight handler
+intercepted range default action, stepping playback70ms while service stayed1 afterHome.
+Fixed native range navigation priority (arrows/Home/End/PageUp/PageDown), preserving other
+slider shortcuts and Escape. CUA afterHMR serviceHome+14Right→15 with playback70unchanged;
+service replicas3→6threeRight and card6replicas. Typecheck/lint passed. UI005 nowasserts
+playhead unchanged across lever keyboard edits. No engine or domain behavior change.
+Scoped post-code review of exact candidate remains next; no main integration claim.

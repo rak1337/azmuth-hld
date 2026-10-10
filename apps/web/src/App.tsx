@@ -552,6 +552,9 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           target.tagName === "SELECT" ||
           (target.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(inputType)));
 
+      // Native range navigation belongs to the focused control, including service/replica levers.
+      if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;
+
       if (event.key === "Escape") {
         if (diagnosticsOpen) {
           setDiagnosticsOpen(false);

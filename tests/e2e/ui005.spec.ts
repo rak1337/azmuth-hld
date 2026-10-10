@@ -312,10 +312,12 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     await expect(page.getByTestId("levers-no-replicas")).toContainText("no replica handle");
     const before = runs.length;
 
+    const playheadBeforeLever = await page.getByTestId("transport-time").textContent();
     // Keyboard adjustment uses the real slider; the run re-simulates without a Run button.
     await page.getByTestId("lever-service").press("Home");
     for (let step = 1; step < 15; step += 1) await page.getByTestId("lever-service").press("ArrowRight");
     await expect(page.getByTestId("lever-service-value")).toHaveText("15");
+    await expect(page.getByTestId("transport-time")).toHaveText(playheadBeforeLever!);
     await expect
       .poll(() => runs.length, { timeout: 30_000 })
       .toBeGreaterThan(before);
