@@ -208,3 +208,13 @@ of treating hidden status text as visible coverage.4.5threshold retained; rename
 case to match supported theme. Full source type compilation passed;15UI006tests discovered.
 Actual computed contrast pass not executed; browser evaluate canvas drawing is outside
 current read-only inspection surface. No device/FPS/clipboard result fabricated.
+
+
+2026-10-10 runtime recovery/contrast capture: CUA5196 refused; previous owned session14315
+missing and lsof confirmed no5196/8096listeners before starting owned Vite69051/API21531
+on same ports/loopback checkout. Vite ready/API listening observed; current first-run UI
+loaded. Read-only CSS samples for five current first-run selectors saved
+.agent-runtime/first-run-colors-2026-10-10.json, including background-image/opacity chains.
+Grid gradient exists behind text: contrast must consider its brightest white9percent dots,
+not merely canvas base. Temporary successful tab3closed. Numeric contrast calculation
+remains next; no contrast pass yet. New runtime sessions retained for user preview.
