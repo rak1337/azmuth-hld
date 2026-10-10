@@ -175,3 +175,28 @@ and preserved size in type. Full tests/e2e/*.spec.ts compile passed with ES2023/
 skipLibCheck and existing @types/node26.6.2 typeRoot. No dependency install, product change,
 contrast threshold relaxation or browser runtime claim. Original clipboard/device/FPS/GitHub
 limits remain; no blocked/completed goal state inferred from source checking.
+
+
+## Remaining-goal completion audit2026-10-10
+
+Completion remains unproven; preserve original scope. Current evidence inspected from live
+queue, source, exact-candidate reviews and handoff records rather than assuming all tasks DONE.
+
+| Requirement | Evidence and present disposition |
+| --- | --- |
+| Simulate palette with Design composition |73b52b2 scoped review and direct mode/drawer/Fit evidence; user approval not inferred |
+| Bundle warning | Palette review records final CSS production build442.45kB largestJS/no500kB warning; split work retained, no later dependency expansion |
+| Historical status accuracy |2026-10-09 status review exact ancestry audit; no retrospective verdict or DONE invention |
+| Independent document/collection caps | Pending-goal handoffd500020 generated5000/20000/2097152 values and real Diagnostics screenshot/explanation; no domain cap change |
+| Local API access |217c1aa admission/proxy review, Rust checks and direct401/proxy415/429/health200 evidence; no public exposure |
+| Current core Design/simulation journeys |Direct CUA records above: insertion, naming, wiring, history, pointer, persistence, failures, reader, mode, input rerun, timeline, capacity |
+| Browser source reconciliation and broader coverage | All spec sources compile with pinned compiler; current entry helpers/types repaired. Historical runtime assertions remain unverified; compilation/discovery is not a pass |
+| Share copied-link round-trip | Real697character success notice; clipboard read/native paste adapter empty. Actual copied payload round-trip missing |
+| Motion/performance evidence |Slow/fast endpoints observed; actual reduced=false and app probe/timing unavailable through read-only browser. FPS/media emulation evidence missing |
+| Actual touch/speech/device behavior |Viewport/visibility only; no touch/media/speech capability. Actual-device results missing |
+| Useful authenticated GitHub follow-up |No CLI/token/config, browser signed out; no PR/merge/badge completion |
+
+No deployment, cloud resource, public exposure, force-push or fabricated approval occurred.
+User Boundaries deletion remains unstaged. Main integration unclaimed. To continue meaningfully,
+source-only historical audit can proceed; remaining unavailable browser/device/auth checks need
+capability or external-state change. Do not re-run ineffective clipboard/probe attempts as progress.
