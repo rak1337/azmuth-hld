@@ -399,3 +399,18 @@ Fresh CUA1280viewport Design example → Simulate shows all8cards inside canvas
 bounds top200 bottom640, lowest card582.94. Screenshot mode-resize-fit-2026-10-10.png.
 Existing UI036 gains measured containment regression on mode switch. Web lint and
 typecheck passed; browser-spec compilation passed for selector edits. New CI pending.
+
+
+2026-10-10 regression continuation: current CI8717c44 improves to102pass14fail
+(run38066865302/job114256169880, actual archive logs_103142044137.zip).
+Pan reproduced over a wire: React Flow edge wrapper carries nopan; the hand-tool
+mode now makes drawing nodes/edges pointer-transparent while toolbars remain live.
+Native CUA drag moves camera exactly40px each axis without moving graph geometry.
+Overview removes both inverse-zoom and CSS font caps; measured13.000screenpx at
+zoom0.397287, retaining full-name title and bounded card text. Mobile Fit timeout
+log identifies notices intercepting pointer input; notice body now passes clicks
+through, action buttons/links remain interactive. Presentation journey polls actual
+nonoverlap after animated camera, retaining geometry assertions. Levers assertion
+uses current database-not-scalable explanation. Web typecheck/lint and repository
+integrity passed. Screenshot pan-overview-repairs-2026-10-10.png. Performance
+failures remain open; no full-suite or merge claim. User queue deletion preserved.

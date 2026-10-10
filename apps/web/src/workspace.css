@@ -174,7 +174,7 @@
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__head{grid-template-columns:20px minmax(0,1fr);grid-template-rows:16px 47px;gap:5px 8px}
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon{width:20px;height:16px}
 .app[data-view="design"] .graph-node[data-overview="true"] .graph-node__icon svg{width:18px;height:18px}
-.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label{font-size:clamp(13px,calc(13px * var(--node-label-scale)),19.5px);line-height:1.2;max-height:47px;-webkit-line-clamp:2;overflow:hidden}
+.app[data-view="design"] .graph-node[data-overview="true"] .graph-node__label{font-size:calc(13px * var(--node-label-scale));line-height:1.2;max-height:47px;-webkit-line-clamp:2;overflow:hidden}
 .app[data-view="design"] .graph-node__label:focus-visible{outline:1px solid var(--color-accent);outline-offset:3px;border-radius:3px}
 .app[data-view="design"] .canvas-host[data-connection-view="all"] .graph-edge__content[data-context-muted="true"]{opacity:1}
 .app[data-view="design"] .canvas-host[data-connection-view="all"] .graph-node[data-connection-muted="true"]:not([data-selected="true"]){opacity:1}
@@ -222,4 +222,15 @@
 }
 .app[data-view="design"] .component-library__item:hover {
   background: color-mix(in oklab, var(--library-accent) 12%, var(--color-surface)); border-color: var(--library-accent);
+}
+
+/* The hand tool grabs the drawing wherever it starts, including wires and cards. */
+.app[data-view="design"] .canvas-host[data-drawing-tool="pan"] .react-flow__nodes,
+.app[data-view="design"] .canvas-host[data-drawing-tool="pan"] .react-flow__edges {
+  pointer-events: none;
+}
+.app[data-view="design"] .canvas-host[data-drawing-tool="pan"] .react-flow__node,
+.app[data-view="design"] .canvas-host[data-drawing-tool="pan"] .react-flow__edge,
+.app[data-view="design"] .canvas-host[data-drawing-tool="pan"] .react-flow__edge-interaction {
+  pointer-events: none;
 }

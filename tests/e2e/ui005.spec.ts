@@ -310,7 +310,7 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     await expect(page.getByTestId("levers")).toBeVisible();
 
     // A database declares no replica field, and the card says so rather than offering a dead handle.
-    await expect(page.getByTestId("levers-no-replicas")).toContainText("no replica handle");
+    await expect(page.getByTestId("levers-no-replicas")).toContainText("database is not scalable");
     const before = runs.length;
 
     const playheadBeforeLever = await page.getByTestId("transport-time").textContent();
