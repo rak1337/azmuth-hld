@@ -273,6 +273,21 @@ describe("playback is UI state", () => {
     expect(simulateCalls.length).toBe(1);
   });
 
+  it("leaves native range navigation to the control while retaining background playback keys", async () => {
+    await loadExample();
+    await waitForRun();
+    const range = screen.getByTestId("transport-scrubber");
+    fireEvent.change(range, { target: { value: "500" } });
+    const before = screen.getByTestId("transport-time").textContent;
+    for (const key of ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]) {
+      // jsdom does not implement native slider movement; prove the app allows the default action.
+      expect(fireEvent.keyDown(range, { key, cancelable: true })).toBe(true);
+      expect(screen.getByTestId("transport-time").textContent).toBe(before);
+    }
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(screen.getByTestId("transport-time").textContent).not.toBe(before);
+  });
+
   it("jumps to the next rejection only where the trace reports one", async () => {
     await loadExample();
     await waitForRun();
