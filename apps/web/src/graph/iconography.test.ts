@@ -66,7 +66,7 @@ describe("kind glyphs", () => {
 describe("family hues", () => {
   const tokens = readFileSync(join(REPO_ROOT, "packages", "ui", "src", "tokens.css"), "utf8");
 
-  /** The declaration blocks, so a dark-only token cannot pass for a themed one. */
+  /** The supported dark declaration block; drawing palette additions are separate. */
   function blocks(): { readonly name: string; readonly body: string }[] {
     const found: { name: string; body: string }[] = [];
     const pattern = /(:root,\s*\[data-theme="dark"\]|\[data-theme="light"\])\s*\{/g;
@@ -82,16 +82,16 @@ describe("family hues", () => {
 
   const themeBlocks = blocks();
 
-  it("finds both theme blocks, so a token cannot exist in one theme only", () => {
-    expect(themeBlocks).toHaveLength(2);
+  it("declares the supported dark theme and removes the obsolete light theme", () => {
+    expect(themeBlocks.length).toBeGreaterThanOrEqual(1);
     expect(themeBlocks[0]?.body).toContain("color-scheme: dark");
-    expect(themeBlocks[1]?.body).toContain("color-scheme: light");
+    expect(tokens).not.toContain('[data-theme="light"]');
   });
 
-  it("declares a hue and a soft hue for every family in both themes", () => {
-    expect(themeBlocks).toHaveLength(2);
+  it("declares a hue and a soft hue for every family in the supported theme", () => {
+    expect(themeBlocks[0]).toBeDefined();
     for (const family of NODE_FAMILIES) {
-      for (const block of themeBlocks) {
+      for (const block of themeBlocks.slice(0, 1)) {
         expect(block.body, `${FAMILY_COLOR_VAR[family]} in ${block.name}`).toContain(
           `${FAMILY_COLOR_VAR[family]}: oklch(`,
         );

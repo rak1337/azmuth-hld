@@ -189,3 +189,76 @@
     --press-scale: 1;
   }
 }
+
+/* Exact drawing palette values, centralized without changing their rendering. */
+:root,
+[data-theme="dark"] {
+  --color-drawing-313540: #313540;
+  --color-drawing-30343d: #30343d;
+  --color-drawing-eeeef5: #eeeef5;
+  --color-drawing-7e8493: #7e8493;
+  --color-drawing-a0a6b4: #a0a6b4;
+  --color-drawing-343040: #343040;
+  --color-drawing-e4dfff: #e4dfff;
+  --color-drawing-0006: #0006;
+  --color-drawing-969dab: #969dab;
+  --color-drawing-12151a: #12151a;
+  --color-drawing-242830: #242830;
+  --color-drawing-343a46: #343a46;
+  --color-drawing-30313f: #30313f;
+  --color-drawing-929aa8: #929aa8;
+  --color-drawing-525c6c: #525c6c;
+  --color-drawing-0003: #0003;
+  --color-drawing-9ba5b7: #9ba5b7;
+  --color-drawing-99a2b3: #99a2b3;
+  --color-drawing-20242d: #20242d;
+  --color-drawing-3c4351: #3c4351;
+  --color-drawing-c8bdff: #c8bdff;
+  --color-drawing-b1a1ff: #b1a1ff;
+  --color-drawing-2b293b: #2b293b;
+  --color-drawing-eceef3: #eceef3;
+  --color-drawing-8994a8: #8994a8;
+  --color-drawing-a1a9b9: #a1a9b9;
+  --color-drawing-24293620: #24293620;
+  --color-drawing-3a425340: #3a425340;
+  --color-drawing-1d2129: #1d2129;
+  --color-drawing-7e899c: #7e899c;
+  --color-drawing-d2d7e3: #d2d7e3;
+  --color-drawing-363c49: #363c49;
+  --color-drawing-242831: #242831;
+  --color-drawing-0005: #0005;
+  --color-drawing-a4adbe: #a4adbe;
+  --color-drawing-fff: #fff;
+  --color-drawing-3b4150: #3b4150;
+  --color-drawing-aeb7c8: #aeb7c8;
+  --color-drawing-424e60: #424e60;
+  --color-drawing-8290a8: #8290a8;
+  --color-drawing-8598b4: #8598b4;
+  --color-drawing-171b22: #171b22;
+  --color-drawing-8996ac: #8996ac;
+  --color-drawing-8b97ab: #8b97ab;
+  --color-drawing-303542: #303542;
+  --color-drawing-e5e9f1: #e5e9f1;
+  --color-drawing-353e4d: #353e4d;
+  --color-drawing-252c37: #252c37;
+  --color-drawing-b8a5ef: #b8a5ef;
+  --color-drawing-8391aa: #8391aa;
+  --color-drawing-b7a4fa: #b7a4fa;
+  --color-drawing-b7a4fa26: #b7a4fa26;
+  --color-drawing-0004: #0004;
+  --color-drawing-b2bbcd: #b2bbcd;
+  --color-drawing-d2d8e4: #d2d8e4;
+  --color-drawing-0008: #0008;
+  --color-drawing-e3e7ee: #e3e7ee;
+  --color-drawing-aab3c5: #aab3c5;
+  --color-drawing-eef1f7: #eef1f7;
+  --color-drawing-cbd2df: #cbd2df;
+  --color-drawing-34324b: #34324b;
+  --color-drawing-e4dcff: #e4dcff;
+  --color-drawing-8c96a9: #8c96a9;
+  --color-drawing-939eb2: #939eb2;
+  --color-drawing-d9d1f5: #d9d1f5;
+  --color-drawing-b5a0fa0c: #b5a0fa0c;
+  --color-drawing-b5a0fa99: #b5a0fa99;
+  --color-drawing-9aa7bd: #9aa7bd;
+}
