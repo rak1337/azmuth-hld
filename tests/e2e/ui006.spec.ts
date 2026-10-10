@@ -223,7 +223,7 @@ test.describe("the canvas at 1440x900", () => {
     expect(defects.scale).toBeGreaterThan(0.5);
   });
 
-  test("keeps every text colour above AA in both themes", async ({ page }) => {
+  test("checks current visible first-run and simulation text against AA in dark mode", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     // Measured, not eyeballed, and measured through the browser's own colour conversion so a token authored
     // in oklch is resolved the way the screen resolves it. 0.63 and 0.58 as `--color-text-faint` failed this
@@ -273,13 +273,14 @@ test.describe("the canvas at 1440x900", () => {
           [".bar__view-switch button", "view switch"],
           [".statusbar__figure", "status figure"],
           // The first-run state is audited on its own pass below, before a document exists.
-          [".ui-empty__title", "empty title"],
-          [".ui-empty__body", "empty body"],
-          [".ui-empty__steps li", "empty step text"],
-          [".ui-empty__step-number", "empty step number"],
+          [".first-run__title", "empty title"],
+          [".first-run__body", "empty body"],
+          [".starter-parts span", "starter component name"],
+          [".starter-parts small", "starter action hint"],
+          [".first-run__actions strong", "starter browse action"],
         ] as [string, string][]) {
           const element = document.querySelector(selector);
-          if (element === null) continue;
+          if (element === null || element.getBoundingClientRect().width === 0 || element.getBoundingClientRect().height === 0) continue;
           const style = getComputedStyle(element);
           const background = backgroundOf(element);
           const raw = resolve(style.color);
@@ -305,6 +306,9 @@ test.describe("the canvas at 1440x900", () => {
       await page.reload();
       await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
       const empty = await audit();
+      for (const required of ["empty title", "empty body", "starter component name", "starter action hint", "starter browse action"]) {
+        expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);
+      }
       await loadExample(page);
       await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
       readings[theme] = [...empty, ...(await audit())];

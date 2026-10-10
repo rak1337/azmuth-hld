@@ -129,3 +129,12 @@ and preserved size in type. Full tests/e2e/*.spec.ts compile passed with ES2023/
 skipLibCheck and existing @types/node26.6.2 typeRoot. No dependency install, product change,
 contrast threshold relaxation or browser runtime claim. Original clipboard/device/FPS/GitHub
 limits remain; no blocked/completed goal state inferred from source checking.
+
+
+2026-10-10 source audit UI006 contrast: historical ui-empty selectors omitted current
+first-run content. Replaced with first-run title/body/starter name/hint/browse action and
+assert every required first-run reading exists. Excludes zero-sized hidden samples instead
+of treating hidden status text as visible coverage.4.5threshold retained; renamed dark-only
+case to match supported theme. Full source type compilation passed;15UI006tests discovered.
+Actual computed contrast pass not executed; browser evaluate canvas drawing is outside
+current read-only inspection surface. No device/FPS/clipboard result fabricated.
