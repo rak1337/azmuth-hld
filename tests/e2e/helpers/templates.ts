@@ -7,5 +7,5 @@ export async function selectReferenceTemplate(page: Page, id: string): Promise<v
     await page.getByRole("button", { name: "Components", exact: true }).click();
   }
   await page.getByRole("button", { name: "Templates", exact: true }).click();
-  await page.getByTestId(`template-${id}`).click();
+  await library.getByTestId(`template-${id}`).click();
 }
