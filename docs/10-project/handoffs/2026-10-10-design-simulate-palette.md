@@ -156,3 +156,13 @@ Screenshot .agent-runtime/playback-boundary-2026-10-10.png. Temporary tab closed
 playback endpoint evidence, not frame-rate/intermediate paint or actual reduced-motion proof.
 Frame-rate browser evidence remains open because current control surface cannot read probe.
 Following-turn exacta8df047 copy review persisted in linked review, no independent claim.
+
+
+2026-10-10 share retry: real example Copyshare command reports697characters copied.
+Component drawer search field focused, native tab.pressKey(super+v) rejected by same
+BrowserUse empty virtual clipboard. No hidden navigator access or clipboard fabrication.
+Temporary tab19 closed. Capability inventory remains viewport/visibility only. Share actual
+copied-link round-trip remains unverified. Queue updated with explicit clipboard, frame-probe,
+device and GitHub dependencies. Staged only owned queue edits while retaining original indexed
+Boundaries section; user's deletion remains unstaged. No completion/blocking goal claim yet:
+residual historical source/runtime audit must not be silently treated as a full suite pass.
