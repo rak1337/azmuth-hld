@@ -446,3 +446,18 @@ No test thresholds removed; new CI must run all111+5 before integration. Latest
 production build at29be1a9 passed, largestJS442.85kB;50focused frame/workbench pass.
 PRbody updated and verified after reload to current evidence, removing obsolete
 clipboard gap. No merge/whole-stack approval claim; user queue deletion preserved.
+
+
+2026-10-11 thumbnail readability follow-on: mobile Fit zoom0.217 cropped glyphs
+against47flow-pixel name cap despite readable font size. Overview uses a single
+ellipsis line; below0.3zoom name owns the card, tiny icon/kind hidden, full-name
+title/keyboard focus retained. Native390×900:25cards, font/line-height11screenpx,
+labelheight11/cardheight20, names wholly contained. At minimumzoom0.15, complete
+11pxline fits13.8pxcard; selecting Creatorstudio and F restores reading detail
+with0overview cards. Screenshot thumbnail-name-clearance-2026-10-11.png.
+UI034 now includes390 and asserts rendered line-height fits label, retaining
+10.9font floor, bounds/fullname/Focus assertions. Static discovery increases by
+one to117journeys; none removed. Weblint/typecheck/browser-source compilation
+passed. Presentation walk pure tests13/13passed; productiond3e3bc0 build443.59kB
+largestJS, no500kBwarning. CurrentCI38080491853/job114296216251 still running;
+no whole-suite/performance verdict claimed. Actual touch/speech/device remainsopen.

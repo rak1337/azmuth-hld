@@ -139,6 +139,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
     <div
       className="graph-node"
       data-overview={compact ? "true" : undefined}
+      data-thumbnail={compact && zoom < 0.3 ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-connection-target={connectionTarget}
       data-connection-direction={connectionTarget === undefined ? undefined : connectionFromType}
