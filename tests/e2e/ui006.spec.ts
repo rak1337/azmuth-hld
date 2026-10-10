@@ -564,6 +564,13 @@ test.describe("component presentation", () => {
     for (let index = 0; index < 8; index += 1) {
       // The spotlight is applied in a passive effect, so the assertion waits for it rather than racing it.
       await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
+      // Spotlight state precedes the animated camera. Measure once the card clears its panel.
+      await expect.poll(() => page.evaluate(() => {
+        const panel = document.querySelector(".present")?.getBoundingClientRect();
+        const active = document.querySelector('.react-flow__node[data-spotlight="active"]')?.getBoundingClientRect();
+        return panel !== undefined && active !== undefined &&
+          (active.right < panel.left || active.left > panel.right || active.bottom < panel.top || active.top > panel.bottom);
+      })).toBe(true);
       const step = await page.evaluate(() => {
         const panel = document.querySelector(".present")?.getBoundingClientRect();
         const active = document.querySelector('.react-flow__node[data-spotlight="active"]')?.getBoundingClientRect();

@@ -130,7 +130,7 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
   const compact = zoom < 0.75 && (data.lint ?? []).length === 0;
 
   const style = {
-    "--node-label-scale": Math.max(1, Math.min(2.1, 1 / zoom)),
+    "--node-label-scale": Math.max(1, 1 / zoom),
     "--node-accent": `var(${kindColorVar(data.kind)})`,
     "--node-accent-soft": `var(${kindSoftVar(data.kind)})`,
   } as CSSProperties;

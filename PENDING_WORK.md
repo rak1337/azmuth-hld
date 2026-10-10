@@ -7,7 +7,7 @@
 ## Design follow-ups
 
 - Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
-- Finish browser CI reconciliation and implementation regressions. Authoritative PR CI at5fecf7e ran116Chromium journeys:74passed42failed. Copied-share fragment round-trip and reduced-motion emulation passed; actual-device behavior is still unverified. Template selectors were ambiguous between drawer and first-run picker; scoped selectors and current shortcut/overview entry fixes are prepared. Remaining distinct failures include canvas clipping, presentation overlap, pan gesture, interior selection, layout long tasks, and measured playback FPS below recorded thresholds (roughly20–29FPS in CI). Preserve thresholds and repair behavior; do not call the full suite green. Exact logs: GitHub Actions run38059986018, web job114236100700.
+- Finish browser CI reconciliation and implementation regressions. Authoritative PR CI at8717c44 ran116Chromium journeys:102passed14failed, improving from74passed42failed. Mode-change fitting and ambiguous template entry are repaired. Current repairs address overview label scaling, Pan starting on wires, mobile notices intercepting Fit, presentation-camera timing and an obsolete Levers message assertion. Playback FPS/layout-long-task failures remain under investigation; preserve thresholds. Copied-share and reduced-motion emulation passed; actual-device behavior is still unverified. Latest observed logs: GitHub Actions run38066865302, web job114256169880.
 
 ## Separate project follow-ups
 

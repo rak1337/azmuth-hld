@@ -454,7 +454,7 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2);
-  pointer-events: auto;
+  pointer-events: none;
   background: var(--color-surface-overlay);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay);
@@ -487,6 +487,11 @@
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.ui-toast button,
+.ui-toast a {
+  pointer-events: auto;
 }
 
 .ui-toast__actions {
