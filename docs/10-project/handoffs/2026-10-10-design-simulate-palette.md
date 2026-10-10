@@ -298,3 +298,15 @@ reported end-to-end 141 ms, with explicit matching-total message. Screenshot:
 `.agent-runtime/request-follow-total-2026-10-10.png`. This verifies one request
 path, not every request or the slowest-request shortcut. No product changes or
 full-suite claim. Temporary verification tab closed; user preview remains running.
+
+
+2026-10-10 slowest-request journey: CUA example at 500 ms, native F key
+follows request95. Ribbon reports two hops, 251 ms end-to-end, segments
+50 ms worker service + 171 ms primary wait + 30 ms primary service, explicit
+matching-total message. Eight rendered card opacities read 0.04 except primary
+and worker at1. Clicking the visible waiting segment shows670–841 ms and six
+preceding requests285/293/300/303/283/313 with their reported stages and elapsed
+time. Screenshot `.agent-runtime/slowest-request-2026-10-10.png`. This covers
+static shortcut/ribbon/queue inspection, not animated dwell or FPS. Locator
+body.press failed to focus body through CUA; supported native tab key succeeded.
+No product change, broad suite or device result claimed. Temporary tab closed.
