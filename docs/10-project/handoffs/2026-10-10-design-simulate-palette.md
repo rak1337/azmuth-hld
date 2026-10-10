@@ -415,3 +415,19 @@ nonoverlap after animated camera, retaining geometry assertions. Levers assertio
 uses current database-not-scalable explanation. Web typecheck/lint and repository
 integrity passed. Screenshot pan-overview-repairs-2026-10-10.png. Performance
 failures remain open; no full-suite or merge claim. User queue deletion preserved.
+
+
+2026-10-10 performance measurement repair: buffered PerformanceObserver entries
+included module/startup tasks before the panel window. Observers now measure from
+installation after example/run readiness, without changing thresholds. Playwright
+splits the same116tests into111functional plus5measured journeys; the5run with
+one worker after functional Chromium completes, so another journey cannot consume
+the measured browser CPU. No tests removed/skipped, no retries/threshold relaxation,
+trace retention unchanged, existing dev-server mode retained. Static --list proves
+116total and the exact5performance cases. TypeScript6 compiles all journey sources
+and config. Provider caches trace kind counts, bottlenecks, selected aggregate
+metrics/series by report identity rather than recomputing them for each position;
+frame/event semantics unchanged. Focused frame/workbench tests50/50passed, web
+lint/typecheck passed. Native mobile390 evidence: Fit usable during template notice;
+Configure Creator studio opens inspector at482px directly below418px canvas;
+normal viewport restored. New CI pending; no measured FPS improvement inferred.
