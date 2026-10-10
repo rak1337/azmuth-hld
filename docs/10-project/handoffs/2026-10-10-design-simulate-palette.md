@@ -282,3 +282,11 @@ by validator. FileDiagnostics visiblepre parsed and JSON.stringify exactly match
 document including configuration/relationships/provenance. Temporary tab8closed. This proves
 v0decoder/validation/document preservation; not compressedv1 Copyshare/nativeclipboard
 round-trip, so original clipboard gap stays open. No user stored graph changed.
+
+
+2026-10-10 compressed share-loader success: confirmed source export/share.ts uses
+deflate-rawv1. External node:zlib compressed actual exportedJSON, fresh CUA tab9loaded
+accepted8nodes10edges. Visible Diagnostics JSON exactly matches exported graph. Tabclosed.
+Both loader formats and failure/recovery are browser-evidenced. This is independent
+encoder interoperability, not the actual Copyshare clipboard payload; clipboard gap remains.
+No dependency/product/domain change or full browser-suite claim.
