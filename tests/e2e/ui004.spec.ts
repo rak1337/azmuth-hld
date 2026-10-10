@@ -458,6 +458,10 @@ test.describe("the surface is captured at 1440x900", () => {
     await page.keyboard.press("Escape");
     await useTheme(page);
 
+    // Map aids are optional in the current canvas; reveal them before using zoom.
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
+    await page.getByRole("button", { name: "Minimap & zoom", exact: true }).click();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     // A single card at reading size, so the interior is inspected and not guessed at.
     const zoomIn = page.locator(".react-flow__controls-zoomin");
     await zoomIn.click();
