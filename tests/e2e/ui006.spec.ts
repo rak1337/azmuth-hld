@@ -234,6 +234,7 @@ test.describe("the canvas at 1440x900", () => {
         canvas.width = 1;
         canvas.height = 1;
         const context = canvas.getContext("2d");
+        if (context === null) throw new Error("Contrast audit requires a 2D canvas context");
         const resolve = (value: string): { r: number; g: number; b: number; a: number } => {
           context.clearRect(0, 0, 1, 1);
           context.fillStyle = "#000000";
@@ -297,7 +298,7 @@ test.describe("the canvas at 1440x900", () => {
     };
 
     await page.goto("/");
-    const readings: Record<string, { name: string; ratio: number }[]> = {};
+    const readings: Record<string, { name: string; ratio: number; size: string }[]> = {};
     for (const theme of ["dark"]) {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.

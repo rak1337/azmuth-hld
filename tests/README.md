@@ -120,3 +120,12 @@ Screenshot .agent-runtime/playback-boundary-2026-10-10.png. Temporary tab closed
 playback endpoint evidence, not frame-rate/intermediate paint or actual reduced-motion proof.
 Frame-rate browser evidence remains open because current control surface cannot read probe.
 Following-turn exacta8df047 copy review persisted in linked review, no independent claim.
+
+
+2026-10-10 source type audit: root tsc unavailable; used pinned web TypeScript6 compiler.
+Initial full browser-source compile lacked Node ambient types and found UI006 nullable
+canvas context plus missing size in readings type. Added explicit missing-context failure
+and preserved size in type. Full tests/e2e/*.spec.ts compile passed with ES2023/ESNext/Bundler,
+skipLibCheck and existing @types/node26.6.2 typeRoot. No dependency install, product change,
+contrast threshold relaxation or browser runtime claim. Original clipboard/device/FPS/GitHub
+limits remain; no blocked/completed goal state inferred from source checking.
