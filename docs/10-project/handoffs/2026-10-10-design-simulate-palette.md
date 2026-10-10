@@ -239,3 +239,11 @@ first opaque backgrounds have no images and all ancestor opacity1. Oklch→sRGB/
 calculation results .agent-runtime/design-card-contrast-2026-10-10.json: labels17.101,
 family captions7.715–10.163, all16above4.5. Temporary tab4closed. No hover/focus/other
 34kinds/all-mode/actual-device pass implied. Palette unchanged.
+
+
+2026-10-10 literal test-id source audit: unmatched IDs all resolve through current dynamic
+command/kind/relationship/speed/pressure/lever/interior templates. Found remaining range
+text-fill in UI005Levers; service slider nowHome+14ArrowRight(min1target15), replica slider
+3→6threeArrowRight, retaining value/request/document assertions. Renamed replica case to
+keyboard adjustment rather than claiming pointer drag. Source compile/discovery checked;
+Levers runtime still unverified. No product/API/domain change.
