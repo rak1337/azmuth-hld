@@ -150,3 +150,11 @@ dot composited over canvas, opaque starter buttons use their own background. Rat
 only, not all text/focus/hover/state, full browser runner or actual device accessibility.
 No product change or new palette adjustment required. Next: remaining loaded-view sampling
 and source/runtime coverage, while copied clipboard/probe/device/GitHub gaps remain.
+
+
+2026-10-10 loaded Design contrast: direct CUA actual eight example card labels and kind
+captions16samples. Saved CSS chains .agent-runtime/design-card-colors-2026-10-10.json;
+first opaque backgrounds have no images and all ancestor opacity1. Oklch→sRGB/WCAG
+calculation results .agent-runtime/design-card-contrast-2026-10-10.json: labels17.101,
+family captions7.715–10.163, all16above4.5. Temporary tab4closed. No hover/focus/other
+34kinds/all-mode/actual-device pass implied. Palette unchanged.
