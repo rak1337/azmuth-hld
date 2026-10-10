@@ -11,7 +11,7 @@
 
 ## Separate project follow-ups
 
-PR creation/merge still needs an authenticated API or browser session: browser is signed out, gh is absent, and no configured GitHub API token was found.
+Draft PR [#1](https://github.com/rak1337/azmuth-hld/pull/1) contains the accumulated Design/workbench stack. Initial web CI failure was reproduced and repaired locally (session-storage isolation, dark-only expectations, exact palette token centralization); updated CI/review and a legitimate merge remain pending.
 
 ## Boundaries
 

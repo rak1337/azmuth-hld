@@ -354,3 +354,19 @@ ls-remote exactly matches f201b2c4e78961a74e7fcc53f5118e05817f722b.
 Earlier no-auth wording was too broad: Git transport works; PR API/browser auth
 remains unavailable. No PR, merge or badge claimed. User pending-file Boundaries
 deletion is preserved unstaged; only owned access correction staged.
+
+
+2026-10-10 authenticated GitHub continuation: signed-in rak1337 confirmed.
+Created and attached draft PR https://github.com/rak1337/azmuth-hld/pull/1,
+remote main77c032e versus candidate dec6a9d,268commits327files. No merge.
+Initial push web CI fails pnpm test; Rust and integrity green. Reproduced local
+workbench suite13failures: session recovery draft persisted across tests while
+only localStorage cleared. beforeEach now clears sessionStorage too;16/16passed.
+Full pnpm test identified obsolete light-theme assertions and drawing raw color
+literals. Updated dark-only family assertions, retaining all family hue/soft
+checks; centralized68exact hex values as tokens with identical CSS references.
+Full pnpm test now passes477web+19contracts+9UI tests. Web lint/typecheck and
+repo integrity passed. No production colors or simulation semantics changed.
+Updated CI is pending; no full browser-suite, exact-stack approval, merge or
+badge claim. Screenshot .agent-runtime/github-draft-pr-1-2026-10-10.png.
+User PENDING_WORK Boundaries deletion remains unstaged, preserved.

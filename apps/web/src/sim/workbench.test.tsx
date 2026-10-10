@@ -120,6 +120,7 @@ function openTimeline(): void {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   document.documentElement.removeAttribute("data-theme");
   installEngine();
   vi.useRealTimers();
