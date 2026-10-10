@@ -333,3 +333,16 @@ Screenshot `.agent-runtime/optional-zoom-2026-10-10.png`; temporary tab closed.
 All browser spec sources compile with pinned TypeScript6. Reduced-motion specs
 already explicitly emulate the preference and distinguish device evidence;
 no device or full-suite pass inferred from source inspection. No product change.
+
+
+2026-10-10 keyboard/mode runtime: fresh CUA Design More drawing tools opened
+with Enter shows Show minimap; Escape removes open and returns focus to named
+summary. Example Application tier selected, File Enter shows Save, Escape
+returns File focus with selection preserved and no inspector. Open Components,
+Simulate hides drawer/removes drawing toolbar; Design restores drawer and has
+zero transport-play controls. Closing drawer, selecting Application tier then
+explicit Configure opens inspector; Escape closes it, eight cards preserved.
+Screenshot `.agent-runtime/design-keyboard-modes-2026-10-10.png`. Normal current
+viewport only; no speech/touch/reduced-motion device or full suite claim. Tabclosed.
+No implementation changes; existing UI013/UI036 assertions correspond to observed
+current behavior. User pending-file deletion preserved.
