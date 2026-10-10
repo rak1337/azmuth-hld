@@ -11,6 +11,7 @@
 
 ## Separate project follow-ups
 
+PR creation/merge still needs an authenticated API or browser session: browser is signed out, gh is absent, and no configured GitHub API token was found.
 
 ## Boundaries
 
