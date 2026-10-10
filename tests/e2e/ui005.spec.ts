@@ -312,8 +312,9 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     await expect(page.getByTestId("levers-no-replicas")).toContainText("no replica handle");
     const before = runs.length;
 
-    // Drag the service time down: the run re-simulates without a Run button.
-    await page.getByTestId("lever-service").fill("15");
+    // Keyboard adjustment uses the real slider; the run re-simulates without a Run button.
+    await page.getByTestId("lever-service").press("Home");
+    for (let step = 1; step < 15; step += 1) await page.getByTestId("lever-service").press("ArrowRight");
     await expect(page.getByTestId("lever-service-value")).toHaveText("15");
     await expect
       .poll(() => runs.length, { timeout: 30_000 })
@@ -325,13 +326,13 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     await expect(page.getByTestId("levers-baseline")).toContainText("ghost chips are the run before this one");
   });
 
-  test("drags replicas on a service, where the contract has the field", async ({ page }) => {
+  test("adjusts replicas on a service, where the contract has the field", async ({ page }) => {
     await loadExampleAndRun(page);
     await page.keyboard.press("l");
     await canvasNode(page, "Application tier").click();
     await expect(page.getByTestId("lever-replicas")).toBeVisible();
     await expect(page.getByTestId("lever-replicas-value")).toHaveText("3");
-    await page.getByTestId("lever-replicas").fill("6");
+    for (let step = 3; step < 6; step += 1) await page.getByTestId("lever-replicas").press("ArrowRight");
     await expect(page.getByTestId("lever-replicas-value")).toHaveText("6");
     // The card's own badge follows the document it just changed.
     await expect(canvasNode(page, "Application tier")).toContainText("6 replicas");
