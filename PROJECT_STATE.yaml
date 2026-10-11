@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-11",
-    "health": "Candidate d97d5c0 passed112 dev functional and5 production timing journeys,505 unit tests and Rust/static/contracts/integrity; exact scoped same-session integration approval recorded, GitHub merge pending"
+    "health": "Authorized local workbench integrated through GitHub PR1 at main aaf1d58ffeb71f831d52e76bfc37f8a373495a5b; reviewed product d97d5c0 passed117 journeys/505 units/Rust/contracts; actual-device and badge evidence remain open, merge/assembly web reruns pending"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -25,8 +25,7 @@
     "scope": "R01-R09 resolved on reviewed main 4f3c148; later scoped integrations are recorded separately. No whole-product DONE claim.",
     "historical_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "open": [
-      "Actual touch, screen-reader speech and reduced-motion device evidence",
-      "GitHub integration of approved local candidate pending; no deployment/public exposure approval"
+      "Actual touch, screen-reader speech and reduced-motion device evidence"
     ]
   },
   "decisions": [
