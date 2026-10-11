@@ -10,7 +10,7 @@
 
 ## Separate project follow-ups
 
-- GitHub follow-up: [PR1](https://github.com/rak1337/azmuth-hld/pull/1) merged at aaf1d58; factual integration-record reconciliation and observation of already-running assembly/main CI remain pending. Pull Shark is not displayed in the last observed achievements list; verify after legitimate useful integration. No badge completion claimed.
+- GitHub follow-up: useful [PR1](https://github.com/rak1337/azmuth-hld/pull/1) and factual [PR2](https://github.com/rak1337/azmuth-hld/pull/2) both merged; main59982d4 preserves the verified product. Already-running assembly/main CI outcomes still need observation. Pull Shark remains absent from the achievements page after both merges; no badge completion claimed and no artificial PRs will be created.
 
 ## Boundaries
 
