@@ -10,7 +10,7 @@
 
 ## Separate project follow-ups
 
-- GitHub follow-up: useful [PR1](https://github.com/rak1337/azmuth-hld/pull/1) and factual [PR2](https://github.com/rak1337/azmuth-hld/pull/2) both merged; main59982d4 preserves the verified product. Already-running assembly/main CI outcomes still need observation.
+Candidate, assembly, PR2 and main86f0103 CI succeeded;117 journeys pass.
 
 ## Boundaries
 

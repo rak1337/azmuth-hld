@@ -52,3 +52,11 @@ PR [1](https://github.com/rak1337/azmuth-hld/pull/1) is merged and closed. SSH f
 Follow-up document reconciliation updates the live state, task and short queue to reflect the actual integration. Same-session review finds these factual changes aligned with GitHub/SSH evidence and preserves historical candidate verdicts and device limits. No application/config changes, no new simulation semantics or independent approval claimed. Repository integrity is the applicable follow-up gate.
 
 PR2 factual reconciliation merged at59982d4d719df8192ea73e13ef0490624d2b34f9; SSH parents/tree checked. Applicable docs integrity/Rust passed; duplicate web pending. Application/config remains d97d5c0. Final record updates repeat observed facts only and preserve the remaining external evidence limits; same-session review finds no new product change.
+
+## Final goal audit and main CI
+
+Main86f01030d40c54dc769c5910729b8d96225a570b CI38134644448/web114455916750 succeeded. Downloaded archive103319987112 inspected:112 functional +5 production timing pass, integrity pass, Rust tests19 successful summaries. Main timing UI0051×60.61FPS; UI006 panel CLS0/zero long tasks, strict frames16.8ms and presented33.4ms. PR1 assembly38134337023 passed117 (archive103319160453 inspected); PR2CI38134491988 succeeded; PR1 merge38134409961 succeeded. Earlier pending-run statements above are historical observations, now closed by terminal evidence.
+
+Goal completion is unproven due to those explicit remaining external follow-ups. No artificial PRs, deployment, public exposure or fabricated independent review.
+
+Final factual queue/state/handoff edits retain unchanged product/config and require repository integrity only, honoring the user major-change verification direction. Automatic future documentation CI runs are not a reason to replay journeys or perpetually reopen verified application work.

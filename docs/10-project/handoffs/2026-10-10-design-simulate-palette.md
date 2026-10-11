@@ -500,3 +500,7 @@ PR1 merged/closed through authorized browser merge commit. SSH confirms main aaf
 ## PR2 observed closure
 
 PR2 merged/closed. SSH fetch verifies59982d4d719df8192ea73e13ef0490624d2b34f9, parentsaaf1d58 andbfeb95e; merge tree equals bfeb95e and application/config equals verified d97d5c0. GitHub documentation integrity and Rust passed before merge; duplicate web runs pending. No branch deletion or force push. Only actual device evidence, badge observation and already-running CI observation remain in queue. User boundary deletion preserved. Final factual record updates pass repo integrity; no need to create another PR solely to record PR2.
+
+## Main CI closure and external dependencies
+
+Main86f0103 CI38134644448/web114455916750 terminal success; archive103319987112 inspected:112 functional +5 production timing pass, Rust/integrity pass. Assembly1d28ab6 rerun also117/117; PR2 run38134491988 succeeded; PR1 merge run38134409961 succeeded. Queue removes completed CI observation. Neither gap is DONE. No new useful product work remains authorized by this queue; do not create fake PRs or new feature expansion to keep busy. A repeated external impasse must follow the goal blocked-audit threshold, not mark complete. Current factual documentation update preserves reviewed application/config and uses repo integrity; subsequent automatic duplicate docs CI is not a new application acceptance obligation.
