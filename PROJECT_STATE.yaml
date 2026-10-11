@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-11",
-    "health": "Main36ca87c CI38154754021 failed7 browser journeys (105 pass); Rust/integrity and505 units pass. Repairing overview scale, simulation overlays and mode fit within UI050. Prior no-remaining-implementation checkpoint superseded by CI evidence; external follow-ups stay user-deferred. Repaircandidateb33bd8d pushed; CI38158295994 queued/running, not approved/integrated."
+    "health": "Repairb33bd8d CI38158295994 attempt1 passed112 functional,505 units,Rust/integrity/static/contracts and4 production timing cases. Presented playback50ms frame fails strict34ms gate. Exactly one unchanged web-job retry attempt2 queued; no approval/integration of repair. Device/badge follow-ups user-deferred."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -59,7 +59,7 @@
     "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md",
     "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-11-parity-regressions.md",
+  "handoff": "docs/10-project/handoffs/2026-10-11-parity-timing.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

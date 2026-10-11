@@ -6,7 +6,7 @@
 
 ## Active work
 
-- Repair shared-layout regressions found by main CI38154754021: overview label scale, playback/menu/ribbon collisions and mode-switch fit. Confirm current journeys before closing this queue.
+- Resolve production presentation timing and integrate repairb33bd8d:112 functional journeys pass, including all seven layout regressions;4/5 production cases pass. One50ms presented frame fails strict34ms gate in CI38158295994 attempt1. One unchanged web-job retry attempt2 queued; no full117-pass or timing-fix claim.
 
 ## Deferred by user2026-10-11
 

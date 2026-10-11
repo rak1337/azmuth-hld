@@ -242,3 +242,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Shared workspace integration](2026-10-11-parity-integration.md).
 
 - [Shared-composition regression repairs](2026-10-11-parity-regressions.md).
+
+- [Shared workspace timing checkpoint](2026-10-11-parity-timing.md).
