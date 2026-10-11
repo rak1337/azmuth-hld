@@ -88,6 +88,9 @@ export function PresentationMode({
     observer.observe(canvas);
     return () => observer.disconnect();
   }, [step]);
+  const nodeId = step?.node.id;
+  const metrics = useMemo(() => report === null || nodeId === undefined ? null : stationMetrics(report, nodeId), [report, nodeId]);
+  const series = useMemo(() => report === null || nodeId === undefined ? null : stationSeries(report, nodeId), [report, nodeId]);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const linkJumpRef = useRef(false);
@@ -183,8 +186,6 @@ export function PresentationMode({
 
   const { node, familyLabel, kindCaption, incoming, outgoing, configuration } = step;
   const station = frame?.stations.find((candidate) => candidate.id === node.id) ?? null;
-  const metrics = report === null ? null : stationMetrics(report, node.id);
-  const series = report === null ? null : stationSeries(report, node.id);
 
   const accent = {
     "--present-accent": `var(${kindColorVar(node.kind)})`,

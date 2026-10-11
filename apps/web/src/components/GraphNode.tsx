@@ -11,7 +11,7 @@
  */
 
 import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
-import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -94,7 +94,26 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * arrived through the node list would hide the card on every animation frame. Reading the frame here
  * keeps the canvas node list stable and the figures live.
  */
-export function GraphNode({ id, data, selected, isConnectable }: NodeProps<CanvasFlowNode>) {
+export function GraphNode(props: NodeProps<CanvasFlowNode>) {
+  const { frame, state } = useSimulation();
+  const station = frame?.stations.find((candidate) => candidate.id === props.id) ?? null;
+  const queueDepth = station?.queueDepth;
+  const busyServers = station?.busyServers;
+  const servers = station?.servers;
+  const band = station === null ? undefined : liveBand(station);
+  const lowerBound = station?.lowerBound;
+  // A moving request need not redraw a card whose visible station figures did not change.
+  const live = useMemo<NodeStateSummary | undefined>(() =>
+    queueDepth === undefined || busyServers === undefined || servers === undefined || band === undefined || lowerBound === undefined
+      ? undefined : { queueDepth, busyServers, servers, band, lowerBound },
+  [queueDepth, busyServers, servers, band, lowerBound]);
+  return <GraphNodeCard {...props} live={live} bottleneck={state.bottleneckStationId === props.id} />;
+}
+
+const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnectable, live, bottleneck }: NodeProps<CanvasFlowNode> & {
+  readonly live: NodeStateSummary | undefined;
+  readonly bottleneck: boolean;
+}) {
   const [renaming, setRenaming] = useState(false);
   useEffect(() => {
     if (!selected || data.onRename === undefined) return;
@@ -106,21 +125,6 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
     window.addEventListener("keydown", rename);
     return () => window.removeEventListener("keydown", rename);
   }, [selected, data.onRename]);
-  const { frame, state: simulationState } = useSimulation();
-  const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
-  const live: NodeStateSummary | undefined =
-    station === null
-      ? undefined
-      : {
-          queueDepth: station.queueDepth,
-          busyServers: station.busyServers,
-          servers: station.servers,
-          band: liveBand(station),
-          // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
-          lowerBound: station.lowerBound,
-        };
-  const bottleneck = simulationState.bottleneckStationId === id;
-
   const zoom = useStore((state) => state.transform[2]);
   const connectionFrom = useStore((state) => state.connection.fromNode?.id ?? state.connectionClickStartHandle?.nodeId ?? null);
   const connectionFromType = useStore((state) => state.connection.fromHandle?.type ?? state.connectionClickStartHandle?.type ?? null);
@@ -184,4 +188,4 @@ export function GraphNode({ id, data, selected, isConnectable }: NodeProps<Canva
       <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Outgoing connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
     </div>
   );
-}
+});
