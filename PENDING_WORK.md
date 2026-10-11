@@ -6,7 +6,7 @@
 
 ## Active work
 
-No remaining implementation item in this scoped queue. User visual acceptance remains unknown.
+- Repair shared-layout regressions found by main CI38154754021: overview label scale, playback/menu/ribbon collisions and mode-switch fit. Confirm current journeys before closing this queue.
 
 ## Deferred by user2026-10-11
 
