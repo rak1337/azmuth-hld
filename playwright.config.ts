@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 // Timing gates need exclusive browser CPU, rather than measuring another journey's contention.
 // The same five tests and their thresholds run after the functional journeys, one at a time.
-const measuredJourneys = /records a frame rate|the frame rate is measured, not assumed.*records a reading|perceived smoothness/;
+export const measuredJourneys = /records a frame rate|the frame rate is measured, not assumed.*records a reading|perceived smoothness/;
 
 export default defineConfig({
   testDir: "./tests/e2e",

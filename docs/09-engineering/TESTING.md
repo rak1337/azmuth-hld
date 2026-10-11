@@ -42,3 +42,7 @@ Contract tests cover serialization/errors; simulation tests cover analytic cases
 ## Browser cadence — 2026-10-06 user direction
 
 Run broad browser journeys after a major change or accumulated UI milestone, not after every minor edit. For bounded minor fixes, use focused inspection of affected behavior and relevant lightweight checks. Record the last full-suite revision and current unexecuted boundary; escalate to the broad suite when navigation, shared interaction, simulation, persistence or combined changes create material regression risk. This cadence follows explicit user direction and overrides older per-minor full-suite task plans.
+
+## Workbench performance measurement
+
+`pnpm e2e` runs112 functional Chromium journeys against Vite development, then builds the web app afresh and runs the five existing timing cases serially against loopback Vite preview and the real Rust API. Timing assertions and the application frame probe are unchanged. `pnpm e2e:functional` and `pnpm e2e:performance` select those phases; `pnpm e2e:dev` retains the previous full development-server suite for diagnostics. Production timings must identify the candidate and runner; neither a passing sample nor emulation establishes actual-device behavior.
