@@ -1,6 +1,6 @@
 # Pending work
 
-**Status:** candidate d97d5c0 passed112 functional and5 production timing journeys and is technically approved for scoped integration; GitHub merge pending. Updated2026-10-11. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
+**Status:** authorized local workbench integrated in main at aaf1d58 through PR1. Reviewed product d97d5c0 passed112 functional and5 production timing journeys. Actual-device evidence and badge verification remain open. Updated2026-10-11. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
 
 **Current design direction (user2026-10-10):** Simulate’s vibrant colors with Design’s layout. Applied and browser-checked at73b52b2; preserve this baseline while completing the remaining queue.
 
@@ -10,7 +10,7 @@
 
 ## Separate project follow-ups
 
-- GitHub Pull Shark: authenticated browser and SSH access verified. Ready PR [#1](https://github.com/rak1337/azmuth-hld/pull/1) contains the accumulated Design/workbench stack. Functional browser reconciliation is complete. All five production timing cases pass at d97d5c0; unchanged thresholds and exact scoped review are recorded. A legitimate GitHub merge and badge verification remain pending. No merged PR or badge completion claimed.
+- GitHub follow-up: [PR1](https://github.com/rak1337/azmuth-hld/pull/1) merged at aaf1d58; factual integration-record reconciliation and observation of already-running assembly/main CI remain pending. Pull Shark is not displayed in the last observed achievements list; verify after legitimate useful integration. No badge completion claimed.
 
 ## Boundaries
 
