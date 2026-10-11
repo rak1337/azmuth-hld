@@ -1,3 +1,4 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 /**
  * The canvas does not clip its own drawing.
  *
@@ -34,7 +35,7 @@ const VIEWPORTS = [
   { name: "1280x720", width: 1280, height: 720 },
 ] as const;
 
-const THEMES = ["dark", "light"] as const;
+const THEMES = ["dark"] as const;
 
 /** The two architectures the template pass opens: the widest and the deepest of the six. */
 const TEMPLATES = [
@@ -69,7 +70,7 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
 async function loadTemplate(page: Page, id: string, nodes: number): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.getByTestId(`template-${id}`).click();
+  await selectReferenceTemplate(page, id);
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
   if (await apply.isVisible().catch(() => false)) {
@@ -98,7 +99,7 @@ async function measure(page: Page) {
     };
     const label = (element: Element) => (element.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 32);
 
-    const host = document.querySelector(".canvas-host");
+    const host = document.querySelector(".canvas-surface");
     const canvasRect = host === null ? null : rectOf(host);
     const pane = document.querySelector(".react-flow__pane");
     const paneStyle = pane === null ? null : getComputedStyle(pane);
@@ -273,7 +274,7 @@ test.describe("a reference architecture is not cut either", () => {
       test(`${template.id} at ${viewport.name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await loadTemplate(page, template.id, template.nodes);
-        await page.getByRole("button", { name: "Whole map" }).click();
+        await page.getByRole("button", { name: "Fit", exact: true }).click();
         await page.waitForTimeout(150);
         const measured = await measure(page);
         expect(measured.cardCount).toBe(template.nodes);

@@ -1,69 +1,65 @@
-import { expect, test } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
 
-const evidence = join(process.cwd(), "test-results", "ui-013");
-test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
+async function openVideoTemplate(page: Page) {
+  await page.getByRole("button", { name: "Components", exact: true }).click();
+  await page.getByRole("button", { name: "Templates", exact: true }).click();
+  await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
+  await expect(page.locator(".graph-node")).toHaveCount(25);
+}
 
-for (const width of [1280, 1440]) {
-  for (const theme of ["dark", "light"] as const) {
-    test(`canvas tools leave the video graph visible at ${width} ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
-      await page.goto("/");
-      await page.getByTestId("template-graph-arch-video-platform").click();
-      await expect(page.locator(".graph-node")).toHaveCount(25);
-      const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
-      if (await dismiss.isVisible()) await dismiss.click();
-      if (theme === "light") await page.getByTestId("theme-toggle").click();
-
-      const trigger = page.getByRole("button", { name: "Canvas tools" });
-      await expect(trigger).toBeVisible();
-      const triggerBox = await trigger.boundingBox();
-      expect(triggerBox).not.toBeNull();
-      expect(triggerBox!.width).toBeLessThan(150);
-      expect(triggerBox!.height).toBeLessThan(50);
-      const cards = await page.locator(".graph-node").all();
-      for (const card of cards) {
-        const box = await card.boundingBox();
-        if (!box) continue;
-        const intersects = triggerBox!.x < box.x + box.width && triggerBox!.x + triggerBox!.width > box.x &&
-          triggerBox!.y < box.y + box.height && triggerBox!.y + triggerBox!.height > box.y;
-        expect(intersects, "collapsed control must not cover a card").toBe(false);
-      }
-      await page.screenshot({ path: join(evidence, `closed-${width}-${theme}.png`) });
-      await trigger.click();
-      for (const name of ["Add component", "Arrange"]) {
-        await expect(page.getByRole("button", { name })).toBeVisible();
-      }
-      const panelBox = await page.locator(".canvas-actions__panel").boundingBox();
-      expect(panelBox).not.toBeNull();
-      for (const card of cards) {
-        const box = await card.boundingBox();
-        if (!box) continue;
-        const intersects = panelBox!.x < box.x + box.width && panelBox!.x + panelBox!.width > box.x &&
-          panelBox!.y < box.y + box.height && panelBox!.y + panelBox!.height > box.y;
-        expect(intersects, "expanded controls must not cover a card").toBe(false);
-      }
-      await page.screenshot({ path: join(evidence, `open-${width}-${theme}.png`) });
-      await page.getByRole("button", { name: "Whole map" }).click();
-      await expect(page.locator(".canvas-actions")).not.toHaveAttribute("open");
-    });
+async function expectContainedTools(page: Page) {
+  const map = (await page.locator(".canvas-map").boundingBox())!;
+  for (const selector of [".drawing-tools", ".viewport-tools"]) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(map.x);
+    expect(box.y).toBeGreaterThanOrEqual(map.y);
+    expect(box.x + box.width).toBeLessThanOrEqual(map.x + map.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height + 1);
   }
 }
 
-test("Canvas tools supports keyboard opening, Escape, and focus return", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+for (const width of [390, 760, 1280, 1440]) {
+  test(`drawing tools stay contained and preserve graph geometry at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await openVideoTemplate(page);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expectContainedTools(page);
+    const positions = () => page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+    const before = await positions();
+    const camera = await page.locator(".react-flow__viewport").getAttribute("style");
+    const more = page.locator('summary[aria-label="More drawing tools"]');
+    await more.click();
+    await page.getByRole("button", { name: "Show minimap", exact: true }).click();
+    await expect(page.locator(".react-flow__minimap")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible();
+    expect(await positions()).toEqual(before);
+    await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", camera!);
+    await more.click();
+    await page.getByRole("button", { name: "Hide minimap", exact: true }).click();
+    await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Pan canvas", exact: true }).click();
+    const viewportBeforePan = await page.locator(".react-flow__viewport").getAttribute("style");
+    const map = (await page.locator(".canvas-map").boundingBox())!;
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(map.x + map.width / 2 + 40, map.y + map.height / 2 + 40, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator(".react-flow__viewport")).not.toHaveAttribute("style", viewportBeforePan!);
+    expect(await positions()).toEqual(before);
+    await expectContainedTools(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test("More drawing tools supports keyboard opening and Escape focus return", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("template-graph-arch-video-platform").click();
-  const trigger = page.getByRole("button", { name: "Canvas tools" });
-  await trigger.focus();
+  const more = page.locator('summary[aria-label="More drawing tools"]');
+  await more.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Add component" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Show minimap", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".canvas-actions")).not.toHaveAttribute("open");
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  await expect(trigger).toBeFocused();
+  await expect(page.locator(".drawing-tools__more")).not.toHaveAttribute("open");
+  await expect(more).toBeFocused();
 });

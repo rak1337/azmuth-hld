@@ -1,6 +1,9 @@
 # GRAPH-002 — Semantic validation boundary
 
-Status: **PROPOSED — not authorized, not started, no code exists.** This packet needs two decisions
+**Status:** INTEGRATED historical implementation on main; original review/authorization context is historical. No retroactive approval of original candidates; current-stack R01–R09 review applies only to 4f3c148. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+Historical packet status: **PROPOSED — not authorized, not started, no code exists.** This packet needs two decisions
 before any implementation: explicit user authorization for a new transport surface, and a Codex
 pre-code review verdict. Preparing it is allowed while coding is blocked; building it is not.
 Release: R0; milestone M0.2 (finishing it); priority P0.

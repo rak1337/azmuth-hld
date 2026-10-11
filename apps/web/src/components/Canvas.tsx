@@ -1,4 +1,8 @@
-import { familyOf, FAMILY_LABELS } from "../graph/families";
+import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
+import { allowedRelationships } from "../graph/matrix";
+import { QuickAdd } from "./QuickAdd";
+import { DesignTools, type DrawingTool } from "./DesignTools";
+import { NODE_FAMILIES, FAMILY_MEMBERS, NODE_KIND_ICONS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
 import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
@@ -27,9 +31,13 @@ import { overlappingCardPairs } from "../graph/overlap";
 
 import {
   Controls,
+  ConnectionLineType,
   MiniMap,
   ReactFlow,
   useReactFlow,
+  useStoreApi,
+  useStore,
+  useViewport,
   ViewportPortal,
   type Connection,
   type Edge as FlowEdge,
@@ -38,7 +46,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -57,9 +65,9 @@ import {
   reanchorViewport,
   type CanvasSize,
 } from "../graph/fit";
-import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
+import { configurationBadge, relationshipLabel, NODE_KIND_LABELS, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
-import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, tieredLayout } from "../graph/layout";
+import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
@@ -71,10 +79,10 @@ import { TemplateList } from "./TemplatePicker";
 /**
  * Where the presented component sits vertically in the canvas: above the presentation panel.
  *
- * The compact workbench puts the presentation card higher than the old two-region shell did. At 0.18,
- * the example's cards clear that panel throughout the walk at 1440 × 900.
+ * Keep the readable 1× card above the panel at both supported desktop heights.
+ * At 0.12 the 1280×720 reference retains clearance without clipping its top.
  */
-const PRESENTED_VIEWPORT_SHARE = 0.18;
+const PRESENTED_VIEWPORT_SHARE = 0.12;
 
 /** Defined once: a new object every render would remount every node. */
 const nodeTypes = { workbench: GraphNode };
@@ -113,10 +121,22 @@ export interface CanvasProps {
   readonly layout: Readonly<Record<NodeId, Point>>;
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
+  readonly namingNewComponent?: boolean;
+  readonly onRenameNode?: (id: NodeId, label: string, finishAdding: boolean) => void;
+  readonly onInspectNode?: (id: NodeId) => void;
+  readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
+  readonly onMoveNodes?: (positions: Readonly<Record<NodeId, Point>>) => void;
   /** Called with the chosen relationship, or with `null` when the pair permits none. */
+  readonly canConnect?: (source: NodeId, target: NodeId) => boolean;
+  readonly onExtend?: (source: NodeId, kind: NodeKind, point: Point, reverse?: boolean) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onAddNode: () => void;
+  readonly onUndo?: () => void;
+  readonly onRedo?: () => void;
+  readonly undoAvailable?: boolean;
+  readonly redoAvailable?: boolean;
+  readonly onPlaceNode?: (kind: NodeKind, position: Point) => void;
   readonly onLoadExample: () => void;
   /** Opens a reference architecture, after the authoritative validator accepted it. */
   readonly onOpenTemplate: (graph: Graph, label: string) => void;
@@ -125,7 +145,7 @@ export interface CanvasProps {
   /** Opens the existing document-derived component walk. */
   readonly onExploreComponents: () => void;
   /** Filled in on init so the palette can place a node where the user is actually looking. */
-  readonly viewportCentreRef: MutableRefObject<(() => Point) | null>;
+  readonly viewportCentreRef: MutableRefObject<(() => PlacementAnchor) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
   /** The readable entry camera used when a newly loaded system is too wide to read at overview scale. */
@@ -146,7 +166,8 @@ export interface CanvasProps {
   readonly lintByNode?: ReadonlyMap<string, readonly string[]>;
   /** Called when the reader picks a request by clicking near it, or `null` when the click missed. */
   readonly onPickRequest?: (request: number | null) => void;
-  readonly onDeleteSelection?: () => void;
+  readonly onDeleteSelection?: (selection?: Selection) => void;
+  readonly onDeleteNodes?: (ids: readonly NodeId[]) => void;
   readonly onTidy?: () => void;
   readonly onResetLayout?: () => void;
   readonly onAlign?: (command: AlignCommand, ids: readonly NodeId[]) => void;
@@ -154,6 +175,8 @@ export interface CanvasProps {
   readonly nearestRequestRef?: MutableRefObject<(() => number | null) | null>;
   /** The selection overlay, positioned against the selected card. */
   readonly selectionOverlay?: ReactNode;
+  readonly dockSelection?: boolean;
+  readonly libraryOpen?: boolean;
 }
 
 /**
@@ -184,6 +207,45 @@ function OverlayAnchor({ children }: { readonly children: ReactNode }) {
   return children === undefined ? null : <div className="selection-anchor">{children}</div>;
 }
 
+/** Keep overview captions readable without rescaling the drawing or its fit bounds. */
+function GroupDecorations({ children }: { readonly children: ReactNode }) {
+  const { zoom } = useViewport();
+  const scale = Math.max(1, Math.min(2.1, 1 / zoom));
+  return <div className="canvas-groups" aria-hidden="true" style={{
+    "--group-label-scale": scale,
+    "--group-heading-room": `${GROUP_TOP_INSET}px`,
+  } as CSSProperties}>{children}</div>;
+}
+
+/** A live view control, subscribed to React Flow rather than a second zoom state. */
+function ViewportTools({ onFit }: { readonly onFit: () => void }) {
+  const flow = useReactFlow();
+  const { zoom } = useViewport();
+  const store = useStoreApi();
+  const connectable = useStore(state => state.nodesConnectable);
+  useEffect(() => {
+    if (!connectable) { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); }
+  }, [connectable, store]);
+  useEffect(() => {
+    const cancel = () => { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); };
+    const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
+    const pointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(".react-flow__handle") && store.getState().connectionClickStartHandle !== null) cancel();
+    };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("pointerdown", pointerDown);
+    window.addEventListener("blur", cancel);
+    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("pointerdown", pointerDown); window.removeEventListener("blur", cancel); };
+  }, [store]);
+  return <div className="viewport-tools nopan nodrag" role="group" aria-label="Zoom">
+    <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>−</button>
+    <span className="viewport-tools__percentage" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
+    <button type="button" aria-label="Zoom in" onClick={() => { void flow.zoomIn({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>+</button>
+    <span className="viewport-tools__divider" />
+    <button type="button" onClick={onFit} title="Fit the whole diagram">Fit</button>
+  </div>;
+}
+
 /** The canvas region. */
 export function Canvas({
   nodes,
@@ -191,9 +253,20 @@ export function Canvas({
   layout,
   selection,
   onSelect,
+  namingNewComponent = false,
+  onRenameNode,
+  onInspectNode,
+  onInspectEdge,
   onMoveNode,
+  onMoveNodes,
+  onExtend,
   onConnect,
-  onAddNode,
+  canConnect,
+  onUndo,
+  onRedo,
+  undoAvailable = false,
+  redoAvailable = false,
+  onPlaceNode,
   onLoadExample,
   onOpenTemplate,
   onOpenPalette,
@@ -207,16 +280,27 @@ export function Canvas({
   lintByNode,
   onPickRequest,
   onDeleteSelection,
+  onDeleteNodes,
   onTidy,
   onResetLayout,
   onAlign,
   nearestRequestRef,
   selectionOverlay,
+  dockSelection = false,
+  libraryOpen = false,
 }: CanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
+  const [showMapAids, setShowMapAids] = useState(false);
+  const [drawingTool, setDrawingTool] = useState<DrawingTool>("select");
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
+  const shiftSelectionRef = useRef<readonly NodeId[] | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
+  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId; reverse?: boolean } | null>(null);
+  const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { setQuickAdd(null); }, [dockSelection, drawingTool]);
+  const [groupSelection, setGroupSelection] = useState<readonly NodeId[] | null>(null);
+  useEffect(() => { setGroupSelection(null); }, [selection, dockSelection]);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   /**
    * The viewport this canvas last set, and whether the reader has moved it since.
@@ -233,6 +317,46 @@ export function Canvas({
     | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
     | null
   >(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (menu === null || contextMenuRef.current === null || hostRef.current === null) return;
+    const element = contextMenuRef.current;
+    const clamp = () => {
+      const host = hostRef.current?.getBoundingClientRect();
+      if (host === undefined) return;
+      const box = element.getBoundingClientRect();
+      const x = Math.max(8, Math.min(menu.x, host.width - box.width - 8));
+      const y = Math.max(8, Math.min(menu.y, host.height - box.height - 8));
+      element.style.transform = `translate(${x - menu.x}px, ${y - menu.y}px)`;
+    };
+    clamp();
+    const observer = new ResizeObserver(clamp);
+    observer.observe(hostRef.current); observer.observe(element);
+    return () => observer.disconnect();
+  }, [menu]);
+  useEffect(() => {
+    if (menu === null) return;
+    contextMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const dismiss = (event: PointerEvent) => { if (event.target instanceof Element && !contextMenuRef.current?.contains(event.target)) setMenu(null); };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [menu]);
+  const [wirePicker, setWirePicker] = useState<{ ids: string[]; x: number; y: number; restoreId: string } | null>(null);
+  const wirePickerRef = useRef<HTMLDivElement>(null);
+  const closeWirePicker = useCallback((id: string) => {
+    setWirePicker(null);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => hostRef.current?.querySelector<HTMLElement>(`.react-flow__edge[data-id="${CSS.escape(id)}"]`)?.focus()));
+  }, []);
+  useEffect(() => { if (wirePicker !== null) wirePickerRef.current?.querySelector<HTMLButtonElement>(".wire-picker__list button")?.focus(); }, [wirePicker]);
+  useEffect(() => { setWirePicker(null); }, [dockSelection, edges, layout]);
+  useEffect(() => {
+    if (wirePicker === null) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && !wirePickerRef.current?.contains(event.target)) setWirePicker(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [wirePicker]);
   const [showAllLinks, setShowAllLinks] = useState(false);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [explorerStart, setExplorerStart] = useState("");
@@ -240,12 +364,20 @@ export function Canvas({
   const explorerTriggerRef = useRef<HTMLButtonElement>(null);
   const closeExplorer = useCallback(() => {
     setExplorerOpen(false);
-    window.requestAnimationFrame(() => explorerTriggerRef.current?.focus());
-  }, []);
+    window.requestAnimationFrame(() => {
+      if (dockSelection) hostRef.current?.closest(".canvas-host")?.querySelector<HTMLElement>('summary[aria-label="More drawing tools"]')?.focus();
+      else actionsRef.current?.querySelector("summary")?.focus();
+    });
+  }, [dockSelection]);
   const validStart = nodes.some((node) => node.id === explorerStart) ? explorerStart : (nodes[0]?.id ?? "");
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
   const explorerAvailable = traffic === null && presentedNodeId === null;
+  const inspectorVisible = dockSelection && selectionOverlay !== undefined && selectionOverlay !== null;
+  const explorerVisible = explorerOpen && explorerAvailable && nodes.length > 0;
+  useEffect(() => {
+    if (!dockSelection || inspectorVisible) setExplorerOpen(false);
+  }, [dockSelection, inspectorVisible]);
   const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
   const explorerNodeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.nodeIds ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
 
@@ -289,7 +421,7 @@ export function Canvas({
    * on React Flow having measured the cards yet: calling it in the frame a document lands is exact, not
    * approximate. `graph/fit.ts` holds the policy; the numbers are asserted in `fit.test.ts`.
    */
-  const routes = useMemo(() => readableRoutes(edges, layout), [edges, layout]);
+  const routes = useMemo(() => readableRoutes(edges, layout, undefined, dockSelection ? "compact" : "crossings"), [edges, layout, dockSelection]);
   const overlapPairs = useMemo(() => overlappingCardPairs(nodes.map((node) => node.id), layout), [nodes, layout]);
 
   const needsReadingView = useCallback(() => {
@@ -307,7 +439,8 @@ export function Canvas({
     userMovedViewportRef.current = true;
     applyViewport({
       x: FIT_PADDING_PX - bounds.x,
-      y: FIT_PADDING_PX - bounds.y,
+      // Reading starts above family headings as well as the cards they identify.
+      y: FIT_PADDING_PX + GROUP_TOP_INSET - bounds.y,
       zoom: 1,
     });
   }, [applyViewport, layout]);
@@ -333,18 +466,109 @@ export function Canvas({
         { x: a.x + NODE_WIDTH, y: a.y + NODE_HEIGHT / 2 }, { x: b.x, y: b.y + NODE_HEIGHT / 2 }, route);
     });
     const left = Math.min(bounds.x - 16, ...vertices.map(p => p.x));
-    const top = Math.min(bounds.y - 40, ...vertices.map(p => p.y));
+    const top = Math.min(bounds.y - (dockSelection ? 16 : GROUP_TOP_INSET), ...vertices.map(p => p.y));
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    applyViewport(fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
-      { width: rect.width, height: rect.height }));
-  }, [applyViewport, layout, edges, routes]);
+    const inset = dockSelection && libraryOpen && rect.width > 700 ? 280 : 0;
+    const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
+      { width: Math.max(200, rect.width - inset), height: rect.height - (dockSelection ? 100 : 0) });
+    applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 20 : 0) });
+  }, [applyViewport, layout, edges, routes, dockSelection, libraryOpen]);
+
+  const previousDrawerInsetRef = useRef(0);
+  const libraryOpenRef = useRef(libraryOpen);
+  useEffect(() => {
+    libraryOpenRef.current = libraryOpen;
+    const host = hostRef.current, instance = instanceRef.current;
+    if (!dockSelection || host === null || instance === null) return;
+    const inset = libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    const delta = (inset - previousDrawerInsetRef.current) / 2;
+    previousDrawerInsetRef.current = inset;
+    if (delta !== 0) {
+      const viewport = instance.getViewport();
+      let x = viewport.x + delta;
+      const at = selection?.kind === "node" ? layout[selection.id] : undefined;
+      if (inset > 0 && at !== undefined && NODE_WIDTH * viewport.zoom < host.clientWidth - inset - 48) {
+        const screenX = at.x * viewport.zoom + x;
+        x += Math.max(inset + 24, Math.min(screenX, host.clientWidth - NODE_WIDTH * viewport.zoom - 24)) - screenX;
+      }
+      applyViewport({ ...viewport, x });
+    }
+  }, [libraryOpen, dockSelection, applyViewport, selection, layout]);
+
+  const focusSelection = useCallback(() => {
+    const host = hostRef.current;
+    if (host === null || (dockSelection && groupSelection !== null ? groupSelection.length === 0 : selection === null)) return;
+    userMovedViewportRef.current = true;
+    const inset = dockSelection && libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    if (groupSelection !== null && groupSelection.length > 0) {
+      const points = groupSelection.flatMap(id => layout[id] === undefined ? [] : [layout[id]!]);
+      const bounds = contentBounds(points);
+      if (bounds !== null) {
+        const fitted = fitViewport(bounds, { width: Math.max(200, host.clientWidth - inset), height: host.clientHeight - 100 });
+        applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + 20 });
+      }
+      return;
+    }
+    if (selection === null) return;
+    if (selection.kind === "node") {
+      const at = layout[selection.id];
+      if (at === undefined) return;
+      applyViewport({ x: (host.clientWidth + inset) / 2 - at.x - NODE_WIDTH / 2,
+        y: host.clientHeight * .45 - at.y - NODE_HEIGHT / 2, zoom: 1 });
+    } else {
+      const edge = edges.find(candidate => candidate.id === selection.id);
+      if (edge === undefined) return;
+      const points = [layout[edge.source], layout[edge.target]].filter((point): point is Point => point !== undefined);
+      const bounds = contentBounds(points);
+      if (bounds === null) return;
+      const fitted = fitViewport(bounds, { width: Math.max(200, host.clientWidth - inset), height: host.clientHeight - 100 });
+      applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + 40 });
+    }
+  }, [selection, groupSelection, layout, edges, dockSelection, libraryOpen, applyViewport]);
+
+  const heldToolRef = useRef<DrawingTool | null>(null);
+  useEffect(() => {
+    if (!dockSelection) return;
+    const keyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('[role="dialog"]') !== null ||
+          (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+      if (event.code === "Space" && !(target instanceof Element && target.closest('button, summary, [role="button"]'))) {
+        event.preventDefault();
+        if (!event.repeat) { heldToolRef.current = drawingTool; setDrawingTool("pan"); }
+      } else if (event.key.toLowerCase() === "v") setDrawingTool("select");
+      else if (event.key.toLowerCase() === "h") setDrawingTool("pan");
+      else if (event.key === "Escape") setGroupSelection(null);
+      else if (event.key.toLowerCase() === "n" && drawingTool === "select" && onPlaceNode !== undefined) {
+        const rect = hostRef.current?.getBoundingClientRect();
+        if (rect === undefined || instanceRef.current === null) return;
+        event.preventDefault();
+        const pointer = pointerRef.current;
+        const x = pointer !== null && pointer.x >= rect.x && pointer.x <= rect.right ? pointer.x : rect.x + rect.width / 2;
+        const y = pointer !== null && pointer.y >= rect.y && pointer.y <= rect.bottom ? pointer.y : rect.y + rect.height / 2;
+        const at = instanceRef.current.screenToFlowPosition({ x, y });
+        const inset = libraryOpenRef.current && rect.width > 700 ? 280 : 0;
+        const corner = instanceRef.current.screenToFlowPosition({ x: rect.x + inset + 16, y: rect.y + 16 });
+        const far = instanceRef.current.screenToFlowPosition({ x: rect.right - 16, y: rect.bottom - 100 });
+        const point = vacantCardPosition({ x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, Object.values(layout), { left: corner.x, top: corner.y, right: far.x, bottom: far.y });
+        setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, x - rect.x)), y: Math.max(8, Math.min(rect.height - 366, y - rect.y)), point });
+      }
+      else if (event.key.toLowerCase() === "f") { event.preventDefault(); focusSelection(); }
+    };
+    const keyUp = (event: KeyboardEvent) => { if (event.code === "Space" && heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
+    const blur = () => { if (heldToolRef.current !== null) { setDrawingTool(heldToolRef.current); heldToolRef.current = null; } };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", blur); };
+  }, [dockSelection, drawingTool, focusSelection, onPlaceNode, layout]);
 
   const applyEntryView = useCallback(() => {
-    if (needsReadingView()) applyReadingView();
-    else applyFit();
-  }, [needsReadingView, applyReadingView, applyFit]);
+    // Establish the whole system first; reading and component exploration are explicit actions.
+    applyFit();
+  }, [applyFit]);
 
   // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
   const applyFitRef = useRef<(() => void) | null>(null);
@@ -364,12 +588,18 @@ export function Canvas({
    * the fit is redone for the new box; once the reader has moved the view themselves it is re-anchored
    * around the canvas centre instead, so their zoom and their subject survive the resize.
    */
+  const applyPresentationRef = useRef<(() => void) | null>(null);
+  const observedCanvasSizeRef = useRef<CanvasSize | null>(null);
+  const savedPresentationSizeRef = useRef<CanvasSize | null>(null);
+  const restoredPresentationRef = useRef<{ viewport: Viewport; size: CanvasSize } | null>(null);
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) {
       return;
     }
-    let previous: CanvasSize = { width: 0, height: 0 };
+    // Mode changes replace this observer while retaining the same canvas and viewport.
+    // Keep its last measured size so Design → Simulate is handled as a real resize.
+    let previous: CanvasSize = observedCanvasSizeRef.current ?? { width: 0, height: 0 };
     const observer = new ResizeObserver(() => {
       const next: CanvasSize = { width: host.clientWidth, height: host.clientHeight };
       if (next.width === previous.width && next.height === previous.height) {
@@ -377,6 +607,10 @@ export function Canvas({
       }
       const before = previous;
       previous = next;
+      observedCanvasSizeRef.current = next;
+      const drawerInset = dockSelection && libraryOpenRef.current && next.width > 700 ? 280 : 0;
+      const drawerDelta = (drawerInset - previousDrawerInsetRef.current) / 2;
+      previousDrawerInsetRef.current = drawerInset;
       // The first observation has no prior canvas centre to preserve. Reanchoring from 0×0
       // would move a just-applied reading camera into the lower right corner.
       if (before.width <= 0 || before.height <= 0) return;
@@ -384,17 +618,43 @@ export function Canvas({
       if (instance === null) {
         return;
       }
+      const restored = restoredPresentationRef.current;
+      restoredPresentationRef.current = null;
+      if (restored !== null && restored.size.width === next.width && restored.size.height === next.height) {
+        applyViewport(restored.viewport);
+        return;
+      }
+      if (applyPresentationRef.current !== null) {
+        applyPresentationRef.current();
+        return;
+      }
       if (!userMovedViewportRef.current) {
         applyFitRef.current?.();
         return;
       }
-      applyViewport(reanchorViewport(instance.getViewport(), before, next));
+      const anchored = { ...reanchorViewport(instance.getViewport(), before, next) };
+      anchored.x += drawerDelta;
+      if (host.closest(".canvas-host")?.getAttribute("data-inspector") === "open" &&
+          (next.width < before.width || next.height < before.height)) {
+        const selectedId = host.querySelector<HTMLElement>(".react-flow__node.selected")?.dataset.id;
+        const selected = selectedId === undefined ? undefined : instance.getNode(selectedId);
+        if (selected !== undefined) {
+          const gutter = Number.parseFloat(getComputedStyle(host).getPropertyValue("--space-3")) || 0;
+          const width = (selected.measured?.width ?? NODE_WIDTH) * anchored.zoom;
+          const height = (selected.measured?.height ?? NODE_HEIGHT) * anchored.zoom;
+          const x = selected.position.x * anchored.zoom + anchored.x;
+          const y = selected.position.y * anchored.zoom + anchored.y;
+          if (width + gutter * 2 <= next.width) anchored.x += Math.max(gutter, Math.min(x, next.width - width - gutter)) - x;
+          if (height + gutter * 2 <= next.height) anchored.y += Math.max(gutter, Math.min(y, next.height - height - gutter)) - y;
+        }
+      }
+      applyViewport(anchored);
     });
     observer.observe(host);
     return () => {
       observer.disconnect();
     };
-  }, [applyViewport]);
+  }, [applyViewport, dockSelection]);
 
   /**
    * The canvas nodes.
@@ -412,6 +672,24 @@ export function Canvas({
    * run is playing.
    */
   const followed = traffic?.pathStationIds ?? null;
+  const neighborhood = useMemo(() => {
+    const ids = new Set<NodeId>();
+    if (!dockSelection) return ids;
+    if (groupSelection !== null) {
+      for (const id of groupSelection) ids.add(id);
+      for (const edge of edges) if (groupSelection.includes(edge.source) || groupSelection.includes(edge.target)) { ids.add(edge.source); ids.add(edge.target); }
+      return ids;
+    }
+    if (selection === null) return ids;
+    if (selection.kind === "node") {
+      ids.add(selection.id);
+      for (const edge of edges) if (edge.source === selection.id || edge.target === selection.id) { ids.add(edge.source); ids.add(edge.target); }
+    } else {
+      const edge = edges.find(candidate => candidate.id === selection.id);
+      if (edge !== undefined) { ids.add(edge.source); ids.add(edge.target); }
+    }
+    return ids;
+  }, [dockSelection, selection, edges, groupSelection]);
   const flowNodes = useMemo<CanvasFlowNode[]>(
     () =>
       nodes.map((node, index) => ({
@@ -423,16 +701,20 @@ export function Canvas({
         height: NODE_HEIGHT,
         data: {
           label: node.label,
+          naming: namingNewComponent && selection?.kind === "node" && selection.id === node.id,
+          onRename: dockSelection ? onRenameNode : undefined,
+          onConfigure: dockSelection ? onInspectNode : undefined,
+          canConnect: dockSelection ? canConnect : undefined,
           kind: node.kind,
           badge: configurationBadge(node),
           bottleneck: bottleneckStationId === node.id,
           dimmed: followed === null ? false : !followed.has(node.id),
-          connectionMuted: explorerNodeIds.size > 0 && !explorerNodeIds.has(node.id),
+          connectionMuted: explorerNodeIds.size > 0 ? !explorerNodeIds.has(node.id) : neighborhood.size > 0 && !neighborhood.has(node.id),
           lint: lintByNode?.get(node.id) ?? [],
         },
-        selected: selection?.kind === "node" && selection.id === node.id,
+        selected: dockSelection && groupSelection !== null ? groupSelection.includes(node.id) : selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds],
+    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection, canConnect, groupSelection],
   );
 
   /**
@@ -442,7 +724,7 @@ export function Canvas({
    * is derived from the document rather than read from the dragged positions. The positions themselves
    * stay the editor's, which is what makes a manual drag win.
    */
-  const tiers = useMemo(() => tieredLayout(nodes, edges), [nodes, edges]);
+  const compositionGroups = useMemo(() => COMPOSITION_AREAS.map(area => ({ area, ids: nodes.filter(node => compositionArea(node) === area).map(node => node.id) })), [nodes]);
 
   /**
    * The relationships touching the presented component, so the spotlight can keep them lit.
@@ -469,53 +751,67 @@ export function Canvas({
    * The presentation card is a panel over the bottom of the canvas, and a first version of this left five of
    * the example's eight components partly behind it — one of them entirely. So the viewport pans to bring the
    * presented component into the upper third as the walk advances, and pans back to where the user was when
-   * the walk ends. The zoom is not touched: the graph stays the same size, so stepping does not rescale the
-   * architecture under the reader.
+   * the walk ends. Overview zoom is raised to 1× so the focused card is readable; larger user zoom is
+   * retained. Stepping keeps this readable scale, and exiting restores the original pan and zoom.
    *
    * A pan is a viewport change, not a document change, and it never re-enters the node list, so no card is
    * re-measured for it.
    */
   const savedViewportRef = useRef<Viewport | null>(null);
   useEffect(() => {
-    const instance = instanceRef.current;
-    if (instance === null) {
-      return;
-    }
-    // Snapping rather than animating is what reduced motion asks for, and it is read here rather than passed
-    // in so the effect has no dependency that changes per frame.
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 0 : 200;
-
-    if (presentedNodeId === null) {
-      const saved = savedViewportRef.current;
-      savedViewportRef.current = null;
-      if (saved !== null) {
-        applyViewport(saved, duration);
+    const positionPresented = () => {
+      const instance = instanceRef.current;
+      if (instance === null) {
+        return;
       }
-      return;
-    }
+      // Snapping rather than animating is what reduced motion asks for, and it is read here rather than passed
+      // in so the effect has no dependency that changes per frame.
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reduced ? 0 : 200;
 
-    const rect = hostRef.current?.getBoundingClientRect();
-    const node = instance.getNode(presentedNodeId);
-    if (rect === undefined || node === undefined) {
-      return;
-    }
-    if (savedViewportRef.current === null) {
-      savedViewportRef.current = instance.getViewport();
-    }
-    const viewport = instance.getViewport();
-    const width = node.measured?.width ?? NODE_WIDTH;
-    const height = node.measured?.height ?? NODE_HEIGHT;
-    const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
-    applyViewport(
-      {
-        x: rect.width / 2 - centre.x * viewport.zoom,
-        // Above the presentation card, while retaining the current zoom.
-        y: rect.height * PRESENTED_VIEWPORT_SHARE - centre.y * viewport.zoom,
-        zoom: viewport.zoom,
-      },
-      duration,
-    );
+      if (presentedNodeId === null) {
+        const saved = savedViewportRef.current;
+        savedViewportRef.current = null;
+        if (saved !== null) {
+          const size = savedPresentationSizeRef.current;
+          if (size !== null) restoredPresentationRef.current = { viewport: saved, size };
+          savedPresentationSizeRef.current = null;
+          applyViewport(saved, duration);
+        }
+        return;
+      }
+
+      const rect = hostRef.current?.getBoundingClientRect();
+      const node = instance.getNode(presentedNodeId);
+      if (rect === undefined || node === undefined) {
+        return;
+      }
+      if (savedViewportRef.current === null) {
+        restoredPresentationRef.current = null;
+        savedViewportRef.current = instance.getViewport();
+        savedPresentationSizeRef.current = observedCanvasSizeRef.current;
+      }
+      const viewport = instance.getViewport();
+      const zoom = Math.max(1, viewport.zoom);
+      const width = node.measured?.width ?? NODE_WIDTH;
+      const height = node.measured?.height ?? NODE_HEIGHT;
+      const centre = { x: node.position.x + width / 2, y: node.position.y + height / 2 };
+      const panel = hostRef.current?.closest(".app")?.querySelector(".present")?.getBoundingClientRect();
+      const lowerEdge = Math.min(rect.bottom, panel === undefined ? rect.bottom : panel.top - 16);
+      const screenCentreY = Math.max(height * zoom / 2 + 8,
+        Math.min(rect.height * PRESENTED_VIEWPORT_SHARE, lowerEdge - rect.top - height * zoom / 2 - 8));
+      applyViewport(
+        {
+          x: rect.width / 2 - centre.x * zoom,
+          // Above the presentation card, at a readable scale.
+          y: screenCentreY - centre.y * zoom,
+          zoom,
+        },
+        duration,
+      );
+    };
+    applyPresentationRef.current = presentedNodeId === null ? null : positionPresented;
+    positionPresented();
   }, [presentedNodeId]);
 
   /**
@@ -559,8 +855,9 @@ export function Canvas({
         data: {
           route: routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
           label: relationshipLabel(edge.relationship),
-          focused: explorerEdgeIds.has(edge.id) || (selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
-          contextMuted: followed === null && (explorerEdgeIds.size > 0
+          quietLabels: dockSelection,
+          focused: explorerEdgeIds.has(edge.id) || (dockSelection && groupSelection !== null ? groupSelection.includes(edge.source) || groupSelection.includes(edge.target) : false) || ((!dockSelection || groupSelection === null) && selection?.kind === "node" && (selection.id === edge.source || selection.id === edge.target)),
+          contextMuted: followed === null && (dockSelection && groupSelection !== null ? groupSelection.length > 0 && !groupSelection.includes(edge.source) && !groupSelection.includes(edge.target) : explorerEdgeIds.size > 0
             ? !explorerEdgeIds.has(edge.id)
             : selection !== null && (selection.kind === "node"
               ? selection.id !== edge.source && selection.id !== edge.target
@@ -568,7 +865,7 @@ export function Canvas({
           dimmed: followed === null ? false : !(followed.has(edge.source) && followed.has(edge.target)),
         } satisfies GraphEdgeRoute,
       })),
-    [edges, routes, selection, followed, explorerEdgeIds],
+    [edges, routes, selection, followed, explorerEdgeIds, dockSelection, groupSelection],
   );
 
   /**
@@ -596,7 +893,7 @@ export function Canvas({
       const rect = hostRef.current?.getBoundingClientRect();
       const origin =
         pointer ??
-        (rect === undefined ? null : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        (rect === undefined ? null : { x: rect.x + (rect.width + (dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0)) / 2, y: rect.y + rect.height / 2 });
       if (origin === null) {
         return null;
       }
@@ -615,19 +912,165 @@ export function Canvas({
     return kind === "" ? "var(--color-border-strong)" : `var(${kindColorVar(kind as NodeKind)})`;
   };
 
+  const pickWire = (event: { clientX: number; clientY: number }, id: string) => {
+    const instance = instanceRef.current;
+    if (!dockSelection || instance === null) { onSelect({ kind: "edge", id }); return; }
+    const at = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const tolerance = 6 / instance.getViewport().zoom;
+    const candidates = edges.filter(edge => {
+      const source = layout[edge.source], target = layout[edge.target], route = routes.get(edge.id);
+      if (source === undefined || target === undefined || route === undefined) return false;
+      const points = orthogonalPoints({ x: source.x + NODE_WIDTH, y: source.y + NODE_HEIGHT / 2 },
+        { x: target.x, y: target.y + NODE_HEIGHT / 2 }, route);
+      return points.some((point, index) => {
+        const next = points[index + 1];
+        if (next === undefined) return false;
+        const x = Math.max(Math.min(point.x, next.x), Math.min(at.x, Math.max(point.x, next.x)));
+        const y = Math.max(Math.min(point.y, next.y), Math.min(at.y, Math.max(point.y, next.y)));
+        return Math.hypot(at.x - x, at.y - y) <= tolerance;
+      });
+    });
+    if (candidates.length < 2) { setWirePicker(null); onSelect({ kind: "edge", id }); return; }
+    setWirePicker({ ids: candidates.map(edge => edge.id), restoreId: id,
+      x: Math.min(event.clientX + 12, Math.max(8, window.innerWidth - 328)),
+      y: Math.min(event.clientY + 12, Math.max(8, window.innerHeight - 300)) });
+  };
+
   return (
     <div
       className="canvas-host"
       data-testid="canvas-host"
+      onPointerDownCapture={event => {
+        if (dockSelection && event.shiftKey && event.target instanceof Element && event.target.closest(".react-flow__node")) shiftSelectionRef.current = groupSelection ?? (selection?.kind === "node" ? [selection.id] : []);
+        else shiftSelectionRef.current = null;
+      }}
+      onKeyDownCapture={(event) => {
+        if (!dockSelection || !(event.target instanceof Element)) return;
+        if ((event.key === "Delete" || event.key === "Backspace") && !event.target.closest('input, textarea, select, [contenteditable="true"], button, summary, [role="dialog"], [role="menu"], [role="toolbar"]') && groupSelection !== null && groupSelection.length > 0 && onDeleteNodes !== undefined) {
+          event.preventDefault(); event.stopPropagation(); onDeleteNodes(groupSelection); setGroupSelection(null); return;
+        }
+        if (drawingTool === "select" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], .drawing-tools, .group-tools')) {
+          const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+          const ids = groupSelection ?? (selection?.kind === "node" ? [selection.id] : []);
+          if (direction !== undefined && ids.length > 0) {
+            event.preventDefault(); event.stopPropagation();
+            const distance = event.shiftKey ? 64 : 16;
+            const positions = Object.fromEntries(ids.flatMap(id => layout[id] === undefined ? [] : [[id, { x: layout[id]!.x + direction[0]! * distance, y: layout[id]!.y + direction[1]! * distance }]]));
+            if (ids.length > 1 && onMoveNodes !== undefined) onMoveNodes(positions);
+            else ids.forEach(id => { if (positions[id] !== undefined) onMoveNode(id, positions[id]!); });
+            return;
+          }
+        }
+        const edge = (event.target as Element).closest(".react-flow__edge");
+        const id = edge?.getAttribute("data-id");
+        if (id !== null && id !== undefined && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault(); event.stopPropagation(); onSelect({ kind: "edge", id }); closeWirePicker(id);
+        }
+      }}
       /*
        * Lets the canvas's own empty state or the presentation spotlight take precedence over the run
        * overlay, which is a sibling: two prompts over the bottom of the canvas is one too many, and a
        * "run simulation" button on a document with no components is an affordance that cannot work.
        */
+      data-drawing-tool={dockSelection ? drawingTool : undefined}
       data-document={nodes.length === 0 ? "empty" : "loaded"}
-      data-links={needsReadingView() && !showAllLinks ? "quiet" : "all"}
-      ref={hostRef}
+      data-connection-view={dockSelection && showAllLinks ? "all" : "context"}
+      data-links={(needsReadingView() || (dockSelection && edges.length > 24)) && !showAllLinks ? "quiet" : "all"}
+      data-presentation={presentedNodeId === null ? undefined : "on"}
+      data-explorer={explorerVisible && !inspectorVisible ? "open" : "closed"}
+      data-inspector={inspectorVisible ? "open" : "closed"}
     >
+      <div className="canvas-workspace">
+      <div className="canvas-map">
+      {dockSelection && drawingTool === "select" && groupSelection !== null && groupSelection.length > 1 ? <div className="group-tools" role="toolbar" aria-label="Selected components">
+        <span>{groupSelection.length} selected</span>
+        <button type="button" onClick={focusSelection} title="Focus selection · F">Focus</button>
+        <details><summary>Align</summary><div>
+          {(["left", "right", "top", "bottom", "distribute-x", "distribute-y"] as const).map(command => <button key={command} type="button" aria-label={{ left: "Align left", right: "Align right", top: "Align top", bottom: "Align bottom", "distribute-x": "Space horizontally", "distribute-y": "Space vertically" }[command]} disabled={command.startsWith("distribute") && groupSelection.length < 3} onClick={event => { onAlign?.(command, groupSelection); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
+            {{ left: "Align left", right: "Align right", top: "Align top", bottom: "Align bottom", "distribute-x": "Space horizontally", "distribute-y": "Space vertically" }[command]}
+          </button>)}
+        </div></details>
+        <button type="button" aria-label="Delete selected components" title="Delete selected components" onClick={() => { onDeleteNodes?.(groupSelection); setGroupSelection(null); }}><Icon name="trash" size={14} /></button>
+        <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
+      </div> : null}
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showAllLinks={showAllLinks} onAllLinks={() => setShowAllLinks(value => !value)} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {nodes.length === 0 ? null : (
+        <details
+          className="canvas-actions"
+          ref={actionsRef}
+          onToggle={(event) => {
+            event.currentTarget.querySelector("summary")?.setAttribute("aria-expanded", String(event.currentTarget.open));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+          event.stopPropagation();
+              actionsRef.current!.open = false;
+              actionsRef.current!.querySelector("summary")?.focus();
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              event.currentTarget.open = false;
+            }
+          }}
+        >
+          <summary className="canvas-actions__trigger" role="button" aria-expanded="false" aria-controls="canvas-actions-panel">
+            <Icon name="grid" size={14} />
+            Canvas tools
+            <Icon name="chevronDown" size={13} />
+          </summary>
+          <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
+      {needsReadingView() && presentedNodeId === null ? <>
+        <Button size="sm" onClick={applyReadingView}>Read from start</Button>
+        <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
+      </> : null}
+            <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
+      {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
+        <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
+          <div className="canvas-map-nav__top">
+            <span className="canvas-map-nav__label">System map</span>
+            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); setExplorerOpen(true); }}>Connections</button> : null}
+          </div>
+          <div className="canvas-map-nav__actions">
+          </div>
+          <div className="canvas-map-nav__actions">
+            <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
+              {showAllLinks ? "Quiet links" : "Show all links"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <Button size="sm" variant={showMapAids ? "secondary" : "ghost"} aria-pressed={showMapAids} title={showMapAids ? "Hide map aids" : "Show map aids"} onClick={() => setShowMapAids((shown) => !shown)}>
+        Minimap &amp; zoom
+      </Button>
+          </div>
+        </details>
+      )}
+      <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
+      <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
+
+      </div> : null}
+      <div className="canvas-surface" data-testid="canvas-surface" ref={hostRef} tabIndex={-1}
+        onDoubleClickCapture={event => {
+          if (!dockSelection || drawingTool !== "select" || onPlaceNode === undefined || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
+          const rect = hostRef.current?.getBoundingClientRect();
+          const instance = instanceRef.current;
+          if (rect === undefined || instance === null) return;
+          event.preventDefault(); event.stopPropagation();
+          const at = instance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, event.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, event.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+        }}
+        onDragOver={(event) => { if (dockSelection && event.dataTransfer.types.includes("application/azmuth-component")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
+        onDrop={(event) => {
+          if (!dockSelection) return;
+          const kind = event.dataTransfer.getData("application/azmuth-component");
+          const known = NODE_FAMILIES.flatMap(family => FAMILY_MEMBERS[family]);
+          if (!known.includes(kind as NodeKind) || instanceRef.current === null) return;
+          event.preventDefault();
+          const point = instanceRef.current.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          onPlaceNode?.(kind as NodeKind, { x: point.x - NODE_WIDTH / 2, y: point.y - NODE_HEIGHT / 2 });
+        }}>
       {/* The arrow head is drawn once and inherits the path colour, so no colour literal is needed. */}
       <svg className="canvas-host__defs" aria-hidden="true" focusable="false">
         <defs>
@@ -652,17 +1095,30 @@ export function Canvas({
         edgeTypes={edgeTypes}
         minZoom={CANVAS_MIN_ZOOM}
         maxZoom={CANVAS_MAX_ZOOM}
-        nodesConnectable
+        nodesConnectable={!dockSelection || drawingTool === "select"}
+        elementsSelectable={!dockSelection || drawingTool === "select"}
+        connectionLineType={dockSelection ? ConnectionLineType.SmoothStep : ConnectionLineType.Bezier}
+        connectionLineStyle={dockSelection ? { stroke: "var(--color-accent)", strokeWidth: 2 } : undefined}
+        isValidConnection={connection => connection.source !== null && connection.target !== null && connection.source !== connection.target && (canConnect?.(connection.source, connection.target) ?? true)}
         deleteKeyCode={null}
         // A drawing surface without these reads as unfinished; all of them are view state.
         snapToGrid
         snapGrid={SNAP_GRID as unknown as [number, number]}
-        selectionOnDrag
-        panOnDrag={[0, 1, 2]}
+        selectionOnDrag={!dockSelection || drawingTool === "select"}
+        nodesDraggable={!dockSelection || drawingTool === "select"}
+        panOnDrag={dockSelection && drawingTool === "select" ? [1, 2] : [0, 1, 2]}
         selectionKeyCode="Shift"
         panOnScroll
         zoomOnDoubleClick={false}
         multiSelectionKeyCode="Shift"
+        onNodesChange={changes => {
+          if (!dockSelection || shiftSelectionRef.current !== null || !changes.some(change => change.type === "select")) return;
+          setGroupSelection(before => {
+            const next = new Set(before ?? (selection?.kind === "node" ? [selection.id] : []));
+            for (const change of changes) if (change.type === "select") { if (change.selected) next.add(change.id); else next.delete(change.id); }
+            return [...next];
+          });
+        }}
         onSelectionChange={({ nodes: selected }) => {
           selectedIdsRef.current = selected.map((node) => node.id);
         }}
@@ -674,10 +1130,14 @@ export function Canvas({
               return { x: 0, y: 0 };
             }
             const centre = instance.screenToFlowPosition({
-              x: rect.x + rect.width / 2,
+              x: rect.x + (rect.width + (dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0)) / 2,
               y: rect.y + rect.height / 2,
             });
+            const inset = dockSelection && libraryOpenRef.current && rect.width > 700 ? 280 : 0;
+            const corner = instance.screenToFlowPosition({ x: rect.x + inset + 16, y: rect.y + 16 });
+            const far = instance.screenToFlowPosition({ x: rect.right - 16, y: rect.bottom - 100 });
             return {
+              bounds: { left: corner.x, top: corner.y, right: far.x, bottom: far.y },
               x: Math.round(centre.x - NODE_WIDTH / 2),
               y: Math.round(centre.y - NODE_HEIGHT / 2),
             };
@@ -704,15 +1164,28 @@ export function Canvas({
           ) {
             return;
           }
+          setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
-        onNodeClick={(_event, node) => onSelect({ kind: "node", id: node.id })}
-        onEdgeClick={(_event, edge) => onSelect({ kind: "edge", id: edge.id })}
+        onNodeClick={(event, node) => {
+          if (dockSelection && drawingTool === "pan") return;
+          if (dockSelection && event.shiftKey) {
+            const ids = new Set(shiftSelectionRef.current ?? groupSelection ?? (selection?.kind === "node" ? [selection.id] : []));
+            if (ids.has(node.id)) ids.delete(node.id); else ids.add(node.id);
+            setGroupSelection([...ids]); setWirePicker(null); queueMicrotask(() => { shiftSelectionRef.current = null; }); return;
+          }
+          setGroupSelection(null); setWirePicker(null); onSelect({ kind: "node", id: node.id });
+        }}
+        onEdgeClick={(event, edge) => { if (!dockSelection || drawingTool === "select") pickWire(event, edge.id); }}
+        onEdgeDoubleClick={(_event, edge) => { if (wirePicker === null && (!dockSelection || drawingTool === "select")) onInspectEdge?.(edge.id); }}
         onPaneMouseMove={(event) => {
           pointerRef.current = { x: event.clientX, y: event.clientY };
         }}
         onPaneClick={(event) => {
+          if (dockSelection && drawingTool === "pan") return;
+          setGroupSelection(null);
           setMenu(null);
+          setWirePicker(null);
           // One click on a moving dot: hit-test the positions the overlay drew, in flow coordinates.
           if (traffic !== null && onPickRequest !== undefined) {
             const flow = instanceRef.current?.screenToFlowPosition({ x: event.clientX, y: event.clientY });
@@ -754,37 +1227,81 @@ export function Canvas({
             id: node.id,
           });
         }}
-        onNodeDragStop={(_event, node) => onMoveNode(node.id, { x: node.position.x, y: node.position.y })}
+        onNodeDragStop={(_event, node, moved) => {
+          if (moved.length > 1 && onMoveNodes !== undefined) onMoveNodes(Object.fromEntries(moved.map(item => [item.id, { x: item.position.x, y: item.position.y }])));
+          else onMoveNode(node.id, { x: node.position.x, y: node.position.y });
+        }}
+        onSelectionDragStop={(_event, moved) => {
+          const positions = Object.fromEntries(moved.map(item => [item.id, { x: item.position.x, y: item.position.y }]));
+          if (onMoveNodes !== undefined) onMoveNodes(positions);
+          else moved.forEach(item => onMoveNode(item.id, item.position));
+        }}
+        onConnectEnd={(event, connection) => {
+          if (!dockSelection || drawingTool !== "select" || onExtend === undefined || connection.isValid || connection.fromHandle === null || connection.fromNode === null || event.type === "touchcancel") return;
+          const release = "changedTouches" in event ? event.changedTouches[0] : event;
+          if (release === undefined || !Number.isFinite(release.clientX) || !Number.isFinite(release.clientY)) return;
+          const target = document.elementFromPoint(release.clientX, release.clientY);
+          if (target === null || !target.classList.contains("react-flow__pane")) return;
+          const rect = hostRef.current?.getBoundingClientRect();
+          if (rect === undefined || instanceRef.current === null) return;
+          const at = instanceRef.current.screenToFlowPosition({ x: release.clientX, y: release.clientY });
+          setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, release.clientX - rect.x)), y: Math.max(8, Math.min(rect.height - 366, release.clientY - rect.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 }, source: connection.fromNode.id, reverse: connection.fromHandle.type === "target" });
+        }}
         onConnect={(connection: Connection) => {
           if (connection.source !== null && connection.target !== null) {
             onConnect(connection.source, connection.target);
           }
         }}
       >
-        <ViewportPortal>
-          <div className="canvas-groups" aria-hidden="true">
-            {tiers.tiers.map((ids, index) => {
+        {dockSelection && quickAdd?.source !== undefined && layout[quickAdd.source] !== undefined ? <ViewportPortal>
+          <svg className="flow-extension-preview" width="1" height="1" aria-hidden="true">
+            <path markerStart={quickAdd.reverse ? "url(#azmuth-hld-arrow)" : undefined} markerEnd={quickAdd.reverse ? undefined : "url(#azmuth-hld-arrow)"} d={(() => {
+              const at = layout[quickAdd.source]!;
+              const x1 = at.x + (quickAdd.reverse ? 0 : NODE_WIDTH), y1 = at.y + NODE_HEIGHT / 2;
+              const x2 = quickAdd.point.x + (quickAdd.reverse ? NODE_WIDTH : 0), y2 = quickAdd.point.y + NODE_HEIGHT / 2;
+              const bend = Math.max(60, Math.abs(x2 - x1) / 2), direction = quickAdd.reverse ? -1 : 1;
+              return `M${x1},${y1} C${x1 + direction * bend},${y1} ${x2 - direction * bend},${y2} ${x2},${y2}`;
+            })()} />
+            <rect x={quickAdd.point.x} y={quickAdd.point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx="12" />
+          </svg>
+        </ViewportPortal> : null}
+        {dockSelection ? null : <ViewportPortal>
+          <GroupDecorations>
+            {compositionGroups.map(({ area, ids }) => {
               const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
               const first = nodes.find((node) => node.id === ids[0]);
               if (points.length === 0 || first === undefined) return null;
               const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
               const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
               const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
-              return <div key={index} className="canvas-group" style={{ left: left - 16, top: top - 40, width: right - left + 32, height: bottom - top + 56 }}>
-                <span>{FAMILY_LABELS[familyOf(first.kind)]}</span>
+              // Manual positions can make an area envelope span unrelated cards.
+              // Omit that decoration until clear; never rearrange the user's layout.
+              const family = area;
+              const containsForeignCard = nodes.some((node) => {
+                const point = layout[node.id];
+                return point !== undefined && compositionArea(node) !== family
+                  && point.x < right + 16 && point.x + NODE_WIDTH > left - 16
+                  && point.y < bottom + 16 && point.y + NODE_HEIGHT > top - GROUP_TOP_INSET;
+              });
+              if (containsForeignCard) return null;
+              return <div key={area} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
+                <span>{COMPOSITION_LABELS[area]}</span>
               </div>;
             })}
-          </div>
-        </ViewportPortal>
-        <Controls showInteractive={false} position="bottom-left" />
-        {nodes.length > 0 ? <MiniMap
+          </GroupDecorations>
+        </ViewportPortal>}
+        {!dockSelection && showMapAids && nodes.length > 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"
           style={{ width: 180, height: 120, margin: "var(--space-3)" }}
           pannable
           zoomable
           nodeColor={minimapColour}
           nodeStrokeWidth={2}
-          maskColor="var(--color-scrim)"
+          bgColor="var(--color-surface)"
+          maskColor="var(--color-map-mask)"
+          maskStrokeColor="var(--color-map-viewport)"
+          maskStrokeWidth={1}
           ariaLabel="System map"
         /> : null}
         {traffic === null ? null : (
@@ -802,63 +1319,48 @@ export function Canvas({
             followStationId={traffic.followStationId}
           />
         )}
+        {dockSelection ? <ViewportTools onFit={applyFit} /> : null}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
-        <OverlayAnchor>
+        {dockSelection ? null : <OverlayAnchor>
           {selectionOverlay}
-        </OverlayAnchor>
+        </OverlayAnchor>}
       </ReactFlow>
 
-      {nodes.length > 0 && needsReadingView() && presentedNodeId === null ? (
-        <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
-          <div className="canvas-map-nav__top">
-            <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => setExplorerOpen(true)}>Connections</button> : null}
-          </div>
-          <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; applyReadingView(); }}>Read from start</Button>
-            <Button size="sm" onClick={() => { if (actionsRef.current) actionsRef.current.open = false; fitViewRef.current?.(); }}>Whole map</Button>
-          </div>
-          <div className="canvas-map-nav__actions">
-            <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
-            <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
-              {showAllLinks ? "Quiet links" : "Show all links"}
-            </Button>
-          </div>
-        </div>
-      ) : null}
 
-      {explorerOpen && traffic === null && nodes.length > 0 && presentedNodeId === null ? (
-        <ConnectionExplorer
-          nodes={nodes}
-          edges={edges}
-          startId={validStart}
-          endId={validEnd}
-          path={explorerPath}
-          onStart={setExplorerStart}
-          onEnd={setExplorerEnd}
-          onClose={closeExplorer}
-          onPick={(id) => {
-            onSelect({ kind: "node", id });
-            const point = layout[id];
-            const host = hostRef.current;
-            const instance = instanceRef.current;
-            if (point !== undefined && host !== null && instance !== null) {
-              const zoom = instance.getViewport().zoom;
-              applyViewport({
-                x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
-                y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
-                zoom,
-              });
-            }
-            closeExplorer();
-          }}
-        />
-      ) : null}
-
+      {dockSelection && quickAdd !== null ? <QuickAdd reverse={quickAdd.reverse} sourceName={nodes.find(node => node.id === quickAdd.source)?.label} x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} allowed={kind => { const source = nodes.find(node => node.id === quickAdd.source); return source === undefined || (quickAdd.reverse ? allowedRelationships(kind, source.kind) : allowedRelationships(source.kind, kind)).length > 0; }} onAdd={kind => { if (quickAdd.source !== undefined) onExtend?.(quickAdd.source, kind, quickAdd.point, quickAdd.reverse); else onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
+      {wirePicker === null ? null : <div ref={wirePickerRef} className="wire-picker nodrag nopan" role="dialog" aria-label="Choose connection"
+        style={{ left: wirePicker.x, top: wirePicker.y }} onKeyDown={(event) => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeWirePicker(wirePicker.restoreId); }
+        }}>
+        <div className="wire-picker__head"><span>Choose connection</span><button type="button" aria-label="Close connection chooser" onClick={() => closeWirePicker(wirePicker.restoreId)}>×</button></div>
+        <div className="wire-picker__list">{wirePicker.ids.map(id => {
+          const edge = edges.find(candidate => candidate.id === id);
+          if (edge === undefined) return null;
+          const source = nodes.find(node => node.id === edge.source)?.label ?? edge.source;
+          const target = nodes.find(node => node.id === edge.target)?.label ?? edge.target;
+          return <button key={id} type="button" onClick={() => { onSelect({ kind: "edge", id }); closeWirePicker(id); }}>
+            <span>{source} → {target}</span><small>{relationshipLabel(edge.relationship)}</small>
+          </button>;
+        })}</div>
+      </div>}
       {menu === null ? null : (
         <div
+          ref={contextMenuRef}
           className="canvas-menu"
           role="menu"
+          aria-label={menu.kind === "node" ? "Component actions" : "Canvas actions"}
+          onKeyDown={event => {
+            event.stopPropagation();
+            if (event.key === "Escape") { event.preventDefault(); setMenu(null); hostRef.current?.focus({ preventScroll: true }); }
+            if (event.key === "Tab") setMenu(null);
+            const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')];
+            const index = items.indexOf(document.activeElement as HTMLButtonElement);
+            if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && items.length > 0) {
+              event.preventDefault();
+              const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+              items[next]?.focus();
+            }
+          }}
           data-testid="canvas-menu"
           style={{ left: `${String(menu.x)}px`, top: `${String(menu.y)}px` }}
         >
@@ -873,15 +1375,14 @@ export function Canvas({
                   setMenu(null);
                 }}
               >
-                <Icon name="cursor" size={13} /> Select and open
+                <Icon name="cursor" size={13} /> Select component
               </button>
               <button
                 type="button"
                 role="menuitem"
                 data-testid="canvas-menu-delete"
                 onClick={() => {
-                  onSelect({ kind: "node", id: menu.id });
-                  onDeleteSelection?.();
+                  onDeleteSelection?.({ kind: "node", id: menu.id });
                   setMenu(null);
                 }}
               >
@@ -895,7 +1396,13 @@ export function Canvas({
                 role="menuitem"
                 data-testid="canvas-menu-add"
                 onClick={() => {
-                  onOpenPalette();
+                  if (dockSelection && onPlaceNode !== undefined && instanceRef.current !== null) {
+                    const rect = hostRef.current?.getBoundingClientRect();
+                    if (rect !== undefined) {
+                      const at = instanceRef.current.screenToFlowPosition({ x: rect.x + menu.x, y: rect.y + menu.y });
+                      setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, menu.x)), y: Math.max(8, Math.min(rect.height - 366, menu.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+                    }
+                  } else onOpenPalette();
                   setMenu(null);
                 }}
               >
@@ -960,38 +1467,6 @@ export function Canvas({
         </div>
       )}
 
-      {nodes.length === 0 ? null : (
-        <details
-          className="canvas-actions"
-          ref={actionsRef}
-          onToggle={(event) => {
-            event.currentTarget.querySelector("summary")?.setAttribute("aria-expanded", String(event.currentTarget.open));
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              actionsRef.current!.open = false;
-              actionsRef.current!.querySelector("summary")?.focus();
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              event.currentTarget.open = false;
-            }
-          }}
-        >
-          <summary className="canvas-actions__trigger" role="button" aria-expanded="false" aria-controls="canvas-actions-panel">
-            <Icon name="grid" size={14} />
-            Canvas tools
-            <Icon name="chevronDown" size={13} />
-          </summary>
-          <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
-            <Button icon="plus" onClick={() => { actionsRef.current!.open = false; onOpenPalette(); }}>Add component</Button>
-            <Button icon="grid" onClick={() => { actionsRef.current!.open = false; onTidy?.(); }}>Arrange</Button>
-            {needsReadingView() ? null : <Button icon="search" onClick={() => { actionsRef.current!.open = false; fitViewRef.current?.(); }}>Overview</Button>}
-          </div>
-        </details>
-      )}
       {overlapPairs > 0 ? (
         <div className="canvas-overlap-hint" role="status" data-testid="canvas-overlap-hint">
           <Icon name="info" size={14} />
@@ -1002,40 +1477,68 @@ export function Canvas({
       {nodes.length === 0 ? (
         <div className="canvas-host__empty">
           <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
-            <div className="first-run__hero">
-              <div className="first-run__intro">
-                <p className="first-run__eyebrow">System design workbench</p>
-                <h2 id="first-run-title" className="first-run__title">Design the path. See the pressure.</h2>
-                <p className="first-run__body">Place components, connect the route, then run a bounded model to see where requests wait.</p>
-                <div className="first-run__actions">
-                  <Button variant="primary" icon="plus" onClick={onAddNode}>Add first node</Button>
-                  <Button icon="folder" data-testid="load-example" onClick={onLoadExample}>Load example</Button>
-                </div>
+            <div className="first-run__intro">
+              <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
+              <h2 id="first-run-title" className="first-run__title">Design your system.</h2>
+              <p className="first-run__body">Start with a component. Build the flow, connection by connection.</p>
+              <div className="starter-parts" aria-label="Start with a component">
+                {(["web_client", "service", "database"] as const).map(kind => <button key={kind} type="button" onClick={() => { const at = viewportCentreRef.current?.() ?? { x: 0, y: 0 }; onPlaceNode?.(kind, { x: at.x, y: at.y }); }}><Icon name={NODE_KIND_ICONS[kind]} size={28} /><span>{NODE_KIND_LABELS[kind]}</span><small>Click to add</small></button>)}
               </div>
-              <figure className="first-run__path" aria-label="Illustrative system path">
-                <div className="first-run__path-heading">
-                  <span>Illustrative request path</span>
-                  <span>Four stages</span>
-                </div>
-                <ol className="first-run__path-stops">
-                  <li><span className="first-run__path-index ui-tabular">01</span><span>Client</span></li>
-                  <li><span className="first-run__path-index ui-tabular">02</span><span>Edge</span></li>
-                  <li><span className="first-run__path-index ui-tabular">03</span><span>Service</span></li>
-                  <li><span className="first-run__path-index ui-tabular">04</span><span>Data</span></li>
-                </ol>
-                <figcaption>Sketch the route → check the graph → simulate the load</figcaption>
-              </figure>
+              <div className="first-run__actions">
+                <button type="button" className="start-choice" onClick={onOpenPalette}>
+                  <Icon name="plus" size={22} />
+                  <span><strong>Browse components</strong><small>Add your first component</small></span>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+                <button type="button" className="start-choice" data-testid="load-example" onClick={onLoadExample}>
+                  <Icon name="folder" size={22} />
+                  <span><strong>Example system</strong><small>Open a ready-to-edit diagram</small></span>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+              </div>
             </div>
             <div className="templates" data-testid="template-picker">
               <div className="templates__heading">
-                <p className="templates__title">Open a reference architecture</p>
-                <p className="templates__note">Start with a complete system graph.</p>
+                <p className="templates__title">Or start from a reference</p>
               </div>
               <TemplateList onOpen={onOpenTemplate} />
             </div>
           </section>
         </div>
       ) : null}
+      </div>
+      </div>
+      {inspectorVisible ? <div className="design-inspector" data-testid="design-inspector">{selectionOverlay}</div> : explorerVisible ? (
+        <ConnectionExplorer
+          nodes={nodes}
+          edges={edges}
+          startId={validStart}
+          endId={validEnd}
+          path={explorerPath}
+          onStart={setExplorerStart}
+          onEnd={setExplorerEnd}
+          onClose={closeExplorer}
+          onPick={(id) => {
+            onSelect({ kind: "node", id });
+            const point = layout[id];
+            const host = hostRef.current;
+            const instance = instanceRef.current;
+            if (point !== undefined && host !== null && instance !== null) {
+              const zoom = Math.max(1, instance.getViewport().zoom);
+              setWirePicker(null);
+              userMovedViewportRef.current = true;
+              applyViewport({
+                x: host.clientWidth * 0.5 - (point.x + NODE_WIDTH / 2) * zoom,
+                y: host.clientHeight * 0.4 - (point.y + NODE_HEIGHT / 2) * zoom,
+                zoom,
+              });
+            }
+            closeExplorer();
+          }}
+        />
+      ) : null}
+
+      </div>
     </div>
   );
 }

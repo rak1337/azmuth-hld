@@ -4,6 +4,8 @@
 
 | Task | Priority | Status | Dependencies and next action |
 |---|---|---|---|
+| UI-023 Reserve canvas control space | P1 | INTEGRATED, scoped approval; not DONE | `b569fc8` reviewed, integrated at `0446c66`; 104 full and 18 fresh focused Chromium passed |
+| UI-022 Dock declared connections beside the map | P1 | INTEGRATED, scoped review; not DONE | `7b76bb1` reviewed, fast-forwarded at `dcf622c`; 104 Chromium passed, broader verification open |
 | UI-021 Reachable connection hierarchy | P1 | INTEGRATED, scoped review | `7346260` adds hop levels and static path focus; broader visual parity remains open |
 | UI-020 Declared connection explorer | P1 | INTEGRATED, scoped review | `d6f13b4` supplies a directed document chain and direct-branch reader; wider visual hierarchy remains open |
 | UI-019 Calm loaded-graph reading | P1 | INTEGRATED, scoped review | `158e9a4` quiets large-graph links and exposes connected component navigation |
@@ -48,3 +50,63 @@
 
 Create a full packet before assigning implementation work. Later releases stay in `ROADMAP.md` and are
 not automatically ready work.
+
+| UI-024 Family headings at reading entry | P1 | INTEGRATED | Reading camera accounts for existing group inset |
+
+- UI-025 — INTEGRATED; [packet](tasks/UI-025.md), map aids visibility.
+
+- UI-026 — INTEGRATED; [packet](tasks/UI-026.md), family heading hierarchy.
+
+- UI-027 — INTEGRATED; [packet](tasks/UI-027.md), overview orientation.
+
+- [UI-028](tasks/UI-028.md) — manual family-frame correction.
+
+- [UI-029](tasks/UI-029.md) — readable exploration camera.
+
+- [UI-030](tasks/UI-030.md) — component panel alignment.
+
+- [UI-031](tasks/UI-031.md) — narrow walkthrough clearance.
+
+- [UI-032](tasks/UI-032.md) — REVIEWED read-only composition checkpoint.
+
+- [PERF-001](tasks/PERF-001.md) — production load measurement.
+
+- [PERF-002](tasks/PERF-002.md) — PLANNED precompiled-validator evaluation.
+
+- [PERF-003](tasks/PERF-003.md): INTEGRATED, scoped acceptance; maintained validators at8d7399b,108 Chromium journeys passed.
+
+- [UI-033](tasks/UI-033.md): scoped minimap surface hierarchy correction.
+
+- [UI-034](tasks/UI-034.md): overview name hierarchy candidate.
+
+- [UI-035](tasks/UI-035.md): EVALUATED, hyphenation rejected; compact width alternative next for W01.
+
+- [UI-036](tasks/UI-036.md): priority reference-led workbench simplification and workspace separation.
+
+- [UI-037](tasks/UI-037.md): Design inspector integrated; broader graph composition remains next.
+
+- [UI-038](tasks/UI-038.md): whole-system entry integrated; balanced arrangement remains next.
+
+- [UI-039](tasks/UI-039.md): visible start/shell/component redesign.
+
+- [UI-040](tasks/UI-040.md): direct canvas adding, naming, wiring and dark only integrated with scoped approval; composition remains next.
+
+- [UI-041](tasks/UI-041.md): balanced loaded-graph composition integrated; route/name refinements remain.
+
+- [UI-042](tasks/UI-042.md): contextual wire labels and readable overview names integrated; dense route ambiguity remains.
+
+- [UI-043](tasks/UI-043.md): precise wire picking candidate a980094 integrated via3b10973; root preview confirmed.
+
+- [UI-044](tasks/UI-044.md): direct component placement integrated dc1f30c via31fcfac.
+
+- [UI-045](tasks/UI-045.md): design studio first integrated950cc11 via5b61c05.
+
+- [UI-046](tasks/UI-046.md): default names on add.
+
+- [UI-047](tasks/UI-047.md): collapsible parts rail.
+
+- [UI-048](tasks/UI-048.md): integrated scoped visual rework, superseded by UI-050.
+
+- [UI-049](tasks/UI-049.md): studio overhaul.
+
+- [UI-050](tasks/UI-050.md): local implementation technically approved atcdf7311; main integration and device/user evidence unclaimed.

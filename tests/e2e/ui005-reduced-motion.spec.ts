@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 /**
  * UI-005's reduced-motion pass.
  *
@@ -28,9 +29,9 @@ test("the ribbon and the chip stacks stay complete, and the playhead still works
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 
   // The scrubber still moves the surface, and no figure is missing at rest.
-  await page.getByTestId("transport-scrubber").fill("0");
+  await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
-  await page.getByTestId("transport-scrubber").fill("500");
+  await seekPlayback(page, 500);
   await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
 
   // The ribbon is complete with no interpolation: every segment, its kind and its sum are present.

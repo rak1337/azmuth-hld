@@ -17,7 +17,12 @@
     "dev:web": "pnpm --filter @azmuth-hld/web dev",
     "contracts:gen": "pnpm --filter @azmuth-hld/contracts gen",
     "contracts:check": "pnpm --filter @azmuth-hld/contracts check",
-    "e2e": "playwright test"
+    "e2e": "pnpm e2e:functional && pnpm e2e:performance",
+    "e2e:functional": "playwright test --project chromium",
+    "e2e:performance": "pnpm --filter @azmuth-hld/web build && playwright test --config playwright.performance.config.ts",
+    "e2e:dev": "playwright test",
+    "validators:gen": "node scripts/generate_web_validators.mjs",
+    "validators:check": "node scripts/generate_web_validators.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

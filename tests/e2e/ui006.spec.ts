@@ -76,11 +76,11 @@ function base64Url(text: string): string {
 test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Design the path. See the pressure." })).toBeVisible();
-    await page.getByTestId("toggle-library").click();
+    await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
+    await page.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
-    await page.getByTestId("toggle-library").click();
-    await expect(page.getByTestId("template-picker")).toBeVisible();
+    await page.getByRole("button", { name: "Components", exact: true }).click();
+    await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(page.getByTestId("load-example")).toBeVisible();
 
     // A run prompt over an empty document would be an affordance that cannot work.
@@ -91,6 +91,7 @@ test.describe("the first-run state", () => {
     // UI-006 stated this on the dropdown's disabled item and its `title`. The dropdown is gone (UI-005 made
     // the palette the one command surface), so the assertion moved to the closest surviving surface: the
     // palette command's own disabled state and its hint, which is now where the reason is rendered.
+    await page.getByTestId("view-simulate").click();
     await openPalette(page);
     await expect(page.getByTestId("command-export-png")).toBeDisabled();
     await expect(page.getByTestId("command-export-svg")).toBeDisabled();
@@ -222,7 +223,7 @@ test.describe("the canvas at 1440x900", () => {
     expect(defects.scale).toBeGreaterThan(0.5);
   });
 
-  test("keeps every text colour above AA in both themes", async ({ page }) => {
+  test("checks current visible first-run and simulation text against AA in dark mode", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     // Measured, not eyeballed, and measured through the browser's own colour conversion so a token authored
     // in oklch is resolved the way the screen resolves it. 0.63 and 0.58 as `--color-text-faint` failed this
@@ -233,6 +234,7 @@ test.describe("the canvas at 1440x900", () => {
         canvas.width = 1;
         canvas.height = 1;
         const context = canvas.getContext("2d");
+        if (context === null) throw new Error("Contrast audit requires a 2D canvas context");
         const resolve = (value: string): { r: number; g: number; b: number; a: number } => {
           context.clearRect(0, 0, 1, 1);
           context.fillStyle = "#000000";
@@ -271,13 +273,14 @@ test.describe("the canvas at 1440x900", () => {
           [".bar__view-switch button", "view switch"],
           [".statusbar__figure", "status figure"],
           // The first-run state is audited on its own pass below, before a document exists.
-          [".ui-empty__title", "empty title"],
-          [".ui-empty__body", "empty body"],
-          [".ui-empty__steps li", "empty step text"],
-          [".ui-empty__step-number", "empty step number"],
+          [".first-run__title", "empty title"],
+          [".first-run__body", "empty body"],
+          [".starter-parts span", "starter component name"],
+          [".starter-parts small", "starter action hint"],
+          [".first-run__actions strong", "starter browse action"],
         ] as [string, string][]) {
           const element = document.querySelector(selector);
-          if (element === null) continue;
+          if (element === null || element.getBoundingClientRect().width === 0 || element.getBoundingClientRect().height === 0) continue;
           const style = getComputedStyle(element);
           const background = backgroundOf(element);
           const raw = resolve(style.color);
@@ -296,13 +299,16 @@ test.describe("the canvas at 1440x900", () => {
     };
 
     await page.goto("/");
-    const readings: Record<string, { name: string; ratio: number }[]> = {};
-    for (const theme of ["dark", "light"]) {
+    const readings: Record<string, { name: string; ratio: number; size: string }[]> = {};
+    for (const theme of ["dark"]) {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Design the path. See the pressure." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
       const empty = await audit();
+      for (const required of ["empty title", "empty body", "starter component name", "starter action hint", "starter browse action"]) {
+        expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);
+      }
       await loadExample(page);
       await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
       readings[theme] = [...empty, ...(await audit())];
@@ -310,8 +316,7 @@ test.describe("the canvas at 1440x900", () => {
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
 
     expect(readings.dark?.length).toBeGreaterThan(8);
-    expect(readings.light?.length).toBeGreaterThan(8);
-    for (const theme of ["dark", "light"]) {
+    for (const theme of ["dark"]) {
       for (const row of readings[theme] ?? []) {
         // AA for text below 18.66px, which is all of it here.
         expect(row.ratio, `${theme} — ${row.name} at ${row.size}`).toBeGreaterThanOrEqual(4.5);
@@ -490,13 +495,21 @@ test.describe("the share link", () => {
     await expect(freshPage.getByText("Shared document loaded")).toBeVisible({ timeout: 30_000 });
     await expect(freshPage.locator(".graph-node")).toHaveCount(8);
     await expect(freshPage.locator(".graph-node__label", { hasText: "Primary database" })).toBeVisible();
+    await freshPage.locator("summary.bar__menu-trigger").click();
     await expect(freshPage.getByText("Checked by the validator")).toBeVisible();
     // The same document, compared by what it declares rather than by the order a renderer happened to
     // paint it in: the identifier, the counts, and every component name.
     await expect(freshPage.locator(".statusbar__figure", { hasText: "8 components" })).toBeVisible();
     await expect(freshPage.locator(".statusbar__figure", { hasText: "10 relationships" })).toBeVisible();
-    // The compact status bar hides the identifier visually, but keeps it in the document.
-    await expect(freshPage.locator(".statusbar__figure", { hasText: "graph-web-service-example" })).toHaveText("graph-web-service-example");
+    // Verify the identifier through the visible Diagnostics surface, rather than hidden chrome.
+    await freshPage.getByRole("button", { name: "Diagnostics", exact: true }).click();
+    const diagnostics = freshPage.getByRole("dialog", { name: "Diagnostics" });
+    await expect(diagnostics.getByText("graph-web-service-example", { exact: true })).toBeVisible();
+    const sharedDocument = JSON.parse(await diagnostics.locator("pre").innerText());
+    expect(sharedDocument.graph_id).toBe("graph-web-service-example");
+    expect(sharedDocument.nodes).toHaveLength(8);
+    expect(sharedDocument.edges).toHaveLength(10);
+    await freshPage.keyboard.press("Escape");
     const labels = await freshPage.locator(".graph-node__label").allTextContents();
     const expected = [
       "Edge CDN",
@@ -551,6 +564,13 @@ test.describe("component presentation", () => {
     for (let index = 0; index < 8; index += 1) {
       // The spotlight is applied in a passive effect, so the assertion waits for it rather than racing it.
       await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
+      // Spotlight state precedes the animated camera. Measure once the card clears its panel.
+      await expect.poll(() => page.evaluate(() => {
+        const panel = document.querySelector(".present")?.getBoundingClientRect();
+        const active = document.querySelector('.react-flow__node[data-spotlight="active"]')?.getBoundingClientRect();
+        return panel !== undefined && active !== undefined &&
+          (active.right < panel.left || active.left > panel.right || active.bottom < panel.top || active.top > panel.bottom);
+      })).toBe(true);
       const step = await page.evaluate(() => {
         const panel = document.querySelector(".present")?.getBoundingClientRect();
         const active = document.querySelector('.react-flow__node[data-spotlight="active"]')?.getBoundingClientRect();

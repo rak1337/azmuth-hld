@@ -1,6 +1,9 @@
 # BOOT-001 — Executable foundation
 
-Status: IN_PROGRESS on branch `deepseek/boot-001` (worktree `.worktrees/boot-001`). A user-granted pre-code override is recorded in `docs/10-project/reviews/BOOT-001-pre-code-override.md`; no Codex pre-code review exists.
+**Status:** INTEGRATED historical candidate d20fb270 on main (ancestry verified); original bootstrap review history preserved. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+Historical packet status: IN_PROGRESS on branch `deepseek/boot-001` (worktree `.worktrees/boot-001`). A user-granted pre-code override is recorded in `docs/10-project/reviews/BOOT-001-pre-code-override.md`; no Codex pre-code review exists.
 Release: R0; milestone M0.1; priority P0.
 Owner: DeepSeek session `session-aa07373d-fb85-413b-b445-5ce57a3b4930`. Integrator: the same session (recorded in `coordination/ASSIGNMENTS.json`).
 Base SHA: `add2cfd78c4abd39b5364ed39a5a8e53365e05a3` (branch `main`, clean worktree at packet time).

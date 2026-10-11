@@ -1,22 +1,17 @@
 # Pending work
 
-**Status:** active. Updated 2026-09-30. This is the short queue for the next user-selected owner. Start with the handoff named in `PROJECT_STATE.yaml`. Historical task packets and review records are evidence, not separate instructions to reimplement completed code.
+**Status:** candidate d97d5c0 passed112 functional and5 production timing journeys and is technically approved for scoped integration; GitHub merge pending. Updated2026-10-11. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
 
-## Repository restructure integrated
+**Current design direction (user2026-10-10):** Simulate’s vibrant colors with Design’s layout. Applied and browser-checked at73b52b2; preserve this baseline while completing the remaining queue.
 
-1. **REPO-005:** frontend/backend map, documentation navigation, skill adapters and integrity checks simplified. Thirty-two unreferenced evidence files remain in Git history; linked evidence stays in the tree.
-2. **Skills:** the pinned `better-*` upstream was unchanged; one current Anthropic `frontend-design` skill was added with its license. Nine focused skills remain, down from twelve. Model-specific output quality remains unverified.
-3. **Progress:** `PROJECT_STATE.yaml` is now a short live index; `BACKLOG.md` retains historical candidates. This file is the current queue.
-4. **Current integration:** UI-017 improved the first run; UI-018 exposed map cameras; UI-019 quieted large-graph links and exposed the component walk; UI-020 added a document-derived connection chain; UI-021 added reachable hop levels and static path focus. The UI-021 candidate passed frontend typecheck/lint/unit/build, repository integrity and 104 Chromium journeys. Integrated main passed Rust format/Clippy/tests, frontend checks, contract drift and build; the current handoff records the exact boundary.
+## Design follow-ups
 
-## Pending product work
+- Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
 
-1. **Loaded-graph UI:** the 25-component reference is calmer and now has a directed declared-connection explorer, but the broad map remains visually dense. Review the full loaded-graph composition against the references, then make a bounded UI packet for the strongest remaining readability issue. Keep document connections separate from routes the simulation actually reports. Compare at 1440×900 and 1280×720 in both themes with the recorded `ozers/system-design-canvas`, `mingrammer/diagrams` and `mallahyari/system-design-visualizer` references. Do not claim visual parity yet.
-2. **API exposure safeguards:** authentication and rate limiting remain prerequisites for any public API; no deployment or public exposure is authorized. The local CPU admission boundary and validation guard are integrated.
-3. **Review debt:** many historical branch packets say “not DONE” despite code already integrated. Reconcile statuses against the current integrated tree and exact review evidence; do not replay superseded branches or declare whole-product approval.
-Genuine merged pull requests under the user's GitHub account are needed; this remains pending until authenticated PR access and suitable reviewable changes exist.
-5. **Bundle size:** the Vite build still reports a roughly 966 kB JavaScript chunk. Inspect actual load cost before choosing a split; do not hide the warning by raising its threshold.
+## Separate project follow-ups
 
-## Deferred until separately authorized
+Ready PR [#1](https://github.com/rak1337/azmuth-hld/pull/1) contains the accumulated Design/workbench stack. Functional browser reconciliation is complete. All five production timing cases pass at d97d5c0; unchanged thresholds and exact scoped review are recorded.
 
-Repository ingestion, telemetry, digital twins, 3D, billing, deployment and further KNOW-001 work remain gated by `AGENTS.md`. The broad product vision does not turn these into current tasks.
+## Boundaries
+
+Local Design candidate is preserved on codex/dusk-workspace; main integration and whole-product DONE are unclaimed. Preserve domain/view separation and user work. Repository ingestion, telemetry, digital twins,3D,billing,deployment,cloud resources and further KNOW-001 work remain deferred. Development reload retains graph/layout, not camera/Undo; production persistence is explicit Save/Open.

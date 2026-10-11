@@ -1,3 +1,5 @@
+import { vacantCardPosition, type PlacementAnchor } from "./graph/placement";
+import { readDevelopmentDraft, writeDevelopmentDraft } from "./graph/developmentDraft";
 /**
  * The workbench.
  *
@@ -62,7 +64,7 @@ import {
   type Selection,
 } from "./graph/model";
 import { loadStoredGraph, saveGraph } from "./graph/persistence";
-import { canRedo, canUndo, editorReducer, relationshipForPair } from "./graph/reducer";
+import { canRedo, canUndo, editorReducer, relationshipForPair, edgeAddRefusal } from "./graph/reducer";
 import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { PressureHeadline } from "./sim/PressureHeadline";
@@ -74,7 +76,7 @@ import { SimulationOverlay } from "./sim/SimulationOverlay";
 import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
 import { StationDrilldown } from "./sim/StationDrilldown";
 import { LENSES } from "./sim/playback";
-import { applyTheme, readStoredTheme, switchTheme, type Theme } from "./theme";
+import { applyTheme } from "./theme";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
 function benchmarkNodeCount(search: string): number | null {
@@ -89,7 +91,13 @@ function benchmarkNodeCount(search: string): number | null {
 /** Initial editor state: empty, or the deterministic benchmark seed when the query asks for one. */
 function seedEditorState(): EditorState {
   const count = benchmarkNodeCount(window.location.search);
-  return count === null ? createEmptyEditorState() : createEditorState(createSeededGraph(count));
+  if (count !== null) return createEditorState(createSeededGraph(count));
+  const retained = import.meta.hot?.data?.editorState as EditorState | undefined;
+  if (retained !== undefined) return retained;
+  if (import.meta.env.DEV) {
+    try { const draft = readDevelopmentDraft(window.sessionStorage); if (draft !== undefined) return draft; } catch { /* Storage may be unavailable. */ }
+  }
+  return createEmptyEditorState();
 }
 
 /** The workbench application. */
@@ -132,7 +140,16 @@ function emptyDocument(): Graph {
 function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
-  const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
+  // Development refreshes retain the drawing while the user watches UI changes.
+  // Recovery is tab-scoped and development-only; explicit saved documents are untouched.
+  useEffect(() => {
+    if (import.meta.hot?.data !== undefined) import.meta.hot.data.editorState = editor;
+    if (import.meta.env.DEV && benchmarkNodeCount(window.location.search) === null) {
+      try { writeDevelopmentDraft(window.sessionStorage, editor); } catch { /* Keep drawing if storage is disabled. */ }
+    }
+  }, [editor]);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [namingNewComponent, setNamingNewComponent] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
   const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -145,10 +162,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * them while following a request. They are reachable from the palette and from the bar, and they leave
    * again — which is the whole point of cutting five permanent regions to two.
    */
-  const [libraryOpen, setLibraryOpen] = useState(() => window.innerWidth >= 1360);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [partsFocusRequest, setPartsFocusRequest] = useState(0);
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
-  const viewportCentreRef = useRef<(() => Point) | null>(null);
+  const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
   const entryViewRef = useRef<(() => void) | null>(null);
   /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
@@ -173,6 +191,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     selectedRequest,
   } = simulation;
 
+  const changeView = useCallback((mode: "design" | "simulate") => {
+    if (mode === "design") {
+      simulation.pause();
+      setRunOpen(false);
+      if (simulationState.timelineOpen) simulation.toggleTimeline();
+    }
+    setViewMode(mode);
+  }, [simulation, simulationState.timelineOpen]);
+
   const document = useMemo(() => toGraph(editor), [editor]);
   /** Which of the three lenses the canvas is showing. */
   const lens = simulationState.lens;
@@ -184,8 +211,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, [document, onDocumentChange]);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme("dark");
+  }, []);
 
   /**
    * Fits the view when the document's *shape* changes — a load, a template, or a component or
@@ -206,14 +233,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     fittedShapeRef.current = shape;
     const loadedAnotherGraph = fittedGraphIdRef.current !== document.graph_id;
     fittedGraphIdRef.current = document.graph_id;
-    if (document.nodes.length === 0) {
+    if (document.nodes.length === 0 || (!loadedAnotherGraph && (viewMode === "design" || document.nodes.length > 1))) {
       return;
     }
     window.requestAnimationFrame(() => {
       if (loadedAnotherGraph) entryViewRef.current?.();
       else fitViewRef.current?.();
     });
-  }, [document]);
+  }, [document, viewMode]);
 
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
   useEffect(() => {
@@ -232,12 +259,16 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const checks = useMemo(() => lintDocument(editor.document), [editor.document]);
 
   const clearSelection = useCallback(() => {
+    setDetailsOpen(false);
+    setNamingNewComponent(false);
     dispatch({ type: "node/select", id: null });
     selectStation(null);
   }, [selectStation]);
 
   const handleSelect = useCallback(
     (selection: Selection | null) => {
+      setDetailsOpen(false);
+      setNamingNewComponent(false);
       if (selection === null) {
         clearSelection();
         return;
@@ -257,36 +288,43 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   // highlights it without changing what the overlay edits.
   useEffect(() => {
     const station = simulationState.selectedStationId;
-    if (station === null) {
+    if (viewMode !== "simulate" || station === null) {
       return;
     }
     if (editor.selection?.kind === "node" && editor.selection.id === station) {
       return;
     }
     dispatch({ type: "node/select", id: station });
-  }, [editor.selection, simulationState.selectedStationId]);
+  }, [editor.selection, simulationState.selectedStationId, viewMode]);
 
   const handleAddNode = useCallback(
-    (kind: NodeKind) => {
-      const centre = viewportCentreRef.current?.();
-      // Placed where the user is looking, but cascaded deterministically so a second node is never
-      // hidden exactly underneath the first.
-      const ordinal = editor.document.nodes.length;
-      const position =
-        centre === undefined
-          ? undefined
-          : {
-              // Spaced by more than a card, so a new component never covers an existing one's handles.
-              x: centre.x + (ordinal % 3) * 192,
-              y: centre.y + Math.floor(ordinal / 3) * 76,
-            };
+    (kind: NodeKind, dropPosition?: Point) => {
+      setDetailsOpen(false);
+      setNamingNewComponent(false);
+      setPaletteOpen(false);
+      const centre = dropPosition ?? viewportCentreRef.current?.();
+      // Add near the current view, taking the first free slot instead of covering a card.
+      let position = centre;
+      if (centre !== undefined && dropPosition === undefined) {
+        position = vacantCardPosition(centre, Object.values(editor.layout), viewportCentreRef.current?.().bounds);
+      }
       dispatch(position === undefined ? { type: "node/add", kind } : { type: "node/add", kind, position });
     },
-    [editor.document.nodes.length],
+    [editor.layout, setPaletteOpen],
   );
+
+  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+    const sourceKind = findNode(editor.document, source)?.kind;
+    const targetKind = findNode(editor.document, target)?.kind;
+    const relationship = pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
+      isRelationshipAllowed(sourceKind, pendingRelationship, targetKind) ? pendingRelationship : relationshipForPair(editor.document, source, target);
+    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
+  }, [editor.document, pendingRelationship]);
 
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
+      setDetailsOpen(false);
+      setNamingNewComponent(false);
       // A relationship the user picked in the palette wins, but only where the matrix permits it. The
       // reducer refuses the rest, so the choice can never author an edge the validator would reject.
       const sourceKind = findNode(editor.document, source)?.kind;
@@ -311,13 +349,21 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.document, pendingRelationship],
   );
 
-  const handleDeleteSelection = useCallback(() => {
-    if (selectedNode !== undefined) {
-      dispatch({ type: "node/delete", id: selectedNode.id });
-    } else if (selectedEdge !== undefined) {
-      dispatch({ type: "edge/delete", id: selectedEdge.id });
-    }
-  }, [selectedNode, selectedEdge]);
+  const handleRenameOnCard = useCallback((id: string, label: string, finishAdding: boolean) => {
+    dispatch({ type: "node/rename", id, label });
+    // A previous card losing focus must not cancel the newly added card's name input.
+    if (finishAdding) setNamingNewComponent(false);
+  }, []);
+  const handleInspectNode = useCallback((id: string) => {
+    setLibraryOpen(false);
+    handleSelect({ kind: "node", id });
+    setDetailsOpen(true);
+  }, [handleSelect]);
+
+  const handleDeleteSelection = useCallback((selection: Selection | null = editor.selection) => {
+    if (selection?.kind === "node") dispatch({ type: "node/delete", id: selection.id });
+    else if (selection?.kind === "edge") dispatch({ type: "edge/delete", id: selection.id });
+  }, [editor.selection]);
 
   const handleTidy = useCallback(() => {
     dispatch({ type: "layout/apply", layout: layeredLayout(editor.document.nodes, editor.document.edges) });
@@ -506,6 +552,9 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           target.tagName === "SELECT" ||
           (target.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(inputType)));
 
+      // Native range navigation belongs to the focused control, including service/replica levers.
+      if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;
+
       if (event.key === "Escape") {
         if (diagnosticsOpen) {
           setDiagnosticsOpen(false);
@@ -522,6 +571,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           setRunOpen(false);
         } else if (simulationState.timelineOpen) {
           simulation.toggleTimeline();
+        } else if (viewMode === "design" && libraryOpen) {
+          setLibraryOpen(false);
         } else if (!typing) {
           clearSelection();
         }
@@ -532,6 +583,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       // Let native controls consume Space before the canvas shortcut sees it.
       if (event.code === "Space" && target instanceof HTMLElement && target.closest("button, summary, [role='button']")) {
+        return;
+      }
+      if (viewMode === "design" && event.code === "Space") return;
+      if (viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
+        event.preventDefault();
+        if (!simulationState.paletteOpen && !simulationState.shortcutsOpen) { setDetailsOpen(false); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }
         return;
       }
       if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
@@ -549,36 +606,36 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       // Enter activates a focused control. The playback shortcut only applies on the canvas/body;
       // consuming it here would make the overlap recovery and every other button keyboard-inert.
-      if (event.key === "Enter" && target instanceof Element && target.closest("button, a, [role='button']")) {
+      if (event.key === "Enter" && target instanceof Element && target.closest("button, summary, a, [role='button']")) {
         return;
       }
       // Playback keys. They move the playhead only; no key here can start a run.
-      if (event.key === "Enter" || event.key.toLowerCase() === "k") {
+      if (viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
         event.preventDefault();
         simulation.toggle();
         return;
       }
-      if (event.key === "ArrowRight") {
+      if (viewMode === "simulate" && event.key === "ArrowRight") {
         event.preventDefault();
         simulation.step(1);
         return;
       }
-      if (event.key === "ArrowLeft") {
+      if (viewMode === "simulate" && event.key === "ArrowLeft") {
         event.preventDefault();
         simulation.step(-1);
         return;
       }
-      if (event.key.toLowerCase() === "r") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "r") {
         event.preventDefault();
         simulation.nextRejection();
         return;
       }
-      if (event.key.toLowerCase() === "s") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "s") {
         event.preventDefault();
         simulation.nextSaturation();
         return;
       }
-      if (event.key.toLowerCase() === "t") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "t") {
         event.preventDefault();
         const nearest = nearestRequestRef.current?.();
         if (nearest !== null && nearest !== undefined) {
@@ -586,27 +643,27 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         }
         return;
       }
-      if (event.key.toLowerCase() === "f") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "f") {
         event.preventDefault();
         followSlowest();
         return;
       }
-      if (event.key.toLowerCase() === "x") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "x") {
         event.preventDefault();
         followLongestWaiting();
         return;
       }
-      if (event.key.toLowerCase() === "p") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "p") {
         event.preventDefault();
         setLens("pressure");
         return;
       }
-      if (event.key.toLowerCase() === "l") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "l") {
         event.preventDefault();
         setLens("levers");
         return;
       }
-      if (event.key === "1") {
+      if (viewMode === "simulate" && event.key === "1") {
         event.preventDefault();
         setLens("trace");
         return;
@@ -629,6 +686,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [
+    viewMode,
+    libraryOpen,
     checksOpen,
     clearSelection,
     diagnosticsOpen,
@@ -682,20 +741,21 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   /** The commands the palette offers, which is also where the old toolbar's actions went. */
   const commands = useMemo<readonly PaletteCommand[]>(
     () => [
-      { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: simulation.runNow, disabled: editor.document.nodes.length === 0 },
-      { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => simulation.runSweep() },
-      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => setRunOpen(true) },
-      { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => simulation.toggleTimeline() },
+      { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: () => { changeView("simulate"); simulation.runNow(); }, disabled: editor.document.nodes.length === 0 },
+      { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => { changeView("simulate"); simulation.runSweep(); } },
+      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => { changeView("simulate"); setRunOpen(true); } },
+      { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => { changeView("simulate"); simulation.toggleTimeline(); } },
       ...LENSES.map((entry) => ({
         id: `lens-${entry.id}`,
         label: `${entry.label} lens`,
         hint: entry.hint,
         run: () => {
+          changeView("simulate");
           setLens(entry.id);
         },
       })),
-      { id: "follow-slowest", label: "Follow the slowest request", hint: "F — the largest reported end-to-end latency", run: followSlowest },
-      { id: "follow-waiting", label: "Follow the request that waited longest", hint: "X — the largest sum of reported waits", run: followLongestWaiting },
+      { id: "follow-slowest", label: "Follow the slowest request", hint: "F — the largest reported end-to-end latency", run: () => { changeView("simulate"); followSlowest(); } },
+      { id: "follow-waiting", label: "Follow the request that waited longest", hint: "X — the largest sum of reported waits", run: () => { changeView("simulate"); followLongestWaiting(); } },
       { id: "undo", label: "Undo", hint: "⌘Z", run: () => dispatch({ type: "history/undo" }), disabled: !canUndo(editor) },
       { id: "redo", label: "Redo", hint: "⇧⌘Z", run: () => dispatch({ type: "history/redo" }), disabled: !canRedo(editor) },
       { id: "tidy", label: "Tidy up: arrange in layers", hint: "lay the document out in role tiers", run: handleTidy },
@@ -748,16 +808,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         },
       },
       { id: "shortcuts", label: "Keyboard shortcuts", hint: "?", run: () => setShortcutsOpen(true) },
-      {
-        id: "theme",
-        label: theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme",
-        hint: "a token swap, nothing else",
-        run: () => {
-          const next: Theme = theme === "dark" ? "light" : "dark";
-          switchTheme(next);
-          setTheme(next);
-        },
-      },
       { id: "diagnostics", label: "Diagnostics", hint: "the trace's own counts and the run's provenance", run: () => setDiagnosticsOpen(true) },
     ],
     [
@@ -773,7 +823,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       setLens,
       setShortcutsOpen,
       simulation,
-      theme,
+      changeView,
       tools,
     ],
   );
@@ -790,7 +840,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * Trace or Levers restores the overlay exactly where it was.
    */
   const selectionOverlay =
-    editor.selection === null || lens === "pressure" || tools.presenting ? undefined : (
+    editor.selection === null || (viewMode === "design" && !detailsOpen) || (viewMode === "simulate" && lens === "pressure") || tools.presenting ? undefined : (
       <SelectionOverlay
         key={`${editor.selection.kind}:${editor.selection.id}`}
         title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
@@ -812,7 +862,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          * In the Levers lens the handles come first: the lens exists to be dragged, and a reader who has
          * to scroll past the drill-down to find the lever has been given a panel instead of a lever.
          */}
-        {lens !== "levers" || selectedNode === undefined ? null : (
+        {viewMode !== "simulate" || lens !== "levers" || selectedNode === undefined ? null : (
           <Levers
             nodeId={selectedNode.id}
             kind={selectedNode.kind}
@@ -829,6 +879,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         )}
         {viewMode !== "simulate" || selectedNode === undefined ? null : <SelectedInterior node={selectedNode} />}
         <Inspector
+          directEditing={viewMode === "design"}
           document={editor.document}
           selection={editor.selection}
           onSelect={handleSelect}
@@ -851,21 +902,36 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   return (
     <div className="app" data-view={viewMode}>
-      <main className="app__stage" data-library={libraryOpen ? "open" : "closed"}>
-        <ComponentLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} />
+      <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
+
+        <ComponentLibrary focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
+          dockSelection={viewMode === "design"}
+          libraryOpen={libraryOpen}
           nodes={editor.document.nodes}
           edges={editor.document.edges}
           layout={editor.layout}
           selection={editor.selection}
           onSelect={handleSelect}
+          namingNewComponent={viewMode === "design" && namingNewComponent}
+          onRenameNode={handleRenameOnCard}
+          onInspectNode={handleInspectNode}
+          onInspectEdge={(id) => { setLibraryOpen(false); handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
+          onMoveNodes={positions => dispatch({ type: "layout/apply", layout: { ...editor.layout, ...positions } })}
+          onUndo={() => dispatch({ type: "history/undo" })}
+          onRedo={() => dispatch({ type: "history/redo" })}
+          undoAvailable={canUndo(editor)}
+          redoAvailable={canRedo(editor)}
+          onPlaceNode={handleAddNode}
+          onExtend={(source, kind, position, reverse) => { setDetailsOpen(false); setNamingNewComponent(false); dispatch({ type: "node/extend", source, kind, reverse, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
           onConnect={handleConnect}
+          canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}
           onOpenTemplate={handleOpenTemplate}
-          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryOpen(value => !value); } else setPaletteOpen(true); }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -876,6 +942,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           lintByNode={checks.byNode}
           onPickRequest={(request) => selectRequest(request)}
           onDeleteSelection={handleDeleteSelection}
+          onDeleteNodes={ids => { dispatch({ type: "nodes/delete", ids }); dispatch({ type: "node/select", id: null }); selectStation(null); }}
           onTidy={handleTidy}
           onResetLayout={handleResetLayout}
           onAlign={handleAlign}
@@ -898,18 +965,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         document={editor.document}
         selection={editor.selection}
         validation={validation}
-        theme={theme}
         libraryOpen={libraryOpen}
         viewMode={viewMode}
-        onChangeView={setViewMode}
+        onChangeView={changeView}
         onToggleLibrary={() => setLibraryOpen((value) => !value)}
-        onToggleTheme={() => {
-          const next: Theme = theme === "dark" ? "light" : "dark";
-          switchTheme(next);
-          setTheme(next);
-        }}
+        onSave={() => void handleSave()}
+        onLoad={handleLoad}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}
-        onOpenRun={() => { setViewMode("simulate"); setRunOpen(true); }}
+        onOpenRun={() => { changeView("simulate"); setRunOpen(true); }}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
         onOpenChecks={() => setChecksOpen(true)}
@@ -926,7 +989,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         stations={stations}
         onSelectStation={(id) => handleSelect({ kind: "node", id })}
       />
-      <ShortcutSheet open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation run">
         <RunPanel document={editor.document} />

@@ -1,3 +1,5 @@
+import { seekPlayback } from "./helpers/playback";
+import { selectReferenceTemplate } from "./helpers/templates";
 import { test, expect, type Page } from '@playwright/test';
 
 async function example(page: Page) {
@@ -10,11 +12,11 @@ async function example(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [1280, 720]]) {
-  for (const theme of ['dark', 'light']) {
+  for (const theme of ['dark']) {
     test(`compact canvas ${width}x${height} ${theme}`, async ({ page }, info) => {
       await page.setViewportSize({width: width!, height: height!});
       await example(page);
-      if (theme === 'light') await page.getByTestId('theme-toggle').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('.graph-edge__label')).toHaveCount(0);
       await expect(page.locator('.graph-node .interior')).toHaveCount(0);
       const metrics = await page.locator('.graph-node').evaluateAll(nodes => nodes.map(node => {
@@ -52,8 +54,7 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
   await page.mouse.move(host.x+48, host.y+host.height-120); await page.mouse.down();
   await page.mouse.move(host.x+108, host.y+host.height-90, {steps:8}); await page.mouse.up();
   expect(await pane.getAttribute('style')).not.toBe(before);
-  await page.getByRole('button', {name:'Canvas tools'}).click();
-  await page.getByRole('button', {name:'Overview', exact:true}).click();
+  await page.getByRole('button', {name:'Whole map', exact:true}).click();
   const node = page.locator('.react-flow__node', {hasText:'Application tier'});
   const original = await node.getAttribute('style');
   const box = (await node.boundingBox())!;
@@ -73,7 +74,7 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
 test('reduced motion keeps detail and playback available', async ({page}, info) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await example(page);
-  await page.getByTestId('transport-scrubber').fill('500');
+  await seekPlayback(page, 500);
   await page.locator('.react-flow__node',{hasText:'Primary database'}).click();
   await expect(page.getByTestId('interior-figure-waiting')).toHaveText('4');
   await expect(page.getByTestId('traffic-canvas')).toBeVisible();
@@ -83,7 +84,7 @@ test('reduced motion keeps detail and playback available', async ({page}, info) 
 test('large architecture fits and supports focused inspection', async ({page}, info) => {
   await page.setViewportSize({width:1280,height:720});
   await page.goto('/');
-  await page.getByRole('button',{name:/Video platform/}).click();
+  await selectReferenceTemplate(page, "graph-arch-video-platform");
   await expect(page.locator('.graph-node')).toHaveCount(25);
   await page.getByTestId('view-simulate').click();
   await expect(page.getByTestId('overlay-run-badge')).toBeVisible();
@@ -101,7 +102,7 @@ test('playhead changes do not move the status strip or component boxes', async (
   }));
   const before = await geometry();
   for (const position of ['100','500','1000']) {
-    await page.getByTestId('transport-scrubber').fill(position);
+    await seekPlayback(page, Number(position));
     expect(await geometry()).toEqual(before);
   }
 });

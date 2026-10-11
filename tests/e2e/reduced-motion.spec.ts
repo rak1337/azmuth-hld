@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 /**
  * The reduced-motion pass.
  *
@@ -5,8 +6,8 @@
  * the particles are drawn at the position the trace reports for this instant with no interpolation, the
  * scrubber still moves, and the drill-down and the timeline are exactly as they were.
  *
- * This spec runs under the `chromium-reduced-motion` project, whose `reducedMotion: "reduce"` makes
- * `prefers-reduced-motion: reduce` match in the page.
+ * This spec explicitly emulates reduced motion and asserts that the media query matches.
+ * Browser emulation does not establish actual device reduced-motion behavior.
  */
 
 import { expect, test } from "@playwright/test";
@@ -28,7 +29,7 @@ test("keeps the whole surface readable without motion", async ({ page }) => {
 
   // The drawing surface is present, and the figures are all still there as numbers.
   await expect(page.getByTestId("traffic-canvas")).toBeVisible();
-  await page.getByTestId("transport-scrubber").fill("500");
+  await seekPlayback(page, 500);
   await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
   await expect(page.getByTestId("overlay-flying")).toContainText("in flight");
 

@@ -47,7 +47,10 @@ export function DiagnosticsDrawer({ open, onClose, document }: DiagnosticsDrawer
           <dd className="ui-tabular">{String(CONTRACT_LIMITS.max_nodes)}</dd>
           <dt>Edge limit</dt>
           <dd className="ui-tabular">{String(CONTRACT_LIMITS.max_edges)}</dd>
+          <dt>Document byte limit</dt>
+          <dd className="ui-tabular">{String(CONTRACT_LIMITS.max_document_bytes)} bytes</dd>
         </dl>
+        <p>These limits apply independently. A document below the node and edge limits can still exceed the byte limit.</p>
       </Section>
       <Section title="Document">
         <pre className="diagnostics__pre ui-tabular">{JSON.stringify(document, null, 2)}</pre>

@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 
 for (const [width, height] of [[1280, 720], [1440, 900]] as const) {
-for (const theme of ["dark", "light"] as const) {
-  test(`overlap recovery stays visible at ${width}x${height} in ${theme} theme`, async ({ page }, info) => {
+for (const motion of ["reduce", "no-preference"] as const) {
+  test(`overlap recovery stays visible at ${width}x${height} with ${motion} motion`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
-    if (theme === "dark") await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.emulateMedia({ reducedMotion: motion });
     await page.goto("/");
     await page.getByTestId("load-example").click();
     const cards = page.locator(".react-flow__node");
     await expect(cards).toHaveCount(8);
-    if (theme === "light") await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.getByTestId("canvas-overlap-hint")).toHaveCount(0);
     const first = (await cards.nth(0).boundingBox())!;
     const second = (await cards.nth(1).boundingBox())!;
@@ -22,7 +22,7 @@ for (const theme of ["dark", "light"] as const) {
     await expect(hint).toBeVisible();
     await expect(hint).toContainText("overlap");
     await expect(hint.getByRole("button", { name: "Arrange" })).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`overlap-${theme}-${width}.png`) });
+    await page.screenshot({ path: info.outputPath(`overlap-${motion}-${width}.png`) });
     await hint.getByRole("button", { name: "Arrange" }).focus();
     await page.keyboard.press("Enter");
     await expect(hint).toHaveCount(0);

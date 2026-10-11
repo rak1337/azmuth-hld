@@ -1,5 +1,5 @@
 /*
- * Azmuth HLD design tokens. Dark is the default theme; light is a token swap and nothing else.
+ * Azmuth HLD design tokens. Dark-only workbench, under explicit user direction2026-10-07.
  *
  * Rules this file exists to enforce (docs/02-ui/DESIGN_STANDARD.md):
  * - This is the only file in packages/ui or apps/web that may contain a colour literal. A test fails
@@ -23,6 +23,9 @@
   --color-surface-active: oklch(0.29 0.019 277);
   /* Behind a dialog, so the surface it covers is visibly behind it rather than merely dimmed text. */
   --color-scrim: oklch(0 0 0 / 0.55);
+  /* Minimap context stays visible; the outline identifies the current viewport. */
+  --color-map-mask: oklch(1 0 0 / 0.08);
+  --color-map-viewport: oklch(0.68 0 0);
 
   /* Borders carry structure and state; depth comes from shadow */
   --color-border: oklch(1 0 0 / 0.09);
@@ -173,86 +176,6 @@
   --z-toast: 80;
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-
-  --color-canvas: oklch(0.965 0.004 277);
-  --color-surface: oklch(0.995 0.001 277);
-  --color-surface-raised: oklch(1 0 0);
-  --color-surface-overlay: oklch(1 0 0);
-  --color-surface-sunken: oklch(0.945 0.005 277);
-  --color-surface-hover: oklch(0.96 0.004 277);
-  --color-surface-active: oklch(0.93 0.006 277);
-  --color-scrim: oklch(0 0 0 / 0.28);
-
-  --color-border: oklch(0 0 0 / 0.1);
-  --color-border-strong: oklch(0 0 0 / 0.18);
-  --color-border-focus: oklch(0.55 0.17 265);
-
-  --color-text: oklch(0.22 0.01 277);
-  --color-text-muted: oklch(0.44 0.012 277);
-  /* 0.5, not 0.58: at 0.58 the faint text on a raised card measured 4.28:1, which fails AA for the 10px
-   * captions below it. */
-  --color-text-faint: oklch(0.5 0.012 277);
-
-  --color-accent: oklch(0.55 0.17 265);
-  --color-accent-hover: oklch(0.5 0.17 265);
-  --color-accent-contrast: oklch(0.99 0 0);
-  --color-accent-soft: oklch(0.55 0.17 265 / 0.12);
-
-  --color-ok: oklch(0.53 0.14 155);
-  --color-ok-soft: oklch(0.53 0.14 155 / 0.12);
-  --color-warn: oklch(0.6 0.13 75);
-  --color-warn-soft: oklch(0.6 0.13 75 / 0.14);
-  --color-error: oklch(0.53 0.19 25);
-  --color-error-soft: oklch(0.53 0.19 25 / 0.12);
-  --color-info: oklch(0.53 0.13 240);
-  --color-info-soft: oklch(0.53 0.13 240 / 0.12);
-
-  --color-kind-service: oklch(0.55 0.17 265);
-  --color-kind-service-soft: oklch(0.55 0.17 265 / 0.12);
-  --color-kind-worker: oklch(0.53 0.13 195);
-  --color-kind-worker-soft: oklch(0.53 0.13 195 / 0.12);
-  --color-kind-database: oklch(0.52 0.13 155);
-  --color-kind-database-soft: oklch(0.52 0.13 155 / 0.12);
-  --color-kind-cache: oklch(0.55 0.12 85);
-  --color-kind-cache-soft: oklch(0.55 0.12 85 / 0.14);
-  --color-kind-queue: oklch(0.53 0.16 320);
-  --color-kind-queue-soft: oklch(0.53 0.16 320 / 0.12);
-  --color-kind-load_balancer: oklch(0.55 0.15 40);
-  --color-kind-load_balancer-soft: oklch(0.55 0.15 40 / 0.12);
-  --color-kind-external: oklch(0.48 0.02 277);
-  --color-kind-external-soft: oklch(0.48 0.02 277 / 0.12);
-
-  --color-family-clients: oklch(0.5 0.11 250);
-  --color-family-clients-soft: oklch(0.5 0.11 250 / 0.12);
-  --color-family-edge: oklch(0.5 0.11 195);
-  --color-family-edge-soft: oklch(0.5 0.11 195 / 0.12);
-  --color-family-routing: oklch(0.52 0.14 55);
-  --color-family-routing-soft: oklch(0.52 0.14 55 / 0.14);
-  --color-family-compute: oklch(0.5 0.18 290);
-  --color-family-compute-soft: oklch(0.5 0.18 290 / 0.12);
-  --color-family-data: oklch(0.52 0.13 155);
-  --color-family-data-soft: oklch(0.52 0.13 155 / 0.12);
-  --color-family-messaging: oklch(0.5 0.16 330);
-  --color-family-messaging-soft: oklch(0.5 0.16 330 / 0.12);
-  --color-family-machine_learning: oklch(0.52 0.16 20);
-  --color-family-machine_learning-soft: oklch(0.52 0.16 20 / 0.12);
-  --color-family-containers: oklch(0.5 0.03 277);
-  --color-family-containers-soft: oklch(0.5 0.03 277 / 0.12);
-
-  /* Light mode keeps the three-layer recipe: a 1px ring, a lift, then ambient depth. */
-  --shadow-border:
-    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06),
-    0 2px 4px 0 oklch(0 0 0 / 0.04);
-  --shadow-border-hover:
-    0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08),
-    0 2px 4px 0 oklch(0 0 0 / 0.06);
-  --shadow-raised:
-    0 0 0 1px oklch(0 0 0 / 0.06), 0 8px 24px -10px oklch(0 0 0 / 0.18);
-  --shadow-overlay:
-    0 0 0 1px oklch(0 0 0 / 0.08), 0 20px 50px -12px oklch(0 0 0 / 0.24);
-}
 
 /*
  * Reduced motion replaces motion with state rather than removing feedback: durations collapse and the
@@ -265,4 +188,77 @@
     --duration-slow: 0ms;
     --press-scale: 1;
   }
+}
+
+/* Exact drawing palette values, centralized without changing their rendering. */
+:root,
+[data-theme="dark"] {
+  --color-drawing-313540: #313540;
+  --color-drawing-30343d: #30343d;
+  --color-drawing-eeeef5: #eeeef5;
+  --color-drawing-7e8493: #7e8493;
+  --color-drawing-a0a6b4: #a0a6b4;
+  --color-drawing-343040: #343040;
+  --color-drawing-e4dfff: #e4dfff;
+  --color-drawing-0006: #0006;
+  --color-drawing-969dab: #969dab;
+  --color-drawing-12151a: #12151a;
+  --color-drawing-242830: #242830;
+  --color-drawing-343a46: #343a46;
+  --color-drawing-30313f: #30313f;
+  --color-drawing-929aa8: #929aa8;
+  --color-drawing-525c6c: #525c6c;
+  --color-drawing-0003: #0003;
+  --color-drawing-9ba5b7: #9ba5b7;
+  --color-drawing-99a2b3: #99a2b3;
+  --color-drawing-20242d: #20242d;
+  --color-drawing-3c4351: #3c4351;
+  --color-drawing-c8bdff: #c8bdff;
+  --color-drawing-b1a1ff: #b1a1ff;
+  --color-drawing-2b293b: #2b293b;
+  --color-drawing-eceef3: #eceef3;
+  --color-drawing-8994a8: #8994a8;
+  --color-drawing-a1a9b9: #a1a9b9;
+  --color-drawing-24293620: #24293620;
+  --color-drawing-3a425340: #3a425340;
+  --color-drawing-1d2129: #1d2129;
+  --color-drawing-7e899c: #7e899c;
+  --color-drawing-d2d7e3: #d2d7e3;
+  --color-drawing-363c49: #363c49;
+  --color-drawing-242831: #242831;
+  --color-drawing-0005: #0005;
+  --color-drawing-a4adbe: #a4adbe;
+  --color-drawing-fff: #fff;
+  --color-drawing-3b4150: #3b4150;
+  --color-drawing-aeb7c8: #aeb7c8;
+  --color-drawing-424e60: #424e60;
+  --color-drawing-8290a8: #8290a8;
+  --color-drawing-8598b4: #8598b4;
+  --color-drawing-171b22: #171b22;
+  --color-drawing-8996ac: #8996ac;
+  --color-drawing-8b97ab: #8b97ab;
+  --color-drawing-303542: #303542;
+  --color-drawing-e5e9f1: #e5e9f1;
+  --color-drawing-353e4d: #353e4d;
+  --color-drawing-252c37: #252c37;
+  --color-drawing-b8a5ef: #b8a5ef;
+  --color-drawing-8391aa: #8391aa;
+  --color-drawing-b7a4fa: #b7a4fa;
+  --color-drawing-b7a4fa26: #b7a4fa26;
+  --color-drawing-0004: #0004;
+  --color-drawing-b2bbcd: #b2bbcd;
+  --color-drawing-d2d8e4: #d2d8e4;
+  --color-drawing-0008: #0008;
+  --color-drawing-e3e7ee: #e3e7ee;
+  --color-drawing-aab3c5: #aab3c5;
+  --color-drawing-eef1f7: #eef1f7;
+  --color-drawing-cbd2df: #cbd2df;
+  --color-drawing-34324b: #34324b;
+  --color-drawing-e4dcff: #e4dcff;
+  --color-drawing-8c96a9: #8c96a9;
+  --color-drawing-939eb2: #939eb2;
+  --color-drawing-d9d1f5: #d9d1f5;
+  --color-drawing-b5a0fa0c: #b5a0fa0c;
+  --color-drawing-b5a0fa99: #b5a0fa99;
+  --color-drawing-9aa7bd: #9aa7bd;
 }

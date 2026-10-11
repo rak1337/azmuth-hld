@@ -3,7 +3,7 @@ import type { Point } from "./model";
 import { NODE_HEIGHT, NODE_WIDTH, ROW_GAP, orthogonalPoints, routeLength, type EdgeRoute } from "./layout";
 
 /** A route is tested against actual view positions, including manually moved cards. */
-export function readableRoutes(edges: readonly Edge[], positions: Readonly<Record<NodeId, Point>>, geometry = { width: NODE_WIDTH, height: NODE_HEIGHT }): ReadonlyMap<string, EdgeRoute> {
+export function readableRoutes(edges: readonly Edge[], positions: Readonly<Record<NodeId, Point>>, geometry = { width: NODE_WIDTH, height: NODE_HEIGHT }, preference: "crossings" | "compact" = "crossings"): ReadonlyMap<string, EdgeRoute> {
   const { width, height } = geometry;
   const result = new Map<string, EdgeRoute>();
   const alternatives = new Map<string, EdgeRoute[]>();
@@ -44,12 +44,16 @@ export function readableRoutes(edges: readonly Edge[], positions: Readonly<Recor
     let bestScore = best === undefined ? Infinity : routeLength(orthogonalPoints(source, target, best));
     for (const base of candidates) {
       const channelY = base + (lanes.get(base) ?? 0) * 10;
-      const route: EdgeRoute = { usesChannel: true, channelY, stub };
-      const points = orthogonalPoints(source, target, route);
-      if (!clear(points)) continue;
-      choices.push(route);
-      const score = routeLength(points) + (lanes.get(base) ?? 0) * 24;
-      if (score < bestScore) { best = route; bestScore = score; }
+      // Distinct departures keep fan-out wires traceable instead of stacking their vertical trunks.
+      // Every alternative still passes the same card-obstacle check.
+      for (const departure of preference === "compact" ? [16, 24, 32, 40] : [stub]) {
+        const route: EdgeRoute = { usesChannel: true, channelY, stub: departure };
+        const points = orthogonalPoints(source, target, route);
+        if (!clear(points)) continue;
+        choices.push(route);
+        const score = routeLength(points) + (lanes.get(base) ?? 0) * 24;
+        if (score < bestScore) { best = route; bestScore = score; }
+      }
     }
     const detour = best === undefined ? findDetour(source, target, boxes.map(([, p]) => p), width, height, clear) : undefined;
     const chosen = best ?? { usesChannel: true, channelY: bottom + ROW_GAP / 2 + result.size * 10, stub,
@@ -70,14 +74,17 @@ export function readableRoutes(edges: readonly Edge[], positions: Readonly<Recor
       if (current === undefined) continue;
       const score = (route: EdgeRoute) => {
         const points = line(edge, route);
-        let crossings = 0;
+        let crossings = 0, overlap = 0;
         for (const other of edges) {
           const otherRoute = result.get(other.id);
-          if (otherRoute === undefined || edge.source === other.source || edge.source === other.target ||
-            edge.target === other.source || edge.target === other.target) continue;
-          crossings += crossingCount(points, line(other, otherRoute));
+          if (otherRoute === undefined || other.id === edge.id) continue;
+          const otherPoints = line(other, otherRoute);
+          overlap += sharedCorridorLength(points, otherPoints, edge.source === other.source, edge.target === other.target);
+          if (edge.source !== other.source && edge.source !== other.target &&
+            edge.target !== other.source && edge.target !== other.target) crossings += crossingCount(points, otherPoints);
         }
-        return crossings * 10000 + routeLength(points);
+        // Design balances distance against crossings instead of spending the whole canvas on detours.
+        return crossings * (preference === "compact" ? 160 : 10000) + overlap * 2 + routeLength(points);
       };
       let best = current, bestScore = score(current);
       for (const route of alternatives.get(edge.id) ?? []) {
@@ -141,4 +148,19 @@ function crossingCount(a: readonly Point[], b: readonly Point[]): number {
       h1!.y > Math.min(v1!.y, v2!.y) && h1!.y < Math.max(v1!.y, v2!.y)) count++;
   }
   return count;
+}
+
+/** Collinear corridors obscure distinct wires; shared departure/arrival at a port is intentional. */
+function sharedCorridorLength(a: readonly Point[], b: readonly Point[], sameSource: boolean, sameTarget: boolean): number {
+  let length = 0;
+  for (let i = 1; i < a.length; i++) for (let j = 1; j < b.length; j++) {
+    if ((sameSource && i === 1 && j === 1) || (sameTarget && i === a.length - 1 && j === b.length - 1)) continue;
+    const p = a[i - 1]!, q = a[i]!, r = b[j - 1]!, s = b[j]!;
+    if (p.y === q.y && r.y === s.y && p.y === r.y) {
+      length += Math.max(0, Math.min(Math.max(p.x, q.x), Math.max(r.x, s.x)) - Math.max(Math.min(p.x, q.x), Math.min(r.x, s.x)));
+    } else if (p.x === q.x && r.x === s.x && p.x === r.x) {
+      length += Math.max(0, Math.min(Math.max(p.y, q.y), Math.max(r.y, s.y)) - Math.max(Math.min(p.y, q.y), Math.min(r.y, s.y)));
+    }
+  }
+  return length;
 }

@@ -1,6 +1,7 @@
 # ADR-0007: Contract generator and canonical source
 
-Status: Proposed (implemented at GRAPH-001; unreviewed — the user deferred reviews on 2026-09-20)
+Status: Proposed, implemented. Current source received scoped review at4f3c148; original review deferral is historical, not retroactively approved. Formal decision acceptance is not inferred.
+Current status evidence: [reconciliation](../reviews/2026-10-09-status-reconciliation.md).
 Date: 2026-09-20
 
 ## Context

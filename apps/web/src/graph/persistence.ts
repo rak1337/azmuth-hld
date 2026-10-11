@@ -18,12 +18,13 @@
  * runtime meaning — the JSON type already constrains the value — so they are registered as no-ops.
  */
 
-import Ajv2020 from "ajv/dist/2020.js";
+import validateGraph from "./generated/graph.js";
+import { graphSchemaTitle } from "./generated/metadata";
+import { graphSchemaErrorsText } from "./schema-errors";
 
 import type { Graph } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
-// The schema path tracks the generated 0.3.0 contract.
-import schema from "@azmuth-hld/contracts/schema/system-graph-0.3.0.schema.json";
+
 
 /** `localStorage` key for the saved document. */
 export const STORAGE_KEY = "azmuth-hld.system-graph.0.1.0";
@@ -57,13 +58,6 @@ export type PersistResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly message: string };
 
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-for (const format of ["uint8", "uint16", "uint32", "uint64", "int8", "int16", "int32", "int64"]) {
-  ajv.addFormat(format, true);
-}
-
-const validateGraph = ajv.compile<Graph>(schema);
-
 /** UTF-8 byte length, which is the unit the contract limit is declared in. */
 export function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
@@ -81,10 +75,10 @@ function messageOf(error: unknown): string {
  */
 export function validateGraphDocument(value: unknown): PersistResult<ValidatedDocument> {
   if (!validateGraph(value)) {
-    const detail = ajv.errorsText(validateGraph.errors, { separator: "; " });
+    const detail = graphSchemaErrorsText(validateGraph.errors);
     return {
       ok: false,
-      message: `Document does not match the System Graph ${schema.title ?? "Graph"} JSON Schema: ${detail}`,
+      message: `Document does not match the System Graph ${graphSchemaTitle} JSON Schema: ${detail}`,
     };
   }
   return {

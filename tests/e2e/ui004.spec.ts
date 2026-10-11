@@ -1,14 +1,16 @@
+import { seekPlayback } from "./helpers/playback";
+import { openWorkbenchCommands } from "./helpers/commands";
 /**
  * UI-004's recorded end-to-end journeys, against the running API and engine.
  *
  * Every number asserted here is the engine's own, taken from the real `POST /graphs/simulate` and
- * `POST /graphs/capacity` on 5194 through the workbench on 5193. The journeys cover the packet's
+ * `POST /graphs/capacity` through the configured workbench proxy. The journeys cover the packet's
  * criteria: the palette offers the whole vocabulary, the example lays out in tiers with no edge crossing
  * a card, every component draws an interior the run fills in, a sweep answers with saturation and a
  * change to make, and the frame rate is measured per playback speed.
  *
  * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-004/`,
- * at 1440x900 in both themes, from the same run the assertions use.
+ * at 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
 import { mkdirSync } from "node:fs";
@@ -31,13 +33,14 @@ const NODE_HEIGHT = 76;
 async function openPalette(page: Page): Promise<void> {
   // The key is only heard once the surface exists; `goto` resolves before the first effect.
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.keyboard.press("/");
+  await openWorkbenchCommands(page);
   await expect(page.getByTestId("command-palette")).toBeVisible();
 }
 
 /** Opens the run panel drawer, which is where the engine's own figures are now read. */
 async function openRunPanel(page: Page): Promise<void> {
   await expect(page.getByTestId("canvas-host")).toBeVisible();
+  await page.getByTestId("view-simulate").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }
@@ -55,13 +58,9 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 }
 
-/** Switches to a theme and waits for the attribute to move. */
-async function useTheme(page: Page, theme: "dark" | "light"): Promise<void> {
-  const current = await page.locator("html").getAttribute("data-theme");
-  if (current !== theme) {
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  }
+/** Assert the supported dark theme. */
+async function useTheme(page: Page): Promise<void> {
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -98,7 +97,8 @@ test.describe("the palette offers the contract's whole vocabulary", () => {
 
     // A kind the palette could not previously offer produces a card that renders.
     await page.getByTestId("palette-kind-training_job").click();
-    await expect(page.locator(".react-flow__node", { hasText: "Training job" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Training job 1", exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Component name", exact: true })).toHaveCount(0);
 
     // And every relationship is selectable where the matrix permits it. Adding a component closes the
     // palette and selects the new card, so the relationship list is reopened over that selection.
@@ -198,7 +198,7 @@ test.describe("a run shows what is inside each component", () => {
     page,
   }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     // UI-008 moved full interiors into selection detail. Every example card remains inspectable.
     const cards = page.locator(".react-flow__node");
@@ -239,7 +239,7 @@ test.describe("a run shows what is inside each component", () => {
 
   test("follows one request end to end and sums its hops against the reported latency", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("drill-panel")).toBeVisible();
     await expect(page.getByTestId("drill-path-hint")).toBeVisible();
@@ -269,7 +269,7 @@ test.describe("a run shows what is inside each component", () => {
 
   test("draws traffic on the route a request took", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     const drawn = await page.evaluate(() => {
       const probe = (
@@ -369,7 +369,7 @@ test.describe("the frame rate is measured, not assumed", () => {
         await page.getByTestId("transport-play").click();
       }
       await page.getByTestId("transport-speed-" + speed).click();
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
       await page.getByTestId("transport-play").click();
@@ -424,7 +424,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
     }
 
     // Recorded in the evidence with the hardware, the graph shape and the event count.
@@ -441,26 +441,27 @@ test.describe("the frame rate is measured, not assumed", () => {
 });
 
 test.describe("the surface is captured at 1440x900", () => {
-  test("dark and light, with a card, the rail and the sweep", async ({ page }) => {
+  test("dark mode, with a card, the rail and the sweep", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
-    // Fit-zoom canvases, both themes, before anything zooms in: these are the shots a reviewer reads
+    // Fit-zoom canvases, dark mode, before anything zooms in: these are the shots a reviewer reads
     // the layout from.
-    await useTheme(page, "dark");
+    await useTheme(page);
     await page.screenshot({ path: `${EVIDENCE}/01-run-dark-1440x900.png` });
     await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/02-canvas-dark-1440x900.png` });
     await openPalette(page);
     await page.screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
     await page.keyboard.press("Escape");
 
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/09-run-light-1440x900.png` });
-    await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/10-canvas-light-1440x900.png` });
-    await page.screenshot({ path: `${EVIDENCE}/11-rail-light.png` });
+    await useTheme(page);
     await page.keyboard.press("Escape");
-    await useTheme(page, "dark");
+    await useTheme(page);
 
+    // Map aids are optional in the current canvas; reveal them before using zoom.
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
+    await page.getByRole("button", { name: "Minimap & zoom", exact: true }).click();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
     // A single card at reading size, so the interior is inspected and not guessed at.
     const zoomIn = page.locator(".react-flow__controls-zoomin");
     await zoomIn.click();

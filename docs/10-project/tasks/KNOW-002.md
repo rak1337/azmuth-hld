@@ -1,6 +1,9 @@
 # KNOW-002 — Reference architecture library
 
-**Status:** candidate complete 2026-09-20 at `4446cf2`; **unreviewed, not integrated, not DONE.** The
+**Status:** INTEGRATED historical implementation on main; original review/authorization context is historical. No retroactive approval of original candidates; current-stack R01–R09 review applies only to 4f3c148. Not whole-product DONE.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+**Historical packet status:** candidate complete 2026-09-20 at `4446cf2`; **unreviewed, not integrated, not DONE.** The
 dependency GRAPH-003 landed on `main` at `8e0cbaf`, so this packet is no longer blocked. See Evidence.
 **Owner:** DeepSeek integrator session-aa07373d-fb85-413b-b445-5ce57a3b4930
 **Branch:** `deepseek/know-002` **Worktree:** `.worktrees/know-002`

@@ -1,15 +1,18 @@
+import { seekPlayback } from "./helpers/playback";
+import { openWorkbenchCommands } from "./helpers/commands";
+import { selectReferenceTemplate } from "./helpers/templates";
 /**
  * UI-005's recorded end-to-end journeys, against the running API and engine.
  *
  * Everything asserted here is either the engine's own number or the trace's own timestamp, taken from the
- * real `POST /graphs/simulate` and `POST /graphs/capacity` on 5194 through the workbench on 5193. The
+ * real `POST /graphs/simulate` and `POST /graphs/capacity` through the configured workbench proxy. The
  * journeys walk the packet's criteria in the order a person would: a first contact that is not an empty
  * rectangle, one request followed from arrival to completion with its ribbon, slowing down that actually
  * follows and dwells, a binding constraint named with the line saying what would not help, levers dragged
  * on the card with the previous run kept as a ghost, and the chrome cut to two regions.
  *
  * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-005/`, at
- * 1440x900 in both themes, from the same run the assertions use.
+ * 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
 import { mkdirSync } from "node:fs";
@@ -33,7 +36,7 @@ async function open(page: Page): Promise<void> {
 /** Opens a reference architecture from the empty state, through the validator. */
 async function openTemplate(page: Page, id: string): Promise<void> {
   await open(page);
-  await page.getByTestId(`template-${id}`).click();
+  await selectReferenceTemplate(page, id);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
@@ -56,13 +59,9 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 }
 
-/** Switches to a theme and waits for the attribute to move. */
-async function useTheme(page: Page, theme: "dark" | "light"): Promise<void> {
-  const current = await page.locator("html").getAttribute("data-theme");
-  if (current !== theme) {
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  }
+/** Assert the supported dark theme. */
+async function useTheme(page: Page): Promise<void> {
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -76,7 +75,9 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
     // KNOW-002's document, loaded through the same validator path the example uses.
     await expect(page.locator(".react-flow__node")).toHaveCount(25);
+    await page.locator("summary.bar__menu-trigger").click();
     await expect(page.locator(".bar").getByText("25 components", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("transport-window")).toContainText("events");
     // The empty state, and with it the templates, is gone once a document exists.
     await expect(page.getByTestId("template-picker")).toHaveCount(0);
@@ -88,7 +89,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
     await expect(page.locator(".app__rail")).toHaveCount(0);
     await expect(page.getByTestId("palette-filter")).toHaveCount(0);
 
-    await page.keyboard.press("/");
+    await openWorkbenchCommands(page);
     await expect(page.getByTestId("command-palette")).toBeVisible();
     await expect(page.getByTestId("palette-count")).toHaveText("34 of 34 components shown");
     await expect(page.locator("[data-kind]")).toHaveCount(34);
@@ -103,6 +104,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
   test("documents every key it listens for", async ({ page }) => {
     await open(page);
+    await page.getByTestId("view-simulate").click();
     await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts")).toBeVisible();
     await expect(page.getByTestId("shortcuts")).toContainText("follow the slowest request");
@@ -113,12 +115,13 @@ test.describe("a first contact that is not an empty rectangle", () => {
 
   test("lints the document as it is drawn, naming the rule", async ({ page }) => {
     await open(page);
-    await page.keyboard.press("/");
+    await openWorkbenchCommands(page);
     await page.getByTestId("palette-kind-service").click();
     // A component nothing routes into or out of fails two named checks, inline on its own card.
     await expect(page.locator(".graph-node[data-lint]")).toHaveCount(1);
     await expect(page.locator(".graph-node[data-lint]")).toHaveAttribute("data-lint", "1");
     await expect(page.getByTestId("bar-checks")).toHaveAttribute("data-count", "1");
+    await page.locator("summary.bar__menu-trigger").click();
     await page.getByTestId("bar-checks").click();
     await expect(page.getByTestId("checks")).toContainText("isolated-component");
     await expect(page.getByTestId("checks")).toContainText("no run can exercise it");
@@ -130,7 +133,7 @@ test.describe("a first contact that is not an empty rectangle", () => {
 test.describe("one request, from arrival to completion", () => {
   test("follows the slowest request and draws its life to scale in time", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
     // A first-time viewer's first question, answered by one key: the slowest request the trace reports.
     await page.keyboard.press("f");
@@ -159,7 +162,7 @@ test.describe("one request, from arrival to completion", () => {
 
   test("lists what the request was queued behind, by request id, when a segment is clicked", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.keyboard.press("x");
 
     // Click the report's own slowest wait, which is the segment the queue belongs to.
@@ -175,7 +178,7 @@ test.describe("one request, from arrival to completion", () => {
 
   test("clicking a moving dot selects it", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     // The overlay reports what it drew, so the click can be aimed at a request the trace reports.
     const probe = await page.evaluate(() => {
       return (
@@ -197,7 +200,7 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
     await loadExampleAndRun(page);
     await page.keyboard.press("f");
     await expect(page.getByTestId("ribbon")).toBeVisible();
-    await page.getByTestId("transport-scrubber").fill("0");
+    await seekPlayback(page, 0);
     await page.getByTestId("transport-speed-0.5").click();
     await page.getByTestId("transport-play").click();
 
@@ -301,18 +304,21 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     });
 
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.keyboard.press("l");
     await canvasNode(page, "Primary database").click();
     await expect(page.getByTestId("levers")).toBeVisible();
 
     // A database declares no replica field, and the card says so rather than offering a dead handle.
-    await expect(page.getByTestId("levers-no-replicas")).toContainText("no replica handle");
+    await expect(page.getByTestId("levers-no-replicas")).toContainText("database is not scalable");
     const before = runs.length;
 
-    // Drag the service time down: the run re-simulates without a Run button.
-    await page.getByTestId("lever-service").fill("15");
+    const playheadBeforeLever = await page.getByTestId("transport-time").textContent();
+    // Keyboard adjustment uses the real slider; the run re-simulates without a Run button.
+    await page.getByTestId("lever-service").press("Home");
+    for (let step = 1; step < 15; step += 1) await page.getByTestId("lever-service").press("ArrowRight");
     await expect(page.getByTestId("lever-service-value")).toHaveText("15");
+    await expect(page.getByTestId("transport-time")).toHaveText(playheadBeforeLever!);
     await expect
       .poll(() => runs.length, { timeout: 30_000 })
       .toBeGreaterThan(before);
@@ -323,13 +329,13 @@ test.describe("levers drag on the card and the previous run stays as a ghost", (
     await expect(page.getByTestId("levers-baseline")).toContainText("ghost chips are the run before this one");
   });
 
-  test("drags replicas on a service, where the contract has the field", async ({ page }) => {
+  test("adjusts replicas on a service, where the contract has the field", async ({ page }) => {
     await loadExampleAndRun(page);
     await page.keyboard.press("l");
     await canvasNode(page, "Application tier").click();
     await expect(page.getByTestId("lever-replicas")).toBeVisible();
     await expect(page.getByTestId("lever-replicas-value")).toHaveText("3");
-    await page.getByTestId("lever-replicas").fill("6");
+    for (let step = 3; step < 6; step += 1) await page.getByTestId("lever-replicas").press("ArrowRight");
     await expect(page.getByTestId("lever-replicas-value")).toHaveText("6");
     // The card's own badge follows the document it just changed.
     await expect(canvasNode(page, "Application tier")).toContainText("6 replicas");
@@ -357,8 +363,14 @@ test.describe("the chrome is two regions", () => {
 
   test("offers the canvas table stakes", async ({ page }) => {
     await loadExampleAndRun(page);
+    // Map aids are optional chrome in the current canvas, revealed on demand.
+    await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+    await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
+    await page.getByRole("button", { name: "Minimap & zoom", exact: true }).click();
     await expect(page.locator(".react-flow__minimap")).toBeVisible();
     await expect(page.locator(".react-flow__controls")).toBeVisible();
+    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
 
     // A right-click on a card opens its menu, and on the pane the document's own actions.
     await canvasNode(page, "Job queue").click({ button: "right" });
@@ -388,7 +400,7 @@ test.describe("the frame rate is measured, not assumed", () => {
         await page.getByTestId("transport-play").click();
       }
       await page.getByTestId("transport-speed-" + speed).click();
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
       await page.getByTestId("transport-play").click();
       const measured = await page.evaluate(async () => {
@@ -442,7 +454,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
     }
 
     // Recorded in the evidence with the hardware, the graph shape and the event count.
@@ -458,7 +470,7 @@ test.describe("the frame rate is measured, not assumed", () => {
 
   test("draws one particle layer, as a single canvas", async ({ page }) => {
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     // The whole overlay is one drawing surface: no element per request, whatever the trace holds.
     await expect(page.locator("canvas.traffic-canvas")).toHaveCount(1);
     const probe = await page.evaluate(() => {
@@ -471,11 +483,11 @@ test.describe("the frame rate is measured, not assumed", () => {
 });
 
 test.describe("the surface is captured at 1440x900", () => {
-  test("both themes, every lens, and the two dialogs", async ({ page }) => {
+  test("dark mode, every lens, and the two dialogs", async ({ page }) => {
     await openTemplate(page, "graph-arch-video-platform");
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
 
-    await useTheme(page, "dark");
+    await useTheme(page);
     await page.screenshot({ path: `${EVIDENCE}/01-template-run-dark-1440x900.png` });
 
     await page.keyboard.press("f");
@@ -493,13 +505,11 @@ test.describe("the surface is captured at 1440x900", () => {
     await page.screenshot({ path: `${EVIDENCE}/04-levers-dark-1440x900.png` });
 
     await page.keyboard.press("1");
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/05-trace-light-1440x900.png` });
+    await useTheme(page);
     await page.keyboard.press("p");
-    await page.screenshot({ path: `${EVIDENCE}/06-pressure-light-1440x900.png` });
 
-    await useTheme(page, "dark");
-    await page.keyboard.press("/");
+    await useTheme(page);
+    await openWorkbenchCommands(page);
     await page.screenshot({ path: `${EVIDENCE}/07-command-palette-dark-1440x900.png` });
     await page.keyboard.press("Escape");
     await page.keyboard.press("?");
@@ -508,7 +518,6 @@ test.describe("the surface is captured at 1440x900", () => {
 
     await open(page);
     await page.screenshot({ path: `${EVIDENCE}/09-empty-templates-dark-1440x900.png` });
-    await useTheme(page, "light");
-    await page.screenshot({ path: `${EVIDENCE}/10-empty-templates-light-1440x900.png` });
+    await useTheme(page);
   });
 });

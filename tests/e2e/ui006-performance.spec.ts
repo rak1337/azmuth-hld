@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -32,14 +33,15 @@ async function installProbes(page: Page): Promise<void> {
           state.shifts.push((entry as PerformanceEntry & { value?: number }).value ?? 0);
         }
       }
-    }).observe({ type: "layout-shift", buffered: true });
+    }).observe({ type: "layout-shift" });
 
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         state.longTasks.push(entry.duration);
       }
-    }).observe({ type: "longtask", buffered: true });
+    }).observe({ type: "longtask" });
 
+    // Do not include buffered startup entries: this window begins after the example/run is ready.
     // Deliberately no `requestAnimationFrame` instrumentation: the application captured its own reference
     // before this script could replace the global, so a count taken here would read zero and mean nothing.
     // The frame rate is read from the surface's own probe instead, and the loop structure is stated in the
@@ -92,7 +94,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
     await page.getByTestId("transport-play").click();
   }
   await page.getByTestId("transport-speed-" + speed).click();
-  await page.getByTestId("transport-scrubber").fill("0");
+  await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
   await page.getByTestId("transport-play").click();

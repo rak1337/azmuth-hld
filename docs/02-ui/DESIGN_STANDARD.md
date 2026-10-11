@@ -15,12 +15,7 @@ direction (2026-09-20) alongside the vendored `better-ui` skill family.
 
 ## Theme
 
-Dark is the **default** theme; light is available and both are token-defined. No component branches on
-theme except through tokens, so a theme is a token swap and nothing else.
-
-Switching theme must snap, not smear: a theme flip changes colour, background, border and shadow on
-nearly every element at once, so inject `*,*::before,*::after{transition:none !important}`, force a
-reflow, then remove it on the next frame.
+The workbench is **dark only**, under explicit user direction2026-10-07 (UI-040), superseding the earlier light-theme requirement. Remove the theme switch/command and ignore stored light preference; tokens keep one dark palette. Verify the supported dark surface; historical both-theme coverage is not a current acceptance requirement.
 
 Surface depth in dark mode uses a single white ring, because layered depth shadows are invisible on
 dark backgrounds:
@@ -30,9 +25,8 @@ dark backgrounds:
 --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
 ```
 
-Light mode uses the three-layer recipe in `skills/better-ui/surfaces.md`. Borders are for structure and
-state, meaning dividers, separators and selected or focus states, and those keep their borders. Image
-outlines use pure `oklch(1 0 0 / 0.1)` in dark and pure black in light, never a tinted neutral.
+Borders are for structure and state, meaning dividers, separators and selected or focus states. Image
+outlines use pure `oklch(1 0 0 / 0.1)` in dark, never a tinted neutral.
 
 ## Geometry
 
@@ -108,6 +102,6 @@ inspected.
 ## Evidence required from any UI task
 
 - The verification table above, with `Not verified` where applicable.
-- Screenshots of each state at 1440x900, dark and light.
+- Screenshots of each state at 1440x900, supported dark theme.
 - A recorded reduced-motion pass.
 - A measured frame-rate reading for animated runs at each playback speed, with the hardware recorded.

@@ -60,3 +60,179 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI-008 Codex handoff](UI-008-codex-handoff.md): reviewed canvas candidate and branch reconciliation instructions.
 
 - [Codex ownership, 2026-09-23](2026-09-23-codex-ownership.md): current owner and selected integration path.
+
+- [2026-10-05 UI-022 integration](2026-10-05-ui022-integration.md) — docked reader, scoped review, 104 Chromium passes, current handoff.
+
+- [UI-023 resumed integration](2026-10-05-ui023-integration.md) — current handoff, reserved canvas control strip, exact candidate approved and integrated.
+
+- [UI-024 integration](2026-10-05-ui024-integration.md) — scoped reading heading correction, reviewed candidate and integration evidence.
+
+- [UI-025 integration](2026-10-06-ui025-integration.md) — current map aids disclosure, scoped review and verified main.
+
+- [UI-026 integration](2026-10-06-ui026-integration.md) — current family label contrast/type correction, scoped review and verified main.
+
+- [UI-027 integration](2026-10-06-ui027-integration.md) — current overview caption scaling, scoped review and verified main.
+
+- [UI-028 integration](2026-10-06-ui028-integration.md) — truthful manual family frames; major-change journey cadence.
+
+- [UI-028 integrated verification](2026-10-06-ui028-main-verification.md) — current supplement, clean fast-forward and focused root verification.
+
+- [UI-029 integration](2026-10-06-ui029-integration.md) — current readable exploration checkpoint.
+
+- [UI-029 integrated verification](2026-10-06-ui029-main-verification.md) — current checkpoint supplement.
+
+- [UI-030 integration](2026-10-06-ui030-integration.md) — current panel alignment checkpoint.
+
+- [UI-030 integrated verification](2026-10-06-ui030-main-verification.md) — current supplement and restored preview ownership.
+
+- [UI-031 integration](2026-10-06-ui031-integration.md) — current narrow walkthrough/camera checkpoint.
+
+- [UI-031 integrated verification](2026-10-06-ui031-main-verification.md) — current checkpoint supplement.
+
+- [UI-032 composition checkpoint](2026-10-06-ui032-composition.md) — current review and next load-cost measurement.
+
+- [PERF-001 measurement](2026-10-06-perf001-integration.md) — current load-cost evidence and recommendation.
+
+- [PERF-001 integrated verification](2026-10-06-perf001-main-verification.md) — current supplement and exact reproduction command.
+
+- [PERF-002 evaluation](2026-10-07-perf002-evaluation.md) — local result and maintained-candidate next step.
+
+- [PERF-002 main verification](2026-10-07-perf002-main-verification.md) — integrated helper and parity checks.
+
+- [PERF-003 adoption](2026-10-07-perf003-adoption.md) — exact approved candidate and integration gates.
+
+- [PERF-003 integrated verification](2026-10-07-perf003-main-verification.md) — integrated structural compatibility and next UI review.
+
+- [UI-033 minimap](2026-10-07-ui033-minimap.md) — scoped approval and next composition target.
+
+- [UI-033 integrated verification](2026-10-07-ui033-main-verification.md) — main minimap checks and next review.
+
+- [UI-034 overview names](2026-10-07-ui034-overview-names.md) — scoped approval and W01 next task.
+
+- [UI-034 integrated verification](2026-10-07-ui034-main-verification.md) — overview name/main detail checks and next W01 task.
+
+- [UI-035 hyphenation evaluation](2026-10-07-ui035-hyphenation-evaluation.md) — rejected prototype and compact width next step.
+
+- [UI-036 workbench handoff](2026-10-07-ui036-workbench.md) — simplified shell and workspace separation.
+
+- [UI-036 integrated main verification](2026-10-07-ui036-main-verification.md) — current preview and next composition direction.
+
+- [UI-037 approved candidate and integration instructions](2026-10-07-ui037-integration.md).
+
+- [UI-037 integrated main verification](2026-10-07-ui037-main-verification.md).
+
+- [UI-038 handoffs](2026-10-07-ui038-integration.md).
+
+- [UI-038 integrated main verification](2026-10-07-ui038-main-verification.md).
+
+- [UI-039 handoffs](2026-10-07-ui039-integration.md).
+
+- [UI-039 integrated visible redesign](2026-10-07-ui039-main-verification.md).
+
+- [UI-040 direct editing integration](2026-10-07-ui040-integration.md).
+
+- [UI-040 integrated direct editing verification](2026-10-07-ui040-main-verification.md).
+
+- [UI-041 balanced composition integration](2026-10-07-ui041-integration.md).
+
+- [UI-041 integrated balanced composition](2026-10-07-ui041-main-verification.md).
+
+- [UI-042 contextual routes and names integration](2026-10-07-ui042-integration.md).
+
+- [UI-042 integrated contextual routes and names](2026-10-07-ui042-main-verification.md).
+
+- [UI-043 candidate](2026-10-07-ui043-integration.md): exact wire choice and scoped evidence.
+
+- [UI-043 integrated preview](2026-10-07-ui043-main-verification.md): exact connection choice and remaining composition work.
+
+- [UI-044 candidate](2026-10-07-ui044-integration.md): drag/name/wire evidence.
+
+- [UI-044 integrated](2026-10-07-ui044-main-verification.md): direct placement and quiet toolbar.
+
+- [UI-045 candidate](2026-10-07-ui045-integration.md): studio packet.
+
+- [UI-045 integrated studio](2026-10-07-ui045-main-verification.md): flow-first preview.
+
+- [UI-046 default names](2026-10-07-ui046-default-names.md): later rename only.
+
+- [UI-047 rail](2026-10-07-ui047-rail.md): collapsible shelf.
+
+- [UI-048 rework](2026-10-07-ui048-rework.md): visual composition.
+
+- [UI-049 studio](2026-10-07-ui049-studio.md): cohesive Design visual pass.
+
+- [Design reset](2026-10-07-design-reset.md): icon-first replacement under user workflow override.
+
+- [Glass studio](2026-10-07-glass-studio.md): visible glass flow-building preview.
+
+- [Canvas overhaul](2026-10-08-canvas-overhaul.md): latest Design checkpoint.
+
+- [Drawing workspace: interaction and dense-diagram checkpoint](2026-10-08-drawing-workspace.md).
+
+- [Compact drawing checkpoint](2026-10-08-compact-drawing.md).
+
+- [Group drawing checkpoint](2026-10-08-group-drawing.md).
+
+- [Drawing-point picker checkpoint](2026-10-08-quick-add.md).
+
+- [Flow extension checkpoint](2026-10-08-extend-flow.md).
+
+- [Bidirectional flow checkpoint](2026-10-08-bidirectional-flow.md).
+
+- [Keyboard placement checkpoint](2026-10-08-keyboard-placement.md).
+
+- [Drawing staples checkpoint](2026-10-08-drawing-staples.md).
+
+- [Component identity checkpoint](2026-10-08-component-identity.md).
+
+- [Complete connection visibility](2026-10-08-connection-visibility.md).
+
+- [Context menu keyboard access](2026-10-08-menu-access.md).
+
+- [Deterministic Shift selection](2026-10-08-shift-selection.md).
+
+- [Narrow placement and Design selection](2026-10-08-narrow-placement.md).
+
+- [Narrow flow extension](2026-10-08-narrow-extension.md).
+
+- [Quick picker keyboard activation](2026-10-08-picker-keyboard.md).
+
+- [Playable regression and build](2026-10-09-playable-regression.md).
+
+- [Picker accessible context and date correction](2026-10-08-picker-context.md).
+
+- [Name and keyboard continuation](2026-10-09-name-keyboard.md).
+
+- [Keyboard review continuation](2026-10-09-keyboard-review.md).
+
+- [Composition and combined candidate audit](2026-10-09-composition-audit.md).
+
+- [Dense wire corridors](2026-10-09-wire-corridors.md).
+
+- [Keyboard wiring ports](2026-10-09-keyboard-ports.md).
+
+- [Acceptance audit continuation](2026-10-09-acceptance-audit.md).
+
+- [Workspace journey reconciliation](2026-10-09-workspace-journey.md).
+
+- [Drawing-region toolbar](2026-10-09-map-toolbar.md).
+
+- [Final desktop acceptance boundary](2026-10-09-final-acceptance-boundary.md).
+
+- [Acceptance boundary revalidation 1](2026-10-09-acceptance-wait-1.md).
+
+- [Acceptance boundary revalidation 2](2026-10-09-acceptance-wait-2.md).
+
+- [External acceptance blocker](2026-10-09-acceptance-blocked.md).
+
+- [Resumed acceptance audit 1](2026-10-09-resumed-acceptance-1.md).
+
+- [Resumed acceptance audit 2](2026-10-09-resumed-acceptance-2.md).
+
+- [Vacant keyboard quick-add](2026-10-09-vacant-quick-add.md).
+
+- [Visible click-add checkpoint](2026-10-09-visible-click-add.md).
+
+- [Pending-work goal](2026-10-09-pending-goal.md).
+
+- [Design layout with Simulate palette](2026-10-10-design-simulate-palette.md).
