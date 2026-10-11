@@ -231,3 +231,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [Design layout with Simulate palette](2026-10-10-design-simulate-palette.md).
 
 - [Green local workbench scoped integration review](2026-10-11-local-workbench-integration.md).
+
+- [Shared Design and Simulate composition](2026-10-11-design-simulate-parity.md).
