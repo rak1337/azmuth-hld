@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { memo, type SVGProps } from "react";
 
 /**
  * The single icon set for the workbench.
@@ -304,7 +304,7 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 }
 
 /** Draws one icon from the workbench set. */
-export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
+export const Icon = memo(function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
   const paths = ICON_PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
   // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
@@ -333,4 +333,4 @@ export function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: Ico
       ))}
     </svg>
   );
-}
+});
