@@ -14,8 +14,8 @@
     "owner": "Codex owns implementation and integration under the user's 2026-10-07 continuation. The user plans to select a local model later; ownership on resumption follows current user direction and the handoff."
   },
   "status": {
-    "last_updated": "2026-10-10",
-    "health": "Simulate palette with Design composition implemented and verified at73b52b2; remaining pending work preserved"
+    "last_updated": "2026-10-11",
+    "health": "Local workbench candidate55718cb passed117 browser journeys,505 unit tests and Rust/contract/integrity gates; scoped integration review approved, GitHub merge pending"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -25,9 +25,8 @@
     "scope": "R01-R09 resolved on reviewed main 4f3c148; later scoped integrations are recorded separately. No whole-product DONE claim.",
     "historical_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "open": [
-      "Historical browser expectations and current journey coverage",
       "Actual touch, screen-reader speech and reduced-motion device evidence",
-      "Main integration of local Design/security candidates unclaimed; no public exposure approval"
+      "GitHub integration of approved local candidate pending; no deployment/public exposure approval"
     ]
   },
   "decisions": [
@@ -56,7 +55,8 @@
     "ui_008": "docs/10-project/reviews/2026-09-23-codex-canvas-review.md",
     "local_api_access": "docs/10-project/reviews/2026-10-09-local-api-access.md",
     "status_reconciliation": "docs/10-project/reviews/2026-10-09-status-reconciliation.md",
-    "design_simulate_palette": "docs/10-project/reviews/2026-10-10-design-simulate-palette.md"
+    "design_simulate_palette": "docs/10-project/reviews/2026-10-10-design-simulate-palette.md",
+    "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md"
   },
   "handoff": "docs/10-project/handoffs/2026-10-10-design-simulate-palette.md",
   "metrics": {
