@@ -460,3 +460,9 @@ one to117journeys; none removed. Weblint/typecheck/browser-source compilation
 passed. Presentation walk pure tests13/13passed; productiond3e3bc0 build443.59kB
 largestJS, no500kBwarning. CurrentCI38080491853/job114296216251 still running;
 no whole-suite/performance verdict claimed. Actual touch/speech/device remainsopen.
+
+## 2026-10-11 playback rendering continuation
+
+Authoritative GitHub PR CI run38080792863, web job114297100328, at13bdc5a completed:112functional journeys passed; all five serial performance cases ran, two passed and three failed. UI0051×49.14FPS fails55FPS; UI006 longest frame50/50.1ms fails34ms; observed playback CLS0.0040704 exceeds0.0005 (earlier frame assertion stops that test first). Presentation geometry, pan, mobile inspector, narrow overview name glyph containment and Design/Simulate controls passed. Earlier d3e3bc0 run38080491853 passed111functional plus two performance; three performance failed, including8panel long tasks. No merge or full-stack approval.
+
+Rendering fix candidate: GraphNode subscribes to frames in a small wrapper and memoizes the card with primitive station summary dependencies, preserving live updates, zoom/connection subscriptions, rename and accessible ports. PresentationMode and SelectedInterior cache aggregate metrics/series by report/node instead of recomputing them on every playhead tick. Local typecheck/lint/build pass; largest JS444.03kB, no500kB warning. Playback performance improvements are unproven until updated CI. User's unstaged removal of PENDING_WORK Boundaries remains preserved. Next action: inspect CI for this candidate, investigate remaining rendering/CLS costs if still failing, persist exact-candidate review and integrate only with evidence. Actual device and badge evidence remain pending.
