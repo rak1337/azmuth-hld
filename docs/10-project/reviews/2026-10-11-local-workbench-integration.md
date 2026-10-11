@@ -1,6 +1,6 @@
 # Local workbench integration review
 
-**Status:** scoped same-session post-code approval of product55718cb; documentation assembly and GitHub integration pending.
+**Status:** integration HOLD after assembly3e57fc1 rerun reproduced timing failures. The earlier55718cb approval below records its passing sample, not a stable performance guarantee.
 
 **Verdict: APPROVE for integration of the authorized local Design/workbench, validation, documentation and API-access scope at `55718cb0027f6f520aed16e3bfa9ce59d83ae010`.** Codex same-session post-code review, distinct from implementation and earlier pre-code input. This is not independent review, GitHub author self-approval, user visual acceptance or whole-product DONE.
 
@@ -30,3 +30,9 @@ GitHub PR run [38115905518](https://github.com/rak1337/azmuth-hld/actions/runs/3
 Earlier current-candidate browser failures are resolved on this snapshot. No unresolved high-severity finding identified within this authorized local scope. Integration is approved with the documented limits. Real touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised; viewport/keyboard/emulation evidence does not substitute for those. User directs proceeding without waiting, so these stay visible follow-ups rather than fabricated passes. User visual satisfaction remains unknown.
 
 Documentation-only assembly after this reviewed product must preserve its application tree and pass repository integrity. GitHub merge completion and final SHA must be observed and recorded separately.
+
+## Assembly rerun and measurement follow-up
+
+PR run38116508728/job114402343421 at3e57fc1 passed112 functional journeys, two timing cases,505 unit tests and static/contract gates; three timing cases failed: UI0051×53.19FPS against55, UI006 panel six long tasks againstfour and slow-speed50ms frame against34. Rust/integrity passed. Application files are unchanged from55718cb, demonstrating runner/development-build variance. Approval is suspended for integration until this is resolved; no rerun-until-green claim.
+
+Pre-code follow-up: measure the freshly built production bundle with the same five cases and unchanged assertions, sequentially after the112 dev-server functional cases. Keep the original full development run explicitly available as e2e:dev. Production measurement is appropriate to shipped rendering and avoids development transforms/instrumentation; it cannot prove every device cadence. Static config discovery confirms exactlyfive production timing tests; lint passes. Runtime results and a post-code verdict remain pending.
