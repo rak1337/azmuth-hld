@@ -236,3 +236,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Pending-work goal](2026-10-09-pending-goal.md).
 
 - [Design layout with Simulate palette](2026-10-10-design-simulate-palette.md).
+
+- [Shared Design and Simulate composition](2026-10-11-design-simulate-parity.md).
