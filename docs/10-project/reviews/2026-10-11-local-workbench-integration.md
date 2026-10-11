@@ -1,6 +1,6 @@
 # Local workbench integration review
 
-**Status:** integration HOLD after assembly3e57fc1 rerun reproduced timing failures. The earlier55718cb approval below records its passing sample, not a stable performance guarantee.
+**Status:** APPROVE scoped integration at d97d5c01d4646e5daf4826a89a9baf08aaf29bec after production-bundle verification. Earlier development-build failures remain documented below. Same-session review; actual-device and user visual acceptance remain open.
 
 **Verdict: APPROVE for integration of the authorized local Design/workbench, validation, documentation and API-access scope at `55718cb0027f6f520aed16e3bfa9ce59d83ae010`.** Codex same-session post-code review, distinct from implementation and earlier pre-code input. This is not independent review, GitHub author self-approval, user visual acceptance or whole-product DONE.
 
@@ -36,3 +36,11 @@ Documentation-only assembly after this reviewed product must preserve its applic
 PR run38116508728/job114402343421 at3e57fc1 passed112 functional journeys, two timing cases,505 unit tests and static/contract gates; three timing cases failed: UI0051×53.19FPS against55, UI006 panel six long tasks againstfour and slow-speed50ms frame against34. Rust/integrity passed. Application files are unchanged from55718cb, demonstrating runner/development-build variance. Approval is suspended for integration until this is resolved; no rerun-until-green claim.
 
 Pre-code follow-up: measure the freshly built production bundle with the same five cases and unchanged assertions, sequentially after the112 dev-server functional cases. Keep the original full development run explicitly available as e2e:dev. Production measurement is appropriate to shipped rendering and avoids development transforms/instrumentation; it cannot prove every device cadence. Static config discovery confirms exactlyfive production timing tests; lint passes. Runtime results and a post-code verdict remain pending.
+
+## Production verification and post-code verdict
+
+**APPROVE** exact candidate d97d5c01d4646e5daf4826a89a9baf08aaf29bec for the authorized local integration. Same-session post-code pass, distinct from pre-code follow-up; not independent review or GitHub author approval. Reviewed config/script changes: pnpm e2e sequences112 dev functional cases, a fresh validator/typecheck/build gate and five serial production timing cases. Static discovery confirms112+5; every original assertion and application frame probe is unchanged. Original full dev suite remains e2e:dev. Preview remains loopback and inherits the existing server-only local API proxy; no deployment or public serving authorized.
+
+PR CI38133662375/web114452988268 succeeded. Downloaded archive103317353402 was inspected; .agent-runtime/ci-d97d5c0-browser.log contains112/112 functional and5/5 production timing passes, zero retries/skips. Rust fmt/clippy/workspace tests,505 unit tests, typecheck/lint, contract/validator drift and integrity pass. Fresh production largestJS444.37kB, no500kB warning. UI0051×60.61FPS,8×69.39FPS; UI006 panel CLS0/zero long tasks, strict speed longest frames16.7–33.4ms and presented33.2ms. These are runner/sample evidence, not every-device guarantees. Historical dev timing failures are not erased or claimed fixed in dev mode. Timing gates now assess the shipped bundle rather than development instrumentation, resolving the production verification item. Actual touch/speech/reduced-motion devices and user visual satisfaction remain unknown.
+
+Documentation-only assembly may record this verdict while preserving the reviewed application/config tree and passing repository integrity. Final GitHub head/merge SHA must still be observed.

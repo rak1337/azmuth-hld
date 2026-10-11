@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-11",
-    "health": "Integration held:112 functional journeys pass at3e57fc1; three development-build timing gates failed after earlier117/117 pass. Production-bundle performance verification pending."
+    "health": "Candidate d97d5c0 passed112 dev functional and5 production timing journeys,505 unit tests and Rust/static/contracts/integrity; exact scoped same-session integration approval recorded, GitHub merge pending"
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -26,8 +26,7 @@
     "historical_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "open": [
       "Actual touch, screen-reader speech and reduced-motion device evidence",
-      "GitHub integration of approved local candidate pending; no deployment/public exposure approval",
-      "Performance reproducibility: retain timing thresholds and measure the production bundle; no merge while unresolved"
+      "GitHub integration of approved local candidate pending; no deployment/public exposure approval"
     ]
   },
   "decisions": [
