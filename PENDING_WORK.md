@@ -2,11 +2,11 @@
 
 **Status:** authorized local workbench integrated in main at aaf1d58 through PR1. Reviewed product d97d5c0 passed112 functional and5 production timing journeys. Design/Simulate visual parity is the active priority; external evidence follow-ups are deferred by user2026-10-11. Updated2026-10-11. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
 
-**Current design direction (user2026-10-10):** Simulate’s vibrant colors with Design’s layout. Shared header, card composition, canvas and surface geometry implemented at local candidatee08c183. Focused browser and static/build checks passed; simulation data/controls remain separate. User visual acceptance unknown; main integration remains pending.
+**Current design direction (user2026-10-10):** Simulate’s vibrant colors with Design’s layout. Shared header, card composition, canvas and surface geometry implemented at local candidatee08c183. Focused browser and static/build checks passed; simulation data/controls remain separate. User visual acceptance unknown; integrated in main at e43894d.
 
 ## Active work
 
-- Integrate scoped shared-composition candidatee08c183, preserving remote history.
+No remaining implementation item in this scoped queue. User visual acceptance remains unknown.
 
 ## Deferred by user2026-10-11
 

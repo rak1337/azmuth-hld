@@ -238,3 +238,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Design layout with Simulate palette](2026-10-10-design-simulate-palette.md).
 
 - [Shared Design and Simulate composition](2026-10-11-design-simulate-parity.md).
+
+- [Shared workspace integration](2026-10-11-parity-integration.md).

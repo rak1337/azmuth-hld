@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-11",
-    "health": "Local shared Design/Simulate composition candidatee08c183 implemented; typecheck/lint/build and focused native browser checks passed. Scoped same-session review recorded; not integrated into main. User visual acceptance unknown; device/badge follow-ups deferred."
+    "health": "Shared Design/Simulate composition candidatee08c183 integrated into main at e43894d by normal fast-forward push. Typecheck/lint/build, focused native browser checks and repository integrity passed. Full candidate CI not observed; user visual acceptance unknown. Device/badge follow-ups deferred."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -59,7 +59,7 @@
     "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md",
     "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-11-design-simulate-parity.md",
+  "handoff": "docs/10-project/handoffs/2026-10-11-parity-integration.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
