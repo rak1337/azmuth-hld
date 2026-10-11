@@ -61,12 +61,14 @@ import {
 
 /** Everything the reducer accepts. */
 export type EditorAction =
+  | { readonly type: "node/extend"; readonly reverse?: boolean; readonly source: NodeId; readonly kind: NodeKind; readonly position: Point }
   | { readonly type: "node/add"; readonly kind: NodeKind; readonly position?: Point }
   | { readonly type: "node/rename"; readonly id: NodeId; readonly label: string }
   | { readonly type: "node/changeKind"; readonly id: NodeId; readonly kind: NodeKind }
   | { readonly type: "node/configure"; readonly id: NodeId; readonly configuration: NodeConfigurationInput }
   | { readonly type: "node/move"; readonly id: NodeId; readonly position: Point }
   | { readonly type: "node/delete"; readonly id: NodeId }
+  | { readonly type: "nodes/delete"; readonly ids: readonly NodeId[] }
   | { readonly type: "node/select"; readonly id: NodeId | null }
   | {
       readonly type: "edge/add";
@@ -404,6 +406,18 @@ export const BEHAVIOR_KEY_LIST: readonly BehaviorKey[] = [
 /** The editor reducer. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "node/extend": {
+      const added = editorReducer(state, { type: "node/add", kind: action.kind, position: action.position });
+      if (added.notice !== null || added.selection?.kind !== "node") return refuse(state, added.notice ?? "Component could not be added.");
+      const target = added.selection.id;
+      const from = action.reverse ? target : action.source;
+      const to = action.reverse ? action.source : target;
+      const relationship = relationshipForPair(added.document, from, to);
+      if (relationship === null) return refuse(state, "These components cannot be connected.");
+      const wired = editorReducer(added, { type: "edge/add", source: from, target: to, relationship });
+      if (wired.notice !== null) return refuse(state, wired.notice);
+      return commit(state, { ...coreOf(wired), selection: { kind: "node", id: target } });
+    }
     case "node/add": {
       if (state.document.nodes.length >= CONTRACT_LIMITS.max_nodes) {
         return refuse(state, `The contract allows at most ${String(CONTRACT_LIMITS.max_nodes)} nodes, so no node was added.`);
@@ -475,6 +489,20 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...coreOf(state),
         layout: { ...state.layout, [action.id]: { x: action.position.x, y: action.position.y } },
       });
+    }
+
+    case "nodes/delete": {
+      const ids = new Set(action.ids.filter(id => findNode(state.document, id) !== undefined));
+      if (ids.size === 0) return state;
+      for (const id of ids) {
+        const refusal = deleteRefusal(state.document, id);
+        if (refusal !== null) return refuse(state, refusal);
+      }
+      const document = { ...state.document,
+        nodes: state.document.nodes.filter(node => !ids.has(node.id)),
+        edges: state.document.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target)) };
+      const layout = Object.fromEntries(Object.entries(state.layout).filter(([id]) => !ids.has(id)));
+      return commit(state, { document, layout, counter: state.counter, selection: selectionAfter(document, state.selection) });
     }
 
     case "node/delete": {
@@ -616,13 +644,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const ids = new Set(state.document.nodes.map((node) => node.id));
       const next: Record<NodeId, Point> = {};
       for (const [id, position] of Object.entries(action.layout)) {
-        if (ids.has(id)) {
+        if (ids.has(id) && Number.isFinite(position.x) && Number.isFinite(position.y)) {
           next[id] = position;
         }
       }
       for (const [index, node] of state.document.nodes.entries()) {
         next[node.id] ??= state.layout[node.id] ?? positionForIndex(index);
       }
+      if (Object.entries(next).every(([id, at]) => state.layout[id]?.x === at.x && state.layout[id]?.y === at.y)) return state;
       return commit(state, { ...coreOf(state), layout: next });
     }
 

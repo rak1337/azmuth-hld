@@ -1,113 +1,45 @@
+import { selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 
-const evidence = join(process.cwd(), "test-results", "ui-012");
-test.beforeAll(() => mkdirSync(evidence, { recursive: true }));
-
-for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
-  test(`video platform opens at reading scale and returns to overview at ${viewport.width}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    if (viewport.width === 1280) await page.emulateMedia({ reducedMotion: "reduce" });
+for (const width of [1280, 1440]) {
+  test(`reference graph fits, focuses and preserves drawing geometry at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await page.getByTestId("template-graph-arch-video-platform").click();
+    await selectReferenceTemplate(page, "graph-arch-video-platform");
     await expect(page.locator(".graph-node")).toHaveCount(25);
-    const dismiss = page.getByRole("button", { name: "Dismiss" }).first();
-    if (await dismiss.isVisible()) await dismiss.click();
-    await expect(page.getByRole("button", { name: "Read from start" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Whole map" })).toBeVisible();
-    const links = page.locator('.graph-edge__path:not([data-selected="true"])');
-    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
-    await expect(links.first()).toHaveCSS("opacity", "0.2");
-    await page.getByRole("button", { name: "Show all links" }).click();
-    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
-    await expect(links.first()).toHaveCSS("opacity", "0.65");
-    await page.getByRole("button", { name: "Quiet links" }).click();
-    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
-    await expect(page.locator(".react-flow__minimap-node")).toHaveCount(25);
-    const navigation = await page.getByTestId("canvas-map-nav").boundingBox();
-    const map = await page.locator(".react-flow__minimap").boundingBox();
-    expect(navigation).not.toBeNull();
-    expect(map).not.toBeNull();
-    expect(navigation!.y + navigation!.height).toBeLessThanOrEqual(map!.y);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const positions = () => page.locator(".react-flow__node").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+    const before = await positions();
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    const drawing = (await page.getByTestId("canvas-surface").boundingBox())!;
     for (const card of await page.locator(".graph-node").all()) {
-      const box = await card.boundingBox();
-      if (box === null) continue;
-      const overlaps = navigation!.x < box.x + box.width && navigation!.x + navigation!.width > box.x &&
-        navigation!.y < box.y + box.height && navigation!.y + navigation!.height > box.y;
-      expect(overlaps, "map navigation must not cover a component").toBe(false);
+      const box = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(drawing.x);
+      expect(box.y).toBeGreaterThanOrEqual(drawing.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(drawing.x + drawing.width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(drawing.y + drawing.height + 1);
     }
-    for (const heading of await page.locator(".canvas-group > span").all()) {
-      const box = await heading.boundingBox();
-      if (box === null) continue;
-      const overlaps = navigation!.x < box.x + box.width && navigation!.x + navigation!.width > box.x &&
-        navigation!.y < box.y + box.height && navigation!.y + navigation!.height > box.y;
-      expect(overlaps, "map navigation must not cover a group heading").toBe(false);
-    }
-    const zoom = await page.locator(".react-flow__viewport").evaluate((node) => {
-      const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
-      return match ? Number(match[1]?.split(",")[0]) : 0;
-    });
-    expect(zoom).toBeCloseTo(1, 3);
-    const first = page.locator(".graph-node").first();
-    const canvas = page.getByTestId("canvas-host");
-    const firstBox = await first.boundingBox();
-    const canvasBox = await canvas.boundingBox();
-    expect(firstBox).not.toBeNull();
-    expect(canvasBox).not.toBeNull();
-    expect(firstBox!.x).toBeGreaterThanOrEqual(canvasBox!.x);
-    expect(firstBox!.y).toBeGreaterThanOrEqual(canvasBox!.y);
-    expect(firstBox!.x + firstBox!.width).toBeLessThanOrEqual(canvasBox!.x + canvasBox!.width);
-    await page.screenshot({ path: join(evidence, `video-reading-${viewport.width}-dark.png`) });
-    await page.setViewportSize({ width: viewport.width - 80, height: viewport.height - 40 });
-    await expect.poll(async () => Number(await page.locator(".react-flow__viewport").evaluate((node) => {
-      const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
-      return match ? match[1]?.split(",")[0] : "0";
-    }))).toBeCloseTo(1, 3);
-    await page.getByRole("button", { name: "Whole map" }).click();
-    const overviewZoom = await page.locator(".react-flow__viewport").evaluate((node) => {
-      const match = getComputedStyle(node).transform.match(/matrix\(([^)]+)\)/);
-      return match ? Number(match[1]?.split(",")[0]) : 0;
-    });
-    expect(overviewZoom).toBeLessThan(zoom);
-    await page.screenshot({ path: join(evidence, `video-overview-${viewport.width}-dark.png`) });
-    await page.getByRole("button", { name: "Read from start" }).click();
-    await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /transform/);
-    await page.getByTestId("theme-toggle").click();
-    await page.screenshot({ path: join(evidence, `video-reading-${viewport.width}-light.png`) });
-    await page.getByText("Creator studio", { exact: true }).click();
-    await expect(page.locator('.graph-edge__path[data-selected="true"]').first()).toHaveCSS("opacity", "1");
-    await page.getByRole("button", { name: "Explore components" }).click();
-    await expect(page.getByRole("region", { name: "Component presentation" })).toBeVisible();
-    await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);
-    await expect(page.getByText("1 of 25", { exact: true })).toBeVisible();
-    await page.locator(".present").evaluate(async (panel) => {
-      await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
-    });
-    await page.screenshot({ path: join(evidence, `video-component-walk-${viewport.width}-light.png`) });
-    const linked = page.getByRole("button", { name: "Open Public name service" });
-    await linked.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".present__title")).toHaveText("Public name service");
-    await expect(page.locator(".present__title")).toBeFocused();
-    await page.getByRole("button", { name: "Exit" }).click();
-    await expect(page.getByTestId("canvas-map-nav")).toBeVisible();
-    await page.getByTestId("theme-toggle").click();
-    await page.getByRole("button", { name: "Explore components" }).click();
-    await expect(page.getByTestId("canvas-map-nav")).toHaveCount(0);
-    await page.locator(".present").evaluate(async (panel) => {
-      await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
-    });
-    await page.screenshot({ path: join(evidence, `video-component-walk-${viewport.width}-dark.png`) });
-    await page.getByRole("button", { name: "Exit" }).click();
+    await page.getByRole("button", { name: "Creator studio", exact: true }).click();
+    await expect(page.getByTestId("design-inspector")).toHaveCount(0);
+    await page.keyboard.press("f");
+    await expect(page.getByRole("group", { name: "Zoom", exact: true })).toContainText("100%");
+    const more = page.locator('summary[aria-label="More drawing tools"]');
+    await more.click();
+    await page.getByRole("button", { name: "Show all connections", exact: true }).click();
+    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
+    await more.click();
+    await page.getByRole("button", { name: "Focus connections around selection", exact: true }).click();
+    await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "quiet");
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    expect(await positions()).toEqual(before);
   });
 }
 
-test("small graph keeps its complete fit on load", async ({ page }) => {
+test("small example opens completely and uses visible links", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByTestId("load-example").click();
   await expect(page.locator(".graph-node")).toHaveCount(8);
-  await expect(page.getByRole("button", { name: "Read from start" })).toHaveCount(0);
   await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
+  await expect(page.getByRole("toolbar", { name: "Drawing tools" })).toBeVisible();
 });

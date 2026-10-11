@@ -1,9 +1,10 @@
+import { seekPlayback } from "./helpers/playback";
 /**
  * UI-003's recorded end-to-end journey, against the running API and engine.
  *
  * Criterion 11 asks for a journey that runs the example, scrubs it, opens a station and changes a
- * parameter. This spec does exactly that against the real `POST /graphs/simulate` on 5194 through the
- * workbench's dev proxy on 5193, and it asserts the engine's own figures rather than the surface's
+ * parameter. This spec does exactly that against the real `POST /graphs/simulate` through the
+ * configured workbench dev proxy, and it asserts the engine's own figures rather than the surface's
  * opinion of them: `primary` as the bottleneck at 969 per-mille, the covered window, the trace length,
  * the drill-down's bucket table, and the delta after an arrival-interval edit.
  *
@@ -15,6 +16,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** Opens the run panel drawer, where the engine's own figures are read after UI-005. */
 async function openRunPanel(page: Page): Promise<void> {
+  await page.getByTestId("view-simulate").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }
@@ -72,7 +74,7 @@ test.describe("a run becomes something watchable", () => {
 
     // Traffic is animating: one drawing surface, and particles the trace reports.
     await expect(page.getByTestId("traffic-canvas")).toBeVisible();
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
     const flying = await page.getByTestId("overlay-flying").textContent();
     expect(flying).toMatch(/\d+ in flight/);
@@ -87,12 +89,12 @@ test.describe("a run becomes something watchable", () => {
     await page.getByTestId("transport-speed-1").click();
     await page.getByTestId("transport-loop").click();
     await page.getByTestId("transport-next-saturation").click();
-    await page.getByTestId("transport-scrubber").fill("120");
-    await page.getByTestId("transport-scrubber").fill("900");
+    await seekPlayback(page, 120);
+    await seekPlayback(page, 900);
     expect(simulateRequests.length).toBe(afterRun);
 
     // Open a station: the drill-down is the engine's buckets, counts and latency distribution.
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await canvasNode(page, EXAMPLE_LABEL).click();
     await expect(page.getByTestId("drill-panel")).toHaveAttribute("data-station", "primary");
     await expect(page.getByTestId("drill-totals")).toContainText("969 ms");
@@ -134,7 +136,7 @@ test.describe("a run becomes something watchable", () => {
      * blink out for the whole of playback — visible only in a browser, and only while playing.
      */
     await loadExampleAndRun(page);
-    await page.getByTestId("transport-scrubber").fill("0");
+    await seekPlayback(page, 0);
     await page.getByTestId("transport-play").click();
 
     const samples = await page.evaluate(async () => {
@@ -199,7 +201,7 @@ test.describe("a run becomes something watchable", () => {
         await page.getByTestId("transport-play").click();
       }
       await page.getByTestId("transport-speed-" + speed).click();
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
       await page.getByTestId("transport-play").click();
@@ -262,7 +264,7 @@ test.describe("a run becomes something watchable", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-scrubber").fill("0");
+      await seekPlayback(page, 0);
     }
 
     // Recorded in the evidence with the hardware, the graph shape and the event count.

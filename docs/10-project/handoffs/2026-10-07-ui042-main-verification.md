@@ -1,0 +1,10 @@
+# UI-042 integrated contextual routes and names
+
+**Status:** integrated scoped implementation; running root preview confirmed.
+
+- UI-042/Codex desktop2026-10-07. Root `/Users/5thdimension/Documents/ChatGPT/azmuth-hld`, main, base120c7fe; approved product81303427c41523b762145879e2ce5d913262c3de, metadatafbed72f clean fast-forward. [Candidate handoff](2026-10-07-ui042-integration.md), [exact scoped review](../reviews/2026-10-07-ui042-post-code.md), distinct same-session, not independent. Worktree branch clean/preserved.
+- User continuation / clean reference-led dark UI and major-change verification. ADR-0003 retained. Completed: contextual Design wire text without losing node highlight; shared-corridor overlap penalty; overview three-line names with capped token scale and smaller glyph. No document/schema/domain/trace changes.
+- Passed candidate typecheck,9 existing router checks, whitespace and CUA video/cloud25 dark1280x720,0 card overflow; individual selected wire1 relation label; cloud Infrastructure separate below. Root5196 disposable video25 accepted/loaded,25 names and metadata node selection5 highlighted wires with0 relationship labels; inspected final root AX/DOM. Root source/styles fast-forwarded unchanged. No full suite replay per user. Repository integrity passed.
+- Limits: remaining dense overlap/crossing ambiguity and extreme custom names; wire keyboard Enter selection Not verified. Other templates/final direct add-wire replay/successful playback/export/narrow/accessibility/motion/performance NOT VERIFIED; broad suites/lint/build/Rust NOT RUN. No full parity or whole-product DONE. No scoped blocker.
+- RootAPI8096/session40385 and Vite5196/session66085 preserved; owned candidate5198/session55334 stopped. Disposable tabs8/9/10 closed, no viewport override set this pass. User tab/document not navigated/edited. Product paths released, no deployment.
+- Next owner/action Codex: residual dense wire hit ambiguity and remaining reference-template review; remaining-only PENDING_WORK.md updated. Prefer substantive visual changes, verify journeys after major changes.

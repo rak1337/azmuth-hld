@@ -28,7 +28,7 @@
  * Every station gauge (`queue N`, `N/M`) is a number on the node card, filled by the same frame.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import type { NodeId } from "@azmuth-hld/contracts";
 
@@ -295,6 +295,22 @@ export function TrafficCanvas({
   const viewport = useViewport();
   const queueRef = useRef(0);
   const [palette, setPalette] = useState<CanvasPalette | null>(() => readPalette(hostRef.current));
+  const [surfaceSize, setSurfaceSize] = useState({ width: 0, height: 0 });
+  // Playback changes gauges each frame. Reading layout after those writes forces a synchronous
+  // layout pass; the drawing surface only needs a new size when its host actually resizes.
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (host === null) return;
+    const measure = () => {
+      const { width, height } = host.getBoundingClientRect();
+      setSurfaceSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [hostRef]);
+
 
   // A theme flip changes the tokens, so the palette is re-read when the theme attribute moves. It is the
   // only thing in this overlay that is not a function of the frame, and it is colour, not information.
@@ -331,14 +347,16 @@ export function TrafficCanvas({
     }
     queueRef.current = window.requestAnimationFrame(() => {
       queueRef.current = 0;
-      const rect = host.getBoundingClientRect();
+      const rect = surfaceSize;
       const ratio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
       if (canvas.width !== Math.round(rect.width * ratio) || canvas.height !== Math.round(rect.height * ratio)) {
         canvas.width = Math.max(1, Math.round(rect.width * ratio));
         canvas.height = Math.max(1, Math.round(rect.height * ratio));
       }
-      canvas.style.width = `${String(rect.width)}px`;
-      canvas.style.height = `${String(rect.height)}px`;
+      const widthStyle = `${String(rect.width)}px`;
+      const heightStyle = `${String(rect.height)}px`;
+      if (canvas.style.width !== widthStyle) canvas.style.width = widthStyle;
+      if (canvas.style.height !== heightStyle) canvas.style.height = heightStyle;
       const context = canvas.getContext("2d");
       if (context === null) {
         return;
@@ -566,6 +584,7 @@ export function TrafficCanvas({
     pressure,
     reducedMotion,
     selectedStationId,
+    surfaceSize,
     viewport,
   ]);
 

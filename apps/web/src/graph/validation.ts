@@ -13,17 +13,15 @@
  * shape the boundary returns.
  */
 
-import Ajv2020 from "ajv/dist/2020.js";
+import validateReport from "./generated/report.js";
 
 import type { Graph, GraphError, ValidationReport } from "@azmuth-hld/contracts";
-import reportSchema from "@azmuth-hld/contracts/schema/validation-report-0.1.0.schema.json";
 
 /** Path of the validation route, reached through the dev-server proxy as `/api/...`. */
 export const VALIDATE_ENDPOINT = "/api/graphs/validate";
 
-/** This client consumes the pinned report contract imported above. */
+/** This client consumes the pinned generated report contract. */
 const REPORT_VERSION = "0.1.0";
-const validateReport = new Ajv2020({ strict: false }).compile<ValidationReport>(reportSchema);
 
 /** Outcome of asking the authoritative validator. */
 export type RemoteVerdict =

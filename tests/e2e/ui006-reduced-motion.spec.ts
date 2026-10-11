@@ -1,3 +1,4 @@
+import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
@@ -41,7 +42,7 @@ test.describe("reduced motion", () => {
 
     // UI-008 moved detail into the selection panel. Reduced motion retains that data on demand.
     await expect(page.locator(".graph-node")).toHaveCount(8);
-    await page.getByTestId("transport-scrubber").fill("500");
+    await seekPlayback(page, 500);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
     const interior = page.getByRole("region", { name: "Component interior" });
     await expect(interior).toBeVisible();
@@ -103,12 +104,12 @@ test.describe("reduced motion", () => {
     await expect.poll(async () => await page.getByTestId("transport-time").textContent()).not.toBe(before);
   });
 
-  test("switches theme without smearing, because a theme is a token swap", async ({ page }) => {
+  test("keeps the dark theme and component detail available under reduced motion", async ({ page }) => {
     await page.goto("/");
     await loadExample(page);
-    await page.getByRole("button", { name: /theme|dark|light/i }).first().click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    // The canvas keeps every card and every interior across the flip.
+    await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // The canvas keeps every card and every interior in the supported theme.
     await expect(page.locator(".graph-node")).toHaveCount(8);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
     await expect(page.getByRole("region", { name: "Component interior" }).locator(".interior__family")).toBeVisible();

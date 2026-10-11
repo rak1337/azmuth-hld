@@ -1,6 +1,9 @@
 # REPO-004 — Consolidate duplicate inspector CSS
 
-**Status:** amended plan. **Owner/reviewer/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-004`, `.worktrees/codex-repo-003`. **Base:** `3f342569f8342a3a9a34cf2b18f224e61dd2788e`. **Authorization:** user's repository refactor direction. The earlier API-duplicate claim was a read-range error, corrected in [the review correction](../reviews/2026-09-28-repo004-plan-correction.md).
+**Status:** Scoped candidate `c212a54` integrated at `ed0fa65`; not DONE. Historical packet context follows.
+
+Current reconciliation2026-10-09: [status evidence audit](../reviews/2026-10-09-status-reconciliation.md).
+**Historical packet status:** amended plan. **Owner/reviewer/integrator:** Codex desktop, sole owner. **Branch/worktree:** `codex/repo-004`, `.worktrees/codex-repo-003`. **Base:** `3f342569f8342a3a9a34cf2b18f224e61dd2788e`. **Authorization:** user's repository refactor direction. The earlier API-duplicate claim was a read-range error, corrected in [the review correction](../reviews/2026-09-28-repo004-plan-correction.md).
 
 ## Outcome and scope
 

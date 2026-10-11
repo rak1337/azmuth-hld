@@ -47,11 +47,12 @@ export const LENS_SHORTCUTS: readonly Shortcut[] = [
 /** Props for the sheet. */
 export interface ShortcutSheetProps {
   readonly open: boolean;
+  readonly viewMode?: "design" | "simulate";
   readonly onClose: () => void;
 }
 
 /** The `?` sheet. */
-export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
+export function ShortcutSheet({ open, onClose, viewMode = "simulate" }: ShortcutSheetProps) {
   if (!open) {
     return null;
   }
@@ -68,10 +69,29 @@ export function ShortcutSheet({ open, onClose }: ShortcutSheetProps) {
           </button>
         </header>
         <div className="shortcuts__columns">
-          {[
+          {(viewMode === "design" ? [
+            { title: "Drawing", items: [
+              { keys: "A or /", what: "open the parts drawer" },
+              { keys: "N / double-click canvas", what: "pick a component at the drawing point in Select mode" },
+              { keys: "Tab to ports · Enter / Space", what: "choose an output, then an input to connect" },
+              { keys: "Drag port to empty canvas", what: "add a connected component upstream or downstream" },
+              { keys: "V", what: "select and move components" },
+              { keys: "H", what: "pan the canvas" },
+              { keys: "F", what: "focus selected components or a connection" },
+              { keys: "Hold Space", what: "pan temporarily; release to return" },
+              { keys: "F2 / double-click", what: "rename a component inline" },
+              { keys: "Arrow keys / Shift+arrows", what: "move selected components one / four grid steps" },
+              { keys: "Shift-drag", what: "select several components" },
+              { keys: "⌘/Ctrl Z", what: "undo a document edit" },
+              { keys: "Shift+Ctrl/⌘ Z", what: "redo it" },
+              { keys: "Delete", what: "delete the selected component or connection" },
+              { keys: "⌘/Ctrl K", what: "open commands" },
+              { keys: "Esc", what: "close this, or clear the selection" },
+            ] },
+          ] : [
             { title: "Playback", items: PLAYBACK_SHORTCUTS },
             { title: "What you are looking at", items: LENS_SHORTCUTS },
-          ].map((group) => (
+          ]).map((group) => (
             <section className="shortcuts__group" key={group.title}>
               <h3 className="shortcuts__group-title">{group.title}</h3>
               <dl className="shortcuts__list">

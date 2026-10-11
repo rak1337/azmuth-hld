@@ -388,18 +388,24 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
 
   const report = state.report?.result ?? null;
   const previous = state.previousReport?.result ?? null;
-  const bottleneck = report === null ? null : engineBottleneck(report);
-  const previousBottleneck = previous === null ? null : engineBottleneck(previous);
+  // Report aggregates do not change as the playhead moves. Keep trace-wide work off the frame loop.
+  const bottleneck = useMemo(() => report === null ? null : engineBottleneck(report), [report]);
+  const previousBottleneck = useMemo(() => previous === null ? null : engineBottleneck(previous), [previous]);
+  const kindCounts = useMemo(() => frameIndex === null ? null : traceKindCounts(frameIndex), [frameIndex]);
 
   const selectedStation =
     frame === null || state.selectedStationId === null
       ? null
       : (frame.stations.find((station) => station.id === state.selectedStationId) ?? null);
 
-  const selectedMetrics =
-    report === null || state.selectedStationId === null ? null : stationMetrics(report, state.selectedStationId);
-  const selectedSeries =
-    report === null || state.selectedStationId === null ? null : stationSeries(report, state.selectedStationId);
+  const selectedMetrics = useMemo(
+    () => report === null || state.selectedStationId === null ? null : stationMetrics(report, state.selectedStationId),
+    [report, state.selectedStationId],
+  );
+  const selectedSeries = useMemo(
+    () => report === null || state.selectedStationId === null ? null : stationSeries(report, state.selectedStationId),
+    [report, state.selectedStationId],
+  );
 
   const nextRejectionMs = useMemo(() => {
     const trace = report?.trace;
@@ -570,7 +576,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       selectedMetrics,
       selectedSeries,
       runCount,
-      kindCounts: frameIndex === null ? null : traceKindCounts(frameIndex),
+      kindCounts,
       reducedMotion,
       playable: transportAvailable(state),
       drawnParticleCap: MAX_DRAWN_PARTICLES,
@@ -641,6 +647,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       state,
       settings,
       frameIndex,
+      kindCounts,
       frame,
       report,
       previous,

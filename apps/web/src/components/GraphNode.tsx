@@ -10,8 +10,8 @@
  * rather than being presented as a total.
  */
 
-import { Handle, Position, type NodeProps, type Node as FlowNode } from "@xyflow/react";
-import type { CSSProperties } from "react";
+import { Handle, Position, useStore, type NodeProps, type Node as FlowNode } from "@xyflow/react";
+import { memo, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import type { NodeKind } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -20,6 +20,13 @@ import { NODE_KIND_CAPTIONS } from "../graph/model";
 import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
 import { useSimulation } from "../sim/SimulationProvider";
 import type { FrameStation } from "../sim/frame";
+
+/** Keyboard activation follows React Flow's existing click-to-connect path and validation. */
+function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault(); event.stopPropagation(); event.currentTarget.click();
+  }
+}
 
 /** Live per-node figures a run supplies. UI-003 owns the producer of this value. */
 export interface NodeStateSummary {
@@ -37,6 +44,10 @@ export interface NodeStateSummary {
 /** Data carried by a canvas node. */
 export interface GraphNodeData extends Record<string, unknown> {
   readonly label: string;
+  readonly naming?: boolean;
+  readonly onRename?: (id: string, label: string, finishAdding: boolean) => void;
+  readonly onConfigure?: (id: string) => void;
+  readonly canConnect?: (source: string, target: string) => boolean;
   readonly kind: NodeKind;
   readonly badge: string | null;
   /** Whether the engine reports this station as the most utilised in the run. */
@@ -52,6 +63,8 @@ export interface GraphNodeData extends Record<string, unknown> {
 
 /** A canvas node in this workbench. */
 export type CanvasFlowNode = FlowNode<GraphNodeData, "workbench">;
+
+function focusNameInput(input: HTMLInputElement | null): void { input?.focus(); input?.select(); }
 
 /**
  * The band a station's live state falls into.
@@ -81,23 +94,47 @@ function liveBand(station: FrameStation): NodeStateSummary["band"] {
  * arrived through the node list would hide the card on every animation frame. Reading the frame here
  * keeps the canvas node list stable and the figures live.
  */
-export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
-  const { frame, state: simulationState } = useSimulation();
-  const station = frame?.stations.find((candidate) => candidate.id === id) ?? null;
-  const live: NodeStateSummary | undefined =
-    station === null
-      ? undefined
-      : {
-          queueDepth: station.queueDepth,
-          busyServers: station.busyServers,
-          servers: station.servers,
-          band: liveBand(station),
-          // Whether the frame-derived gauge is a lower bound, which it is on a truncated trace.
-          lowerBound: station.lowerBound,
-        };
-  const bottleneck = simulationState.bottleneckStationId === id;
+export function GraphNode(props: NodeProps<CanvasFlowNode>) {
+  const { frame, state } = useSimulation();
+  const station = frame?.stations.find((candidate) => candidate.id === props.id) ?? null;
+  const queueDepth = station?.queueDepth;
+  const busyServers = station?.busyServers;
+  const servers = station?.servers;
+  const band = station === null ? undefined : liveBand(station);
+  const lowerBound = station?.lowerBound;
+  // A moving request need not redraw a card whose visible station figures did not change.
+  const live = useMemo<NodeStateSummary | undefined>(() =>
+    queueDepth === undefined || busyServers === undefined || servers === undefined || band === undefined || lowerBound === undefined
+      ? undefined : { queueDepth, busyServers, servers, band, lowerBound },
+  [queueDepth, busyServers, servers, band, lowerBound]);
+  return <GraphNodeCard {...props} live={live} bottleneck={state.bottleneckStationId === props.id} />;
+}
+
+const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnectable, live, bottleneck }: NodeProps<CanvasFlowNode> & {
+  readonly live: NodeStateSummary | undefined;
+  readonly bottleneck: boolean;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  useEffect(() => {
+    if (!selected || data.onRename === undefined) return;
+    const rename = (event: KeyboardEvent) => {
+      if (event.key !== "F2" || document.querySelectorAll(".react-flow__node.selected").length !== 1 || document.querySelector('[role="dialog"]') !== null ||
+          (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+      event.preventDefault(); setRenaming(true);
+    };
+    window.addEventListener("keydown", rename);
+    return () => window.removeEventListener("keydown", rename);
+  }, [selected, data.onRename]);
+  const zoom = useStore((state) => state.transform[2]);
+  const connectionFrom = useStore((state) => state.connection.fromNode?.id ?? state.connectionClickStartHandle?.nodeId ?? null);
+  const connectionFromType = useStore((state) => state.connection.fromHandle?.type ?? state.connectionClickStartHandle?.type ?? null);
+  const connectionTarget = data.canConnect === undefined || connectionFrom === null ? undefined :
+    connectionFrom === id ? "source" :
+      (connectionFromType === "target" ? data.canConnect(id, connectionFrom) : data.canConnect(connectionFrom, id)) ? "valid" : "blocked";
+  const compact = zoom < 0.75 && (data.lint ?? []).length === 0;
 
   const style = {
+    "--node-label-scale": Math.max(1, 1 / zoom),
     "--node-accent": `var(${kindColorVar(data.kind)})`,
     "--node-accent-soft": `var(${kindSoftVar(data.kind)})`,
   } as CSSProperties;
@@ -105,18 +142,35 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
   return (
     <div
       className="graph-node"
+      data-overview={compact ? "true" : undefined}
+      data-thumbnail={compact && zoom < 0.3 ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
+      data-connection-target={connectionTarget}
+      data-connection-direction={connectionTarget === undefined ? undefined : connectionFromType}
       data-dimmed={data.dimmed === true ? "true" : undefined}
       data-connection-muted={data.connectionMuted === true ? "true" : undefined}
       /* The named checks this card fails, so a reader and a test can both see there is one. */
       data-lint={(data.lint ?? []).length === 0 ? undefined : String((data.lint ?? []).length)}
       style={style}
     >
-      <Handle type="target" position={Position.Left} />
+      <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Incoming connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="target" position={Position.Left} title="Incoming connection · click or drag from another component" />
       <div className="graph-node__head">
         <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
         <div className="graph-node__identity">
-          <span className="graph-node__label" title={data.label}>{data.label}</span>
+          {data.onRename !== undefined && (renaming || data.naming) ? (
+            <input className="graph-node__name-input nodrag nopan nowheel" aria-label="Component name" defaultValue={data.label}
+              ref={focusNameInput}
+              onClick={(event) => event.stopPropagation()}
+              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value, data.naming === true); setRenaming(false); }}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
+                if (event.key === "Escape") { event.preventDefault(); event.currentTarget.value = data.label; event.currentTarget.blur(); }
+              }} />
+          ) : <span className="graph-node__label" title={data.onRename === undefined ? data.label : `${data.label} · double-click to rename`}
+            role={data.onRename === undefined ? undefined : "button"} tabIndex={data.onRename === undefined ? undefined : 0}
+            onKeyDown={(event) => { if (data.onRename !== undefined && (event.key === "Enter" || event.key === " " || event.key === "F2")) { event.preventDefault(); event.stopPropagation(); setRenaming(true); } }}
+            onDoubleClick={(event) => { if (data.onRename !== undefined) { event.stopPropagation(); setRenaming(true); } }}>{data.label}</span>}
           <span className="graph-node__kind">{NODE_KIND_CAPTIONS[data.kind]}</span>
         </div>
       </div>
@@ -129,7 +183,9 @@ export function GraphNode({ id, data, selected }: NodeProps<CanvasFlowNode>) {
           </span>
         )}
       </div>
-      <Handle type="source" position={Position.Right} />
+      {selected && data.onConfigure !== undefined && !renaming && !data.naming ? <button type="button" className="graph-node__configure nodrag nopan"
+        aria-label={`Configure ${data.label}`} title="Advanced settings" onClick={(event) => { event.stopPropagation(); data.onConfigure?.(id); }}><Icon name="sliders" size={14} /></button> : null}
+      <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Outgoing connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
     </div>
   );
-}
+});

@@ -10,29 +10,27 @@
  * drawn, and no control in this file can start a run. That stays a structural property of the reducer.
  */
 
+import { useRef } from "react";
+
 import { Icon, IconButton } from "@azmuth-hld/ui";
 
 import { useSimulation } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
 import { StatusBar, type ValidationState } from "./StatusBar";
-import { ThemeToggle } from "./ThemeToggle";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import type { Selection } from "../graph/model";
-import type { Theme } from "../theme";
 
 /** Props for the bar. */
 export interface BarProps {
   readonly document: Graph;
   readonly selection: Selection | null;
   readonly validation: ValidationState;
-  readonly theme: Theme;
   readonly libraryOpen: boolean;
   readonly viewMode: "design" | "simulate";
   readonly onChangeView: (mode: "design" | "simulate") => void;
   readonly onToggleLibrary: () => void;
-  readonly onToggleTheme: () => void;
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
   readonly onOpenRun: () => void;
@@ -40,6 +38,8 @@ export interface BarProps {
   readonly checkCount: number;
   readonly documentChecks: readonly string[];
   readonly onOpenChecks: () => void;
+  readonly onSave: () => void;
+  readonly onLoad: () => void;
 }
 
 /** The single permanent bar. */
@@ -47,18 +47,19 @@ export function Bar({
   document,
   selection,
   validation,
-  theme,
   libraryOpen,
   viewMode,
   onChangeView,
   onToggleLibrary,
-  onToggleTheme,
   onOpenDiagnostics,
   onOpenRun,
   checkCount,
   documentChecks,
   onOpenChecks,
+  onSave,
+  onLoad,
 }: BarProps) {
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const documentTitle = document.graph_id === "graph-untitled"
     ? "Untitled system"
     : document.graph_id.replace(/^graph-/, "").replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -90,24 +91,72 @@ export function Bar({
   const traceLength = report?.trace.length ?? 0;
 
   return (
-    <footer className="bar" role="group" aria-label="Simulation playback and lenses">
+    <footer className="bar" role="group" aria-label="Workbench controls">
       <div className="bar__row bar__row--head">
-      <button type="button" className="bar__library-toggle" aria-expanded={libraryOpen} aria-controls="component-library" onClick={onToggleLibrary} data-testid="toggle-library">
-        <Icon name="grid" size={15} /> Components
-      </button>
       <div className="bar__brand">
         <span className="bar__mark" aria-hidden="true">
           <Icon name="grid" size={15} />
         </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
         <span className="bar__product">Azmuth HLD</span>
-        <h1 className="bar__title">{documentTitle}</h1>
+        <span className="studio-wordmark">azmuth<span> / canvas</span></span>
+        <h1 className="bar__title" title={documentTitle}>{documentTitle}</h1>
       </div>
 
+      {viewMode === "design" ? <>
+      <button type="button" className="bar__library-toggle" aria-expanded={libraryOpen} aria-controls="component-library" onClick={onToggleLibrary} data-testid="toggle-library">
+        <Icon name="grid" size={15} /> Components
+      </button>
+      </> : null}
       <div className="bar__view-switch" role="group" aria-label="Workbench view">
         <button type="button" aria-pressed={viewMode === "design"} onClick={() => onChangeView("design")} data-testid="view-design">Design</button>
         <button type="button" aria-pressed={viewMode === "simulate"} onClick={() => onChangeView("simulate")} data-testid="view-simulate">Simulate</button>
       </div>
+      <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
+        <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
+      </button>
+      <details className="bar__menu" ref={menuRef} onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          menuRef.current!.open = false;
+          menuRef.current!.querySelector("summary")?.focus();
+        }
+      }} onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) menuRef.current!.open = false;
+      }}>
+        <summary className="bar__menu-trigger">File <Icon name="chevronDown" size={13} /></summary>
+        <div className="bar__menu-panel" onClick={(event) => {
+          if ((event.target as Element).closest("button")) menuRef.current!.open = false;
+        }}>
+      <div className="workspace-file-actions">
+        <button type="button" onClick={onSave}><Icon name="save" size={16} />Save to this browser</button>
+        <button type="button" onClick={onLoad}><Icon name="folder" size={16} />Open saved system</button>
+        <button type="button" onClick={() => setPaletteOpen(true)}><Icon name="list" size={16} />Export &amp; more commands</button>
+      </div>
+      <div className="bar__doc">
+        <StatusBar document={document} selection={selection} validation={validation} />
+      </div>
+
+      <button
+        type="button"
+        className="bar__checks"
+        data-testid="bar-checks"
+        data-count={checkCount}
+        title={documentChecks.length === 0 ? "Design checks" : documentChecks.join("\n")}
+        onClick={onOpenChecks}
+      >
+        <Icon name={checkCount === 0 ? "check" : "alert"} size={13} />
+        {checkCount === 0 ? "checks pass" : `${String(checkCount)} check${checkCount === 1 ? "" : "s"}`}
+      </button>
+
+      <IconButton icon="keyboard" label="Keyboard shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} />
+      <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
+        </div>
+      </details>
+      </div>
+
+      {viewMode === "simulate" ? <div className="bar__simulation-tools">
       {viewMode === "simulate" ? <fieldset className="bar__lenses" data-testid="lens-switch">
         <legend className="ui-visually-hidden">Lens</legend>
         {LENSES.map((lens) => (
@@ -127,32 +176,10 @@ export function Bar({
         ))}
       </fieldset> : null}
 
-      <div className="bar__doc">
-        <StatusBar document={document} selection={selection} validation={validation} />
-      </div>
-
-      <button
-        type="button"
-        className="bar__checks"
-        data-testid="bar-checks"
-        data-count={checkCount}
-        title={documentChecks.length === 0 ? "Design checks" : documentChecks.join("\n")}
-        onClick={onOpenChecks}
-      >
-        <Icon name={checkCount === 0 ? "check" : "alert"} size={13} />
-        {checkCount === 0 ? "checks pass" : `${String(checkCount)} check${checkCount === 1 ? "" : "s"}`}
-      </button>
-
       <button type="button" className="bar__run" data-testid="open-run" onClick={onOpenRun}>
         <Icon name="play" size={13} /> Run…
       </button>
-      <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
-        <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
-      </button>
-      <IconButton icon="keyboard" label="Keyboard shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} />
-      <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-      <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
-      </div>
+      </div> : null}
 
       {viewMode === "simulate" ? <div className="bar__row bar__row--transport">
       <div className="bar__transport">
