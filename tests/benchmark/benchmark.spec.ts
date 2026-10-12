@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 /**
- * UI-001 500-node benchmark.
+ * Canvas 500-node benchmark.
  *
  * This is a measurement, not a gate: the only assertions are that the deterministic seed really
  * produced the expected graph and that the browser rendered it. The numbers are written to stdout and
@@ -94,10 +94,9 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
 
   await page.goto(`/?benchmark=${String(NODE_COUNT)}`);
 
-  // The graph shape is stated by the app itself in text, so the seed cannot silently drift.
-  await expect(page.getByText(/The editor holds 500 nodes and 499 edges/)).toBeVisible({
-    timeout: 60_000,
-  });
+  // Assert the rendered graph directly; presentation copy is not a graph-shape contract.
+  await expect(page.locator(".react-flow__node")).toHaveCount(NODE_COUNT, { timeout: 60_000 });
+  await expect(page.locator(".react-flow__edge")).toHaveCount(EDGE_COUNT);
 
   await page.waitForFunction(() => window.__azmuthBenchmark?.nodeCountReachedAt != null, undefined, {
     timeout: 120_000,
@@ -176,7 +175,7 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
   const date = new Date().toISOString();
 
   const lines = [
-    "# UI-001 benchmark: deterministic 500-node graph",
+    "# Canvas benchmark: deterministic 500-node graph",
     "",
     "This file is written by `tests/benchmark/benchmark.spec.ts`.",
     "",

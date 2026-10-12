@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * BOOT-001 smoke journey. Both servers are started by Playwright and must be genuinely reachable;
+ * Functional browser journeys. Both servers are started by Playwright and must be genuinely reachable;
  * the API must be bound to 127.0.0.1:8080 and the web dev server to 127.0.0.1:5173.
  */
 // Timing gates need exclusive browser CPU, rather than measuring another journey's contention.
