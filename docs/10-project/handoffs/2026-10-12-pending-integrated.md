@@ -17,4 +17,3 @@
 
 - Dirty user PENDING_WORK Boundaries-tail deletion preserved unstaged; indexed factual queue updates preserve original tail. No domain semantics/dependencies/test thresholds changed. No deployment or cloud resources.
 - Runtime processes untouched; current browser reports localhost unavailable, so no live preview-health claim. Integration work does not require runtime restart.
-- Next owner Codex: move on from this completed implementation queue; keep external/device limitations visible, no automatic parity polishing or badge manufacturing.
