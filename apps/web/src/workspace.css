@@ -302,3 +302,20 @@
   .app .bar__simulation-tools { bottom:calc(var(--simulation-dock-clearance, 88px) + 128px); }
   .app[data-view="simulate"] .ribbon { bottom:200px; }
 }
+
+/* Keep run status and actions clear of the floating canvas controls. */
+.app[data-view="simulate"] .sim-overlay--live { inset-block-start:16px; inset-block-end:auto; }
+.app[data-view="simulate"] .sim-overlay:not(.sim-overlay--live) {
+  inset-block-start:16px;
+  inset-block-end:auto;
+  padding-inline:16px;
+  max-height:calc(100% - 140px);
+}
+.app[data-view="simulate"] .sim-overlay:not(.sim-overlay--live) .sim-overlay__card {
+  max-width:min(440px, 100%);
+  min-width:0;
+  overflow:auto;
+}
+@media(max-width:700px) {
+  .app[data-view="simulate"] .sim-overlay:not(.sim-overlay--live) { max-height:calc(100% - 220px); }
+}
