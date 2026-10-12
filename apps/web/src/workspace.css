@@ -290,3 +290,14 @@
   .app .bar__simulation-tools { bottom:250px; }
   .app[data-view="simulate"] .canvas-toolbar { bottom:130px; }
 }
+
+/* Reserve measured playback space; menus and request details open into the drawing. */
+.app[data-view="simulate"] .app__canvas { inset-block-end:var(--simulation-dock-clearance, 88px); }
+.app[data-view="simulate"] .canvas-toolbar { bottom:16px; }
+.app .bar__simulation-tools { bottom:calc(var(--simulation-dock-clearance, 88px) + 16px); }
+.app[data-view="simulate"] .canvas-toolbar .canvas-actions__panel { inset-block-start:auto; bottom:calc(100% + 8px); }
+.app[data-view="simulate"] .ribbon { bottom:92px; }
+@media(max-width:700px) {
+  .app .bar__simulation-tools { bottom:calc(var(--simulation-dock-clearance, 88px) + 128px); }
+  .app[data-view="simulate"] .ribbon { bottom:200px; }
+}
