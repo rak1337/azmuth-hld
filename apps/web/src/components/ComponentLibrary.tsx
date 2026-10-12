@@ -15,6 +15,7 @@ export interface ComponentLibraryProps {
   readonly open: boolean;
   readonly focusRequest?: number;
   readonly requestedTab?: "parts" | "templates";
+  readonly onTabChange?: (tab: "parts" | "templates") => void;
   readonly onLoadExample?: () => void;
   readonly onClose: () => void;
   readonly onAdd: (kind: NodeKind) => void;
@@ -22,7 +23,7 @@ export interface ComponentLibraryProps {
 }
 
 
-export function ComponentLibrary({ open, focusRequest = 0, requestedTab = "parts", onLoadExample, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
+export function ComponentLibrary({ open, focusRequest = 0, requestedTab = "parts", onTabChange, onLoadExample, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"parts" | "templates">("parts");
   const [category, setCategory] = useState<NodeFamily | "essentials">("essentials");
@@ -52,8 +53,8 @@ export function ComponentLibrary({ open, focusRequest = 0, requestedTab = "parts
         <button type="button" className="component-library__close" onClick={onClose} aria-label="Close component library"><Icon name="close" size={16} /></button>
       </div>
       {onOpenTemplate === undefined ? null : <div className="library-tabs" role="group" aria-label="Library contents">
-        <button type="button" aria-pressed={tab === "parts"} onClick={() => setTab("parts")}>Parts</button>
-        <button type="button" aria-pressed={tab === "templates"} onClick={() => setTab("templates")}>Examples</button>
+        <button type="button" aria-pressed={tab === "parts"} onClick={() => { setTab("parts"); onTabChange?.("parts"); }}>Parts</button>
+        <button type="button" aria-pressed={tab === "templates"} onClick={() => { setTab("templates"); onTabChange?.("templates"); }}>Examples</button>
       </div>}
       {tab === "templates" && onOpenTemplate !== undefined ? <div className="library-templates ui-scroll" ref={galleryRef}>{onLoadExample === undefined ? null : <button type="button" className="templates__item library-templates__starter" onClick={() => { onClose(); onLoadExample(); }}><span className="templates__name">Web service example</span><span className="templates__figures">8 components · 10 relationships</span></button>}<TemplateList onOpen={(graph, label) => { onClose(); onOpenTemplate(graph, label); }} /></div> : <>
       <label className="component-library__search">

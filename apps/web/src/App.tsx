@@ -905,7 +905,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     <div className="app" data-view={viewMode}>
       <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
 
-        <ComponentLibrary requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
+        <ComponentLibrary onTabChange={setLibraryTab} requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
