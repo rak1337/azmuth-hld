@@ -6,6 +6,6 @@
 
 **Checks:** `python3 scripts/check_repo.py` and `git diff --check` passed before publication. The reviewed REPO-004 candidate checks are in its exact-candidate review. The main Vite preview returned HTTP 200 at `http://127.0.0.1:5195/`; the Rust API and proxied health route returned HTTP 200 at `http://127.0.0.1:8080/health` and `http://127.0.0.1:5195/api/health`. The preview and API were left running; no public deployment occurred. Full tests were not rerun for the Git history/ignore changes.
 
-GitHub community guidance describes the first badge as requiring two merged pull requests. A branch push or direct `main` push does not count.
+A branch push or direct `main` push does not count.
 
 **Known issues / next action:** `main` remains local-only application code; public API exposure, deployment, repository ingestion and other deferred areas still need authorization. The build chunk warning and UI quality concerns remain. Continue a bounded, reviewed visual follow-up. Do not repeat or edit historical reviews.

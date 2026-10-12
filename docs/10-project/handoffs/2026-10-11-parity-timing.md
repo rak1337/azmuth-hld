@@ -18,7 +18,6 @@ Goal audit against live sources:
 | Honest statuses and independent limits |Status reconciliation review and SYSTEM_GRAPH.md explain independent2MiB/5000-node/20000-edge limits; current domain/API unchanged by repair. New CI failure recorded, prior completed-queue statement superseded. |
 | Local API auth/admission |Reviewed security middleware/proxy and smoke evidence; unchanged apps/api/crates versus verifiedmain67801e3; candidate Rust tests pass. Optional local-only bearer and fixed-window limits retained; no public exposure claim. |
 | Available accessibility evidence |Keyboard, viewport, AX structure and reduced-motion emulation journeys available and pass. Actual device touch/speech/reduced-motion remain unverified and user-deferred; not fabricated passes. |
-| Legitimate GitHub pursuit |PR1/PR2 genuinely merged with prior SSH evidence. Badge absent at last observation; follow-up user-deferred, not achieved. No artificial PRs or privacy changes. |
 | Integration/docs/invariants |Candidate repair not yet approved/integrated. User dirty Boundaries-tail deletion/trailing blank preserved. No domain/dependency/test assertion change or deployment. |
 
 - Passed local typecheck/lint/build and repository integrity. Full CI overall FAILED at attempt1; do not call117 passing.

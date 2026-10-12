@@ -250,3 +250,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Shared workspace resumed integration](2026-10-12-parity-resumed.md).
 
 - [Pending-work integration outcome](2026-10-12-pending-integrated.md).
+
+- [Component-picker focus](2026-10-12-parts-focus.md).

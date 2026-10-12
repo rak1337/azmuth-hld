@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "Authorized pending-work implementation integrated. PR3 merged atd8e65c0; merge tree exactly equals6a0904e and product inputs equal verifiedb33bd8d.112 functional+5 production journeys,505 units,Rust/static/contracts/integrity passed at product candidate. Duplicate metadata/merge CI not claimed passed."
+    "health": "Small Design component-picker keyboard focus improvement in progress; project documentation cleanup authorized by user2026-10-12. Existing UI integration evidence retained."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -57,9 +57,10 @@
     "design_simulate_palette": "docs/10-project/reviews/2026-10-10-design-simulate-palette.md",
     "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md",
     "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md",
-    "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md"
+    "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md",
+    "parts_focus": "docs/10-project/reviews/2026-10-12-parts-focus.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-12-pending-integrated.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-parts-focus.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
