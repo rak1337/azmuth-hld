@@ -1,7 +1,7 @@
 /*
  * Azmuth HLD design tokens. Dark-only workbench, under explicit user direction2026-10-07.
  *
- * Rules this file exists to enforce (docs/02-ui/DESIGN_STANDARD.md):
+ * Rules this file exists to enforce (the shared UI tokens):
  * - This is the only file in packages/ui or apps/web that may contain a colour literal. A test fails
  *   the build if another file does.
  * - Every colour is authored in oklch so lightness steps stay perceptually even between themes.
@@ -139,7 +139,7 @@
   --weight-semibold: 600;
   --tracking-caps: 0.06em;
 
-  /* Motion. Exact values from skills/better-ui. */
+  /* Motion. Exact values from the shared UI tokens. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 100ms;
   --duration-base: 160ms;

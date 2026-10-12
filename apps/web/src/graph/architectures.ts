@@ -1,7 +1,7 @@
 /**
  * The reference architectures KNOW-002 produced, as documents the workbench can open.
  *
- * They are read from `content/architectures/*.json` rather than copied, so the workbench cannot drift
+ * They are read from `examples/*.json` rather than copied, so the workbench cannot drift
  * from the validated files: the same bytes the repository's own checks validate are the ones a first-time
  * visitor opens. Nothing here rewrites a document — the picker hands the graph to the same
  * `validateWithDomain` path the built-in example uses, and an unreachable validator is never acceptance.
@@ -12,12 +12,12 @@
 
 import type { Graph } from "@azmuth-hld/contracts";
 
-import cloudControlPlane from "../../../../content/architectures/cloud-control-plane.json";
-import codeHosting from "../../../../content/architectures/code-hosting.json";
-import llmApiProduct from "../../../../content/architectures/llm-api-product.json";
-import llmChatProduct from "../../../../content/architectures/llm-chat-product.json";
-import streamingService from "../../../../content/architectures/streaming-service.json";
-import videoPlatform from "../../../../content/architectures/video-platform.json";
+import cloudControlPlane from "../../../../examples/cloud-control-plane.json";
+import codeHosting from "../../../../examples/code-hosting.json";
+import llmApiProduct from "../../../../examples/llm-api-product.json";
+import llmChatProduct from "../../../../examples/llm-chat-product.json";
+import streamingService from "../../../../examples/streaming-service.json";
+import videoPlatform from "../../../../examples/video-platform.json";
 
 /** One reference architecture the workbench can open. */
 export interface ArchitectureTemplate {

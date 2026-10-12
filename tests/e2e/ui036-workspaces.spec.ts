@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 1280, 760]) {
@@ -6,7 +7,7 @@ for (const width of [1440, 1280, 760]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.getByTestId("component-library")).toBeHidden();
-    await page.getByTestId("load-example").click();
+    await loadWebServiceExample(page);
     await expect(page.locator(".graph-node")).toHaveCount(8);
     const drawing = page.getByRole("toolbar", { name: "Drawing tools" });
     await expect(drawing).toBeVisible();
@@ -44,7 +45,7 @@ for (const width of [1440, 1280, 760]) {
 
 test("File menu keys preserve drawing selection", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.locator(".graph-node")).toHaveCount(8);
   await page.getByRole("button", { name: "Application tier", exact: true }).click();
   const menu = page.locator("summary.bar__menu-trigger");

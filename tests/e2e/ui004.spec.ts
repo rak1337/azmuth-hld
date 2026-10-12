@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { openWorkbenchCommands } from "./helpers/commands";
 /**
@@ -9,7 +10,7 @@ import { openWorkbenchCommands } from "./helpers/commands";
  * a card, every component draws an interior the run fills in, a sweep answers with saturation and a
  * change to make, and the frame rate is measured per playback speed.
  *
- * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-004/`,
+ * The screenshot pass writes each capture this task inspected into `test-results/ui-004-current/`,
  * at 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
@@ -48,7 +49,7 @@ async function openRunPanel(page: Page): Promise<void> {
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

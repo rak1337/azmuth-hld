@@ -10,7 +10,7 @@ import { expect, test } from "@playwright/test";
  *
  * This is a measurement, not a gate: the only assertions are that the deterministic seed really
  * produced the expected graph and that the browser rendered it. The numbers are written to stdout and
- * to docs/10-project/handoffs/UI-001-benchmark.md, where they are explicitly labelled as a single
+ * to test-results/benchmark.md, where they are explicitly labelled as a single
  * local measurement on one machine and NOT as a release budget or a promise.
  */
 
@@ -28,7 +28,7 @@ const EDGE_COUNT = NODE_COUNT - 1;
 const INTERACTION_FRAME_SAMPLES = 12;
 
 const outputPath = resolve(
-  fileURLToPath(new URL("../../docs/10-project/handoffs/UI-001-benchmark.md", import.meta.url)),
+  fileURLToPath(new URL("../../test-results/benchmark.md", import.meta.url)),
 );
 
 interface FrameStats {

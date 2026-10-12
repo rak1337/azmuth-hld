@@ -85,6 +85,7 @@ function canvasNode(label: string): Element {
 async function loadExample(): Promise<void> {
   render(<App />);
   fireEvent.click(screen.getByTestId("load-example"));
+  fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
   fireEvent.click(screen.getByTestId("view-simulate"));
   await waitFor(() => {
     expect(screen.getByText("8 components")).toBeInTheDocument();

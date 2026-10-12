@@ -16,8 +16,6 @@ __pycache__/
 *.pyc
 .worktrees/
 .agent-runtime/
-# Local duplicate stylesheet kept outside version control during UI iteration.
-apps/web/src/styles 2.css
 # pnpm may fall back to a repo-local content-addressable store inside a git worktree
 .pnpm-store/
 
@@ -27,5 +25,4 @@ apps/web/src/styles 2.css
 # Local Rust registry cache used when the shared CARGO_HOME is not writable.
 .cargo-home/
 
-# UI-003 local scratch: recorded engine responses and server logs used while building
 .ui003/

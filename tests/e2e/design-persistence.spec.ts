@@ -1,9 +1,10 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 /** Current drawing File menu round-trip; Playwright contexts isolate stored user documents. */
 test("Design Save/Open restores validated names after an unsaved edit", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.locator(".graph-node")).toHaveCount(8);
   const file = page.locator("summary.bar__menu-trigger");
   await file.click();

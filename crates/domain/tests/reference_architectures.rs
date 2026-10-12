@@ -10,8 +10,7 @@ fn all_reference_architectures_validate() {
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
-        .join("content")
-        .join("architectures");
+        .join("examples");
     let mut paths: Vec<_> = fs::read_dir(&directory)
         .expect("architecture directory exists")
         .map(|entry| entry.expect("directory entry reads").path())
@@ -21,7 +20,11 @@ fn all_reference_architectures_validate() {
         })
         .collect();
     paths.sort();
-    assert_eq!(paths.len(), 6, "the six KNOW-002 references are present");
+    assert_eq!(
+        paths.len(),
+        6,
+        "the six reference architectures are present"
+    );
     for path in paths {
         let text = fs::read_to_string(&path).expect("architecture reads");
         let graph: Graph = serde_json::from_str(&text)

@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const [width, height] of [[1280, 720], [1440, 900]] as const) {
@@ -6,7 +7,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: motion });
     await page.goto("/");
-    await page.getByTestId("load-example").click();
+    await loadWebServiceExample(page);
     const cards = page.locator(".react-flow__node");
     await expect(cards).toHaveCount(8);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

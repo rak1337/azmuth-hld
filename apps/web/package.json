@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "benchmark": "playwright test --config ../../playwright.benchmark.config.ts"
+    "benchmark": "playwright test --config ../../tests/playwright.benchmark.config.ts"
   },
   "dependencies": {
     "@azmuth-hld/contracts": "workspace:*",

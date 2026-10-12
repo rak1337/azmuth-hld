@@ -32,4 +32,9 @@ export default tseslint.config(
       "no-console": "error",
     },
   },
+  {
+    files: ["tests/**/*.ts"],
+    // Browser measurement journeys publish hardware and timing samples to the test report.
+    rules: { "no-console": "off" },
+  },
 );

@@ -1,4 +1,4 @@
-import { selectReferenceTemplate } from "./helpers/templates";
+import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1280, 1440]) {
@@ -38,7 +38,7 @@ for (const width of [1280, 1440]) {
 test("small example opens completely and uses visible links", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.locator(".graph-node")).toHaveCount(8);
   await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
   await expect(page.getByRole("toolbar", { name: "Drawing tools" })).toBeVisible();

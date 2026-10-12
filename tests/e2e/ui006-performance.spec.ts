@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -49,21 +50,10 @@ async function installProbes(page: Page): Promise<void> {
   });
 }
 
-/** Reads the surface's own playback-clock probe, which is the only frame counter that means anything. */
-async function readFrameProbe(page: Page): Promise<{ frames: number; elapsedMs: number; longestFrameMs: number } | null> {
-  return await page.evaluate(() => {
-    const probe = (
-      window as unknown as { __dshUi003FrameProbe?: { frames: number; elapsedMs: number; longestFrameMs: number } }
-    ).__dshUi003FrameProbe;
-    if (probe === undefined) {
-      return null;
-    }
-    return { frames: probe.frames, elapsedMs: probe.elapsedMs, longestFrameMs: probe.longestFrameMs };
-  });
-}
+
 
 async function loadExampleAndRun(page: Page): Promise<void> {
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);

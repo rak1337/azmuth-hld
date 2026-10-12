@@ -1,10 +1,10 @@
 import { seekPlayback } from "./helpers/playback";
-import { selectReferenceTemplate } from "./helpers/templates";
+import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templates";
 import { test, expect, type Page } from '@playwright/test';
 
 async function example(page: Page) {
   await page.goto('/');
-  await page.getByTestId('load-example').click();
+  await loadWebServiceExample(page);
   await expect(page.locator('.graph-node')).toHaveCount(8);
   await page.getByTestId('view-simulate').click();
   await expect(page.getByTestId('overlay-run-badge')).toBeVisible();

@@ -32,7 +32,8 @@ describe("flow-first Design workspace", () => {
 
   it("adds with a default name, renames later inline, and undoes the rename", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Service\s*Click to add/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add components/ }));
+    fireEvent.click(screen.getByTestId("library-add-service"));
     const name = screen.getByRole("button", { name: "Service 1" });
     expect(name).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Component name" })).toBeNull();
@@ -57,6 +58,7 @@ describe("flow-first Design workspace", () => {
   it("does not silently apply an example when domain validation is unavailable", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
+  fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
     expect(await screen.findByText("Validation unavailable, so nothing was applied")).toBeInTheDocument();
     expect(document.querySelectorAll(".react-flow__node")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Apply unverified" }));

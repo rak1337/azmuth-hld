@@ -1,4 +1,4 @@
-import { selectReferenceTemplate } from "./helpers/templates";
+import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templates";
 /**
  * The canvas does not clip its own drawing.
  *
@@ -51,7 +51,7 @@ test.beforeAll(() => {
 async function loadExample(page: Page, expected = 8): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   // An unreachable validator is offered as a choice, exactly as a person would be offered it.
   const apply = page.getByRole("button", { name: "Apply unverified" });

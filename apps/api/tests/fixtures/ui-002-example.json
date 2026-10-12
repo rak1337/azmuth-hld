@@ -33,7 +33,7 @@
     "sources": [
       {
         "kind": "human",
-        "reference": "docs/10-project/tasks/UI-002.md",
+        "reference": "apps/api/tests/fixtures/ui-002-example.json",
         "title": "UI-002 web service topology"
       }
     ],

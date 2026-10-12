@@ -32,7 +32,7 @@ export const STORAGE_KEY = "azmuth-hld.system-graph.0.1.0";
 /**
  * Contract rules the committed schema cannot express and this module therefore does not check.
  *
- * Mirrors the "what only Rust enforces" section of `docs/01-architecture/SYSTEM_GRAPH.md`. It is shown
+ * Mirrors the "what only Rust enforces" section of `README.md#architecture`. It is shown
  * to the user verbatim so no import can be mistaken for a semantic guarantee.
  */
 export const UNCHECKED_SEMANTIC_RULES = [

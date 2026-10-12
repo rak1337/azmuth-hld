@@ -6,7 +6,7 @@ import { Icon, ICON_NAMES } from "./icons";
 /**
  * The icon set's own contract.
  *
- * Everything here is a rule from `docs/02-ui/DESIGN_STANDARD.md` that a reader of the source cannot check
+ * Everything here is a rule from `the shared UI tokens` that a reader of the source cannot check
  * by eye across seventy names: one SVG per concept, `currentColor` only, outline by default with fill
  * marking a control, and a stroke weight the caller can match to the adjacent text.
  */

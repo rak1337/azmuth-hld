@@ -9,8 +9,7 @@
 //!
 //! Contract 0.1.0's seven kinds and six relationships are a subset of this vocabulary: the v0 names stay
 //! valid so a 0.1.0 document is still accepted, and every v0 permitted triple is still permitted. The
-//! compatibility policy, including the retained names, is recorded in
-//! `docs/10-project/decisions/ADR-0013-component-vocabulary.md`.
+//! compatibility policy is enforced by the tests in this module.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

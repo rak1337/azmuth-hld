@@ -36,7 +36,7 @@ function validFixtures(): string[] {
  *
  * The two suites share fixture bytes but do **not** exchange emitted bytes across processes, and this is
  * not a cross-language round-trip of a runtime payload. Establishing that needs the transport boundary
- * proposed for R07b in `docs/10-project/reviews/2026-09-20-codex-rereview-request.md`.
+ * with an explicit runtime transport test.
  */
 describe("generated System Graph contract types", () => {
   it("finds committed valid fixtures", () => {

@@ -3,7 +3,7 @@
  *
  * The regression this file exists for is a false positive: a check that fires on a document the
  * authoritative validator accepts teaches the reader to ignore checks. The six reference architectures
- * under `content/architectures` are validated by the repository's own checks, so **none of them may fail a
+ * under `examples` are validated by the repository's own checks, so **none of them may fail a
  * design check**, and the rule set has to earn that rather than being silently widened.
  *
  * The example is checked the other way: it does fail exactly one rule, and that one is true — its load

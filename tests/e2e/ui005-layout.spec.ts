@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 /**
  * The current canvas and floating controls fit the window, at 1440x900 and at 1280x720, in dark mode.
  *
@@ -37,7 +38,7 @@ test.beforeAll(() => {
 async function loadExample(page: Page): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   // An unreachable validator is offered as a choice, exactly as a person would be offered it.
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

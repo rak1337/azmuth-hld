@@ -15,7 +15,7 @@
       "label": "Indexer",
       "parent_id": "svc-api",
       "configuration": { "concurrency": 8 },
-      "source_refs": [{ "kind": "document", "reference": "docs/hierarchy-fixture" }]
+      "source_refs": [{ "kind": "document", "reference": "hierarchy-fixture" }]
     },
     {
       "id": "cache-sessions",

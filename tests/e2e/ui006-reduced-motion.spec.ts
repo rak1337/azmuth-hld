@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -14,7 +15,7 @@ test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "
  */
 
 async function loadExample(page: Page): Promise<void> {
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });

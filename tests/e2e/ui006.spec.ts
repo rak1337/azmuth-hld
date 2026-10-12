@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,7 +23,7 @@ test.beforeAll(() => {
 
 /** Loads the worked example through the validator, as a person does. */
 async function loadExample(page: Page): Promise<void> {
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect

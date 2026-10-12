@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 /**
  * UI-003's recorded end-to-end journey, against the running API and engine.
@@ -34,7 +35,7 @@ const EXAMPLE_LABEL = "Primary database";
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

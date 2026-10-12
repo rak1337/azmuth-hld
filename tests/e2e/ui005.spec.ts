@@ -1,6 +1,6 @@
 import { seekPlayback } from "./helpers/playback";
 import { openWorkbenchCommands } from "./helpers/commands";
-import { selectReferenceTemplate } from "./helpers/templates";
+import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templates";
 /**
  * UI-005's recorded end-to-end journeys, against the running API and engine.
  *
@@ -11,7 +11,7 @@ import { selectReferenceTemplate } from "./helpers/templates";
  * follows and dwells, a binding constraint named with the line saying what would not help, levers dragged
  * on the card with the previous run kept as a ghost, and the chrome cut to two regions.
  *
- * The screenshot pass writes each capture this task inspected into `docs/10-project/evidence/ui-005/`, at
+ * The screenshot pass writes each capture this task inspected into `test-results/ui-005-current/`, at
  * 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
@@ -49,7 +49,7 @@ async function openTemplate(page: Page, id: string): Promise<void> {
 /** Opens the workbench, loads the example and waits for the engine to answer. */
 async function loadExampleAndRun(page: Page): Promise<void> {
   await open(page);
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

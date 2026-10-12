@@ -1,12 +1,12 @@
 //! Azmuth HLD System Graph contract (`schema_version` 0.3.0).
 //!
-//! This crate is the canonical semantic source for the System Graph (ADR-0003). It owns the graph
+//! This crate is the canonical semantic source for the System Graph. It owns the graph
 //! types, validation rules, serialization behaviour and the JSON Schema used to generate browser
 //! types. It must stay free of framework, transport, storage and clock dependencies.
 //!
 //! Deliberately excluded from the contract: simulation semantics, view state, persistence and
 //! migrations, capacity/cost/runtime metadata, graph digests and the Engineering Knowledge Graph. See
-//! `docs/01-architecture/SYSTEM_GRAPH.md` and `docs/10-project/decisions/ADR-0013-component-vocabulary.md`.
+//! `README.md#architecture` and `crates/domain/src/kinds.rs`.
 
 mod config;
 mod error;

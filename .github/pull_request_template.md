@@ -1,18 +1,7 @@
-## Problem and result
+## Change
 
-Describe the user-visible change and scope.
+What problem does this solve, and what changes for the user?
 
-## Task and review evidence
+## Verification
 
-- Task and authorization:
-- Base and candidate SHAs:
-- Codex pre-code review and acknowledgement:
-- Codex post-code review and finding dispositions:
-
-## Validation
-
-Commands, revision, outcomes and material unrun checks. Include combined integration evidence when relevant.
-
-## Docs and risks
-
-ADRs/contracts/state updates and remaining limitations. No stale review approval.
+Checks run and their results. Include material limitations or untested behavior.

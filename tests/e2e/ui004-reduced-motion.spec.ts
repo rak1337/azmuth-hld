@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 /**
  * UI-004's reduced-motion pass.
@@ -19,7 +20,7 @@ test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 test("every interior stays complete, and the playhead still works", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   const apply = page.getByRole("button", { name: "Apply unverified" });
   await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);

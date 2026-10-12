@@ -1,60 +1,124 @@
-# Azmuth HLD
+# Azmuth
 
-An experimental workbench for drawing a System Graph and running bounded, deterministic system simulations against it. The browser uses the Rust API for validation and simulation; graph layout stays in browser view state. Nothing is deployed.
+**Design a system. Connect the pieces. Explore how it behaves.**
 
-## Repository map
+Azmuth is a local system-design workbench with a dark, canvas-first editor and a Rust simulation engine. Start with an empty canvas, add components, wire a flow, and switch to Simulate when you are ready.
 
-| Path | Responsibility |
-|---|---|
-| `apps/web` | React/Vite frontend: canvas, editor state, playback, export and local share links |
-| `apps/api` | Rust/Axum HTTP backend: health, graph validation, simulation and capacity routes |
-| `crates/domain` | Rust System Graph types and authoritative semantic validation |
-| `crates/simulation` | Rust deterministic model and trace generation |
-| `packages/contracts` | Versioned JSON Schemas and generated TypeScript transport types |
-| `packages/ui` | Shared frontend tokens and reusable UI controls |
-| `content/architectures` | Versioned reference System Graph documents used by the workbench and validator |
-| `tests/e2e` | Active Playwright browser journeys against the live frontend and API (`playwright.config.ts`) |
-| `coordination` | Historical assignment/ownership records; current owner and handoff are in `PROJECT_STATE.yaml` |
-| `skills`, `.agents/skills`, `.claude/skills` | Focused skills with Codex and Claude discovery links |
-| `scripts` | Repository integrity and candidate verification commands |
-| `infra` | Local-only infrastructure notes and scaffolding; no deployed environment |
-| `docs/10-project` | Task packets, decisions, reviews, referenced evidence and handoffs; review history is retained |
+![Azmuth Design canvas with the editable video-platform reference system](.github/assets/workbench.png)
 
-The [short pending queue](PENDING_WORK.md) is the entry point for current work. Git retains removed, unreferenced screenshots.
+[Quick start](#quick-start) · [Architecture](#architecture) · [Development](#development)
 
-## Run locally
+## What you can do
 
-Use Rust 1.94.0, Node 26.8.2 and pnpm 12.5.1 (pins are in `rust-toolchain.toml`, `.nvmrc` and `package.json`). From the repository root:
+- **Draw directly:** click or drag components onto the canvas, connect their ports, and rename them in place.
+- **Start from an example:** explore editable reference systems for video, streaming, cloud control planes, code hosting and LLM products.
+- **Keep the canvas clear:** collapse the component library, pan, zoom, arrange and focus on a component's connections.
+- **Explore a run:** replay engine-reported traffic, inspect components and compare capacity assumptions.
+- **Keep your work:** explicitly save/load a graph and export PNG, SVG or Mermaid.
+
+A fresh page starts empty. Save a drawing before reloading if you want to keep it. The example architectures are educational references, not claims about a company's internal infrastructure. Simulation results describe the declared model and its assumptions, not production measurements.
+
+## Quick start
+
+Requires **Rust 1.94.0**, **Node 26.8.2** and **pnpm 12.5.1**. The versions are pinned in the workspace.
 
 ```sh
-pnpm install
-cargo run -p azmuth-hld-api
+git clone git@github.com:rak1337/azmuth-hld.git
+cd azmuth-hld
+pnpm install --frozen-lockfile
+pnpm dev:api
 ```
 
-In another terminal:
+In a second terminal:
 
 ```sh
 pnpm dev:web
 ```
 
-Open `http://127.0.0.1:5173`. The API listens at `127.0.0.1:8080` by default; Vite proxies browser API requests to it. Check port ownership before using the defaults. See [local development](docs/09-engineering/LOCAL_DEVELOPMENT.md) for alternate ports and failure behavior.
+Open **http://127.0.0.1:5173**. Choose **Add components** or **Load example**. Examples remain available in the component drawer after you start drawing.
 
-## Checks and current status
+The API listens on `127.0.0.1:8080`; Vite forwards `/api` requests to it. Both ports must be free. No cloud account or AI API key is required.
+
+## Drawing controls
+
+| Action | Control |
+| --- | --- |
+| Add components | Components button, `A` or `/` in Design |
+| Select / pan | `V` / `H`; hold Space to pan |
+| Rename | Double-click a component's name or select it and press `F2` |
+| Connect | Drag or click between component ports |
+| Undo / redo | `⌘Z` / `⇧⌘Z` on macOS |
+| See the whole graph | Fit |
+| Simulation | Simulate tab |
+
+## Architecture
+
+```text
+apps/
+  web/                 React + TypeScript canvas, editor and playback
+  api/                 Axum HTTP API
+crates/
+  domain/              System Graph types, validation and schema generation
+  simulation/          Deterministic simulation and capacity models
+packages/
+  contracts/           JSON Schemas and generated TypeScript transport types
+  ui/                  Shared controls, icons and design tokens
+examples/              Six reference System Graph documents
+scripts/               Generation, integrity and measurement tools
+tests/                 Playwright configs, browser journeys and benchmarks
+skills/                Two focused agent skills
+```
+
+Rust owns graph validity and simulation semantics. The web app owns layout, selection and playback state. Transport types and browser validators are generated from the Rust contract; layout never enters the graph document.
+
+## Development
+
+Run these from the repository root:
 
 ```sh
-python3 scripts/check_repo.py
-pnpm contracts:check
+pnpm check:repo         # Workspace paths, examples and local README links
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm contracts:check    # Rust/schema/TypeScript agreement
+pnpm validators:check  # Generated browser validator drift
+pnpm build
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-pnpm e2e
 ```
 
-The active browser suite uses `playwright.config.ts`; `playwright.benchmark.config.ts` is a separate performance journey. Legacy milestone configs and fully skipped UI-001 specs have been removed; Git history retains them.
+Unit tests live beside the modules they cover. Browser configs live under `tests/`:
 
-The large-graph reading view is integrated. A [current local-stack re-review](docs/10-project/reviews/2026-09-28-current-stack-rereview.md) resolved historical R01–R09 triggers on the integrated code; broader visual follow-up and public-exposure safeguards remain open. Consult [project state](PROJECT_STATE.yaml) and its named handoff for the exact current revision and review status. `check_repo.py` checks repository links and records, not application behavior or review approval.
+```sh
+pnpm exec playwright install chromium
+pnpm e2e:functional     # Browser journeys against the real API and dev server
+pnpm e2e:performance   # Timing journeys against a fresh production build
+pnpm --filter @azmuth-hld/web benchmark
+```
 
-[Agent contract](AGENTS.md) · [Documentation map](docs/README.md) · [Blueprint](docs/00-product/BLUEPRINT.md) · [Design standard](docs/02-ui/DESIGN_STANDARD.md)
+Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `test-results/`. `scripts/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
+
+## Local API
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AZMUTH_HLD_API_ADDR` | `127.0.0.1:8080` | API bind address; loopback only |
+| `AZMUTH_HLD_API_PROXY_TARGET` | `http://127.0.0.1:8080` | Vite's API target |
+| `AZMUTH_HLD_API_TOKEN` | Unset | Optional server-only bearer token |
+| `AZMUTH_HLD_API_REQUESTS_PER_MINUTE` | `60` | Shared graph-request budget |
+| `AZMUTH_HLD_LOG` | `info` | API log filter |
+
+Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
+
+The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for local development; public hosting, user accounts and deployment are outside the current product.
+
+## Contributing
+
+Keep changes focused, preserve the Rust/domain boundary, regenerate contracts when they change, and run checks that exercise the affected behavior. Include the result and verification in the pull request. [AGENTS.md](AGENTS.md) contains the short agent guidance.
+
+The two vendored skills are [frontend-design](https://skills.sh/anthropics/skills/frontend-design) and [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines). The frontend-design license is kept alongside it; Vercel’s skill is retained with upstream attribution. Use a skill when relevant; the user's task takes precedence.
+
+## License
+
+[Apache 2.0](LICENSE). The frontend-design skill retains its upstream license; the Vercel skill is attributed to its source.

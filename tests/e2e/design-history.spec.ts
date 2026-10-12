@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 /** Direct Design editing uses default names and inline rename after insertion. */
 test("Design rename and deletion are recoverable through drawing history", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Service Click to add", exact: true }).click();
+  await page.getByRole("button", { name: "Add components", exact: true }).click();
+  await page.getByTestId("library-add-service").click();
+  await page.getByRole("button", { name: "Close component library", exact: true }).click();
   const original = page.getByRole("button", { name: "Service 1", exact: true });
   await expect(original).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Component name", exact: true })).toHaveCount(0);
@@ -28,7 +30,9 @@ test("Design rename and deletion are recoverable through drawing history", async
 
 test("Design ports connect default-named components and retain wire history", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Service Click to add", exact: true }).click();
+  await page.getByRole("button", { name: "Add components", exact: true }).click();
+  await page.getByTestId("library-add-service").click();
+  await page.getByRole("button", { name: "Close component library", exact: true }).click();
   await page.getByRole("button", { name: "Components", exact: true }).click();
   await page.getByRole("button", { name: "Database", exact: true }).click();
   await page.getByRole("button", { name: "Close component library", exact: true }).click();
@@ -45,7 +49,9 @@ test("Design ports connect default-named components and retain wire history", as
 
 test("Design drag is undoable and Pan changes only the viewport", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Service Click to add", exact: true }).click();
+  await page.getByRole("button", { name: "Add components", exact: true }).click();
+  await page.getByTestId("library-add-service").click();
+  await page.getByRole("button", { name: "Close component library", exact: true }).click();
   const node = page.locator(".react-flow__node");
   const original = await node.getAttribute("style");
   const bounds = await node.boundingBox();

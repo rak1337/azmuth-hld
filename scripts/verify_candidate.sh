@@ -20,8 +20,7 @@ pass() { printf '  PASS  %s\n' "$1"; }
 fail() { printf '  FAIL  %s\n' "$1"; FAILED=1; }
 
 # mktemp owns the unique path. Git accepts an existing empty directory for worktree add.
-mkdir -p "$ROOT/.worktrees"
-WT="$(mktemp -d "$ROOT/.worktrees/verify-candidate.XXXXXXXX")" || exit 2
+WT="$(mktemp -d "${TMPDIR:-/tmp}/azmuth-verify.XXXXXXXX")" || exit 2
 printf 'verifying %s\n' "$REF"
 if ! git -C "$ROOT" worktree add -q --detach "$WT" "$REF"; then
   rmdir "$WT"
@@ -54,7 +53,6 @@ run "pnpm test"             pnpm test
 run "pnpm contracts:check"  pnpm contracts:check
 run "pnpm build"            pnpm build
 run "check_repo"            python3 scripts/check_repo.py
-run "check_knowledge"       python3 scripts/check_knowledge.py
 
 if [ "$WANT_E2E" = "--e2e" ]; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then

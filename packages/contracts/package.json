@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Generated transport types for the versioned System Graph contract. Rust is canonical (ADR-0003).",
+  "description": "Generated transport types for the versioned System Graph contract. Rust is canonical.",
   "exports": {
     ".": "./src/index.ts",
     "./schema/system-graph-0.3.0.schema.json": "./schema/system-graph-0.3.0.schema.json",

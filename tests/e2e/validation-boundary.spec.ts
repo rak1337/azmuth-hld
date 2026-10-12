@@ -1,3 +1,4 @@
+import { loadWebServiceExample } from "./helpers/templates";
 import { openWorkbenchCommands } from "./helpers/commands";
 import { expect, test } from "@playwright/test";
 
@@ -11,7 +12,7 @@ import { expect, test } from "@playwright/test";
 
 test("applies the example only after the validator accepts it", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
 
   await expect(page.getByText("Web service example loaded")).toBeVisible({ timeout: 15_000 });
   await page.locator("summary.bar__menu-trigger").click();
@@ -25,7 +26,7 @@ test("holds a document back when the validator cannot be reached", async ({ page
   // The answer is unknown, which is not the same as an accepted document.
   await page.route("**/api/graphs/validate", (route) => route.abort());
 
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
   await page.locator("summary.bar__menu-trigger").click();
   await expect(page.getByText("Validation unavailable, not checked")).toBeVisible();
@@ -46,7 +47,7 @@ test("does not apply a graph on a malformed HTTP-200 validation report", async (
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ outcome: "valid" }) }),
   );
 
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
   await page.locator("summary.bar__menu-trigger").click();
   await expect(page.locator(".bar").getByText("0 components", { exact: true })).toBeVisible();
@@ -55,7 +56,7 @@ test("does not apply a graph on a malformed HTTP-200 validation report", async (
 
 test("refuses to save while the validator cannot be reached", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("load-example").click();
+  await loadWebServiceExample(page);
   await expect(page.locator(".graph-node")).toHaveCount(8);
   await page.locator("summary.bar__menu-trigger").click();
   await expect(page.locator(".bar").getByText("8 components", { exact: true })).toBeVisible({ timeout: 15_000 });
