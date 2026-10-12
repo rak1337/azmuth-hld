@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "Component-picker keyboard focus improvement integrated through PR4 at60e2e65. Typecheck/lint/integrity and focused native keyboard insertion passed. User authorized merging before remote CI completion; remote checks not claimed passed. Project record cleanup applied; no whole-product completion claim."
+    "health": "Simulation status/control collision repaired atf846fc5; stopped local API restored on loopback8080. Focused desktop/390px native browser checks and typecheck/lint pass; valid example run completes. No full-suite or CI completion inferred."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -58,9 +58,10 @@
     "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md",
     "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md",
     "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md",
-    "parts_focus": "docs/10-project/reviews/2026-10-12-parts-focus.md"
+    "parts_focus": "docs/10-project/reviews/2026-10-12-parts-focus.md",
+    "run_status_clearance": "docs/10-project/reviews/2026-10-12-run-status-clearance.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-12-parts-focus-integrated.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-run-status-clearance.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
