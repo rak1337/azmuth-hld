@@ -239,3 +239,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [Component-picker focus](2026-10-12-parts-focus.md).
 
 - [Simulation status clearance](2026-10-12-run-status-clearance.md).
+
+- [Example-system access](2026-10-12-example-systems.md).

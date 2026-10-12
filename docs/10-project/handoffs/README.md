@@ -256,3 +256,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [Component-picker focus integration](2026-10-12-parts-focus-integrated.md).
 
 - [Simulation status clearance](2026-10-12-run-status-clearance.md).
+
+- [Example-system access](2026-10-12-example-systems.md).

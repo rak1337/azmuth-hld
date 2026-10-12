@@ -1,0 +1,7 @@
+# Example-system access review
+
+**Status:** APPROVED for exact candidate6a7f55b; distinct same-session Codex inspection, not independent.
+
+Base45791ad. User reports missing examples and inconsistent UI after prior composition changes. Recorded drawer/gallery implementation and actual surface inspected. Six reference architectures persisted but were buried under Templates; basic worked example was only on empty canvas. New persistent Examples header control opens Design gallery from either mode. Gallery includes basic8-node/10-edge example and unchanged six reference graphs. Requested tab/focus and local tab changes synchronize; Components switches gallery to parts and then collapses consistently. Compact header layout repairs observed300px overflow. Test helpers/name expectations updated for renamed Examples label only; no assertions weakened. No graph/domain/dependency change.
+
+Passed final typecheck/lint and focused native browser: example access after content/from Simulate; basic example authoritative validation8/10 and video reference25/46; all six reference entries visible in gallery. Narrow host actual300px has scrollWidth300 and File right275 after repair; gallery scrolls. Components gallery→Parts→collapse, internal Parts→collapse, and reopening Examples verified. User graph retained; template loading uses isolated tab, closed afterward; viewport reset. Screenshot .agent-runtime/example-systems-restored.png. Full suites/CI not run or claimed; no blanket statement that every historical UI behavior has been audited. No blocking scoped finding.
