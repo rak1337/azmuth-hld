@@ -164,6 +164,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    */
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [partsFocusRequest, setPartsFocusRequest] = useState(0);
+  const [libraryTab, setLibraryTab] = useState<"parts" | "templates">("parts");
   const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
   const [runOpen, setRunOpen] = useState(false);
   const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
@@ -588,7 +589,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       if (viewMode === "design" && event.code === "Space") return;
       if (viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
         event.preventDefault();
-        if (!simulationState.paletteOpen && !simulationState.shortcutsOpen) { setDetailsOpen(false); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }
+        if (!simulationState.paletteOpen && !simulationState.shortcutsOpen) { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }
         return;
       }
       if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
@@ -904,7 +905,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     <div className="app" data-view={viewMode}>
       <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
 
-        <ComponentLibrary focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
+        <ComponentLibrary requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
@@ -931,7 +932,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onAddNode={() => handleAddNode("service")}
           onLoadExample={handleLoadExample}
           onOpenTemplate={handleOpenTemplate}
-          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryOpen(value => !value); } else setPaletteOpen(true); }}
+          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(value => libraryTab === "templates" ? true : !value); } else setPaletteOpen(true); }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -968,7 +969,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         libraryOpen={libraryOpen}
         viewMode={viewMode}
         onChangeView={changeView}
-        onToggleLibrary={() => setLibraryOpen((value) => !value)}
+        onOpenExamples={() => { changeView("design"); setDetailsOpen(false); setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
+        onToggleLibrary={() => { setLibraryTab("parts"); setLibraryOpen((value) => libraryTab === "templates" ? true : !value); }}
         onSave={() => void handleSave()}
         onLoad={handleLoad}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}

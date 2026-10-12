@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function openVideoTemplate(page: Page) {
   await page.getByRole("button", { name: "Components", exact: true }).click();
-  await page.getByRole("button", { name: "Templates", exact: true }).click();
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
   await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
   await expect(page.locator(".graph-node")).toHaveCount(25);
 }

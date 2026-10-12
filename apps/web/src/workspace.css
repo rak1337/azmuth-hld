@@ -319,3 +319,16 @@
 @media(max-width:700px) {
   .app[data-view="simulate"] .sim-overlay:not(.sim-overlay--live) { max-height:calc(100% - 220px); }
 }
+
+/* Examples stay available after the first component and in either workspace mode. */
+.app .bar__examples { display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:8px; font-size:12px; white-space:nowrap; }
+.library-templates__starter { margin-block-end:12px; }
+.library-templates .templates__item:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
+.library-templates { min-height:0; }
+@media(max-width:700px) { .app .bar__examples { padding:8px; } .app .bar__examples span { display:none; } }
+@media(max-width:420px) {
+  .app .bar__row--head { gap:6px; padding-inline:8px; }
+  .app .bar__brand { position:absolute; }
+  .app .bar__view-switch button { padding-inline:8px; }
+  .app .bar__menu-trigger { padding-inline:6px; }
+}

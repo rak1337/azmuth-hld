@@ -8,7 +8,7 @@ for (const width of [1440, 1280, 760, 390]) {
     await page.goto("/");
     const tools = page.getByRole("toolbar", { name: "Drawing tools" });
     await tools.getByRole("button", { name: "Components", exact: true }).click();
-    await page.getByRole("button", { name: "Templates", exact: true }).click();
+    await page.getByRole("button", { name: "Examples", exact: true }).click();
     await selectReferenceTemplate(page, "graph-arch-video-platform");
     await expect(page.locator(".graph-node")).toHaveCount(25);
     await page.getByRole("button", { name: "Fit", exact: true }).click();

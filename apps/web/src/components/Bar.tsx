@@ -40,6 +40,7 @@ export interface BarProps {
   readonly onOpenChecks: () => void;
   readonly onSave: () => void;
   readonly onLoad: () => void;
+  readonly onOpenExamples: () => void;
 }
 
 /** The single permanent bar. */
@@ -58,6 +59,7 @@ export function Bar({
   onOpenChecks,
   onSave,
   onLoad,
+  onOpenExamples,
 }: BarProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const transportRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function Bar({
         <button type="button" aria-pressed={viewMode === "design"} onClick={() => onChangeView("design")} data-testid="view-design">Design</button>
         <button type="button" aria-pressed={viewMode === "simulate"} onClick={() => onChangeView("simulate")} data-testid="view-simulate">Simulate</button>
       </div>
+      <button type="button" className="bar__examples" onClick={onOpenExamples} aria-label="Example systems" title="Browse example systems"><Icon name="grid" size={14} /><span>Examples</span></button>
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
       </button>

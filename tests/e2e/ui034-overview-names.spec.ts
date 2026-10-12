@@ -7,7 +7,7 @@ for (const width of [390, 1280, 1440]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
       await page.getByRole("button", { name: "Components", exact: true }).click();
-      await page.getByRole("button", { name: "Templates", exact: true }).click();
+      await page.getByRole("button", { name: "Examples", exact: true }).click();
       await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
       await expect(page.locator(".graph-node")).toHaveCount(25);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -47,7 +47,7 @@ for (const width of [390, 1280, 1440]) {
 test("overview names never hide a lint warning", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Components", exact: true }).click();
-      await page.getByRole("button", { name: "Templates", exact: true }).click();
+      await page.getByRole("button", { name: "Examples", exact: true }).click();
       await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
   await expect(page.locator(".graph-node")).toHaveCount(25);
   await page.getByRole("button", { name: "Components", exact: true }).click();

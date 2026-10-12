@@ -14,23 +14,26 @@ import { NODE_KIND_LABELS } from "../graph/model";
 export interface ComponentLibraryProps {
   readonly open: boolean;
   readonly focusRequest?: number;
+  readonly requestedTab?: "parts" | "templates";
+  readonly onLoadExample?: () => void;
   readonly onClose: () => void;
   readonly onAdd: (kind: NodeKind) => void;
   readonly onOpenTemplate?: (graph: Graph, label: string) => void;
 }
 
 
-export function ComponentLibrary({ open, focusRequest = 0, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
+export function ComponentLibrary({ open, focusRequest = 0, requestedTab = "parts", onLoadExample, onClose, onAdd, onOpenTemplate }: ComponentLibraryProps) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"parts" | "templates">("parts");
   const [category, setCategory] = useState<NodeFamily | "essentials">("essentials");
   const searchRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    setTab("parts"); setQuery("");
-    const frame = requestAnimationFrame(() => searchRef.current?.focus());
+    setTab(requestedTab); setQuery("");
+    const frame = requestAnimationFrame(() => { if (requestedTab === "templates") galleryRef.current?.querySelector<HTMLButtonElement>("button")?.focus(); else searchRef.current?.focus(); });
     return () => cancelAnimationFrame(frame);
-  }, [open, focusRequest]);
+  }, [open, focusRequest, requestedTab]);
   const needle = query.trim().toLowerCase();
   const groups = useMemo(() => NODE_FAMILIES.map((family) => ({
     family,
@@ -43,16 +46,16 @@ export function ComponentLibrary({ open, focusRequest = 0, onClose, onAdd, onOpe
     <aside className="component-library" id="component-library" hidden={!open} data-open={open ? "true" : "false"} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }} aria-label="Component library" data-testid="component-library">
       <div className="component-library__head">
         <div>
-          <h2>{tab === "parts" ? "Components" : "Templates"}</h2>
+          <h2>{tab === "parts" ? "Components" : "Example systems"}</h2>
           <p>{tab === "parts" ? "Click to add. Drag to place." : "Start with a complete flow."}</p>
         </div>
         <button type="button" className="component-library__close" onClick={onClose} aria-label="Close component library"><Icon name="close" size={16} /></button>
       </div>
       {onOpenTemplate === undefined ? null : <div className="library-tabs" role="group" aria-label="Library contents">
         <button type="button" aria-pressed={tab === "parts"} onClick={() => setTab("parts")}>Parts</button>
-        <button type="button" aria-pressed={tab === "templates"} onClick={() => setTab("templates")}>Templates</button>
+        <button type="button" aria-pressed={tab === "templates"} onClick={() => setTab("templates")}>Examples</button>
       </div>}
-      {tab === "templates" && onOpenTemplate !== undefined ? <div className="library-templates ui-scroll"><TemplateList onOpen={(graph, label) => { onClose(); onOpenTemplate(graph, label); }} /></div> : <>
+      {tab === "templates" && onOpenTemplate !== undefined ? <div className="library-templates ui-scroll" ref={galleryRef}>{onLoadExample === undefined ? null : <button type="button" className="templates__item library-templates__starter" onClick={() => { onClose(); onLoadExample(); }}><span className="templates__name">Web service example</span><span className="templates__figures">8 components · 10 relationships</span></button>}<TemplateList onOpen={(graph, label) => { onClose(); onOpenTemplate(graph, label); }} /></div> : <>
       <label className="component-library__search">
         <Icon name="search" size={16} />
         <span className="ui-visually-hidden">Search components</span>
