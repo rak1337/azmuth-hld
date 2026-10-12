@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "Small Design component-picker keyboard focus improvement in progress; project documentation cleanup authorized by user2026-10-12. Existing UI integration evidence retained."
+    "health": "Component-picker keyboard focus improvement integrated through PR4 at60e2e65. Typecheck/lint/integrity and focused native keyboard insertion passed. User authorized merging before remote CI completion; remote checks not claimed passed. Project record cleanup applied; no whole-product completion claim."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -60,7 +60,7 @@
     "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md",
     "parts_focus": "docs/10-project/reviews/2026-10-12-parts-focus.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-12-parts-focus.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-parts-focus-integrated.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
