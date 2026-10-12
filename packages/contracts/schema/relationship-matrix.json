@@ -1,5 +1,5 @@
 {
-  "generated_from": "crates/domain is_allowed",
+  "generated_from": "backend/domain is_allowed",
   "schema_version": "0.3.0",
   "triples": [
     {

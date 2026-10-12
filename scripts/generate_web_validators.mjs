@@ -5,13 +5,13 @@ import { fileURLToPath, URL } from "node:url";
 import { resolve } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const require = createRequire(resolve(root, "apps/web/package.json"));
+const require = createRequire(resolve(root, "frontend/package.json"));
 const Ajv2020 = require("ajv/dist/2020.js").default;
 const standaloneCode = require("ajv/dist/standalone/index.js").default;
 const version = require("ajv/package.json").version;
 const check = process.argv.includes("--check");
 if (process.argv.slice(2).some((arg) => arg !== "--check")) throw new Error("Only --check is supported");
-const output = resolve(root, "apps/web/src/graph/generated");
+const output = resolve(root, "frontend/src/graph/generated");
 const artifacts = new Map();
 for (const [name, filename, type, allErrors] of [
   ["graph", "system-graph-0.3.0.schema.json", "Graph", true],

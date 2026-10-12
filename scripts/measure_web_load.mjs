@@ -64,7 +64,7 @@ try {
   }
 } finally { await browser.close(); }
 
-const assets = 'apps/web/dist/assets';
+const assets = 'frontend/dist/assets';
 const bundles = [];
 for (const name of await readdir(assets)) {
   if (!name.endsWith('.js')) continue;

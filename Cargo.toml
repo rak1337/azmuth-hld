@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/simulation", "apps/api"]
+members = ["backend/domain", "backend/simulation", "backend/api"]
 
 [workspace.package]
 version = "0.0.0"
@@ -19,8 +19,8 @@ tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-azmuth-hld-domain = { path = "crates/domain" }
-azmuth-hld-simulation = { path = "crates/simulation" }
+azmuth-hld-domain = { path = "backend/domain" }
+azmuth-hld-simulation = { path = "backend/simulation" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

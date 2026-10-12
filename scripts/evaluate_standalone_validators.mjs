@@ -5,10 +5,10 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
-const require = createRequire(resolve("apps/web/package.json"));
+const require = createRequire(resolve("frontend/package.json"));
 const Ajv2020 = require("ajv/dist/2020.js").default;
 const standaloneCode = require("ajv/dist/standalone/index.js").default;
-const output = resolve("apps/web/node_modules/.perf002");
+const output = resolve("frontend/node_modules/.perf002");
 await mkdir(output, { recursive: true });
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 const primitives = [null, true, 0, "graph", [], {}, { unexpected: true }];

@@ -17,12 +17,12 @@ import { NODE_KINDS, RELATIONSHIPS } from "../src/system-graph";
  * This gate compares the runtime lists against the contract's own enumeration and pins the count, so
  * the same silence cannot return. The proof is a chain, and every link is tested:
  *
- *   1. `crates/domain/src/kinds.rs` `NodeKind::ALL` / `Relationship::ALL`
+ *   1. `backend/domain/src/kinds.rs` `NodeKind::ALL` / `Relationship::ALL`
  *      -> the committed JSON Schema, by
- *      `crates/domain/tests/contract.rs::committed_schema_matches_the_rust_source`.
+ *      `backend/domain/tests/contract.rs::committed_schema_matches_the_rust_source`.
  *   2. the committed JSON Schema -> this package's generated TypeScript, by
  *      `scripts/check.mjs`, exercised by `tests/drift-gate.test.ts`.
- *   3. the generated TypeScript -> the workbench, by `apps/web/src/graph/kinds.drift.test.ts`.
+ *   3. the generated TypeScript -> the workbench, by `frontend/src/graph/kinds.drift.test.ts`.
  *
  * Step 3 reads this list, so a gate here is what makes the palette's count mean something.
  */
@@ -44,7 +44,7 @@ function schemaValues(definition: string): string[] {
 
 /**
  * The contract's own lists, copied from `NodeKind::ALL` and `Relationship::ALL` in
- * `crates/domain/src/kinds.rs`.
+ * `backend/domain/src/kinds.rs`.
  *
  * The length is the load-bearing part — 34 kinds and 15 relationships — but the order is pinned too,
  * because wire order is what the generated tuple preserves and a reordering would silently change the

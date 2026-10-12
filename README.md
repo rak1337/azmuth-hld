@@ -45,7 +45,8 @@ The API listens on `127.0.0.1:8080`; Vite forwards `/api` requests to it. Both p
 | --- | --- |
 | Add components | Components button, `A` or `/` in Design |
 | Select / pan | `V` / `H`; hold Space to pan |
-| Rename | Double-click a component's name or select it and press `F2` |
+| Name the system | Click the title at the top; Enter saves, Escape cancels |
+| Rename a component | Double-click a component's name or select it and press `F2` |
 | Connect | Drag or click between component ports |
 | Undo / redo | `⌘Z` / `⇧⌘Z` on macOS |
 | See the whole graph | Fit |
@@ -54,15 +55,14 @@ The API listens on `127.0.0.1:8080`; Vite forwards `/api` requests to it. Both p
 ## Architecture
 
 ```text
-apps/
-  web/                 React + TypeScript canvas, editor and playback
+frontend/              React + TypeScript canvas, editor and playback
+  src/                 Browser features and state
+  ui/                  Shared controls, icons and design tokens
+backend/
   api/                 Axum HTTP API
-crates/
   domain/              System Graph types, validation and schema generation
   simulation/          Deterministic simulation and capacity models
-packages/
-  contracts/           JSON Schemas and generated TypeScript transport types
-  ui/                  Shared controls, icons and design tokens
+packages/contracts/    JSON Schemas and generated TypeScript transport types
 examples/              Six reference System Graph documents
 scripts/               Generation, integrity and measurement tools
 tests/                 Playwright configs, browser journeys and benchmarks

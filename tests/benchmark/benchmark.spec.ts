@@ -190,7 +190,7 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
     "```",
     "",
     `The journey opens \`/?benchmark=${String(NODE_COUNT)}\`, which seeds a deterministic graph built by`,
-    "`createSeededGraph` in `apps/web/src/graph/model.ts`: no randomness and no clock input.",
+    "`createSeededGraph` in `frontend/src/graph/model.ts`: no randomness and no clock input.",
     "",
     `- Nodes: ${String(NODE_COUNT)} (every node kind \`service\`, configuration \`replicas=1\`)`,
     `- Edges: ${String(EDGE_COUNT)} (every edge relationship \`calls\`, a linear chain)`,

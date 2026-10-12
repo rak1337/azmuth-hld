@@ -11,7 +11,7 @@ const sourceDir = join(here, "..", "src");
 /**
  * Every artifact in the generated contract chain.
  *
- * Rust is the source of truth for all of them; each schema is emitted from `crates/domain` and each
+ * Rust is the source of truth for all of them; each schema is emitted from `backend/domain` and each
  * TypeScript file is generated from its schema, so nothing here is written by hand.
  */
 const artifacts = [
@@ -26,7 +26,7 @@ const artifacts = [
 const banner = `/**
  * GENERATED FILE - DO NOT EDIT BY HAND.
  *
- * Source of truth: crates/domain (Rust). Regenerate with:
+ * Source of truth: backend/domain (Rust). Regenerate with:
  *   cargo run -p azmuth-hld-domain --example export_schema
  *   pnpm --filter @azmuth-hld/contracts gen
  */`;

@@ -23,7 +23,7 @@ for name, dependency in manifest["workspace"]["dependencies"].items():
     if isinstance(dependency, dict) and "path" in dependency:
         require((ROOT / dependency["path"] / "Cargo.toml").is_file(),
                 f"Missing Rust path dependency: {name}")
-for directory in ("apps/web", "packages/ui", "packages/contracts"):
+for directory in ("frontend", "frontend/ui", "packages/contracts"):
     require((ROOT / directory / "package.json").is_file(), f"Missing JS workspace: {directory}")
 
 for name in ("README.md", "AGENTS.md", "LICENSE", "pnpm-lock.yaml",

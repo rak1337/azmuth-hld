@@ -2,8 +2,8 @@
 
 Read README.md and inspect Git status before changing files. Current user instructions define the task; do not resurrect historical task gates or create status paperwork.
 
-- Rust domain validation and simulation semantics belong in `crates/`; HTTP transport belongs in `apps/api/`.
-- Browser state and rendering belong in `apps/web/`; reusable UI belongs in `packages/ui/`.
+- Rust domain validation and simulation semantics belong in `backend/domain/` and `backend/simulation/`; HTTP transport belongs in `backend/api/`.
+- Browser state and rendering belong in `frontend/`; reusable UI belongs in `frontend/ui/`.
 - Generate transport types and validators from the Rust contract. Never hand-edit generated files.
 - Keep layout out of graph documents. Show only simulation events the engine actually reports.
 - Use the two skills under `skills/` when relevant. No duplicate agent adapters are needed.
