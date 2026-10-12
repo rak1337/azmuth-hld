@@ -1,20 +1,14 @@
 # Pending work
 
-**Status:** authorized local workbench integrated in main at aaf1d58 through PR1. Reviewed product d97d5c0 passed112 functional and5 production timing journeys. Design/Simulate visual parity is the active priority; external evidence follow-ups are deferred by user2026-10-11. Updated2026-10-11. User visual satisfaction is unknown; no user approval inferred. Evidence and same-session scoped review are in PROJECT_STATE.yaml references.
-
-**Current design direction (user2026-10-10):** Simulate’s vibrant colors with Design’s layout. Shared header, card composition, canvas and surface geometry implemented at local candidatee08c183. Focused browser and static/build checks passed; simulation data/controls remain separate. User visual acceptance unknown; integrated in main at e43894d.
+**Status:** user resumes old goal2026-10-12. Exact repair b33bd8d passed112 functional+5 production journeys and scoped review. Earlier failed timing sample retained.
 
 ## Active work
 
-No remaining implementation item in this scoped queue. User visual acceptance remains unknown.
+- Merge the verified shared workspace repair through a genuine GitHub PR and record remote integration.
 
-## Deferred by user2026-10-11
+## User-deferred follow-ups
 
-- Actual touch wiring, screen-reader speech and reduced-motion device behavior remain unexercised. Browser capabilities provide viewport/visibility only. These are documented follow-ups under the user's direction to proceed without waiting, not claimed passes.
-
-## Separate project follow-ups
-
-- Pull Shark visibility: useful [PR1](https://github.com/rak1337/azmuth-hld/pull/1) and factual [PR2](https://github.com/rak1337/azmuth-hld/pull/2) both merged. Candidate, assembly, PR2 and main86f0103 CI succeeded;117 journeys pass. Pull Shark remains absent from the observed achievements page after both merges. The badge is an external GitHub result; no completion claimed and no artificial PRs will be created.
+Actual-device touch/speech/reduced-motion evidence and external GitHub badge visibility remain unverified and deferred. They do not block local integration. No user visual acceptance or whole-product DONE claim.
 
 ## Boundaries
 
