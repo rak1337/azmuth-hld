@@ -1,3 +1,4 @@
+import { engineFetch } from "../engine/transport";
 /**
  * Client for the simulation boundary.
  *
@@ -94,7 +95,7 @@ export async function simulate(
 ): Promise<SimulationAttempt> {
   let response: Response;
   try {
-    response = await fetch(SIMULATE_ENDPOINT, {
+    response = await engineFetch(SIMULATE_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(request),

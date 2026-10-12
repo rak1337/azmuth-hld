@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["backend/domain", "backend/simulation", "backend/api"]
+members = ["backend/domain", "backend/simulation", "backend/api", "backend/engine", "backend/browser"]
 
 [workspace.package]
 version = "0.0.0"
@@ -21,6 +21,8 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 azmuth-hld-domain = { path = "backend/domain" }
 azmuth-hld-simulation = { path = "backend/simulation" }
+
+azmuth-hld-engine = { path = "backend/engine" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

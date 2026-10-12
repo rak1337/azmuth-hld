@@ -13,6 +13,7 @@ export default tseslint.config(
       "shared/contracts/src/system-graph.ts",
       // Machine-generated AJV runtime code is protected by validators:check.
       "**/src/graph/generated/*.js",
+      "**/src/engine/generated/**",
     ],
   },
   js.configs.recommended,

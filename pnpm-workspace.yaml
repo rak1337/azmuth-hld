@@ -2,3 +2,5 @@ packages:
   - "frontend"
   - "frontend/ui"
   - "shared/contracts"
+allowBuilds:
+  wasm-pack: true

@@ -454,6 +454,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         return;
       }
       setValidation({ kind: "valid" });
+      setLibraryOpen(false);
       dispatch({ type: "document/load", graph, name });
       push({
         tone: "ok",
@@ -895,9 +896,9 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   return (
     <div className="app" data-view={viewMode}>
-      <main className="app__stage" data-library={libraryOpen && viewMode === "design" ? "open" : "closed"}>
+      <main className="app__stage" data-library={libraryOpen && (viewMode === "design" || libraryTab === "templates") ? "open" : "closed"}>
 
-        <ComponentLibrary onTabChange={setLibraryTab} requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && viewMode === "design"} onClose={() => setLibraryOpen(false)} onAdd={handleAddNode} onOpenTemplate={handleOpenTemplate} />
+        <ComponentLibrary onTabChange={(tab) => { setLibraryTab(tab); if (tab === "parts" && viewMode === "simulate") changeView("design"); }} requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && (viewMode === "design" || libraryTab === "templates")} onClose={() => setLibraryOpen(false)} onAdd={(kind) => { changeView("design"); handleAddNode(kind); }} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
@@ -923,7 +924,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
           onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
-          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(value => libraryTab === "templates" ? true : !value); } else setPaletteOpen(true); }}
+          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(value => libraryTab === "templates" ? true : !value); } else { changeView("design"); setLibraryTab("parts"); setLibraryOpen(true); } }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -949,7 +950,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          * to click through. How to follow one is in the bar's note, next to the state it belongs to.
          */}
         {viewMode !== "simulate" || frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
-        {viewMode === "simulate" ? <SimulationOverlay /> : null}
+        {viewMode === "simulate" && editor.document.nodes.length > 0 ? <SimulationOverlay document={editor.document} /> : null}
         </div>
       </main>
 
@@ -967,6 +968,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         onLoad={handleLoad}
         onOpenDiagnostics={() => setDiagnosticsOpen(true)}
         onOpenRun={() => { changeView("simulate"); setRunOpen(true); }}
+        onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
         onOpenChecks={() => setChecksOpen(true)}
@@ -985,7 +987,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       />
       <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation run">
+      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation settings">
         <RunPanel document={editor.document} />
       </Drawer>
 

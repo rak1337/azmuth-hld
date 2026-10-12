@@ -26,6 +26,15 @@ jobs:
           node-version: 26.8.2
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.94.0
+        with:
+          targets: wasm32-unknown-unknown
+      - run: pnpm build:production
+      - run: pnpm engine:check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azmuth-static-site
+          path: frontend/dist/
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

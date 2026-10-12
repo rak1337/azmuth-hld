@@ -1,3 +1,4 @@
+import { engineFetch } from "../engine/transport";
 /**
  * Client for the capacity boundary.
  *
@@ -59,7 +60,7 @@ function readResponse(value: unknown): CapacityResponse | null {
 export async function capacity(request: CapacityRequest, signal?: AbortSignal): Promise<CapacityAttempt> {
   let response: Response;
   try {
-    response = await fetch(CAPACITY_ENDPOINT, {
+    response = await engineFetch(CAPACITY_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(request),

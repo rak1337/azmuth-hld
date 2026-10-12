@@ -1,3 +1,4 @@
+import { engineFetch } from "../engine/transport";
 /**
  * Client for the authoritative validation boundary.
  *
@@ -47,7 +48,7 @@ export async function validateWithDomain(
   signal?: AbortSignal,
 ): Promise<RemoteVerdict> {
   try {
-    const response = await fetch(VALIDATE_ENDPOINT, {
+    const response = await engineFetch(VALIDATE_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(graph),

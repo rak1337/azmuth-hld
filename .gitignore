@@ -2,6 +2,8 @@
 .env
 .env.*
 !backend/.env.example
+!frontend/.env.example
+!frontend/.env.production
 *.pem
 *.key
 .DS_Store

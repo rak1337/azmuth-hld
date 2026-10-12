@@ -36,6 +36,7 @@ export interface BarProps {
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
   readonly onOpenRun: () => void;
+  readonly onOpenExamples: () => void;
   /** How many named design checks the document fails, so the bar can say so. */
   readonly checkCount: number;
   readonly documentChecks: readonly string[];
@@ -57,6 +58,7 @@ export function Bar({
   onToggleLibrary,
   onOpenDiagnostics,
   onOpenRun,
+  onOpenExamples,
   checkCount,
   documentChecks,
   onOpenChecks,
@@ -88,6 +90,7 @@ export function Bar({
     playable,
     settings,
     toggle,
+    runNow,
     seek,
     setSpeed,
     step,
@@ -190,6 +193,7 @@ export function Bar({
           if ((event.target as Element).closest("button")) menuRef.current!.open = false;
         }}>
       <div className="workspace-file-actions">
+        <button type="button" onClick={onOpenExamples}><Icon name="folder" size={16} />Load example system</button>
         <button type="button" onClick={onSave}><Icon name="save" size={16} />Save to this browser</button>
         <button type="button" onClick={onLoad}><Icon name="folder" size={16} />Open saved system</button>
         <button type="button" onClick={() => setPaletteOpen(true)}><Icon name="list" size={16} />Export &amp; more commands</button>
@@ -236,8 +240,11 @@ export function Bar({
         ))}
       </fieldset> : null}
 
-      <button type="button" className="bar__run" data-testid="open-run" onClick={onOpenRun}>
-        <Icon name="play" size={13} /> Run…
+      <button type="button" className="bar__run" data-testid="run-simulation" onClick={runNow} disabled={document.nodes.length === 0 || state.phase === "running"}>
+        <Icon name="play" size={13} /> {state.phase === "running" ? "Running…" : "Run simulation"}
+      </button>
+      <button type="button" className="bar__run bar__run--settings" data-testid="open-run" onClick={onOpenRun} title="Configure traffic, duration and simulation assumptions">
+        <Icon name="sliders" size={13} /> Settings
       </button>
       </div> : null}
 

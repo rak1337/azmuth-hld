@@ -45,7 +45,7 @@ export default defineConfig({
     },
     {
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
-      command: "pnpm --filter @azmuth-hld/web dev",
+      command: "VITE_ENGINE_TRANSPORT=http pnpm --filter @azmuth-hld/web dev",
       url: "http://127.0.0.1:5173",
       reuseExistingServer: false,
       stdout: "pipe",

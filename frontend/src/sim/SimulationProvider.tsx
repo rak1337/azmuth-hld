@@ -228,7 +228,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     attachFrameProbe(probeRef.current, window as unknown as FrameProbeWindow);
   }, []);
 
-  const run = useCallback((next: RunSettings, keepPosition: boolean, graph: Graph) => {
+  const run = useCallback((next: RunSettings, keepPosition: boolean, graph: Graph, playOnComplete = false) => {
     const request = buildRunRequest(graph, next);
     const inFlight = inFlightRef.current + 1;
     inFlightRef.current = inFlight;
@@ -248,6 +248,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       }
       if (attempt.outcome === "completed") {
         dispatch({ type: "run/settled", inFlight, answer: { kind: "completed", response: attempt.response } });
+        if (playOnComplete && inFlight === inFlightRef.current) dispatch({ type: "transport/play" });
         setRunCount((count) => count + 1);
         return;
       }
@@ -549,7 +550,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   }, []);
 
   const runNow = useCallback(() => {
-    run(settings, true, document);
+    run(settings, false, document, true);
   }, [document, run, settings]);
 
   const selectStation = useCallback((stationId: string | null) => {

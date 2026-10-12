@@ -2,7 +2,7 @@
 
 **Design a system. Connect the pieces. Explore how it behaves.**
 
-Azmuth is a local system-design workbench with a dark, canvas-first editor and a Rust simulation engine. Start with an empty canvas, add components, wire a flow, and switch to Simulate when you are ready.
+Azmuth is a browser-based system-design workbench with a dark, canvas-first editor and a Rust simulation engine. Start with an empty canvas, add components, wire a flow, and switch to Simulate when you are ready.
 
 ![Azmuth Design canvas with the editable video-platform reference system](.github/assets/workbench.png)
 
@@ -20,24 +20,18 @@ A fresh page starts empty. Save a drawing before reloading if you want to keep i
 
 ## Quick start
 
-Requires **Rust 1.94.0**, **Node 26.8.2** and **pnpm 12.5.1**. The versions are pinned in the workspace.
+Requires **Node 26.8.2** and **pnpm 12.5.1**. Rebuilding the engine also requires **Rust 1.94.0**. The versions are pinned in the workspace.
 
 ```sh
 git clone git@github.com:rak1337/azmuth-hld.git
 cd azmuth-hld
 pnpm install --frozen-lockfile
-pnpm dev:api
-```
-
-In a second terminal:
-
-```sh
 pnpm dev:web
 ```
 
 Open **http://127.0.0.1:5173**. Choose **Add components** or **Load example**. Examples remain available in the component drawer after you start drawing.
 
-The API listens on `127.0.0.1:8080`; Vite forwards `/api` requests to it. Both ports must be free. No cloud account or AI API key is required.
+No API server, cloud account or AI API key is required. Graph validation, simulation and capacity analysis run locally in a Web Worker using the canonical Rust engine compiled to WebAssembly. Graph documents stay in your browser.
 
 ## Drawing controls
 
@@ -61,7 +55,9 @@ frontend/
   tests/               Browser journeys, benchmarks and Playwright configs
   tools/               Browser validator generation and performance tools
 backend/
-  api/                 Axum HTTP API
+  api/                 Optional Axum HTTP API
+  engine/              Shared request execution for browser and HTTP
+  browser/             WebAssembly entry points
   domain/              System Graph validation and schema generation
   simulation/          Deterministic simulation and capacity models
   .env.example         Local API configuration reference
@@ -89,6 +85,7 @@ pnpm test
 pnpm contracts:check    # Rust/schema/TypeScript agreement
 pnpm validators:check  # Generated browser validator drift
 pnpm build
+pnpm engine:check      # Native/WASM response parity
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -105,7 +102,22 @@ pnpm --filter @azmuth-hld/web benchmark
 
 Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
 
-## Local API
+## Production hosting
+
+```sh
+rustup target add wasm32-unknown-unknown
+pnpm build:production
+```
+
+Upload the **contents of `frontend/dist/`** to a static host. The committed WebAssembly runtime also lets `pnpm build` build a frontend without installing Rust. Production builds regenerate it from Rust first. No server process, database or private key is needed. A worker can be cancelled and has a 60-second compute budget; very large simulations remain limited by the visitor's device.
+
+Use **hld.azmuth.dev** for this project and reserve **azmuth.dev** for the future project hub. Keep the domain and DNS at Porkbun. The simplest zero-cost starting point is [Cloudflare Pages Free](https://pages.cloudflare.com/): upload the build, associate `hld.azmuth.dev` in Pages, then add the CNAME it provides at Porkbun. A subdomain does not require moving nameservers. The bundle includes Pages redirect and security-header files.
+
+AWS remains an alternative when access is available: use a private S3 bucket behind HTTPS CloudFront, upload the same bundle, set `index.html` as the default object, and forward unknown application paths to it. Set `.wasm` content type to `application/wasm`, immutable caching for `/assets/`, and no-cache for HTML. Apply the bundled security headers through a CloudFront response headers policy; S3 does not read `_headers`. Porkbun DNS can point to CloudFront, so Route 53 is optional. Check CloudFront's free flat-rate plan eligibility and quotas before provisioning; ordinary pay-as-you-go S3/CDN configurations are not a promise of zero cost. Nothing is publicly deployed by these build commands.
+
+`frontend/.env.example` documents the optional public Analytics measurement ID and HTTP transport override. The production measurement ID is public configuration in `frontend/.env.production`. Visitors can allow or decline Analytics and reopen their preference later. Analytics is restricted to the production hostname and does not receive graph content or system/component names.
+
+## Optional local API
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -117,7 +129,7 @@ Browser suites own ports `8080` and `5173`; stop your own local servers before r
 
 `backend/.env.example` lists the available settings. Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
 
-The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for local development; public hosting, user accounts and deployment are outside the current product.
+For HTTP development, start `pnpm dev:api` and run `VITE_ENGINE_TRANSPORT=http pnpm dev:web`. The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for optional local development and native integrations; the static frontend does not depend on it.
 
 ## Contributing
 

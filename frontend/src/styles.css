@@ -3909,3 +3909,7 @@ p {
 .wire-picker__list button { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .wire-picker__list button:hover, .wire-picker__list button:focus-visible { background: var(--color-surface-hover); outline: 1px solid var(--color-accent); }
 .wire-picker__list small { color: var(--color-text-muted); font-size: var(--text-xs); }
+
+.analytics-choice { position: fixed; left: 16px; bottom: 12px; z-index: 90; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 8px 12px; border: 1px solid #364056; border-radius: 10px; background: #171d2a; color: #bec8dc; font-size: 12px; }
+.analytics-choice button { background: #29354a; color: #eef3ff; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) { .analytics-choice { flex-wrap: wrap; } }

@@ -132,8 +132,8 @@ describe("the empty state", () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("view-simulate"));
     // Criterion 10: an empty document is not a paragraph about future work.
-    expect(screen.getByText("No run yet")).toBeInTheDocument();
-    expect(screen.getByTestId("overlay-run")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose a system to simulate." })).toBeInTheDocument();
+    expect(screen.getByTestId("run-simulation")).toBeDisabled();
     expect(screen.getByTestId("transport-note").textContent).toContain("No run yet");
     expect(simulateCalls.length).toBe(0);
     expect(screen.queryByTestId("traffic-canvas")).toBeNull();
@@ -350,7 +350,7 @@ describe("live re-run", () => {
     fireEvent.click(screen.getByTestId("view-simulate"));
     // The document is empty, so the run affordance exists but the surface never ran anything.
     expect(simulateCalls.length).toBe(0);
-    expect(screen.getByTestId("overlay-run")).toBeInTheDocument();
+    expect(screen.getByTestId("run-simulation")).toBeDisabled();
   });
 });
 
@@ -488,5 +488,30 @@ describe("truncation and buckets", () => {
     // One header row and one row per declared bucket.
     expect(rows.length).toBe(11);
     expect(rows[1]?.textContent).toContain("0–100");
+  });
+});
+
+
+describe("simulation entry and actions", () => {
+  it("opens examples from an empty Simulate canvas and keeps the loaded graph in Simulate", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("view-simulate"));
+    expect(screen.queryByTestId("sim-overlay")).toBeNull();
+    fireEvent.click(screen.getByTestId("load-example"));
+    expect(screen.getByTestId("component-library")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
+    await waitForRun();
+    expect(screen.getByTestId("view-simulate")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("component-library")).not.toBeVisible();
+  });
+
+  it("runs and plays without opening settings", async () => {
+    await loadExample();
+    await waitForRun();
+    const calls = simulateCalls.length;
+    fireEvent.click(screen.getByTestId("run-simulation"));
+    await waitFor(() => expect(simulateCalls.length).toBe(calls + 1));
+    await waitFor(() => expect(screen.getByTestId("transport-play")).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.queryByTestId("run-panel")).toBeNull();
   });
 });

@@ -43,8 +43,8 @@ export type Lens = "trace" | "pressure" | "levers";
 
 /** The lenses, in the order the bar offers them. */
 export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
-  { id: "trace", label: "Trace", hint: "Follow one request through its hops" },
-  { id: "pressure", label: "Pressure", hint: "See waiting as chip stacks, and what binds" },
+  { id: "trace", label: "Traffic", hint: "Follow one request through its hops" },
+  { id: "pressure", label: "Bottlenecks", hint: "See waiting as chip stacks, and what binds" },
   { id: "levers", label: "Levers", hint: "Drag a station's capacity and watch the jam drain" },
 ];
 

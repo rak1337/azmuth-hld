@@ -19,16 +19,20 @@
     "contracts:check": "pnpm --filter @azmuth-hld/contracts check",
     "e2e": "pnpm e2e:functional && pnpm e2e:performance",
     "e2e:functional": "playwright test --config frontend/tests/playwright.config.ts --project chromium",
-    "e2e:performance": "pnpm --filter @azmuth-hld/web build && playwright test --config frontend/tests/playwright.performance.config.ts",
+    "e2e:performance": "VITE_ENGINE_TRANSPORT=http pnpm --filter @azmuth-hld/web build && playwright test --config frontend/tests/playwright.performance.config.ts",
     "e2e:dev": "playwright test --config frontend/tests/playwright.config.ts",
     "validators:gen": "node frontend/tools/generate_web_validators.mjs",
     "validators:check": "node frontend/tools/generate_web_validators.mjs --check",
-    "check:repo": "python3 tools/check_repo.py"
+    "check:repo": "python3 tools/check_repo.py",
+    "engine:build": "node frontend/tools/build_engine.mjs",
+    "build:production": "pnpm engine:build && pnpm build",
+    "engine:check": "node frontend/tools/check_engine.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.63.0",
     "eslint": "10.11.0",
-    "typescript-eslint": "8.70.0"
+    "typescript-eslint": "8.70.0",
+    "wasm-pack": "0.15.0"
   }
 }

@@ -1474,8 +1474,8 @@ export function Canvas({
           <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
             <div className="first-run__intro">
               <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
-              <h2 id="first-run-title" className="first-run__title">Design your system.</h2>
-              <p className="first-run__body">Start with a component. Build the flow, connection by connection.</p>
+              <h2 id="first-run-title" className="first-run__title">{dockSelection ? "Design your system." : "Choose a system to simulate."}</h2>
+              <p className="first-run__body">{dockSelection ? "Start with a component. Build the flow, connection by connection." : "Load an example to explore traffic, or build your own system first."}</p>
               <div className="first-run__actions">
                 <button type="button" className="start-choice" onClick={onOpenPalette}>
                   <Icon name="plus" size={22} />

@@ -351,7 +351,7 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
         >
           {state.phase === "running" ? "Sweeping…" : "Run sweep"}
         </Button>
-        <span className="capacity__endpoint ui-tabular">POST /graphs/capacity</span>
+        <span className="capacity__endpoint ui-tabular">Computed by the Rust engine</span>
       </div>
 
       {stale ? (

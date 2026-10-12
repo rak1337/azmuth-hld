@@ -14,6 +14,8 @@
  * flight, how many the drawing cap left out, and whether the trace is a retained suffix.
  */
 
+import type { Graph } from "@azmuth-hld/contracts";
+
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
 
 import { REFUSAL_TITLES, describeCap } from "./client";
@@ -21,7 +23,7 @@ import { failureText, useSimulation } from "./SimulationProvider";
 import { formatMs } from "./runInputs";
 
 /** The overlay. */
-export function SimulationOverlay() {
+export function SimulationOverlay({ document }: { readonly document?: Graph }) {
   const { state, frame, report, runNow, playable, drawnParticleCap, runCount, bottleneck } = useSimulation();
 
   if (state.phase === "empty" || (state.phase === "running" && report === null)) {
@@ -106,7 +108,8 @@ export function SimulationOverlay() {
     return null;
   }
 
-  const station = bottleneck?.station_id ?? "none";
+  const stationId = bottleneck?.station_id;
+  const station = document?.nodes.find(node => node.id === stationId)?.label ?? stationId ?? "none";
 
   return (
     <div className="sim-overlay sim-overlay--live" data-testid="sim-overlay" data-phase="completed">
@@ -114,6 +117,9 @@ export function SimulationOverlay() {
         <span data-testid="overlay-run-badge">
           <Badge tone="ok" dot>{`run ${String(runCount)}`}</Badge>
         </span>
+        <span className="ui-tabular">{`${String(report.network.completed)} completed`}</span>
+        <span className="ui-tabular">{`${String(report.network.rejected)} rejected`}</span>
+        <span className="ui-tabular">{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable · no completed requests"}</span>
         <span className="ui-tabular" data-testid="overlay-flying">
           {`${String(frame.particles.filter((particle) => particle.onEdge).length)} in flight`}
         </span>
@@ -121,7 +127,7 @@ export function SimulationOverlay() {
           {`${String(frame.inSystem)} in system`}
         </span>
         <span className="ui-tabular" data-testid="overlay-bottleneck">
-          {`bottleneck ${station}`}
+          {`Bottleneck: ${station}`}
         </span>
         <span className="ui-tabular" data-testid="overlay-window">
           {`${formatMs(Math.round(frame.position))} of ${formatMs(frame.coveredMs)}`}

@@ -1,10 +1,5 @@
-/**
- * Bootstrap health client.
- *
- * This narrow shape is deliberately local and provisional: ADR-0003 requires transport types to be
- * generated from a reviewed versioned contract, and no generator is selected yet. It must be deleted
- * and replaced by generated types when GRAPH-001 resolves that decision.
- */
+import { engineFetch } from "./engine/transport";
+/** Liveness of the browser engine or optional HTTP transport. */
 
 /** Result of a liveness probe, including a text message for every outcome. */
 export type HealthState =
@@ -28,10 +23,10 @@ export function parseHealth(value: unknown): HealthState | null {
   return { kind: "ok", service: record["service"], version: record["version"] };
 }
 
-/** Probes the API through the dev-server proxy and never throws. */
+/** Probes the selected engine transport and never throws. */
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthState> {
   try {
-    const response = await fetch("/api/health", {
+    const response = await engineFetch("/api/health", {
       headers: { accept: "application/json" },
       ...(signal ? { signal } : {}),
     });

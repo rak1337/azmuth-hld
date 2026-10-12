@@ -153,7 +153,7 @@ export function RunPanel({ document }: RunPanelProps) {
     <section className="sim-panel" aria-label="Simulation run controls" data-testid="run-panel">
       <header className="sim-panel__head">
         <div className="sim-panel__headline">
-          <h2 className="app__rail-title">Simulation</h2>
+          <h2 className="app__rail-title">Traffic &amp; assumptions</h2>
           <Badge tone={state.phase === "completed" ? "ok" : state.phase === "running" ? "accent" : "neutral"} dot>
             {state.phase === "running" ? "running" : state.phase === "empty" ? "no run" : state.phase}
           </Badge>
@@ -166,9 +166,11 @@ export function RunPanel({ document }: RunPanelProps) {
           onClick={runNow}
           disabled={document.nodes.length === 0}
         >
-          Re-run
+          Run &amp; replay
         </Button>
       </header>
+
+      <p className="sim-panel__hint">Set incoming traffic and the observation window. Changes recalculate the results automatically; Run &amp; replay starts a fresh playback from the beginning.</p>
 
       {state.stale ? (
         <p className="sim-panel__stale" data-testid="run-stale">
