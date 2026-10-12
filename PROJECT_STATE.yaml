@@ -9,13 +9,13 @@
     "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. Current priority UI-050: structural Design overhaul, default-name direct adding/wiring, collapsible drawer, separate Design/Simulate. User2026-10-08 continuation preserves earlier explicit UI skills/repository ceremony/full-suite overrides for this iteration. No deployment or cloud resources. User2026-10-09 explicitly requests completing current PENDING_WORK, including local API authentication/rate limiting, test/docs reconciliation and legitimate GitHub follow-up; no public exposure or deployment. User2026-10-10 prioritizes Simulate colors with Design layout before remaining queue. User2026-10-11 sets aside device/badge follow-ups and prioritizes shared Design/Simulate look and feel.",
+    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. Current priority UI-050: structural Design overhaul, default-name direct adding/wiring, collapsible drawer, separate Design/Simulate. User2026-10-08 continuation preserves earlier explicit UI skills/repository ceremony/full-suite overrides for this iteration. No deployment or cloud resources. User2026-10-09 explicitly requests completing current PENDING_WORK, including local API authentication/rate limiting, test/docs reconciliation and legitimate GitHub follow-up; no public exposure or deployment. User2026-10-10 prioritizes Simulate colors with Design layout before remaining queue. User2026-10-11 sets aside device/badge follow-ups and prioritizes shared Design/Simulate look and feel. User2026-10-12: \"just force close this i want to moove on\" closes the UI parity work and stops remaining timing/integration follow-ups; this is scope cancellation, not verification approval. User2026-10-12 subsequently resumes the old goal and explicitly authorizes PR completion and autonomous integration; prior administrative closure superseded.",
     "deferred": "Further KNOW-001 work, repository ingestion, telemetry, digital twin, 3D, billing, deployment and public exposure require separate authorization. No cloud resources.",
     "owner": "Codex owns implementation and integration under the user's 2026-10-07 continuation. The user plans to select a local model later; ownership on resumption follows current user direction and the handoff."
   },
   "status": {
-    "last_updated": "2026-10-11",
-    "health": "Repairb33bd8d CI38158295994 attempt1 passed112 functional,505 units,Rust/integrity/static/contracts and4 production timing cases. Presented playback50ms frame fails strict34ms gate. Exactly one unchanged web-job retry attempt2 queued; no approval/integration of repair. Device/badge follow-ups user-deferred."
+    "last_updated": "2026-10-12",
+    "health": "User2026-10-12 resumes old goal and authorizes autonomous PR integration. Exact productb33bd8d CI38158295994 attempt2 succeeds:112 functional+5 production journeys,505 units, Rust and integrity. Prior50ms attempt1 sample retained; no universal timing guarantee. Repair PR integration next; actual-device/badge follow-ups remain deferred."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -57,9 +57,10 @@
     "status_reconciliation": "docs/10-project/reviews/2026-10-09-status-reconciliation.md",
     "design_simulate_palette": "docs/10-project/reviews/2026-10-10-design-simulate-palette.md",
     "local_workbench_integration": "docs/10-project/reviews/2026-10-11-local-workbench-integration.md",
-    "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md"
+    "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md",
+    "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-11-parity-timing.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-parity-resumed.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

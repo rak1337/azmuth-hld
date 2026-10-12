@@ -233,3 +233,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [Green local workbench scoped integration review](2026-10-11-local-workbench-integration.md).
 
 - [Shared Design and Simulate composition](2026-10-11-design-simulate-parity.md).
+
+- [Shared workspace repair approval](2026-10-12-parity-repair.md).
