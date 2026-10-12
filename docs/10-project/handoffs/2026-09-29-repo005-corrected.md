@@ -6,4 +6,4 @@
 
 **Checks:** integrity check passed in the corrected worktree; a temporary broken-link probe was caught and removed; `git diff --check` passed. `pnpm typecheck` passed on the structure candidate; local web/API returned HTTP 200. Full Rust and browser suites were not rerun for repository-only changes. Main integrity must be rerun after fast-forwarding this correction. No deployment or public exposure.
 
-**Next:** inspect the loaded 25-component graph and implement the next bounded visual improvement after the repository correction is integrated. Preserve ignored local scratch, historical worktrees and user process ownership. GitHub Pull Shark still requires genuine merged PRs and authenticated PR access.
+**Next:** inspect the loaded 25-component graph and implement the next bounded visual improvement after the repository correction is integrated. Preserve ignored local scratch, historical worktrees and user process ownership.

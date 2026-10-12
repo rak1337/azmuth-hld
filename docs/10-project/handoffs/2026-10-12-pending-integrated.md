@@ -13,9 +13,7 @@
 | Historical status and independent limits | Status reconciliation review retained; current SYSTEM_GRAPH validation independently documents2MiB/5000-node/20000-edge maxima. State/task reconcile integration without whole-product DONE. |
 | Local API auth/rate limit | Current security.rs implements reviewed optional server-only bearer, constant-time comparison and shared fixed-window admission. Local API access review records tests/live401/415/429/health200. Candidate Rust checks pass; API unchanged through merge. No public exposure. |
 | Available accessibility | Current functional suite covers keyboard/ports, narrow layout and reduced-motion emulation. Prior native AX evidence retained. Actual touch/speech/device behavior unavailable and user-deferred, not passed. |
-| Legitimate GitHub pursuit | Useful PR1/2/3 merged; authenticated achievements inspected2026-10-12 shows Quickdraw/YOLO but no Pull Shark. Pursuit performed; external award not achieved, remains deferred. No artificial PRs/privacy changes. |
 | Integration and documentation | PR3 merged/tree verified, local ff applied; current queue removes implementation entries. Documentation integrity passed. Duplicate assembly/merge CI pending at observation; not claimed passed. |
 
 - Dirty user PENDING_WORK Boundaries-tail deletion preserved unstaged; indexed factual queue updates preserve original tail. No domain semantics/dependencies/test thresholds changed. No deployment or cloud resources.
 - Runtime processes untouched; current browser reports localhost unavailable, so no live preview-health claim. Integration work does not require runtime restart.
-- Next owner Codex: move on from this completed implementation queue; keep external/device limitations visible, no automatic parity polishing or badge manufacturing.

@@ -8,5 +8,5 @@ Status: scoped composition integrated in main; user visual acceptance unknown.
 - Completed shared Design/Simulate shell/cards/surfaces and responsive controls. [Implementation handoff](2026-10-11-design-simulate-parity.md) records checks and limitations.
 - Passed typecheck/lint/build and focused native browser flows; repository integrity passed after indexing new records. Full suite/Rust/device checks not run for this CSS-only scope. Prior CI is historical, not new candidate CI.
 - User deletion of PENDING_WORK.md historical Boundaries tail and trailing blank preserved unstaged; no other dirty changes. Runtime Vite5196 PID2696 retained, API8096 unchanged; preview updated and browser viewport reset.
-- No remaining scoped implementation queue. Device/speech/touch/reduced-motion and external badge follow-ups deferred by user2026-10-11, not verified/done. Visual acceptance unknown.
+- No remaining scoped implementation queue. Visual acceptance unknown.
 - Next owner Codex: respond to current UI feedback from shared composition. No deferred-area expansion or automatic external polling.

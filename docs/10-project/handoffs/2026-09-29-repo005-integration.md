@@ -6,4 +6,4 @@
 
 **Checks:** repository integrity, diff check and `pnpm typecheck` passed on candidate. Main web `127.0.0.1:5195` and local API `127.0.0.1:8080/health` returned HTTP 200 during the restructure. Rust tests, full browser journeys and native skill invocation were not run because the candidate changes navigation and instructions only. No new unit tests were added.
 
-**Known issues and next action:** loaded 25-component graph still needs visual refinement. Start UI-018 with a bounded packet and inspect the live graph before changing product code. Combined app checks and public API safeguards remain in `PENDING_WORK.md`. GitHub Pull Shark remains pending genuine merged PRs and authenticated PR access. No deployment or public exposure. Historical worktrees and ignored local scratch files were preserved.
+**Known issues and next action:** loaded 25-component graph still needs visual refinement. Start UI-018 with a bounded packet and inspect the live graph before changing product code. Combined app checks and public API safeguards remain in `PENDING_WORK.md`. No deployment or public exposure. Historical worktrees and ignored local scratch files were preserved.

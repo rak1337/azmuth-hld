@@ -9,13 +9,13 @@
     "milestone_file_note": "M0.1.md is the only per-milestone document that exists; M0.2-M0.5 progress is tracked in docs/10-project/MILESTONES.md"
   },
   "authorization": {
-    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. Current priority UI-050: structural Design overhaul, default-name direct adding/wiring, collapsible drawer, separate Design/Simulate. User2026-10-08 continuation preserves earlier explicit UI skills/repository ceremony/full-suite overrides for this iteration. No deployment or cloud resources. User2026-10-09 explicitly requests completing current PENDING_WORK, including local API authentication/rate limiting, test/docs reconciliation and legitimate GitHub follow-up; no public exposure or deployment. User2026-10-10 prioritizes Simulate colors with Design layout before remaining queue. User2026-10-11 sets aside device/badge follow-ups and prioritizes shared Design/Simulate look and feel. User2026-10-12: \"just force close this i want to moove on\" closes the UI parity work and stops remaining timing/integration follow-ups; this is scope cancellation, not verification approval. User2026-10-12 subsequently resumes the old goal and explicitly authorizes PR completion and autonomous integration; prior administrative closure superseded.",
+    "scope": "Local System Graph, simulation, workbench UI, contracts, Rust API and repository maintenance. Current priority UI-050: structural Design overhaul, default-name direct adding/wiring, collapsible drawer, separate Design/Simulate. User2026-10-08 continuation preserves earlier explicit UI skills/repository ceremony/full-suite overrides for this iteration. No deployment or cloud resources. User2026-10-09 explicitly requests completing current PENDING_WORK, including local API authentication/rate limiting, test/docs reconciliation and legitimate GitHub follow-up; no public exposure or deployment. User2026-10-10 prioritizes Simulate colors with Design layout before remaining queue. User2026-10-12: \"just force close this i want to moove on\" closes the UI parity work and stops remaining timing/integration follow-ups; this is scope cancellation, not verification approval. User2026-10-12 subsequently resumes the old goal and explicitly authorizes PR completion and autonomous integration; prior administrative closure superseded.",
     "deferred": "Further KNOW-001 work, repository ingestion, telemetry, digital twin, 3D, billing, deployment and public exposure require separate authorization. No cloud resources.",
     "owner": "Codex owns implementation and integration under the user's 2026-10-07 continuation. The user plans to select a local model later; ownership on resumption follows current user direction and the handoff."
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "Authorized pending-work implementation integrated. PR3 merged atd8e65c0; merge tree exactly equals6a0904e and product inputs equal verifiedb33bd8d.112 functional+5 production journeys,505 units,Rust/static/contracts/integrity passed at product candidate. Duplicate metadata/merge CI not claimed passed. Actual-device/badge follow-ups remain user-deferred; no whole-product or visual acceptance claim."
+    "health": "Small Design component-picker keyboard focus improvement in progress; project documentation cleanup authorized by user2026-10-12. Existing UI integration evidence retained."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -25,8 +25,7 @@
     "scope": "R01-R09 resolved on reviewed main 4f3c148; later scoped integrations are recorded separately. No whole-product DONE claim.",
     "historical_review": "docs/10-project/reviews/2026-09-20-codex-stacked-review.md",
     "open": [
-      "Actual touch, screen-reader speech and reduced-motion device evidence",
-      "GitHub Pull Shark badge not observed; legitimate PR1 and PR2 merged; badge remains absent after both"
+      "Actual touch, screen-reader speech and reduced-motion device evidence"
     ]
   },
   "decisions": [

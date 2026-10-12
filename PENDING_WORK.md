@@ -9,7 +9,7 @@ No remaining implementation item in this scoped queue.
 ## User-deferred follow-ups
 
 - Actual-device touch wiring, screen-reader speech and reduced-motion behavior remain unexercised; available browser/keyboard/emulation evidence passes.
-- Legitimate PR1/2/3 merged. Pull Shark remains absent on authenticated achievements inspection2026-10-12; no artificial PRs or external award claim.
+- Legitimate PR1/2/3 merged.
 
 Evidence: [integration outcome](docs/10-project/handoffs/2026-10-12-pending-integrated.md). Duplicate metadata/merge CI still pending at observation, not claimed passed. Earlier failed presentation sample retained alongside the successful unchanged-candidate retry.
 

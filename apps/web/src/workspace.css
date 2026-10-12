@@ -30,6 +30,7 @@
 .app .component-library__group h3 { grid-column:1/-1; margin:10px 0 0; }
 .app .component-library__item { display:flex; flex-direction:column; justify-content:center; gap:9px; min-height:90px; padding:12px 6px; width:100%; background:var(--color-drawing-242830); border:1px solid var(--color-drawing-343a46); border-radius:10px; font-size:11px; text-align:center; cursor:grab; transition:background 150ms, border-color 150ms; }
 .app .component-library__item:hover { background:var(--color-drawing-30313f); border-color:var(--color-accent); }
+.app .component-library__item:focus-visible { background:var(--color-drawing-30313f); border-color:var(--color-accent); outline:2px solid var(--color-border-focus); outline-offset:2px; }
 .app .component-library__item > span:nth-child(2) { flex:0; }
 .app .component-library__icon { width:32px; height:32px; background:transparent; color:var(--library-accent); }
 .app .component-library__icon svg { width:26px; height:26px; }
