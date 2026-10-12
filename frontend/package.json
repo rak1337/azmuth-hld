@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node ../scripts/generate_web_validators.mjs --check && tsc --noEmit && vite build",
+    "build": "node tools/generate_web_validators.mjs --check && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "benchmark": "playwright test --config ../tests/playwright.benchmark.config.ts"
+    "benchmark": "playwright test --config tests/playwright.benchmark.config.ts"
   },
   "dependencies": {
     "@azmuth-hld/contracts": "workspace:*",

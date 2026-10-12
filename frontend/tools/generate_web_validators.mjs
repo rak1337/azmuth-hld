@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 import { resolve } from "node:path";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(resolve(root, "frontend/package.json"));
 const Ajv2020 = require("ajv/dist/2020.js").default;
 const standaloneCode = require("ajv/dist/standalone/index.js").default;
@@ -17,7 +17,7 @@ for (const [name, filename, type, allErrors] of [
   ["graph", "system-graph-0.3.0.schema.json", "Graph", true],
   ["report", "validation-report-0.1.0.schema.json", "ValidationReport", false],
 ]) {
-  const schema = JSON.parse(await readFile(resolve(root, "packages/contracts/schema", filename), "utf8"));
+  const schema = JSON.parse(await readFile(resolve(root, "shared/contracts/schema", filename), "utf8"));
   const ajv = new Ajv2020({ strict: false, ...(allErrors ? { allErrors: true } : {}), code: { source: true, esm: true } });
   if (name === "graph") {
     for (const format of ["uint8", "uint16", "uint32", "uint64", "int8", "int16", "int32", "int64"]) {

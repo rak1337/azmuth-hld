@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint tests scripts eslint.config.js && pnpm -r lint",
+    "lint": "eslint --config tools/eslint.config.js frontend/tests frontend/tools tools && pnpm -r lint",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "dev:api": "cargo run -p azmuth-hld-api",
@@ -18,12 +18,12 @@
     "contracts:gen": "pnpm --filter @azmuth-hld/contracts gen",
     "contracts:check": "pnpm --filter @azmuth-hld/contracts check",
     "e2e": "pnpm e2e:functional && pnpm e2e:performance",
-    "e2e:functional": "playwright test --config tests/playwright.config.ts --project chromium",
-    "e2e:performance": "pnpm --filter @azmuth-hld/web build && playwright test --config tests/playwright.performance.config.ts",
-    "e2e:dev": "playwright test --config tests/playwright.config.ts",
-    "validators:gen": "node scripts/generate_web_validators.mjs",
-    "validators:check": "node scripts/generate_web_validators.mjs --check",
-    "check:repo": "python3 scripts/check_repo.py"
+    "e2e:functional": "playwright test --config frontend/tests/playwright.config.ts --project chromium",
+    "e2e:performance": "pnpm --filter @azmuth-hld/web build && playwright test --config frontend/tests/playwright.performance.config.ts",
+    "e2e:dev": "playwright test --config frontend/tests/playwright.config.ts",
+    "validators:gen": "node frontend/tools/generate_web_validators.mjs",
+    "validators:check": "node frontend/tools/generate_web_validators.mjs --check",
+    "check:repo": "python3 tools/check_repo.py"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

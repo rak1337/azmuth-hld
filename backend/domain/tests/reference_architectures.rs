@@ -10,6 +10,7 @@ fn all_reference_architectures_validate() {
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
+        .join("shared")
         .join("examples");
     let mut paths: Vec<_> = fs::read_dir(&directory)
         .expect("architecture directory exists")

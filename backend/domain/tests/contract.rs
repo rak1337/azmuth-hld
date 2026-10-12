@@ -1,6 +1,6 @@
 //! Contract fixtures: validation outcomes, semantic round-trips and schema drift.
 //!
-//! Fixtures live in `packages/contracts/fixtures` so the Rust contract and the generated browser types
+//! Fixtures live in `shared/contracts/fixtures` so the Rust contract and the generated browser types
 //! are exercised against exactly the same bytes. Invalid fixture names encode the expectation:
 //! `parse__<name>.json` must fail deserialization, `validate__<code>.json` must fail validation with
 //! that [`ErrorCode`].
@@ -14,7 +14,7 @@ fn contracts_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
-        .join("packages")
+        .join("shared")
         .join("contracts")
 }
 

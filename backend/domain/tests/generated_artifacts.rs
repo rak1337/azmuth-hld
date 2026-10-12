@@ -16,7 +16,7 @@ fn artifact(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
-        .join("packages")
+        .join("shared")
         .join("contracts")
         .join("schema")
         .join(name);

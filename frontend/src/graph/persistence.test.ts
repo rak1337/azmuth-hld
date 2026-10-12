@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Graph } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
 
-import hierarchyFixture from "../../../packages/contracts/fixtures/valid/hierarchy.json";
-import minimalFixture from "../../../packages/contracts/fixtures/valid/minimal.json";
+import hierarchyFixture from "../../../shared/contracts/fixtures/valid/hierarchy.json";
+import minimalFixture from "../../../shared/contracts/fixtures/valid/minimal.json";
 import {
   STORAGE_KEY,
   UNCHECKED_SEMANTIC_RULES,
@@ -19,7 +19,7 @@ const minimal = minimalFixture as unknown as Graph;
 const hierarchy = hierarchyFixture as unknown as Graph;
 
 const invalidFixtures = import.meta.glob<{ default: unknown }>(
-  "../../../packages/contracts/fixtures/invalid/*.json",
+  "../../../shared/contracts/fixtures/invalid/*.json",
   { eager: true },
 );
 

@@ -29,7 +29,7 @@ fn fixtures_dir(kind: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
-        .join("packages")
+        .join("shared")
         .join("contracts")
         .join("fixtures")
         .join(kind)

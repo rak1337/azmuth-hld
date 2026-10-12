@@ -12,12 +12,12 @@
 
 import type { Graph } from "@azmuth-hld/contracts";
 
-import cloudControlPlane from "../../../examples/cloud-control-plane.json";
-import codeHosting from "../../../examples/code-hosting.json";
-import llmApiProduct from "../../../examples/llm-api-product.json";
-import llmChatProduct from "../../../examples/llm-chat-product.json";
-import streamingService from "../../../examples/streaming-service.json";
-import videoPlatform from "../../../examples/video-platform.json";
+import cloudControlPlane from "../../../shared/examples/cloud-control-plane.json";
+import codeHosting from "../../../shared/examples/code-hosting.json";
+import llmApiProduct from "../../../shared/examples/llm-api-product.json";
+import llmChatProduct from "../../../shared/examples/llm-chat-product.json";
+import streamingService from "../../../shared/examples/streaming-service.json";
+import videoPlatform from "../../../shared/examples/video-platform.json";
 
 /** One reference architecture the workbench can open. */
 export interface ArchitectureTemplate {

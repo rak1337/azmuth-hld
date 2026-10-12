@@ -1,4 +1,4 @@
 packages:
   - "frontend"
   - "frontend/ui"
-  - "packages/contracts"
+  - "shared/contracts"

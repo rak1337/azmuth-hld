@@ -30,7 +30,7 @@ import type {
 import { NODE_KINDS, RELATIONSHIPS } from "@azmuth-hld/contracts";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
 
-/** Contract version this editor speaks. Must match `packages/contracts/schema`. */
+/** Contract version this editor speaks. Must match `shared/contracts/schema`. */
 export const SCHEMA_VERSION = "0.1.0";
 
 /**

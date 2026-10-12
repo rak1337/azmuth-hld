@@ -7,7 +7,7 @@
  * problem after a refused save teaches nothing.
  *
  * Every check names the rule it implements, in the message, so a reader can go and read the rule. The
- * rules are the contract's own (`packages/contracts` generates the permitted configuration keys, their
+ * rules are the contract's own (`shared/contracts` generates the permitted configuration keys, their
  * bounds and the relationship matrix) plus the graph-shape rules the engine's own routing implies. A
  * check that cannot be derived from the document is not here: no check guesses at a run's numbers.
  */

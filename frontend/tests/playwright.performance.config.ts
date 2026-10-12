@@ -18,7 +18,7 @@ export default defineConfig({
   }],
   webServer: [
     {
-      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      cwd: fileURLToPath(new URL("../..", import.meta.url)),
       command: "cargo run -p azmuth-hld-api",
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: false,
@@ -27,7 +27,7 @@ export default defineConfig({
       timeout: 240_000,
     },
     {
-      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      cwd: fileURLToPath(new URL("../..", import.meta.url)),
       command: "pnpm --filter @azmuth-hld/web preview --port 5173",
       url: "http://127.0.0.1:5173",
       reuseExistingServer: false,

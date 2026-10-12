@@ -17,7 +17,7 @@ for (const [name, filename, allErrors] of [
   ["graph", "system-graph-0.3.0.schema.json", true],
   ["report", "validation-report-0.1.0.schema.json", false],
 ]) {
-  const schema = await readJson(`packages/contracts/schema/${filename}`);
+  const schema = await readJson(`shared/contracts/schema/${filename}`);
   const options = { strict: false, ...(allErrors ? { allErrors: true } : {}) };
   const configure = (ajv) => {
     if (name === "graph") {
@@ -38,11 +38,11 @@ for (const [name, filename, allErrors] of [
   const samples = [...primitives];
   if (name === "graph") {
     for (const category of ["valid", "invalid"]) {
-      for (const fixture of (await readdir(`packages/contracts/fixtures/${category}`)).sort()) {
-        samples.push(await readJson(`packages/contracts/fixtures/${category}/${fixture}`));
+      for (const fixture of (await readdir(`shared/contracts/fixtures/${category}`)).sort()) {
+        samples.push(await readJson(`shared/contracts/fixtures/${category}/${fixture}`));
       }
     }
-    const valid = await readJson("packages/contracts/fixtures/valid/minimal.json");
+    const valid = await readJson("shared/contracts/fixtures/valid/minimal.json");
     samples.push({ ...valid, extra: true }, { ...valid, nodes: Array(10001).fill({}) });
   } else {
     for (const outcome of ["valid", "invalid", "unparseable", "unknown"]) {

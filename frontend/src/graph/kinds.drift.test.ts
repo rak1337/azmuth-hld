@@ -10,7 +10,7 @@ import { DEFAULT_SERVICE_MS, SERVICE_KINDS } from "../sim/runInputs";
  *
  * The defect this exists to prevent: the served palette offered seven kinds out of thirty-four and
  * nothing failed, because the list was hand-written and `satisfies readonly NodeKind[]` only proves
- * each entry is valid. `packages/contracts/tests/kind-lists.test.ts` proves the generated lists equal
+ * each entry is valid. `shared/contracts/tests/kind-lists.test.ts` proves the generated lists equal
  * the contract's own enumeration; this file proves the workbench reads those lists rather than
  * restating them, and that every per-kind table the palette and the canvas consult is total.
  *

@@ -10,7 +10,7 @@ export default tseslint.config(
       "**/playwright-report/**",
       "**/test-results/**",
       "**/.worktrees/**",
-      "packages/contracts/src/system-graph.ts",
+      "shared/contracts/src/system-graph.ts",
       // Machine-generated AJV runtime code is protected by validators:check.
       "**/src/graph/generated/*.js",
     ],
@@ -33,7 +33,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["tests/**/*.ts"],
+    files: ["**/tests/**/*.ts"],
     // Browser measurement journeys publish hardware and timing samples to the test report.
     rules: { "no-console": "off" },
   },

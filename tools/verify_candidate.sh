@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verify one committed candidate in a uniquely named scratch worktree.
 #
-#   scripts/verify_candidate.sh <git-ref> [--e2e]
+#   tools/verify_candidate.sh <git-ref> [--e2e]
 #
 # Never removes an existing worktree. A failed run leaves its checkout and log for inspection.
 # The optional browser suite starts the real API and web server on 8080/5173 only if both are free.
@@ -52,7 +52,7 @@ run "pnpm lint"             pnpm lint
 run "pnpm test"             pnpm test
 run "pnpm contracts:check"  pnpm contracts:check
 run "pnpm build"            pnpm build
-run "check_repo"            python3 scripts/check_repo.py
+run "check_repo"            python3 tools/check_repo.py
 
 if [ "$WANT_E2E" = "--e2e" ]; then
   if lsof -nP -iTCP:5173 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then

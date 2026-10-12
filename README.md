@@ -55,18 +55,24 @@ The API listens on `127.0.0.1:8080`; Vite forwards `/api` requests to it. Both p
 ## Architecture
 
 ```text
-frontend/              React + TypeScript canvas, editor and playback
-  src/                 Browser features and state
-  ui/                  Shared controls, icons and design tokens
+frontend/
+  src/                 React canvas, editor, export and simulation playback
+  ui/                  Reusable controls, icons and design tokens
+  tests/               Browser journeys, benchmarks and Playwright configs
+  tools/               Browser validator generation and performance tools
 backend/
   api/                 Axum HTTP API
-  domain/              System Graph types, validation and schema generation
+  domain/              System Graph validation and schema generation
   simulation/          Deterministic simulation and capacity models
-packages/contracts/    JSON Schemas and generated TypeScript transport types
-examples/              Six reference System Graph documents
-scripts/               Generation, integrity and measurement tools
-tests/                 Playwright configs, browser journeys and benchmarks
-skills/                Two focused agent skills
+  .env.example         Local API configuration reference
+shared/
+  contracts/           Generated transport types, schemas and contract fixtures
+  examples/            Six reference System Graph documents
+tools/
+  check_repo.py        Repository integrity checks
+  verify_candidate.sh  Verify a committed revision in a temporary checkout
+  eslint.config.js     Common lint rules
+  skills/              Two focused agent skills
 ```
 
 Rust owns graph validity and simulation semantics. The web app owns layout, selection and playback state. Transport types and browser validators are generated from the Rust contract; layout never enters the graph document.
@@ -88,7 +94,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Unit tests live beside the modules they cover. Browser configs live under `tests/`:
+Unit tests live beside the modules they cover. Browser configs live under `frontend/tests/`:
 
 ```sh
 pnpm exec playwright install chromium
@@ -97,7 +103,7 @@ pnpm e2e:performance   # Timing journeys against a fresh production build
 pnpm --filter @azmuth-hld/web benchmark
 ```
 
-Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `test-results/`. `scripts/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
+Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
 
 ## Local API
 
@@ -109,7 +115,7 @@ Browser suites own ports `8080` and `5173`; stop your own local servers before r
 | `AZMUTH_HLD_API_REQUESTS_PER_MINUTE` | `60` | Shared graph-request budget |
 | `AZMUTH_HLD_LOG` | `info` | API log filter |
 
-Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
+`backend/.env.example` lists the available settings. Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
 
 The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for local development; public hosting, user accounts and deployment are outside the current product.
 

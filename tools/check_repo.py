@@ -23,16 +23,16 @@ for name, dependency in manifest["workspace"]["dependencies"].items():
     if isinstance(dependency, dict) and "path" in dependency:
         require((ROOT / dependency["path"] / "Cargo.toml").is_file(),
                 f"Missing Rust path dependency: {name}")
-for directory in ("frontend", "frontend/ui", "packages/contracts"):
+for directory in ("frontend", "frontend/ui", "shared/contracts"):
     require((ROOT / directory / "package.json").is_file(), f"Missing JS workspace: {directory}")
 
 for name in ("README.md", "AGENTS.md", "LICENSE", "pnpm-lock.yaml",
-             "tests/playwright.config.ts", "tests/playwright.performance.config.ts",
-             "tests/playwright.benchmark.config.ts"):
+             "frontend/tests/playwright.config.ts", "frontend/tests/playwright.performance.config.ts",
+             "frontend/tests/playwright.benchmark.config.ts"):
     require((ROOT / name).is_file(), f"Missing workspace file: {name}")
 require(not list(ROOT.glob("*.ts")), "TypeScript tooling belongs under its owning directory")
 
-examples = sorted((ROOT / "examples").glob("*.json"))
+examples = sorted((ROOT / "shared/examples").glob("*.json"))
 require(len(examples) == 6, "Expected the six reference architecture documents")
 for path in examples:
     try:
@@ -48,7 +48,7 @@ for path in examples:
     except (ValueError, KeyError, TypeError) as error:
         errors.append(f"Invalid example {path.name}: {error}")
 
-skills = sorted(path for path in (ROOT / "skills").iterdir() if path.is_dir())
+skills = sorted(path for path in (ROOT / "tools/skills").iterdir() if path.is_dir())
 require({path.name for path in skills} == {"frontend-design", "web-design-guidelines"},
         "Keep the two selected skills in one canonical directory")
 for skill in skills:

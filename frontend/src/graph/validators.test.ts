@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import graphSchema from "@azmuth-hld/contracts/schema/system-graph-0.3.0.schema.json";
 import reportSchema from "@azmuth-hld/contracts/schema/validation-report-0.1.0.schema.json";
 import limits from "@azmuth-hld/contracts/schema/contract-limits.json";
-import minimal from "../../../packages/contracts/fixtures/valid/minimal.json";
+import minimal from "../../../shared/contracts/fixtures/valid/minimal.json";
 import validateGraph from "./generated/graph.js";
 import validateReport from "./generated/report.js";
 import { graphSchemaTitle } from "./generated/metadata";
@@ -16,7 +16,7 @@ for (const format of ["uint8", "uint16", "uint32", "uint64", "int8", "int16", "i
 const runtimeGraph = graphAjv.compile(graphSchema);
 const runtimeReport = new Ajv2020({ strict: false }).compile(reportSchema);
 const fixtures = import.meta.glob<{ default: unknown }>(
-  "../../../packages/contracts/fixtures/{valid,invalid}/*.json", { eager: true },
+  "../../../shared/contracts/fixtures/{valid,invalid}/*.json", { eager: true },
 );
 const primitives: unknown[] = [null, true, 0, "graph", [], {}, { unexpected: true }];
 const graphSamples: unknown[] = [
