@@ -241,3 +241,5 @@ The 2026-09-20 CHANGES_REQUESTED verdict applies to its superseded SHAs. The 202
 - [Simulation status clearance](2026-10-12-run-status-clearance.md).
 
 - [Example-system access](2026-10-12-example-systems.md).
+
+- [2026-10-12-empty-start.md](2026-10-12-empty-start.md)

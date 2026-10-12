@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "Example-system access restored and drawer switching/collapse synchronized at6a7f55b; focused authoritative example loading and compact layout checks/typecheck/lint pass. No full-suite/CI or blanket historical feature audit claim."
+    "health": "Empty-canvas startup and component/example entry choices at3ab56e5; focused native journeys, typecheck and lint pass. No full-suite or CI claim."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -60,9 +60,10 @@
     "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md",
     "parts_focus": "docs/10-project/reviews/2026-10-12-parts-focus.md",
     "run_status_clearance": "docs/10-project/reviews/2026-10-12-run-status-clearance.md",
-    "example_systems": "docs/10-project/reviews/2026-10-12-example-systems.md"
+    "example_systems": "docs/10-project/reviews/2026-10-12-example-systems.md",
+    "empty_start": "docs/10-project/reviews/2026-10-12-empty-start.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-12-example-systems.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-empty-start.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,
