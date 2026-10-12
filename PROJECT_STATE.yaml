@@ -15,7 +15,7 @@
   },
   "status": {
     "last_updated": "2026-10-12",
-    "health": "User2026-10-12 resumes old goal and authorizes autonomous PR integration. Exact productb33bd8d CI38158295994 attempt2 succeeds:112 functional+5 production journeys,505 units, Rust and integrity. Prior50ms attempt1 sample retained; no universal timing guarantee. Repair PR integration next; actual-device/badge follow-ups remain deferred."
+    "health": "Authorized pending-work implementation integrated. PR3 merged atd8e65c0; merge tree exactly equals6a0904e and product inputs equal verifiedb33bd8d.112 functional+5 production journeys,505 units,Rust/static/contracts/integrity passed at product candidate. Duplicate metadata/merge CI not claimed passed. Actual-device/badge follow-ups remain user-deferred; no whole-product or visual acceptance claim."
   },
   "integrator": "Codex desktop,2026-10-07 continuation",
   "current_task": "UI-050",
@@ -60,7 +60,7 @@
     "design_simulate_parity": "docs/10-project/reviews/2026-10-11-design-simulate-parity.md",
     "parity_repair": "docs/10-project/reviews/2026-10-12-parity-repair.md"
   },
-  "handoff": "docs/10-project/handoffs/2026-10-12-parity-resumed.md",
+  "handoff": "docs/10-project/handoffs/2026-10-12-pending-integrated.md",
   "metrics": {
     "application_tasks_done": 0,
     "overall_percent": null,

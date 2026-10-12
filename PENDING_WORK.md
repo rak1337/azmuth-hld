@@ -1,14 +1,17 @@
 # Pending work
 
-**Status:** user resumes old goal2026-10-12. Exact repair b33bd8d passed112 functional+5 production journeys and scoped review. Earlier failed timing sample retained.
+**Status:** authorized implementation queue integrated2026-10-12 through [PR3](https://github.com/rak1337/azmuth-hld/pull/3), merged atd8e65c0. Verified productb33bd8d passed112 functional+5 production journeys,505 units and Rust/static/contracts/integrity. No whole-product or user visual acceptance inferred.
 
 ## Active work
 
-- Merge the verified shared workspace repair through a genuine GitHub PR and record remote integration.
+No remaining implementation item in this scoped queue.
 
 ## User-deferred follow-ups
 
-Actual-device touch/speech/reduced-motion evidence and external GitHub badge visibility remain unverified and deferred. They do not block local integration. No user visual acceptance or whole-product DONE claim.
+- Actual-device touch wiring, screen-reader speech and reduced-motion behavior remain unexercised; available browser/keyboard/emulation evidence passes.
+- Legitimate PR1/2/3 merged. Pull Shark remains absent on authenticated achievements inspection2026-10-12; no artificial PRs or external award claim.
+
+Evidence: [integration outcome](docs/10-project/handoffs/2026-10-12-pending-integrated.md). Duplicate metadata/merge CI still pending at observation, not claimed passed. Earlier failed presentation sample retained alongside the successful unchanged-candidate retry.
 
 ## Boundaries
 

@@ -248,3 +248,5 @@ New handoffs start from [../templates/HANDOFF.md](../templates/HANDOFF.md).
 - [UI parity closed by user](2026-10-12-ui-parity-closed.md).
 
 - [Shared workspace resumed integration](2026-10-12-parity-resumed.md).
+
+- [Pending-work integration outcome](2026-10-12-pending-integrated.md).
