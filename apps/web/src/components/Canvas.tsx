@@ -2,7 +2,7 @@ import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
 import { allowedRelationships } from "../graph/matrix";
 import { QuickAdd } from "./QuickAdd";
 import { DesignTools, type DrawingTool } from "./DesignTools";
-import { NODE_FAMILIES, FAMILY_MEMBERS, NODE_KIND_ICONS } from "../graph/families";
+import { NODE_FAMILIES, FAMILY_MEMBERS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
 import { declaredPath } from "../graph/declaredPath";
 import { overlappingCardPairs } from "../graph/overlap";
@@ -51,7 +51,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
 
-import type { Graph } from "@azmuth-hld/contracts";
 
 import { kindColorVar } from "../graph/families";
 import {
@@ -65,7 +64,7 @@ import {
   reanchorViewport,
   type CanvasSize,
 } from "../graph/fit";
-import { configurationBadge, relationshipLabel, NODE_KIND_LABELS, type Point, type Selection } from "../graph/model";
+import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
@@ -74,7 +73,6 @@ import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/T
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 import { ConnectionExplorer } from "./ConnectionExplorer";
-import { TemplateList } from "./TemplatePicker";
 
 /**
  * Where the presented component sits vertically in the canvas: above the presentation panel.
@@ -137,9 +135,7 @@ export interface CanvasProps {
   readonly undoAvailable?: boolean;
   readonly redoAvailable?: boolean;
   readonly onPlaceNode?: (kind: NodeKind, position: Point) => void;
-  readonly onLoadExample: () => void;
-  /** Opens a reference architecture, after the authoritative validator accepted it. */
-  readonly onOpenTemplate: (graph: Graph, label: string) => void;
+  readonly onOpenExamples: () => void;
   /** Opens the command palette, which is where components are chosen. */
   readonly onOpenPalette: () => void;
   /** Opens the existing document-derived component walk. */
@@ -267,8 +263,7 @@ export function Canvas({
   undoAvailable = false,
   redoAvailable = false,
   onPlaceNode,
-  onLoadExample,
-  onOpenTemplate,
+  onOpenExamples,
   onOpenPalette,
   onExploreComponents,
   viewportCentreRef,
@@ -1481,27 +1476,18 @@ export function Canvas({
               <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
               <h2 id="first-run-title" className="first-run__title">Design your system.</h2>
               <p className="first-run__body">Start with a component. Build the flow, connection by connection.</p>
-              <div className="starter-parts" aria-label="Start with a component">
-                {(["web_client", "service", "database"] as const).map(kind => <button key={kind} type="button" onClick={() => { const at = viewportCentreRef.current?.() ?? { x: 0, y: 0 }; onPlaceNode?.(kind, { x: at.x, y: at.y }); }}><Icon name={NODE_KIND_ICONS[kind]} size={28} /><span>{NODE_KIND_LABELS[kind]}</span><small>Click to add</small></button>)}
-              </div>
               <div className="first-run__actions">
                 <button type="button" className="start-choice" onClick={onOpenPalette}>
                   <Icon name="plus" size={22} />
-                  <span><strong>Browse components</strong><small>Add your first component</small></span>
+                  <span><strong>Add components</strong><small>Add your first component</small></span>
                   <Icon name="chevronRight" size={16} />
                 </button>
-                <button type="button" className="start-choice" data-testid="load-example" onClick={onLoadExample}>
+                <button type="button" className="start-choice" data-testid="load-example" onClick={onOpenExamples}>
                   <Icon name="folder" size={22} />
-                  <span><strong>Example system</strong><small>Open a ready-to-edit diagram</small></span>
+                  <span><strong>Load example</strong><small>Open a ready-to-edit diagram</small></span>
                   <Icon name="chevronRight" size={16} />
                 </button>
               </div>
-            </div>
-            <div className="templates" data-testid="template-picker">
-              <div className="templates__heading">
-                <p className="templates__title">Or start from a reference</p>
-              </div>
-              <TemplateList onOpen={onOpenTemplate} />
             </div>
           </section>
         </div>

@@ -1,5 +1,4 @@
 import { vacantCardPosition, type PlacementAnchor } from "./graph/placement";
-import { readDevelopmentDraft, writeDevelopmentDraft } from "./graph/developmentDraft";
 /**
  * The workbench.
  *
@@ -94,9 +93,6 @@ function seedEditorState(): EditorState {
   if (count !== null) return createEditorState(createSeededGraph(count));
   const retained = import.meta.hot?.data?.editorState as EditorState | undefined;
   if (retained !== undefined) return retained;
-  if (import.meta.env.DEV) {
-    try { const draft = readDevelopmentDraft(window.sessionStorage); if (draft !== undefined) return draft; } catch { /* Storage may be unavailable. */ }
-  }
   return createEmptyEditorState();
 }
 
@@ -140,13 +136,9 @@ function emptyDocument(): Graph {
 function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
-  // Development refreshes retain the drawing while the user watches UI changes.
-  // Recovery is tab-scoped and development-only; explicit saved documents are untouched.
+  // HMR retains an active drawing; a fresh page always starts empty.
   useEffect(() => {
     if (import.meta.hot?.data !== undefined) import.meta.hot.data.editorState = editor;
-    if (import.meta.env.DEV && benchmarkNodeCount(window.location.search) === null) {
-      try { writeDevelopmentDraft(window.sessionStorage, editor); } catch { /* Keep drawing if storage is disabled. */ }
-    }
   }, [editor]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [namingNewComponent, setNamingNewComponent] = useState(false);
@@ -930,8 +922,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onConnect={handleConnect}
           canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
-          onLoadExample={handleLoadExample}
-          onOpenTemplate={handleOpenTemplate}
+          onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
           onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(value => libraryTab === "templates" ? true : !value); } else setPaletteOpen(true); }}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
@@ -969,7 +960,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         libraryOpen={libraryOpen}
         viewMode={viewMode}
         onChangeView={changeView}
-        onOpenExamples={() => { changeView("design"); setDetailsOpen(false); setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
         onToggleLibrary={() => { setLibraryTab("parts"); setLibraryOpen((value) => libraryTab === "templates" ? true : !value); }}
         onSave={() => void handleSave()}
         onLoad={handleLoad}
