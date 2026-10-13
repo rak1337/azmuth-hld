@@ -12,6 +12,7 @@
  * from the previous run. No recommendation appears that cannot be traced to a reported metric.
  */
 
+import { WorkloadProfiles } from "./SavedWorkloads";
 import { declaredPath } from "../graph/declaredPath";
 import { useMemo, useState } from "react";
 
@@ -184,6 +185,7 @@ export function RunPanel({ document }: RunPanelProps) {
 
       <fieldset className="workload-controls">
         <legend>Workload path</legend>
+        <WorkloadProfiles graph={document} />
         <label>Workload name<input aria-label="Workload name" value={settings.id} maxLength={80} onChange={event => updateSettings({ id: event.target.value })} /></label>
         <label>Study<select aria-label="Workload study" value={settings.pathTarget ? "path" : "system"} onChange={event => {
           if (event.target.value === "system") updateSettings({ pathSource: undefined, pathTarget: undefined });
