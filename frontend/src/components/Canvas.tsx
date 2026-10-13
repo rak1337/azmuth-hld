@@ -1,3 +1,4 @@
+import { CanvasFlow } from "./CanvasFlow";
 import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
 import { allowedRelationships } from "../graph/matrix";
 import { QuickAdd } from "./QuickAdd";
@@ -33,7 +34,6 @@ import {
   Controls,
   ConnectionLineType,
   MiniMap,
-  ReactFlow,
   useReactFlow,
   useStoreApi,
   useStore,
@@ -86,7 +86,7 @@ const PRESENTED_VIEWPORT_SHARE = 0.12;
 const nodeTypes = { workbench: GraphNode };
 const edgeTypes = { workbench: GraphEdge };
 
-/** Grid a dragged card snaps to, in flow coordinates. */
+/** Grid spacing for canvas helpers; pointer dragging stays continuous. */
 export const SNAP_GRID: readonly [number, number] = [16, 16];
 
 /** How near a click has to land to a drawn request to select it, in screen pixels. */
@@ -1083,7 +1083,7 @@ export function Canvas({
         </defs>
       </svg>
 
-      <ReactFlow
+      <CanvasFlow
         nodes={flowNodes}
         edges={flowEdges}
         nodeTypes={nodeTypes}
@@ -1097,7 +1097,7 @@ export function Canvas({
         isValidConnection={connection => connection.source !== null && connection.target !== null && connection.source !== connection.target && (canConnect?.(connection.source, connection.target) ?? true)}
         deleteKeyCode={null}
         // A drawing surface without these reads as unfinished; all of them are view state.
-        snapToGrid
+        snapToGrid={false}
         snapGrid={SNAP_GRID as unknown as [number, number]}
         selectionOnDrag={!dockSelection || drawingTool === "select"}
         nodesDraggable={!dockSelection || drawingTool === "select"}
@@ -1319,7 +1319,7 @@ export function Canvas({
         {dockSelection ? null : <OverlayAnchor>
           {selectionOverlay}
         </OverlayAnchor>}
-      </ReactFlow>
+      </CanvasFlow>
 
 
       {dockSelection && quickAdd !== null ? <QuickAdd reverse={quickAdd.reverse} sourceName={nodes.find(node => node.id === quickAdd.source)?.label} x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} allowed={kind => { const source = nodes.find(node => node.id === quickAdd.source); return source === undefined || (quickAdd.reverse ? allowedRelationships(kind, source.kind) : allowedRelationships(source.kind, kind)).length > 0; }} onAdd={kind => { if (quickAdd.source !== undefined) onExtend?.(quickAdd.source, kind, quickAdd.point, quickAdd.reverse); else onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
