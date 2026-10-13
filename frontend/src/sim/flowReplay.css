@@ -4,21 +4,24 @@
 .flow-replay__wire { fill:none; stroke:var(--color-accent); stroke-width:3; stroke-linejoin:round; opacity:.7; }
 .flow-replay__packet { fill:var(--color-accent); stroke:var(--color-text); stroke-width:2; filter:drop-shadow(0 0 8px var(--color-accent)); }
 .flow-replay__node-label { fill:var(--color-accent); font-size:13px; font-weight:600; paint-order:stroke; stroke:var(--color-canvas); stroke-width:4px; }
-.flow-replay { bottom:70px !important; width:min(360px,calc(100vw - 48px)); padding:14px; border:1px solid var(--color-border-strong); border-radius:16px; background:var(--color-surface); color:var(--color-text); box-shadow:0 12px 36px #0005; }
-.flow-replay__heading,.flow-replay__facts,.flow-replay__controls { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.flow-replay__heading { color:var(--color-text-muted); font-size:12px; margin-bottom:6px; }
-.flow-replay strong { font-size:17px; }
-.flow-replay p { margin:4px 0 10px; font-size:14px; }
-.flow-replay__facts { font-size:12px; color:var(--color-text-muted); }
-.flow-replay__progress { height:4px; background:var(--color-border); border-radius:4px; margin:10px 0; overflow:hidden; }
-.flow-replay__progress span { display:block; height:100%; background:var(--color-accent); }
-.flow-replay__controls { gap:6px; flex-wrap:wrap; }
-.flow-replay button,.flow-replay select { background:var(--color-canvas); color:var(--color-text); border:1px solid var(--color-border-strong); padding:7px 9px; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; }
+/* This dock is outside React Flow and occupies reserved space below the drawing. */
+.flow-replay { position:fixed; z-index:45; inset-inline:0; bottom:54px; min-height:64px; display:flex; align-items:center; gap:16px; padding:10px 20px; background:var(--color-surface); color:var(--color-text); border-top:1px solid var(--color-border); }
+.flow-replay__status { flex:1; min-width:0; display:grid; grid-template-columns:auto 1fr; gap:3px 10px; }
+.flow-replay__heading { color:var(--color-text-muted); font-size:11px; grid-row:1 / 3; align-self:center; }
+.flow-replay strong { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.flow-replay__description { font-size:12px; color:var(--color-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.flow-replay__controls { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.flow-replay button,.flow-replay select { background:var(--color-canvas); color:var(--color-text); border:1px solid var(--color-border-strong); padding:6px 9px; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; }
 .flow-replay button:disabled { opacity:.35; cursor:default; }
 .flow-replay button:focus-visible,.flow-replay select:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
-.flow-replay small { display:block; color:var(--color-text-muted); font-size:11px; line-height:1.5; margin-top:12px; }
-.flow-replay__bottleneck { margin-top:8px; padding-top:8px; border-top:1px solid var(--color-border); font-size:12px; color:var(--color-warn); }
-
+.flow-replay__progress { position:absolute; inset-inline:0; bottom:0; height:2px; background:var(--color-border); }
+.flow-replay__progress span { display:block; height:100%; background:var(--color-accent); }
+.flow-replay__details { position:relative; font-size:12px; }
+.flow-replay__details summary { cursor:pointer; padding:6px; color:var(--color-text-muted); }
+.flow-replay__details > div { position:absolute; right:0; bottom:calc(100% + 16px); width:min(320px,calc(100vw - 32px)); padding:12px; background:var(--color-surface); border:1px solid var(--color-border-strong); border-radius:10px; }
+.flow-replay__details p { margin:0 0 10px; font-size:12px; }
+.flow-replay small { color:var(--color-text-muted); line-height:1.5; }
+@media(max-width:650px) { .flow-replay { flex-wrap:wrap; gap:8px; padding:8px 12px; } .flow-replay__status { flex-basis:100%; } .flow-replay__controls { width:100%; justify-content:center; } }
 .flow-replay__queue { fill:var(--color-warn); font-size:12px; font-weight:600; paint-order:stroke; stroke:var(--color-canvas); stroke-width:4px; }
 
 .flow-replay__explanation { margin-top:10px; color:var(--color-text-muted); font-size:11px; }

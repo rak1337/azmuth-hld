@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, ViewportPortal } from '@xyflow/react';
+import { createPortal } from 'react-dom';
+import { ViewportPortal } from '@xyflow/react';
 import type { Node, NodeId } from '@azmuth-hld/contracts';
 import { NODE_HEIGHT, NODE_WIDTH, pointAlongRoute } from '../graph/layout';
 import type { Point } from '../graph/model';
@@ -90,21 +91,25 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
         {at ? <text className="flow-replay__node-label" x={at.x + NODE_WIDTH / 2} y={at.y - 16} textAnchor="middle">{step.kind === 'wait' ? 'Waiting' : step.kind === 'transfer' ? 'Sending' : step.kind === 'finish' ? 'Finished' : 'Processing'}</text> : null}
       </svg>
     </ViewportPortal>
-    <Panel position="bottom-left" className="flow-replay" data-testid="flow-replay">
-      <div className="flow-replay__heading"><span>Request #{request}</span><span>{stepIndex + 1} / {steps.length}</span></div>
-      <strong>{name(step.stationId)}</strong>
-      <p aria-live={state.playing ? 'off' : 'polite'}>{description}</p>
-      <div className="flow-replay__facts"><span>{step.kind === 'transfer' ? 'Visual handoff' : `${step.measuredMs} ms measured`}</span><span>{gauge?.queueDepth ?? 0} waiting · {gauge?.busyServers ?? 0} working</span></div>
-      <div className="flow-replay__progress"><span style={{ width: `${Math.min(100, elapsed / duration * 100)}%` }} /></div>
+    {createPortal(<section className="flow-replay" aria-label="Request replay controls" data-testid="flow-replay">
+      <div className="flow-replay__status">
+        <span className="flow-replay__heading">#{request} · {stepIndex + 1}/{steps.length}</span>
+        <strong>{name(step.stationId)}</strong>
+        <span className="flow-replay__description" aria-live={state.playing ? 'off' : 'polite'}>{description}</span>
+      </div>
       <div className="flow-replay__controls">
         <button onClick={() => jump(0)} aria-label="Restart request replay">↺</button>
-        <button onClick={() => jump(stepIndex - 1)} disabled={stepIndex === 0}>Previous</button>
+        <button onClick={() => jump(stepIndex - 1)} disabled={stepIndex === 0} aria-label="Previous">‹</button>
         <button onClick={state.playing ? pause : play}>{state.playing ? 'Pause flow' : 'Play flow'}</button>
-        <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1}>Next</button>
+        <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1} aria-label="Next">›</button>
         <select aria-label="Flow replay pace" value={pace} onChange={event => setPace(Number(event.target.value))}><option value={0.5}>Slow</option><option value={1}>Normal</option><option value={2}>Fast</option></select>
+        <details className="flow-replay__details"><summary>Details</summary><div>
+          <p>{step.kind === 'transfer' ? 'Illustrative handoff' : `${step.measuredMs} ms measured`} · {gauge?.queueDepth ?? 0} waiting · {gauge?.busyServers ?? 0} working</p>
+          {bottleneck ? <p>Bottleneck: {name(bottleneck.station_id)}</p> : null}
+          <small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small>
+        </div></details>
       </div>
-      <details className="flow-replay__explanation"><summary>About this replay</summary><small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small></details>
-      {bottleneck ? <div className="flow-replay__bottleneck">Bottleneck: {name(bottleneck.station_id)} · {bottleneck.utilisation_permille === null ? 'utilisation unavailable' : `${(bottleneck.utilisation_permille / 10).toFixed(1)}% utilisation`}</div> : null}
-    </Panel>
+      <div className="flow-replay__progress"><span style={{ width: `${Math.min(100, elapsed / duration * 100)}%` }} /></div>
+    </section>, document.body)}
   </>;
 }
