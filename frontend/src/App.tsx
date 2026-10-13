@@ -35,7 +35,6 @@ import { RunPanel } from "./sim/RunPanel";
 import { EXPORT_LABELS } from "./export";
 
 import { Bar } from "./components/Bar";
-import { SelectedInterior } from "./sim/SelectedInterior";
 import { Canvas, type AlignCommand, type CanvasTraffic } from "./components/Canvas";
 import { ComponentLibrary } from "./components/ComponentLibrary";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
@@ -849,11 +848,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         onClose={clearSelection}
       >
         {/*
-         * The run's drill-down sits above the editor rather than replacing it. Replacing it would take
-         * the document's own controls away exactly when a component is selected, and the two answer
-         * different questions: what is inside it now, and what it is.
-         */}
-        {/*
          * In the Levers lens the handles come first: the lens exists to be dragged, and a reader who has
          * to scroll past the drill-down to find the lever has been given a panel instead of a lever.
          */}
@@ -872,7 +866,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             <StationDrilldown />
           </div>
         )}
-        {viewMode !== "simulate" || selectedNode === undefined ? null : <SelectedInterior node={selectedNode} />}
+        <details className="selection-editor" open={viewMode === "design"}>
+        <summary>{selectedNode === undefined ? "Edit relationship" : "Edit component"}</summary>
         <Inspector
           directEditing={viewMode === "design"}
           document={editor.document}
@@ -892,6 +887,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onDeleteNode={(id) => dispatch({ type: "node/delete", id })}
           onDeleteEdge={(id) => dispatch({ type: "edge/delete", id })}
         />
+        </details>
       </SelectionOverlay>
     );
 

@@ -200,11 +200,6 @@ function CameraFollow({ stationId, layout }: { readonly stationId: string | null
   return null;
 }
 
-/** Keeps the selected detail panel stable while the canvas pans or zooms. */
-function OverlayAnchor({ children }: { readonly children: ReactNode }) {
-  return children === undefined ? null : <div className="selection-anchor">{children}</div>;
-}
-
 /** Keep overview captions readable without rescaling the drawing or its fit bounds. */
 function GroupDecorations({ children }: { readonly children: ReactNode }) {
   const { zoom } = useViewport();
@@ -370,7 +365,7 @@ export function Canvas({
   const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
   const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
   const explorerAvailable = traffic === null && presentedNodeId === null;
-  const inspectorVisible = dockSelection && selectionOverlay !== undefined && selectionOverlay !== null;
+  const inspectorVisible = selectionOverlay !== undefined && selectionOverlay !== null;
   const explorerVisible = explorerOpen && explorerAvailable && nodes.length > 0;
   useEffect(() => {
     if (!dockSelection || inspectorVisible) setExplorerOpen(false);
@@ -1323,9 +1318,7 @@ export function Canvas({
         )}
         {dockSelection ? <ViewportTools onFit={applyFit} /> : null}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
-        {dockSelection ? null : <OverlayAnchor>
-          {selectionOverlay}
-        </OverlayAnchor>}
+
       </CanvasFlow>
 
 

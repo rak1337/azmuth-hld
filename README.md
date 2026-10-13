@@ -178,7 +178,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 
 | Enhancement | Status | Next deliverable |
 | --- | --- | --- |
-| Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Explicit Rust routing lineage, worker ownership at timestamp ties, missing trace timing, rejection replay and unknown gauges corrected; broader browser and engine audits remain |
+| Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Explicit Rust routing lineage, worker ownership at timestamp ties, missing trace timing, rejection replay and unknown gauges corrected; simulation details now occupy a region beside the canvas; broader browser and engine audits remain |
 | Distinct request paths | In progress: isolated paths and saved profiles implemented | Concurrent workload traffic mix |
 | Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |

@@ -3917,3 +3917,7 @@ p {
 .drill__queue { margin-top: var(--space-3); font-size: 12px; color: var(--color-text-muted); }
 .drill__queue summary { cursor: pointer; color: var(--color-text); }
 .drill__queue p { margin: 8px 0; line-height: 1.5; }
+
+/* Keep simulation detail beside the map, with editing available on demand. */
+.selection-editor > summary { padding: 12px 0; cursor: pointer; color: var(--color-text-muted); font-size: 12px; }
+.app[data-view="design"] .selection-editor > summary { display: none; }
