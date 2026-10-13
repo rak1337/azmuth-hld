@@ -38,5 +38,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, id: profile.name, pathSource: profile.source, pathTarget: profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
+  return { ...settings, workloads: undefined, id: profile.name, pathSource: profile.source, pathTarget: profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
 }

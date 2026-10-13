@@ -459,6 +459,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
    */
   const sweepKey = useMemo(() => JSON.stringify([document.revision, settings]), [document.revision, settings]);
   const runSweep = useCallback(() => {
+    if (settings.workloads?.length) return;
     const request = {
       graph: workloadGraph(document, settings),
       run: toCapacityRunInputs(settings),
@@ -485,7 +486,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   // One sweep per document revision, and only while a lens that reads it is showing. The capacity
   // response names the binding station and what would not help; without it the Pressure sentence falls
   // back to the run's own aggregate and says so.
-  const sweepWanted = state.lens === "pressure" || state.lens === "levers";
+  const sweepWanted = !settings.workloads?.length && (state.lens === "pressure" || state.lens === "levers");
   useEffect(() => {
     if (!sweepWanted || state.phase !== "completed" || report === null) {
       return;
@@ -642,7 +643,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
         dispatch({ type: "shortcuts/set", open });
       },
       ghostFrame,
-      capacity: sweep.report,
+      capacity: settings.workloads?.length ? null : sweep.report,
       capacityPhase: sweep.phase,
       runSweep,
     }),

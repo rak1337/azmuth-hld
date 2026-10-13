@@ -69,6 +69,7 @@ export const SERVICE_KINDS = Object.keys(DEFAULT_SERVICE_MS) as readonly NodeKin
 /** The run controls the panel edits. Every field is a number the engine's `RunInputs` carries. */
 export interface RunSettings {
   readonly id: string;
+  readonly workloads?: readonly import("@azmuth-hld/contracts").Workload[];
   readonly pathSource?: string;
   readonly pathTarget?: string;
   readonly seed: number;
@@ -143,7 +144,8 @@ export function declaredServers(graph: Graph, nodeId: string): number | null {
  */
 export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<Record<string, SourcedInput<unknown>>> {
   const ingress = derivedIngress(workloadGraph(graph, settings));
-  const explicit = settings.ingress.length > 0 || Boolean(settings.pathTarget);
+  const mixedIngress = settings.workloads?.length ? [...new Set(settings.workloads.map(workload => workload.path[0] ?? ""))] : null;
+  const explicit = mixedIngress !== null || settings.ingress.length > 0 || Boolean(settings.pathTarget);
   return {
     id: { value: settings.id, source: { kind: "assumption", detail: "a label this run is traced by" } },
     seed: {
@@ -176,9 +178,9 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       source: { kind: "default", detail: "the engine's default is an unbounded queue; the document declares none" },
     },
     ingress: {
-      value: settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress,
+      value: mixedIngress ?? (settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress),
       source: explicit
-        ? { kind: "assumption", detail: "this run names its ingress instead of deriving it" }
+        ? { kind: "assumption", detail: mixedIngress ? "entry components declared by the selected workloads" : "this run names its ingress instead of deriving it" }
         : { kind: "document", detail: "derived from the components no relationship targets" },
     },
     ingress_derived: {
@@ -223,6 +225,7 @@ export function declaredServerInputs(graph: Graph): Readonly<Record<string, numb
 /** Builds the wire run inputs from the settings, with every field explicit. */
 export function toRunInputs(settings: RunSettings): RunInputs {
   return {
+    ...(settings.workloads?.length ? { workloads: settings.workloads } : {}),
     id: settings.id,
     seed: settings.seed,
     duration_ms: settings.durationMs,
@@ -272,7 +275,7 @@ export function toCapacityRunInputs(settings: RunSettings): CapacityRunInputs {
 
 /** An isolated study uses existing wiring only and never changes the saved drawing. */
 export function workloadGraph(graph: Graph, settings: RunSettings): Graph {
-  if (!settings.pathTarget) return graph;
+  if (settings.workloads?.length || !settings.pathTarget) return graph;
   const path = declaredPath(graph.nodes, graph.edges, settings.pathSource ?? "", settings.pathTarget);
   const ids = new Set(path?.nodeIds ?? []);
   // An invalid/deleted path becomes an empty model and is refused by the engine, never a full-system fallback.
@@ -287,6 +290,7 @@ export function buildRunRequest(graph: Graph, settings: RunSettings): SimulateRe
 /** Reports whether two settings would produce the same request body. */
 export function settingsEqual(left: RunSettings, right: RunSettings): boolean {
   return (
+    JSON.stringify(left.workloads ?? []) === JSON.stringify(right.workloads ?? []) &&
     left.id === right.id &&
     left.pathSource === right.pathSource &&
     left.pathTarget === right.pathTarget &&

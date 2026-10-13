@@ -22,3 +22,11 @@ describe('isolated workload paths', () => {
     expect(settingsEqual(settings,{...settings,pathSource:'api',pathTarget:'db'})).toBe(false);
   });
 });
+
+it('sends concurrent paths through the full shared graph and invalidates changed mixes', () => {
+  const settings = { ...defaultRunSettings(), workloads: [{ id: 'read', path: ['api','cache'], arrival_interval_ms: 10, duration_ms: 1000 }, { id: 'write', path: ['api','cache','db'], arrival_interval_ms: 20, duration_ms: 1000 }] };
+  const request = buildRunRequest(graph, settings);
+  expect(request.graph).toBe(graph);
+  expect(request.run.workloads).toEqual(settings.workloads);
+  expect(settingsEqual(settings, { ...settings, workloads: settings.workloads.slice(1) })).toBe(false);
+});

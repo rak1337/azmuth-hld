@@ -187,10 +187,10 @@ export function RunPanel({ document }: RunPanelProps) {
         <legend>Workload path</legend>
         <WorkloadProfiles graph={document} />
         <label>Workload name<input aria-label="Workload name" value={settings.id} maxLength={80} onChange={event => updateSettings({ id: event.target.value })} /></label>
-        <label>Study<select aria-label="Workload study" value={settings.pathTarget ? "path" : "system"} onChange={event => {
-          if (event.target.value === "system") updateSettings({ pathSource: undefined, pathTarget: undefined });
-          else { const source = document.nodes[0]?.id; updateSettings({ pathSource: source, pathTarget: source }); }
-        }}><option value="system">Entire system</option><option value="path">One wired path</option></select></label>
+        <label>Study<select aria-label="Workload study" value={settings.workloads?.length ? "mix" : settings.pathTarget ? "path" : "system"} onChange={event => {
+          if (event.target.value === "system") updateSettings({ workloads: undefined, pathSource: undefined, pathTarget: undefined });
+          else { const source = document.nodes[0]?.id; updateSettings({ workloads: undefined, pathSource: source, pathTarget: source }); }
+        }}>{settings.workloads?.length ? <option value="mix">Concurrent traffic mix</option> : null}<option value="system">Entire system</option><option value="path">One wired path</option></select></label>
         {settings.pathTarget ? <>
           <label>Entry<select aria-label="Workload entry" value={settings.pathSource ?? ""} onChange={event => updateSettings({ pathSource: event.target.value, pathTarget: event.target.value })}>{document.nodes.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
           <label>Destination<select aria-label="Workload destination" value={settings.pathTarget} onChange={event => updateSettings({ pathTarget: event.target.value })}>{document.nodes.filter(node => declaredPath(document.nodes, document.edges, settings.pathSource ?? "", node.id) !== null).map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
@@ -200,7 +200,7 @@ export function RunPanel({ document }: RunPanelProps) {
       </fieldset>
 
       <div className="sim-panel__grid" data-testid="run-inputs">
-        <NumberField
+        {settings.workloads?.length ? null : <NumberField
           id="run-arrival"
           label="Arrival interval (ms)"
           value={settings.arrivalIntervalMs}
@@ -210,7 +210,7 @@ export function RunPanel({ document }: RunPanelProps) {
           onChange={(arrivalIntervalMs) => {
             updateSettings({ arrivalIntervalMs });
           }}
-        />
+        />}
         <NumberField
           id="run-duration"
           label="Duration (ms)"
@@ -342,7 +342,7 @@ export function RunPanel({ document }: RunPanelProps) {
           <li>
             <Badge tone="warn">assumption</Badge>
             <span>
-              demand: {String(settings.arrivalIntervalMs)} ms between arrivals at each ingress,
+              demand: {settings.workloads?.length ? settings.workloads.map(workload => `${workload.id}: every ${workload.arrival_interval_ms} ms for ${workload.duration_ms} ms`).join("; ") : `${settings.arrivalIntervalMs} ms between arrivals at each ingress`},
               {` ${String(settings.jitterMs)} ms jitter`}, seed {String(settings.seed)}
             </span>
           </li>
@@ -468,7 +468,7 @@ export function RunPanel({ document }: RunPanelProps) {
         )}
       </div>
 
-      <details className="capacity-shell" data-testid="capacity-shell">
+      {settings.workloads?.length ? <p className="sim-panel__hint">Load sweeps currently support a single workload. Clear the mix or load one profile to sweep its capacity.</p> : <details className="capacity-shell" data-testid="capacity-shell">
         <summary className="sim-panel__subtitle">Load sweep and capacity</summary>
         <CapacityPanel
           document={studyGraph}
@@ -476,7 +476,7 @@ export function RunPanel({ document }: RunPanelProps) {
           settings={capacitySettings}
           onSettings={setCapacitySettings}
         />
-      </details>
+      </details>}
 
       <div className="sim-panel__assumptions">
         <h3 className="sim-panel__subtitle">What the engine states it does not model</h3>
