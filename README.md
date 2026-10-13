@@ -178,7 +178,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 
 | Enhancement | Status | Next deliverable |
 | --- | --- | --- |
-| Simulation correctness and visual integrity | Priority 0: in progress | Audit live-request conservation, trace handoffs, replay stages, pressure meaning and component-contained overlays before adding more features |
+| Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Complete trace/replay, truncated-state and pressure audits; verify overlapping components and controls |
 | Distinct request paths | In progress: isolated paths and saved profiles implemented | Concurrent workload traffic mix |
 | Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
@@ -193,3 +193,5 @@ Implementation order: fix simulation/data-flow/pressure correctness and overlapp
 In Simulate → Settings → Workload path, choose **One wired path**, select its entry and destination, and name the workload. Each run and capacity sweep studies the shortest directed path in the existing wiring, using that workload’s arrival interval. It excludes other branches without editing the drawing. Deleted or unreachable paths are refused rather than silently falling back to the whole system. Use **Save workload profile** to keep named paths, arrival intervals and durations on this device, and load them again for the same drawing. Other simulation assumptions stay current. User-selected alternate paths and simultaneous workload mixes remain pending.
 
 Correctness acceptance: count live requests rather than departed station visits; reconcile ingress, terminal completions, rejections and active journeys; distinguish instantaneous worker occupancy/queue depth from whole-run utilisation; verify replay stages against trace events (including truncated/rejected journeys and equal-time handoffs); and keep overlays within their component or the dedicated controls. A frontend count matching an incorrect engine aggregate is not sufficient evidence.
+
+Network `arrivals` counts visits across stations; `ingress_arrivals` counts entering journeys. Live-request conservation is `ingress_arrivals = completed + rejected + in_system`. Routed source visits retire when the destination arrival takes over; they are not additional active requests.

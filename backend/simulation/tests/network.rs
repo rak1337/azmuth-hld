@@ -262,9 +262,19 @@ fn conservation_holds_on_the_example_topology() {
 
     assert!(report.network.conservation_holds(), "{:?}", report.network);
     assert_eq!(
-        report.network.arrivals,
+        report.network.ingress_arrivals,
         report.network.completed + report.network.rejected + report.network.in_system
     );
+    assert_eq!(
+        report.network.in_system,
+        report
+            .stations
+            .iter()
+            .map(|station| station.in_system)
+            .sum::<u64>()
+    );
+    assert_eq!(report.network.in_system, 13);
+    assert!(report.network.arrivals > report.network.ingress_arrivals);
     assert!(report.is_final());
     assert_eq!(report.covered_ms, 1_000);
     // Per-station conservation, for every station.

@@ -81,7 +81,7 @@ function tracedInside(stationId: string, position: number): number[] {
     if (state.stationId !== stationId) {
       continue;
     }
-    if (state.kind === "journey_end" || state.kind === "rejection") {
+    if (state.kind === "journey_end" || state.kind === "rejection" || state.kind === "route") {
       continue;
     }
     inside.push(request);
@@ -108,6 +108,16 @@ describe("a frame is a pure function of (trace, position)", () => {
     buildFrame(index, 999);
     const returned = buildFrame(index, 500);
     expect(serialise(returned)).toBe(serialise(buildFrame(index, 500)));
+  });
+
+  it("does not leave departed visits on components or duplicate live journeys", () => {
+    for (const position of [0, 100, 250, 500, 750, 999, 1000]) {
+      const frame = buildFrame(index, position);
+      const inventory = frame.stations.reduce((sum, station) => sum + station.queueDepth + station.busyServers, 0);
+      expect(frame.inSystem, `inventory at ${position} ms`).toBe(inventory);
+      expect(frame.particles.filter(particle => particle.onEdge)).toHaveLength(0);
+    }
+    expect(buildFrame(index, 1000).inSystem).toBe(13);
   });
 
   it("is monotone in the position it reports", () => {
@@ -520,13 +530,13 @@ describe("the per-run index", () => {
   it("agrees with the trace's own last-event rule at every sampled position", () => {
     for (const position of positions) {
       // The rule the frame index has to reproduce: present when the last event at or before the
-      // position is not a journey_end or a rejection.
+      // position is not a journey_end, rejection, or completed route handoff.
       const traced = new Map<number, boolean>();
       for (const event of report.trace) {
         if (event.time_ms > position) {
           break;
         }
-        traced.set(event.request, event.kind !== "journey_end" && event.kind !== "rejection");
+        traced.set(event.request, event.kind !== "journey_end" && event.kind !== "rejection" && event.kind !== "route");
       }
       const derived = new Set<number>();
       for (const life of index.lives) {

@@ -270,10 +270,10 @@ pub struct NetworkMetrics {
 impl NetworkMetrics {
     /// Reports whether every request-arrival is accounted for.
     ///
-    /// The identity is `arrivals == completed + rejected + in_system`. A run that violates it has lost
+    /// The identity is `ingress_arrivals == completed + rejected + in_system`. A run that violates it has lost
     /// or invented requests and must not be trusted.
     pub fn conservation_holds(&self) -> bool {
-        self.arrivals == self.completed + self.rejected + self.in_system
+        self.ingress_arrivals == self.completed + self.rejected + self.in_system
     }
 
     /// Station the engine reports as the most utilised, or `None` when no station has capacity.
@@ -1094,7 +1094,8 @@ impl NetworkEngine {
             arrivals,
             completed: self.completed,
             rejected: self.rejected,
-            in_system: arrivals
+            in_system: self
+                .ingress_arrivals
                 .saturating_sub(self.completed)
                 .saturating_sub(self.rejected),
             truncated_journeys: self.truncated_journeys,

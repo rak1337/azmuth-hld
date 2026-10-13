@@ -301,10 +301,9 @@ export interface RequestLife {
  *
  * Presence follows the trace's own last-event rule, which is also the engine's own in-system
  * arithmetic: an identity is in the system from its first event until a `journey_end` or a `rejection`,
- * and every intermediate state — including a leg the engine has already routed on, whose destination
- * carries a newly allocated identity — keeps it there. `endMs` is the drawing window of the segment, not
- * its presence: a `route` segment's window is the leg's reported interval, and the identity remains
- * reported at the station it left after that window closes, exactly as the engine's aggregate counts it.
+ * A matched route retires the source visit when its destination arrival occurs. The newly allocated
+ * destination visit then represents the same live journey; departed visits are not active requests.
+ * An unmatched route is retained as a partial trace observation, not invented destination activity.
  */
 export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment | null {
   const segments = life.segments;
@@ -319,7 +318,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
     }
   }
   const segment = low > 0 ? (segments[low - 1] ?? null) : null;
-  if (segment === null || segment.terminal !== null) {
+  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs)) {
     return null;
   }
   return segment;

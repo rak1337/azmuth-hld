@@ -945,7 +945,7 @@ pub struct LoadPoint {
     pub stations: Vec<PointStation>,
     /// End-to-end latency over the requests that finished a journey.
     pub end_to_end_latency: LatencyStats,
-    /// Whether `arrivals == completed + rejected + in_system` for this point.
+    /// Whether `ingress_arrivals == completed + rejected + in_system` for this point.
     pub conservation_holds: bool,
     /// Whether the run reached the observation boundary rather than stopping at a budget.
     pub complete: bool,

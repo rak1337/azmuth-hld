@@ -302,7 +302,9 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
         previous = peak;
 
         let network = &point["network"];
-        let arrivals = network["arrivals"].as_u64().expect("arrivals");
+        let arrivals = network["ingress_arrivals"]
+            .as_u64()
+            .expect("ingress arrivals");
         assert_eq!(
             arrivals,
             network["completed"].as_u64().expect("completed")

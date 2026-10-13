@@ -308,7 +308,7 @@ fn the_example_sweep_rises_with_load_and_the_reported_knee_matches_the_first_cro
             "conservation must hold at every load: {point:?}"
         );
         assert_eq!(
-            point.network.arrivals,
+            point.network.ingress_arrivals,
             point.network.completed + point.network.rejected + point.network.in_system
         );
         // One ingress stream per ingress station: the aggregate rate is the per-stream rate times
@@ -468,7 +468,7 @@ fn conservation_holds_at_every_load_including_loads_with_a_bounded_queue() {
     for point in &report.points {
         let network = &point.network;
         assert_eq!(
-            network.arrivals,
+            network.ingress_arrivals,
             network.completed + network.rejected + network.in_system,
             "conservation must hold with a bounded queue at load {:?}",
             point.load

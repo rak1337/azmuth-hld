@@ -210,7 +210,9 @@ async fn the_example_document_validates_and_simulates_end_to_end() {
 
     // Conservation holds network-wide, and the reported bottleneck metric is primary's.
     let network = &result["network"];
-    let arrivals = network["arrivals"].as_u64().expect("arrivals");
+    let arrivals = network["ingress_arrivals"]
+        .as_u64()
+        .expect("ingress arrivals");
     let completed = network["completed"].as_u64().expect("completed");
     let rejected = network["rejected"].as_u64().expect("rejected");
     let in_system = network["in_system"].as_u64().expect("in_system");
@@ -333,7 +335,9 @@ async fn a_run_past_the_trace_cap_reports_truncation_and_still_conserves() {
     // Truncation never changes an aggregate, and bucketing stays declared.
     let network = &result["network"];
     assert_eq!(
-        network["arrivals"].as_u64().expect("arrivals"),
+        network["ingress_arrivals"]
+            .as_u64()
+            .expect("ingress arrivals"),
         network["completed"].as_u64().expect("completed")
             + network["rejected"].as_u64().expect("rejected")
             + network["in_system"].as_u64().expect("in_system")
