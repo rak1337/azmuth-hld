@@ -179,7 +179,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Enhancement | Status | Next deliverable |
 | --- | --- | --- |
 | Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Explicit Rust routing lineage, worker ownership at timestamp ties, missing trace timing, rejection replay and unknown gauges corrected; simulation details now occupy a region beside the canvas; broader browser and engine audits remain |
-| Distinct request paths | In progress: isolated paths and saved profiles implemented | Concurrent workload traffic mix |
+| Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Browser traffic-mix controls and per-workload results |
 | Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
 | Failure scenarios | Planned | Dependency outages, timeouts, retry budgets, failover and circuit breakers |
@@ -201,3 +201,5 @@ Replay never substitutes zero for missing journey timing: a retained suffix can 
 Trace handoffs carry the Rust engine’s `parent_request` visit ID. Playback never joins an ingress or missing parent to a route by timestamp or rotation. Missing destination arrivals remain unknown instead of creating a guessed wire animation. Trace schema, types and validators are generated with `cargo run -p azmuth-hld-simulation --example export_trace_schema`, `pnpm contracts:gen` and `pnpm validators:gen`; CI checks schema drift.
 
 Queue summaries integrate actual waiting depth over model time (whole-request averages rounded down), including unchanged backlog across bucket boundaries. Requests assigned immediately to a free worker do not emit a waiting event. Inspect a component and open **Queue behaviour** for its limit, observed completion rate and rejected work. Local queueing/rejection is implemented; upstream blocking, retry and backpressure propagation remain unmodelled.
+
+The Rust simulation boundary accepts optional `run.workloads`: named directed node paths with independent `arrival_interval_ms` and `duration_ms`. Workloads share the same station workers and queues, follow only their declared wiring, and finish at their path destination. Trace `workload_id` identifies each visit. Omitting workloads preserves default ingress traffic. Browser mix selection and per-workload result summaries are still pending; saved profiles currently load one study at a time.

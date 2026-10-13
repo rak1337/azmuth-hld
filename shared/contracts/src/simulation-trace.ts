@@ -63,4 +63,8 @@ export interface TraceEvent {
    * Simulated time in whole milliseconds.
    */
   time_ms: number;
+  /**
+   * Named workload responsible for this visit, when running a concurrent mix.
+   */
+  workload_id?: string | null;
 }

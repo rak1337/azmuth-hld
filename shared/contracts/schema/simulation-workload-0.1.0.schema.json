@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workload",
+  "description": "One workload shares station capacity with every other workload in the same run.",
+  "type": "object",
+  "properties": {
+    "arrival_interval_ms": {
+      "description": "Milliseconds between arrivals, at least one.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "duration_ms": {
+      "description": "Window during which this workload generates arrivals, within the run duration.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "id": {
+      "description": "Unique name for trace attribution.",
+      "type": "string"
+    },
+    "path": {
+      "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "path",
+    "arrival_interval_ms",
+    "duration_ms"
+  ]
+}

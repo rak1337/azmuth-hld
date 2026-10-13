@@ -82,6 +82,9 @@ pub const NOT_MODELLED: &[&str] = &[
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunInputs {
+    /// Concurrent directed request paths. Empty retains the default ingress streams.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub workloads: Vec<Workload>,
     /// Identifier echoed into the report so a run can be traced to its inputs.
     pub id: String,
     /// Seed for every random draw. The same graph, inputs and seed replay exactly.
@@ -108,6 +111,20 @@ pub struct RunInputs {
     pub max_sim_time_ms: u64,
     /// Most trace events retained before the oldest are dropped.
     pub max_trace_events: u64,
+}
+
+/// One workload shares station capacity with every other workload in the same run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Workload {
+    /// Unique name for trace attribution.
+    pub id: String,
+    /// Ordered node IDs; every adjacent pair must be an existing directed route.
+    pub path: Vec<String>,
+    /// Milliseconds between arrivals, at least one.
+    pub arrival_interval_ms: u64,
+    /// Window during which this workload generates arrivals, within the run duration.
+    pub duration_ms: u64,
 }
 
 /// Why a graph could not be mapped, or the run inputs could not be accepted.
@@ -326,6 +343,11 @@ impl Network {
     /// Every ingress node has its own stream, so the total is
     /// `ingress * ceil(duration / interval)`, matching the single-station arrival rule.
     pub fn scheduled_arrivals(&self) -> u64 {
+        if !self.run.workloads.is_empty() {
+            return self.run.workloads.iter().fold(0_u64, |sum, workload| {
+                sum.saturating_add(workload.duration_ms.div_ceil(workload.arrival_interval_ms))
+            });
+        }
         let per_ingress = self.run.duration_ms.div_ceil(self.run.arrival_interval_ms);
         (self.ingress.len() as u64).saturating_mul(per_ingress)
     }
@@ -335,6 +357,30 @@ impl Network {
     /// This is a structural audit of a model already built by [`from_graph`]; it exists so a test can
     /// assert the mapping's invariants directly instead of inferring them from a run.
     pub fn audited(&self) -> Result<(), String> {
+        let mut names = BTreeSet::new();
+        if self.run.workloads.len() > MAX_INGRESS {
+            return Err("too many workloads".into());
+        }
+        for workload in &self.run.workloads {
+            if workload.id.trim().is_empty()
+                || workload.id.len() > 128
+                || !names.insert(&workload.id)
+                || workload.arrival_interval_ms == 0
+                || workload.duration_ms == 0
+                || workload.duration_ms > self.run.duration_ms
+                || workload.path.len() < 2
+                || workload.path.len() > self.run.max_hops as usize
+            {
+                return Err("invalid workload name, timing or path length".into());
+            }
+            for pair in workload.path.windows(2) {
+                let from = self.index_of(&pair[0]).ok_or("unknown workload node")?;
+                let to = self.index_of(&pair[1]).ok_or("unknown workload node")?;
+                if !self.stations[from].successors.contains(&to) {
+                    return Err("workload path has an unwired hop".into());
+                }
+            }
+        }
         for (index, station) in self.stations.iter().enumerate() {
             for successor in &station.successors {
                 if *successor >= self.stations.len() {
@@ -628,7 +674,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         }
     }
 
-    let ingress_derived = run.ingress.is_empty();
+    let ingress_derived = run.ingress.is_empty() && run.workloads.is_empty();
     let ingress: Vec<usize> = if ingress_derived {
         // ADR-0011 decision 3: the default ingress set is the nodes with in-degree zero. When every
         // node has an incoming edge that set is empty, and the run is refused rather than guessed at.
@@ -638,7 +684,16 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             .collect()
     } else {
         let mut named = Vec::with_capacity(run.ingress.len());
-        for id in &run.ingress {
+        let workload_sources: Vec<_> = run
+            .workloads
+            .iter()
+            .filter_map(|workload| workload.path.first().cloned())
+            .collect();
+        for id in if run.workloads.is_empty() {
+            &run.ingress
+        } else {
+            &workload_sources
+        } {
             let index = *index_of
                 .get(id.as_str())
                 .ok_or_else(|| ModelError::UnknownIngress { id: id.clone() })?;
@@ -698,7 +753,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ingress_derived,
         assumptions,
     };
-    network.audited().map_err(|_| ModelError::NoIngress)?;
+    network.audited().map_err(|_| if network.run.workloads.is_empty() { ModelError::NoIngress } else { ModelError::RunInputOutOfBounds { field: "workloads", reason: "requires unique names, positive timing within the run, and existing directed paths within the hop limit" } })?;
     Ok(network)
 }
 

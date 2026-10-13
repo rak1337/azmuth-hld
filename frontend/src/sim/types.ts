@@ -118,6 +118,7 @@ export interface ModelRoute {
 
 /** Run inputs as the engine echoes them. A kind absent from `service_ms` falls back to the default. */
 export interface RunInputs {
+  readonly workloads?: readonly import("@azmuth-hld/contracts").Workload[];
   readonly id: string;
   readonly seed: number;
   readonly duration_ms: number;
@@ -235,7 +236,7 @@ export type TraceKind =
   | "journey_end";
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request"> & Pick<EngineTraceEvent, "parent_request">;
+export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id"> & Pick<EngineTraceEvent, "parent_request" | "workload_id">;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {

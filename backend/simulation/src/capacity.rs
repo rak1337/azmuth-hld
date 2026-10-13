@@ -719,6 +719,7 @@ impl CapacityRunInputs {
     /// Completes the inputs with the arrival interval one sweep point converts to.
     pub fn into_run_inputs(self, arrival_interval_ms: u64) -> RunInputs {
         RunInputs {
+            workloads: Vec::new(),
             id: self.id,
             seed: self.seed,
             duration_ms: self.duration_ms,

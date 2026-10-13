@@ -74,6 +74,13 @@
       "type": "integer",
       "format": "uint64",
       "minimum": 0
+    },
+    "workload_id": {
+      "description": "Named workload responsible for this visit, when running a concurrent mix.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

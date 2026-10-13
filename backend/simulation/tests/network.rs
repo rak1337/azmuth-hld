@@ -154,6 +154,7 @@ fn ui_002_example() -> Graph {
 
 fn run_inputs() -> RunInputs {
     RunInputs {
+        workloads: Vec::new(),
         id: "sim-002-test".to_owned(),
         seed: 20_260_920,
         duration_ms: 1_000,
@@ -1262,5 +1263,98 @@ fn bucket_queue_means_match_the_time_integral_of_reported_depth() {
                 bucket.index
             );
         }
+    }
+}
+
+#[test]
+fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
+    use azmuth_hld_simulation::Workload;
+    let nodes = vec![
+        node("a", NodeKind::External, Default::default()),
+        node("b", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+        node("cache", NodeKind::Cache, Default::default()),
+    ];
+    let edges = vec![
+        edge("a", Relationship::Calls, "svc"),
+        edge("b", Relationship::Calls, "svc"),
+        edge("svc", Relationship::ReadsFrom, "db"),
+        edge("svc", Relationship::ReadsFrom, "cache"),
+    ];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![
+        (NodeKind::Service, 20),
+        (NodeKind::Database, 1),
+        (NodeKind::Cache, 1),
+    ];
+    inputs.workloads = vec![
+        Workload {
+            id: "read".into(),
+            path: vec!["a".into(), "svc".into(), "cache".into()],
+            arrival_interval_ms: 100,
+            duration_ms: 100,
+        },
+        Workload {
+            id: "write".into(),
+            path: vec!["b".into(), "svc".into(), "db".into()],
+            arrival_interval_ms: 100,
+            duration_ms: 100,
+        },
+    ];
+    let model = from_graph(graph(nodes.clone(), edges.clone()), inputs.clone()).unwrap();
+    assert_eq!(model.scheduled_arrivals(), 2);
+    let report = NetworkEngine::new(model).unwrap().run();
+    assert_eq!(report.network.completed, 2);
+    assert!(report.network.conservation_holds());
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Enqueue && event.station_id == "svc")
+    );
+    let ends: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::JourneyEnd)
+        .collect();
+    assert_eq!(ends[0].workload_id.as_deref(), Some("read"));
+    assert_eq!(ends[0].station_id, "cache");
+    assert_eq!(ends[0].end_to_end_latency_ms, Some(21));
+    assert_eq!(ends[1].workload_id.as_deref(), Some("write"));
+    assert_eq!(ends[1].station_id, "db");
+    assert_eq!(ends[1].end_to_end_latency_ms, Some(41));
+    // Ending a declared path completes the journey even if that station has other routes.
+    inputs.workloads[0].path.pop();
+    let shorter = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    assert!(
+        shorter
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::JourneyEnd
+                && event.station_id == "svc"
+                && event.workload_id.as_deref() == Some("read"))
+    );
+}
+
+#[test]
+fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
+    use azmuth_hld_simulation::Workload;
+    for (path, interval) in [
+        (vec!["api", "missing"], 10),
+        (vec!["cache", "api"], 10),
+        (vec!["api", "primary"], 0),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.workloads = vec![Workload {
+            id: "invalid".into(),
+            path: path.into_iter().map(String::from).collect(),
+            arrival_interval_ms: interval,
+            duration_ms: 100,
+        }];
+        assert!(from_graph(ui_002_example(), inputs).is_err());
     }
 }

@@ -65,6 +65,9 @@ pub struct TraceEvent {
     pub request: u64,
     /// Previous station visit that created this routed visit; null for ingress.
     pub parent_request: Option<u64>,
+    /// Named workload responsible for this visit, when running a concurrent mix.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workload_id: Option<String>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -137,6 +140,7 @@ struct RequestState {
     /// a comparison against the current state length — is what makes an arrival an ingress arrival.
     origin_ingress: bool,
     parent_request: Option<u64>,
+    workload: Option<usize>,
 }
 
 /// One schedulable event. The network engine's own closed vocabulary; it deliberately does not extend
@@ -524,12 +528,29 @@ impl NetworkEngine {
             end_on_arrival,
             origin_ingress,
             parent_request,
+            workload: None,
         });
         request
     }
 
     /// Schedules every ingress arrival: at each ingress, one stream starting at time zero.
     fn schedule_ingress(&mut self) {
+        if !self.model.run.workloads.is_empty() {
+            for (index, workload) in self.model.run.workloads.clone().iter().enumerate() {
+                let station = self
+                    .model
+                    .index_of(&workload.path[0])
+                    .expect("audited workload");
+                for tick in 0..workload.duration_ms.div_ceil(workload.arrival_interval_ms) {
+                    let time = tick * workload.arrival_interval_ms;
+                    let request = self.create_request(time, 0, false, true, None);
+                    self.state[request as usize].workload = Some(index);
+                    self.schedule(time, Scheduled::Arrival { station, request });
+                }
+            }
+            return;
+        }
+
         let interval = self.model.run.arrival_interval_ms;
         let count = self.model.run.duration_ms.div_ceil(interval);
         let ingress = self.model.ingress.clone();
@@ -723,6 +744,11 @@ impl NetworkEngine {
                 .state
                 .get(request as usize)
                 .and_then(|state| state.parent_request),
+            workload_id: self
+                .state
+                .get(request as usize)
+                .and_then(|state| state.workload)
+                .map(|index| self.model.run.workloads[index].id.clone()),
             kind,
             queue_depth: depth,
             busy_servers: self.busy_servers[station],
@@ -950,7 +976,13 @@ impl NetworkEngine {
     /// completion frees a server, so the next waiting request is dispatched — a terminal station's
     /// backlog must drain exactly like any other station's.
     fn complete_and_route(&mut self, station: usize, request: u64, end_to_end: u64) {
-        if self.model.stations[station].successors.is_empty() {
+        if self.model.stations[station].successors.is_empty()
+            || self.state.get(request as usize).is_some_and(|state| {
+                state.workload.is_some_and(|index| {
+                    state.hops as usize + 1 >= self.model.run.workloads[index].path.len()
+                })
+            })
+        {
             self.finish_journey(station, request, end_to_end);
         } else {
             self.emit(station, request, TraceKind::Route, None, None);
@@ -987,7 +1019,18 @@ impl NetworkEngine {
         // Equal split, made reproducible: a station's completions rotate through its successor list in
         // station order, so of `n` successors each receives one in every `n` completions.
         let offset = self.routed_from[station] as usize;
-        let successor = successors[offset % successors.len()];
+        let workload = self
+            .state
+            .get(request as usize)
+            .and_then(|state| state.workload);
+        let successor = if let Some(index) = workload {
+            let hops = self.state[request as usize].hops as usize;
+            self.model
+                .index_of(&self.model.run.workloads[index].path[hops + 1])
+                .expect("audited path")
+        } else {
+            successors[offset % successors.len()]
+        };
         self.routed_from[station] = self.routed_from[station].saturating_add(1);
 
         let hops = self
@@ -1005,6 +1048,7 @@ impl NetworkEngine {
         }
         let next_request =
             self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
+        self.state[next_request as usize].workload = workload;
         self.schedule(
             self.now.millis(),
             Scheduled::Arrival {
