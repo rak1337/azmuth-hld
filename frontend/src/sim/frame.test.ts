@@ -371,6 +371,26 @@ describe("the reducer keeps playback and the engine apart", () => {
     expect(simulationReducer(INITIAL_SIMULATION_STATE, { type: "transport/seek", position: 100 }).position).toBe(0);
   });
 
+  it("replays from the beginning after completion through both Play actions", () => {
+    const loaded = simulationReducer(INITIAL_SIMULATION_STATE, { type: "run/settled", inFlight: 0, answer: { kind: "completed", response } });
+    const finished = simulationReducer(loaded, { type: "transport/advance", position: report.covered_ms });
+    expect(finished.position).toBe(report.covered_ms);
+    expect(finished.playing).toBe(false);
+    for (const type of ["transport/play", "transport/toggle"] as const) {
+      const replay = simulationReducer(finished, { type });
+      expect(replay.position).toBe(0);
+      expect(replay.playing).toBe(true);
+      expect(replay.report).toBe(loaded.report);
+    }
+  });
+
+  it("resumes a paused run without rewinding a position before the end", () => {
+    const loaded = simulationReducer(INITIAL_SIMULATION_STATE, { type: "run/settled", inFlight: 0, answer: { kind: "completed", response } });
+    const paused = simulationReducer(loaded, { type: "transport/seek", position: 200 });
+    expect(simulationReducer(paused, { type: "transport/play" }).position).toBe(200);
+    expect(simulationReducer(paused, { type: "transport/toggle" }).position).toBe(200);
+  });
+
   it("clamps a seek into the covered window and never past it", () => {
     const loaded = simulationReducer(INITIAL_SIMULATION_STATE, {
       type: "run/settled",

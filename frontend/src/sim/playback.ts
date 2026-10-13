@@ -276,10 +276,10 @@ export function simulationReducer(
       if (!transportAvailable(state)) {
         return state;
       }
-      return { ...state, playing: !state.playing };
+      return { ...state, playing: !state.playing, position: !state.playing && state.position >= coveredMsOf(state) ? 0 : state.position, selectedSequence: !state.playing && state.position >= coveredMsOf(state) ? null : state.selectedSequence };
 
     case "transport/play":
-      return transportAvailable(state) ? { ...state, playing: true } : state;
+      return transportAvailable(state) ? { ...state, playing: true, position: state.position >= coveredMsOf(state) ? 0 : state.position, selectedSequence: state.position >= coveredMsOf(state) ? null : state.selectedSequence } : state;
 
     case "transport/pause":
       return { ...state, playing: false };
