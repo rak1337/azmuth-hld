@@ -4,9 +4,11 @@
 
 Azmuth is a browser-based system-design workbench with a dark, canvas-first editor and a Rust simulation engine. Start with an empty canvas, add components, wire a flow, and switch to Simulate when you are ready.
 
+**Deploy Azmuth as one static website. No VPS, running backend API or database is required.** The bundle includes the UI and the Rust engine compiled to WebAssembly; validation, simulation and capacity analysis run on the visitor’s device.
+
 ![Azmuth Design canvas with the editable video-platform reference system](.github/assets/workbench.png)
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Development](#development)
+[Quick start](#quick-start) · [Architecture](#architecture) · [Production hosting](#production-hosting) · [Development](#development)
 
 ## What you can do
 
@@ -71,6 +73,15 @@ tools/
   skills/              Two focused agent skills
 ```
 
+The `backend/` directory contains the Rust source, not a requirement to run a server. The same engine has two execution paths:
+
+| Execution path | Purpose | Server required? |
+| --- | --- | --- |
+| Browser WebAssembly (default) | Graph validation, simulation and capacity analysis in the deployed website | No; static hosting serves the bundle |
+| Optional HTTP API | Local API development, transport tests and native integrations | Yes, only when explicitly using HTTP mode |
+
+`backend/browser/` exposes Rust entry points to the browser, and `backend/engine/` shares request execution with the optional API. The generated browser runtime lives in `frontend/src/engine/generated/` and ships in the static build. A Web Worker keeps computation off the UI thread and terminates cancelled work. There is no automatic fallback to a remote API.
+
 Rust owns graph validity and simulation semantics. The web app owns layout, selection and playback state. Transport types and browser validators are generated from the Rust contract; layout never enters the graph document.
 
 ## Development
@@ -96,28 +107,50 @@ Unit tests live beside the modules they cover. Browser configs live under `front
 ```sh
 pnpm exec playwright install chromium
 pnpm e2e:functional     # Browser journeys against the real API and dev server
-pnpm e2e:performance   # Timing journeys against a fresh production build
+pnpm e2e:performance   # Timing journeys against a fresh production build in HTTP mode
 pnpm --filter @azmuth-hld/web benchmark
 ```
 
-Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
+These browser suites explicitly exercise the optional HTTP transport; their API dependency does not apply to the deployed browser engine. `pnpm engine:check` compares native and WebAssembly simulation/capacity responses. Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
 
 ## Production hosting
+
+Deploy **one static artifact: the contents of `frontend/dist/`**. It includes HTML, CSS, JavaScript, the worker and the compiled `.wasm` engine. Do not upload Rust source or start the HTTP API. The host serves files; the visitor's browser does the computation.
+
+To rebuild the engine and prepare the production bundle (Rust, Node and pnpm required):
 
 ```sh
 rustup target add wasm32-unknown-unknown
 pnpm build:production
 ```
 
-Upload the **contents of `frontend/dist/`** to a static host. The committed WebAssembly runtime also lets `pnpm build` build a frontend without installing Rust. Production builds regenerate it from Rust first. No server process, database or private key is needed. A worker can be cancelled and has a 60-second compute budget; very large simulations remain limited by the visitor's device.
+For frontend changes with the committed engine runtime, `pnpm build` produces the same static output without installing Rust. When Rust engine code changes, use `pnpm build:production` to regenerate WebAssembly before bundling. Preview either build with:
 
-Use **hld.azmuth.dev** for this project and reserve **azmuth.dev** for the future project hub. Keep the domain and DNS at Porkbun. The simplest zero-cost starting point is [Cloudflare Pages Free](https://pages.cloudflare.com/): upload the build, associate `hld.azmuth.dev` in Pages, then add the CNAME it provides at Porkbun. A subdomain does not require moving nameservers. The bundle includes Pages redirect and security-header files.
+```sh
+pnpm --filter @azmuth-hld/web preview
+```
+
+Keep `VITE_ENGINE_TRANSPORT` unset for a standalone deployment; setting it to `http` builds a frontend that requires an API. Upload the entire output, including its hashed worker and WebAssembly assets, together. No server process, database or private key is needed. A worker can be cancelled and has a 60-second compute budget; very large simulations remain limited by the visitor's device.
+
+Use **hld.azmuth.dev** for this project and reserve **azmuth.dev** for the future project hub. Subdomains for other projects use the same purchased domain; no additional domain purchase is needed. Keep the domain and DNS at Porkbun. The simplest zero-cost starting point is [Cloudflare Pages Free](https://pages.cloudflare.com/): upload the build, associate `hld.azmuth.dev` in Pages, then add the CNAME it provides at Porkbun. A subdomain does not require moving nameservers. The bundle includes Pages redirect and security-header files.
 
 AWS remains an alternative when access is available: use a private S3 bucket behind HTTPS CloudFront, upload the same bundle, set `index.html` as the default object, and forward unknown application paths to it. Set `.wasm` content type to `application/wasm`, immutable caching for `/assets/`, and no-cache for HTML. Apply the bundled security headers through a CloudFront response headers policy; S3 does not read `_headers`. Porkbun DNS can point to CloudFront, so Route 53 is optional. Check CloudFront's free flat-rate plan eligibility and quotas before provisioning; ordinary pay-as-you-go S3/CDN configurations are not a promise of zero cost. Nothing is publicly deployed by these build commands.
 
 `frontend/.env.example` documents the optional public Analytics measurement ID and HTTP transport override. The production measurement ID is public configuration in `frontend/.env.production`. Visitors can allow or decline Analytics and reopen their preference later. Analytics is restricted to the production hostname and does not receive graph content or system/component names.
 
 ## Optional local API
+
+Skip this section for normal use and static deployment. Run the server only when developing HTTP integrations or exercising API behavior. In separate terminals:
+
+```sh
+pnpm dev:api
+```
+
+```sh
+VITE_ENGINE_TRANSPORT=http pnpm dev:web
+```
+
+The browser then sends requests through Vite's `/api` proxy to the local API on port `8080`. Removing the override restores browser execution.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -129,7 +162,7 @@ AWS remains an alternative when access is available: use a private S3 bucket beh
 
 `backend/.env.example` lists the available settings. Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
 
-For HTTP development, start `pnpm dev:api` and run `VITE_ENGINE_TRANSPORT=http pnpm dev:web`. The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for optional local development and native integrations; the static frontend does not depend on it.
+The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for optional local development and native integrations; the static frontend does not depend on it.
 
 ## Contributing
 
