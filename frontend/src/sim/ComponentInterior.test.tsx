@@ -126,12 +126,14 @@ describe("a component's interior", () => {
     }
   });
 
-  it("marks a live figure as a lower bound when the trace is truncated", () => {
+  it("does not draw invented gauges when no station observation is retained", () => {
     const view = renderInterior("service", {
       station: station({ lowerBound: true, busyServers: 2, servers: 3 }),
       metrics: metrics({ kind: "service", servers: 3 }),
     });
-    expect(within(view.container).getByTestId("interior-live").textContent).toContain("≥2/3 busy");
+    expect(within(view.container).getByTestId("interior-live").textContent).toBe("State unknown");
+    expect(within(view.container).getByTestId("interior-figure-in_service").textContent).toBe("unavailable");
+    expect(within(view.container).getByTestId("interior-figure-waiting").textContent).toBe("unavailable");
     view.unmount();
   });
 

@@ -3913,3 +3913,7 @@ p {
 .analytics-choice { position: fixed; left: 16px; bottom: 12px; z-index: 90; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 8px 12px; border: 1px solid #364056; border-radius: 10px; background: #171d2a; color: #bec8dc; font-size: 12px; }
 .analytics-choice button { background: #29354a; color: #eef3ff; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 @media (max-width: 600px) { .analytics-choice { flex-wrap: wrap; } }
+
+.drill__queue { margin-top: var(--space-3); font-size: 12px; color: var(--color-text-muted); }
+.drill__queue summary { cursor: pointer; color: var(--color-text); }
+.drill__queue p { margin: 8px 0; line-height: 1.5; }

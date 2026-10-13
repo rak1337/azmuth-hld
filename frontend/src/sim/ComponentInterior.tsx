@@ -51,9 +51,9 @@ interface Figure {
 
 /** The engine's reported quantities for one interior, in the order they are drawn. */
 function reportedFigures(interior: InteriorKind, station: FrameStation | null, metrics: StationMetrics | null): Figure[] {
-  const busy = station === null ? null : station.busyServers;
-  const queue = station === null ? null : station.queueDepth;
-  const servers = metrics?.servers ?? station?.servers ?? 0;
+  const busy = station === null || station.lowerBound ? null : station.busyServers;
+  const queue = station === null || station.lowerBound ? null : station.queueDepth;
+  const servers = metrics?.pass_through || station?.passThrough ? 0 : metrics?.servers ?? station?.servers ?? 0;
   const permille = formatPermille(metrics?.utilisation_permille ?? null);
   const p95 =
     metrics !== null && metrics.latency.status === "available" ? `${String(metrics.latency.p95_ms)} ms p95` : "unavailable";
@@ -199,9 +199,9 @@ export function ComponentInterior({ kind, station, metrics, series, positionMs }
   const missing = INTERIOR_QUANTITIES[interior].filter((quantity) => quantity.source === "not_modelled");
   const spark = sparkOf(series);
   const cursor = spark === null ? null : sparkCursor(series, spark.values.length, positionMs);
-  const servers = metrics?.servers ?? station?.servers ?? 0;
-  const busy = station?.busyServers ?? 0;
-  const queued = station?.queueDepth ?? 0;
+  const servers = metrics?.pass_through || station?.passThrough ? 0 : metrics?.servers ?? station?.servers ?? 0;
+  const busy = station?.lowerBound ? 0 : station?.busyServers ?? 0;
+  const queued = station?.lowerBound ? 0 : station?.queueDepth ?? 0;
   const capacity = Math.max(1, servers);
   const busyShare = Math.min(1, busy / capacity);
   const queuedShare = Math.min(1 - busyShare, queued / capacity);
@@ -227,7 +227,7 @@ export function ComponentInterior({ kind, station, metrics, series, positionMs }
         <span className="interior__live ui-tabular" data-testid="interior-live">
           {servers === 0
             ? "no servers"
-            : `${lowerBound ? "≥" : ""}${String(busy)}/${String(servers)} busy`}
+            : lowerBound ? "State unknown" : `${String(busy)}/${String(servers)} busy`}
         </span>
       </div>
 
@@ -238,7 +238,7 @@ export function ComponentInterior({ kind, station, metrics, series, positionMs }
         aria-label={
           servers === 0
             ? "This station is modelled as a pass-through, with no servers to occupy"
-            : `${String(busy)} of ${String(servers)} servers busy with ${String(queued)} waiting`
+            : lowerBound ? "Worker occupancy and waiting depth are unavailable at this time" : `${String(busy)} of ${String(servers)} servers busy with ${String(queued)} waiting`
         }
       >
         <span className="interior__bar-busy" style={{ inlineSize: `${String(busyShare * 100)}%` }} />

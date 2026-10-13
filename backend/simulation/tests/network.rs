@@ -1155,3 +1155,112 @@ fn simultaneous_arrivals_and_completions_never_double_book_a_worker() {
     assert_eq!(svc.busy_ms, 1_000);
     assert_eq!(svc.utilisation_permille, Some(1_000));
 }
+
+#[test]
+fn immediate_service_never_reports_a_waiting_line() {
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["svc".to_owned()];
+    inputs.arrival_interval_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 10), (NodeKind::Database, 5)];
+    let report = NetworkEngine::new(
+        from_graph(
+            graph(nodes, vec![edge("svc", Relationship::ReadsFrom, "db")]),
+            inputs,
+        )
+        .unwrap(),
+    )
+    .unwrap()
+    .run();
+    assert!(
+        !report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Enqueue)
+    );
+    assert!(
+        report
+            .series
+            .iter()
+            .flat_map(|series| &series.buckets)
+            .all(|bucket| bucket.max_queue_depth == 0 && bucket.mean_queue_depth == 0)
+    );
+}
+
+#[test]
+fn queue_integrals_include_unchanging_backlog_and_repeated_reports() {
+    let nodes = vec![
+        node("a", NodeKind::External, Default::default()),
+        node("b", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 200;
+    inputs.arrival_interval_ms = 1_000;
+    inputs.bucket_ms = 50;
+    inputs.service_ms = vec![(NodeKind::Service, 1_000)];
+    let edges = vec![
+        edge("a", Relationship::Calls, "svc"),
+        edge("b", Relationship::Calls, "svc"),
+        edge("svc", Relationship::ReadsFrom, "db"),
+    ];
+    let mut engine = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap()).unwrap();
+    let report = engine.run();
+    let series = report
+        .series
+        .iter()
+        .find(|series| series.station_id == "svc")
+        .unwrap();
+    assert_eq!(series.buckets.len(), 4);
+    assert!(
+        series
+            .buckets
+            .iter()
+            .all(|bucket| bucket.mean_queue_depth == 1 && bucket.max_queue_depth == 1)
+    );
+    assert_eq!(report, engine.report());
+    assert_eq!(report, engine.snapshot().restore().report());
+    assert!(report.network.conservation_holds());
+}
+
+#[test]
+fn bucket_queue_means_match_the_time_integral_of_reported_depth() {
+    let report = example_report(run_inputs());
+    for series in &report.series {
+        let events: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.station_id == series.station_id)
+            .collect();
+        for bucket in &series.buckets {
+            let mut cursor = bucket.start_ms;
+            let mut depth = 0;
+            let mut area = 0;
+            for event in &events {
+                if event.time_ms <= bucket.start_ms {
+                    depth = event.queue_depth;
+                    continue;
+                }
+                if event.time_ms > bucket.end_ms {
+                    break;
+                }
+                area += (event.time_ms - cursor) * depth;
+                cursor = event.time_ms;
+                depth = event.queue_depth;
+            }
+            area += (bucket.end_ms - cursor) * depth;
+            let span = bucket.end_ms - bucket.start_ms;
+            assert_eq!(
+                bucket.mean_queue_depth,
+                if span == 0 { 0 } else { area / span },
+                "{} bucket {}",
+                series.station_id,
+                bucket.index
+            );
+        }
+    }
+}

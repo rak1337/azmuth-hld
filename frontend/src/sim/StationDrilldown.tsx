@@ -26,6 +26,7 @@ import {
   type RequestJourney,
   type SimulationFrame,
 } from "./frame";
+import { queueExplanation } from "./queueExplanation";
 import { useSimulation } from "./SimulationProvider";
 import { formatMs, formatPermille } from "./runInputs";
 import type { LatencyStats, SimulationReport } from "./types";
@@ -171,7 +172,7 @@ function InsideList({
   if (inside.length === 0) {
     return (
       <p className="drill__unavailable" data-testid="drill-inside-empty">
-        {`Nothing is inside ${station.id} at ${String(frame.position)} ms.`}
+        {frame.truncated ? `No requests are visible in the retained trace for ${station.id} at ${String(frame.position)} ms; missing requests may still be present.` : `Nothing is inside ${station.id} at ${String(frame.position)} ms.`}
       </p>
     );
   }
@@ -319,10 +320,10 @@ export function StationDrilldown() {
           {`utilisation ${formatPermille(metrics?.utilisation_permille ?? null)}`}
         </Badge>
         <span className="ui-tabular" data-testid="drill-live-queue">
-          {`${selectedStation.lowerBound ? "≥" : ""}queue ${String(selectedStation.queueDepth)}`}
+          {selectedStation.lowerBound ? "Queue unknown" : `queue ${String(selectedStation.queueDepth)}`}
         </span>
         <span className="ui-tabular" data-testid="drill-live-busy">
-          {`${String(selectedStation.busyServers)}/${String(selectedStation.servers)} busy`}
+          {selectedStation.passThrough ? "Pass-through" : selectedStation.lowerBound ? "Worker occupancy unknown" : `${String(selectedStation.busyServers)}/${String(selectedStation.servers)} busy`}
         </span>
         <span className="ui-tabular" data-testid="drill-live-state-at">
           {`reported at ${String(selectedStation.stateAtMs)} ms (event ${String(selectedStation.stateSequence)})`}
@@ -331,10 +332,13 @@ export function StationDrilldown() {
 
       {selectedStation.lowerBound ? (
         <p className="drill__lower" data-testid="drill-lower-bound">
-          The trace is a retained suffix, so these instant figures are lower bounds over the covered
-          window, not totals.
+          No station observation is retained at this time, so its queue and worker occupancy are unknown.
         </p>
       ) : null}
+
+      <details className="drill__queue"><summary>Queue behaviour</summary>
+        {queueExplanation(report, selectedStation).map(fact => <p key={fact}>{fact}</p>)}
+      </details>
 
       {metrics === null ? (
         <p className="drill__unavailable">This station appears in the trace but not in the station metrics.</p>

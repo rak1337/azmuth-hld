@@ -184,7 +184,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
 | Failure scenarios | Planned | Dependency outages, timeouts, retry budgets, failover and circuit breakers |
 | Traffic patterns | Planned | Bursts, spikes and uneven demand distribution |
-| Queues and backpressure | Planned | Explain queue limits, consumer throughput, dropped work and upstream overload |
+| Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | Planned | Replication lag, consistency choices, partitioning and hot keys |
 | Evidence-based design feedback | Planned | Explain constraints and improvements using actual engine results |
 
@@ -199,3 +199,5 @@ Network `arrivals` counts visits across stations; `ingress_arrivals` counts ente
 Replay never substitutes zero for missing journey timing: a retained suffix can show a reported completion without claiming its earlier path or total duration is known. Component pressure is instantaneous: occupied workers without a queue are working, while full occupancy with waiting work indicates queued pressure. Whole-run utilisation remains a separate engine metric. Missing station observations are shown as unavailable.
 
 Trace handoffs carry the Rust engine’s `parent_request` visit ID. Playback never joins an ingress or missing parent to a route by timestamp or rotation. Missing destination arrivals remain unknown instead of creating a guessed wire animation. Trace schema, types and validators are generated with `cargo run -p azmuth-hld-simulation --example export_trace_schema`, `pnpm contracts:gen` and `pnpm validators:gen`; CI checks schema drift.
+
+Queue summaries integrate actual waiting depth over model time (whole-request averages rounded down), including unchanged backlog across bucket boundaries. Requests assigned immediately to a free worker do not emit a waiting event. Inspect a component and open **Queue behaviour** for its limit, observed completion rate and rejected work. Local queueing/rejection is implemented; upstream blocking, retry and backpressure propagation remain unmodelled.

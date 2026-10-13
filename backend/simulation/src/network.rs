@@ -369,17 +369,13 @@ pub struct NetworkEngine {
     busy_servers: Vec<u32>,
     /// Per station and bucket: arrivals.
     bucket_arrivals: Vec<Vec<u64>>,
-    /// Per station and bucket: requests that joined the waiting line.
-    ///
-    /// A pass-through station never enqueues, so this is the count the derived queue depth is built
-    /// from rather than `arrivals - rejections`, which would report queueing a pass-through never has.
-    bucket_enqueues: Vec<Vec<u64>>,
     /// Per station and bucket: service completions.
     bucket_completions: Vec<Vec<u64>>,
     /// Per station and bucket: rejections.
     bucket_rejections: Vec<Vec<u64>>,
-    /// Per station and bucket: service starts.
-    bucket_starts: Vec<Vec<u64>>,
+    /// Integral of waiting depth over time, in request-milliseconds.
+    bucket_queue_ms: Vec<Vec<u64>>,
+    queue_accounted_at: Vec<u64>,
     /// Per station and bucket: server time occupied inside the bucket.
     bucket_busy_ms: Vec<Vec<u64>>,
     /// Per station and bucket: largest waiting-request count observed inside the bucket.
@@ -481,10 +477,10 @@ impl NetworkEngine {
             rejections: vec![0; station_count],
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
-            bucket_enqueues: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
             bucket_rejections: vec![vec![0; bucket_count]; station_count],
-            bucket_starts: vec![vec![0; bucket_count]; station_count],
+            bucket_queue_ms: vec![vec![0; bucket_count]; station_count],
+            queue_accounted_at: vec![0; station_count],
             bucket_busy_ms: vec![vec![0; bucket_count]; station_count],
             bucket_max_queue: vec![vec![0; bucket_count]; station_count],
             latency_samples: vec![Vec::new(); station_count],
@@ -827,6 +823,14 @@ impl NetworkEngine {
             return;
         }
 
+        // A request that can take a free worker never joins the waiting line.
+        if self.waiting[station].is_empty() {
+            if let Some(server) = self.free_server(station) {
+                self.reserve_start(station, request, server);
+                return;
+            }
+        }
+
         let full = match self.model.run.queue_capacity {
             Some(capacity) => (self.waiting[station].len() as u32) >= capacity,
             None => false,
@@ -844,14 +848,8 @@ impl NetworkEngine {
             self.emit(station, request, TraceKind::Rejection, None, None);
             return;
         }
+        self.account_queue(station);
         self.waiting[station].push_back(request);
-        if let Some(bucket) = self
-            .bucket_enqueues
-            .get_mut(station)
-            .and_then(|buckets| buckets.get_mut(index))
-        {
-            *bucket = bucket.saturating_add(1);
-        }
         self.emit(station, request, TraceKind::Enqueue, None, None);
         self.dispatch(station);
     }
@@ -894,14 +892,6 @@ impl NetworkEngine {
             .millis()
             .saturating_add(duration)
             .min(MAX_SCHEDULABLE_MS);
-        let index = self.bucket_of(self.now.millis());
-        if let Some(bucket) = self
-            .bucket_starts
-            .get_mut(station)
-            .and_then(|buckets| buckets.get_mut(index))
-        {
-            *bucket = bucket.saturating_add(1);
-        }
         if let Some(slot) = self.servers_free_at[station].get_mut(server) {
             *slot = SimTime::from_millis(end);
         }
@@ -1024,32 +1014,50 @@ impl NetworkEngine {
         );
     }
 
+    fn free_server(&self, station: usize) -> Option<usize> {
+        self.servers_free_at[station]
+            .iter()
+            .enumerate()
+            .position(|(server, free_at)| {
+                self.busy_since[station][server].is_none() && free_at.millis() <= self.now.millis()
+            })
+    }
+
+    fn reserve_start(&mut self, station: usize, request: u64, server: usize) {
+        self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
+        self.schedule(
+            self.now.millis(),
+            Scheduled::ServiceStart {
+                station,
+                request,
+                server,
+            },
+        );
+    }
+
+    fn account_queue(&mut self, station: usize) {
+        split_queue(
+            &mut self.bucket_queue_ms[station],
+            &mut self.bucket_max_queue[station],
+            self.model.run.bucket_ms,
+            self.queue_accounted_at[station],
+            self.now.millis(),
+            self.waiting[station].len() as u64,
+        );
+        self.queue_accounted_at[station] = self.now.millis();
+    }
+
     fn dispatch(&mut self, station: usize) {
         loop {
-            let Some(server) =
-                self.servers_free_at[station]
-                    .iter()
-                    .enumerate()
-                    .position(|(server, free_at)| {
-                        self.busy_since[station][server].is_none()
-                            && free_at.millis() <= self.now.millis()
-                    })
-            else {
+            let Some(server) = self.free_server(station) else {
                 return;
             };
-            let Some(request) = self.waiting[station].pop_front() else {
+            if self.waiting[station].is_empty() {
                 return;
-            };
-            // Reserve the server until the start event is processed.
-            self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
-            self.schedule(
-                self.now.millis(),
-                Scheduled::ServiceStart {
-                    station,
-                    request,
-                    server,
-                },
-            );
+            }
+            self.account_queue(station);
+            let request = self.waiting[station].pop_front().expect("waiting request");
+            self.reserve_start(station, request, server);
         }
     }
 
@@ -1173,26 +1181,25 @@ impl NetworkEngine {
             split_busy(&mut busy_by_bucket, width.max(1), started.millis(), end);
         }
 
+        let mut queue_ms = self.bucket_queue_ms[station].clone();
+        let mut queue_max = self.bucket_max_queue[station].clone();
+        split_queue(
+            &mut queue_ms,
+            &mut queue_max,
+            width,
+            self.queue_accounted_at[station],
+            covered_ms,
+            self.waiting[station].len() as u64,
+        );
         let mut buckets = Vec::with_capacity(bucket_count as usize);
-        let mut previous_depth = 0_u64;
-        let mut enqueued_before = 0_u64;
-        let mut started_before = 0_u64;
         for index in 0..bucket_count {
             let start_ms = index.saturating_mul(width);
             let end_ms = start_ms.saturating_add(width).min(covered_ms.max(start_ms));
-            let enqueued_here = self.bucket_enqueues[station][index as usize];
-            let started_here = self.bucket_starts[station][index as usize];
-            let depth = enqueued_before
-                .saturating_add(enqueued_here)
-                .saturating_sub(started_before.saturating_add(started_here));
             let span = end_ms.saturating_sub(start_ms);
             let mean = if span == 0 {
-                depth
+                0
             } else {
-                let weighted = previous_depth.saturating_mul(span).saturating_add(
-                    (depth.saturating_sub(previous_depth)).saturating_mul(span) / 2,
-                );
-                weighted / span
+                queue_ms[index as usize] / span
             };
             let busy_ms = busy_by_bucket[index as usize];
             let capacity_ms = servers.saturating_mul(span);
@@ -1201,7 +1208,7 @@ impl NetworkEngine {
                 start_ms,
                 end_ms,
                 mean_queue_depth: mean,
-                max_queue_depth: self.bucket_max_queue[station][index as usize],
+                max_queue_depth: queue_max[index as usize],
                 busy_ms,
                 capacity_ms,
                 utilisation_permille: permille(busy_ms, capacity_ms),
@@ -1209,9 +1216,6 @@ impl NetworkEngine {
                 completions: self.bucket_completions[station][index as usize],
                 rejections: self.bucket_rejections[station][index as usize],
             });
-            enqueued_before = enqueued_before.saturating_add(enqueued_here);
-            started_before = started_before.saturating_add(started_here);
-            previous_depth = depth;
         }
         buckets
     }
@@ -1250,4 +1254,27 @@ fn permille(numerator: u64, denominator: u64) -> Option<u32> {
     }
     let value = (u128::from(numerator) * 1_000) / u128::from(denominator);
     Some(u32::try_from(value).unwrap_or(u32::MAX))
+}
+
+/// Integrate a constant waiting depth across reporting bucket boundaries.
+fn split_queue(
+    area: &mut [u64],
+    maximum: &mut [u64],
+    width: u64,
+    start: u64,
+    end: u64,
+    depth: u64,
+) {
+    if width == 0 || end <= start || area.is_empty() {
+        return;
+    }
+    let mut cursor = start;
+    while cursor < end {
+        let index = ((cursor / width) as usize).min(area.len() - 1);
+        let edge = (index as u64 + 1).saturating_mul(width);
+        let until = if edge > cursor { end.min(edge) } else { end };
+        area[index] = area[index].saturating_add((until - cursor).saturating_mul(depth));
+        maximum[index] = maximum[index].max(depth);
+        cursor = until;
+    }
 }
