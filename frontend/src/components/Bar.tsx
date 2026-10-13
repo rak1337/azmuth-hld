@@ -10,7 +10,7 @@
  * drawn, and no control in this file can start a run. That stays a structural property of the reducer.
  */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { Icon, IconButton } from "@azmuth-hld/ui";
 
@@ -66,17 +66,6 @@ export function Bar({
   onLoad,
 }: BarProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
-  const transportRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const transport = transportRef.current;
-    const workspace = transport?.closest<HTMLElement>(".app");
-    if (transport === null || workspace === null || workspace === undefined) return;
-    const measure = () => workspace.style.setProperty("--simulation-dock-clearance", `${Math.ceil(transport.getBoundingClientRect().height) + 26}px`);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(transport);
-    return () => { observer.disconnect(); workspace.style.removeProperty("--simulation-dock-clearance"); };
-  }, [viewMode]);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const cancelTitle = useRef(false);
@@ -248,7 +237,7 @@ export function Bar({
       </button>
       </div> : null}
 
-      {viewMode === "simulate" && state.lens !== "flow" ? <div className="bar__row bar__row--transport" ref={transportRef}>
+      {viewMode === "simulate" && state.lens !== "flow" ? <div className="bar__row bar__row--transport">
       <div className="bar__transport">
         <IconButton
           icon={playing ? "pause" : "play"}
