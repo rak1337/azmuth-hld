@@ -301,7 +301,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   // position it asks for is tracked locally (`asked`) so a frame that runs before React has committed the
   // previous one cannot advance twice.
   useEffect(() => {
-    if (!state.playing) {
+    if (!state.playing || state.lens === "flow") {
       return;
     }
     probeRef.current.reset(positionRef.current);
@@ -340,7 +340,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     return () => {
       window.cancelAnimationFrame(frameHandle);
     };
-  }, [state.playing]);
+  }, [state.playing, state.lens]);
 
   const frameIndex = useMemo(
     () => (state.report?.result === undefined ? null : buildFrameIndex(state.report.result)),

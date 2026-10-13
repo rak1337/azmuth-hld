@@ -1,3 +1,4 @@
+import { FlowReplay } from "../sim/FlowReplay";
 import { CanvasFlow } from "./CanvasFlow";
 import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
 import { allowedRelationships } from "../graph/matrix";
@@ -100,6 +101,7 @@ export interface CanvasTraffic {
   readonly reducedMotion: boolean;
   /** Whether waiting is drawn as chip stacks. */
   readonly pressure: boolean;
+  readonly flowReplay?: boolean;
   /** The previous run's waiting count per station, or `null` when there is no baseline. */
   readonly ghost: ReadonlyMap<string, number> | null;
   /** Stations on the followed request's path, or `null` when nothing is followed. */
@@ -1299,7 +1301,8 @@ export function Canvas({
           maskStrokeWidth={1}
           ariaLabel="System map"
         /> : null}
-        {traffic === null ? null : (
+        {traffic === null ? null : <FlowReplay layout={layout} hopRoutes={hopRoutes} nodes={nodes} />}
+        {traffic === null || traffic.flowReplay ? null : (
           <TrafficCanvas
             frame={traffic.frame}
             layout={layout}

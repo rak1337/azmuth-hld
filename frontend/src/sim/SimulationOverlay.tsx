@@ -120,9 +120,9 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span className="ui-tabular">{`${String(report.network.completed)} completed`}</span>
         <span className="ui-tabular">{`${String(report.network.rejected)} rejected`}</span>
         <span className="ui-tabular">{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable · no completed requests"}</span>
-        <span className="ui-tabular" data-testid="overlay-flying">
+        {state.lens === "flow" ? <span>Request replay</span> : <span className="ui-tabular" data-testid="overlay-flying">
           {`${String(frame.particles.filter((particle) => particle.onEdge).length)} in flight`}
-        </span>
+        </span>}
         <span className="ui-tabular" data-testid="overlay-in-system">
           {`${String(frame.inSystem)} in system`}
         </span>

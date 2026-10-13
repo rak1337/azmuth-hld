@@ -39,12 +39,12 @@ export type RunPhase = "empty" | "running" | "completed" | "refused" | "unreacha
  * request, `pressure` shows waiting as chip stacks and names the binding constraint, and `levers` puts a
  * drag handle on the selected station's capacity. The lens is view state: it never reaches the engine.
  */
-export type Lens = "trace" | "pressure" | "levers";
+export type Lens = "flow" | "trace" | "pressure" | "levers";
 
 /** The lenses, in the order the bar offers them. */
 export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
-  { id: "trace", label: "Traffic", hint: "Follow one request through its hops" },
-  { id: "pressure", label: "Bottlenecks", hint: "See waiting as chip stacks, and what binds" },
+  { id: "flow", label: "Data flow", hint: "Replay a reported request with readable processing and handoffs" },
+  { id: "trace", label: "Run timeline", hint: "Follow one request through its hops" },
   { id: "levers", label: "Levers", hint: "Drag a station's capacity and watch the jam drain" },
 ];
 
@@ -158,7 +158,7 @@ export const INITIAL_SIMULATION_STATE: SimulationState = {
   timelineOpen: false,
   stale: false,
   bottleneckStationId: null,
-  lens: "trace",
+  lens: "flow",
   selectedRequest: null,
   paletteOpen: false,
   shortcutsOpen: false,

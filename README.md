@@ -15,7 +15,7 @@ Azmuth is a browser-based system-design workbench with a dark, canvas-first edit
 - **Draw directly:** click or drag components onto the canvas, connect their ports, and rename them in place.
 - **Start from an example:** explore editable reference systems for video, streaming, cloud control planes, code hosting and LLM products.
 - **Keep the canvas clear:** collapse the component library, pan, zoom, arrange and focus on a component's connections.
-- **Explore a run:** replay engine-reported traffic, inspect components and compare capacity assumptions.
+- **Explore a run:** Data flow replays a reported request through animated handoffs, processing and waiting, with a bottleneck summary and step controls. Visual handoffs are paced for readability; measured engine times stay unchanged. Run timeline provides the full run clock, and Levers lets you explore capacity assumptions.
 - **Keep your work:** explicitly save/load a graph and export PNG, SVG or Mermaid.
 
 A fresh page starts empty. Save a drawing before reloading if you want to keep it. The example architectures are educational references, not claims about a company's internal infrastructure. Simulation results describe the declared model and its assumptions, not production measurements.

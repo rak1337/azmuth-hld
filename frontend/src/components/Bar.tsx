@@ -248,7 +248,7 @@ export function Bar({
       </button>
       </div> : null}
 
-      {viewMode === "simulate" ? <div className="bar__row bar__row--transport" ref={transportRef}>
+      {viewMode === "simulate" && state.lens !== "flow" ? <div className="bar__row bar__row--transport" ref={transportRef}>
       <div className="bar__transport">
         <IconButton
           icon={playing ? "pause" : "play"}

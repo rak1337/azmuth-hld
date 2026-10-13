@@ -1,0 +1,34 @@
+import type { RequestJourney } from './frame';
+
+export interface FlowStep {
+  stationId: string;
+  toStationId: string | null;
+  kind: 'wait' | 'process' | 'transfer' | 'finish';
+  measuredMs: number;
+  timeMs: number;
+  durationMs: number;
+}
+
+/** Readable presentation of reported visits. Transfer duration is visual pacing, never model latency. */
+export function flowSteps(journey: RequestJourney): FlowStep[] {
+  const steps: FlowStep[] = [];
+  for (const [i, visit] of journey.visits.entries()) {
+    const base = { stationId: visit.stationId, toStationId: null };
+    if ((visit.waitedMs ?? 0) > 0) steps.push({ ...base, kind: 'wait', measuredMs: visit.waitedMs!, timeMs: visit.arrivalMs, durationMs: 1300 });
+    steps.push({ ...base, kind: 'process', measuredMs: visit.servedMs ?? visit.dwellMs, timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
+    const next = journey.visits[i + 1];
+    if (next) steps.push({ ...base, toStationId: next.stationId, kind: 'transfer', measuredMs: 0, timeMs: visit.serviceEndMs, durationMs: 1000 });
+  }
+  const last = journey.visits.at(-1);
+  if (last) steps.push({ stationId: last.stationId, toStationId: null, kind: 'finish', measuredMs: journey.totalMs, timeMs: last.serviceEndMs, durationMs: 1300 });
+  return steps;
+}
+
+export function flowStepAt(steps: readonly FlowStep[], elapsed: number): { index: number; progress: number } {
+  let start = 0;
+  for (const [index, step] of steps.entries()) {
+    if (elapsed < start + step.durationMs) return { index, progress: Math.max(0, (elapsed - start) / step.durationMs) };
+    start += step.durationMs;
+  }
+  return { index: Math.max(0, steps.length - 1), progress: 1 };
+}
