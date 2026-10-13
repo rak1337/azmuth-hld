@@ -82,13 +82,9 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
   return <>
     <ViewportPortal>
       <svg className="flow-replay__drawing" aria-hidden="true">
-        {frame.stations.filter(station => station.queueDepth > 0 && layout[station.id]).map(station => {
-          const point = layout[station.id]!;
-          return <text key={station.id} className="flow-replay__queue" x={point.x + NODE_WIDTH / 2} y={point.y + NODE_HEIGHT + 18} textAnchor="middle">{station.queueDepth} waiting</text>;
-        })}
-        {at ? <rect className={`flow-replay__halo flow-replay__halo--${step.kind}`} x={at.x - 6} y={at.y - 6} width={NODE_WIDTH + 12} height={NODE_HEIGHT + 12} rx="18" /> : null}
+        {at ? <rect className={`flow-replay__halo flow-replay__halo--${step.kind}`} x={at.x + 2} y={at.y + 2} width={NODE_WIDTH - 4} height={NODE_HEIGHT - 4} rx="18" /> : null}
         {route.length > 0 ? <><polyline className="flow-replay__wire" points={route.map(p => `${p.x},${p.y}`).join(' ')} />{dot ? <circle className="flow-replay__packet" cx={dot.x} cy={dot.y} r="7" /> : null}</> : null}
-        {at ? <text className="flow-replay__node-label" x={at.x + NODE_WIDTH / 2} y={at.y - 16} textAnchor="middle">{step.kind === 'wait' ? 'Waiting' : step.kind === 'transfer' ? 'Sending' : step.kind === 'finish' ? 'Finished' : 'Processing'}</text> : null}
+
       </svg>
     </ViewportPortal>
     {createPortal(<section className="flow-replay" aria-label="Request replay controls" data-testid="flow-replay">

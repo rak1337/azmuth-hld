@@ -175,7 +175,7 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
         </div>
       </div>
       <div className="graph-node__summary">
-        <span className="graph-node__detail" title={data.badge ?? undefined}>{data.badge ?? ""}</span>
+        <span className={`graph-node__detail${live && live.queueDepth > 0 ? " graph-node__detail--queue" : ""}`} title={data.badge ?? undefined}>{live && live.queueDepth > 0 ? `${live.lowerBound ? "≥ " : ""}${live.queueDepth} waiting` : data.badge ?? ""}</span>
         {live === undefined ? ((data.lint ?? []).length === 0 ? null :
           <span className="graph-node__check" title={(data.lint ?? []).join("\n")} aria-label="Design checks available"><Icon name="alert" size={13} /></span>) : (
           <span className="graph-node__live ui-tabular" data-band={live.band} title={bottleneck ? "Most utilised station in this run" : "Busy servers at the playhead"}>
