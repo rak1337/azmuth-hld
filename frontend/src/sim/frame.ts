@@ -79,6 +79,7 @@ export interface FrameParticle {
 
 /** One station's frame state, derived from the trace's own fields. */
 export interface FrameStation {
+  readonly passThrough?: boolean;
   readonly id: string;
   /** Station index in the derived model. */
   readonly index: number;
@@ -953,6 +954,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
     const last = recordAtOrBefore(index.stationRecords[index_] ?? [], position);
     stations.push({
       id: station.id,
+      passThrough: station.role === "pass_through",
       index: index_,
       queueDepth: last?.queueDepth ?? 0,
       busyServers: last?.busyServers ?? 0,

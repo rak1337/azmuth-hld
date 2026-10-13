@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import recorded from './fixtures/routing-lineage.json';
-import { buildFrameIndex, journeyOf } from './frame';
+import { buildFrame, buildFrameIndex, journeyOf } from './frame';
 import type { SimulationReport } from './types';
 import validateTraceEvent from '../graph/generated/traceEvent';
 const report = recorded.result as unknown as SimulationReport;
@@ -25,6 +25,11 @@ describe('engine-reported routing lineage', () => {
     expect(journeyOf(index, arrival.request)?.complete).toBe(false);
     const legacy = buildFrameIndex({ ...report, trace: report.trace.map(event => { const copy = { ...event }; delete copy.parent_request; return copy; }) });
     expect(legacy.hops).toEqual([]);
+  });
+  it('identifies traffic sources as pass-through instead of presenting worker capacity', () => {
+    const frame = buildFrame(buildFrameIndex(report), report.covered_ms);
+    expect(frame.stations.find(station => station.id === 'cdn')?.passThrough).toBe(true);
+    expect(frame.stations.find(station => station.id === 'api')?.passThrough).toBe(false);
   });
   it('validates the real trace against the Rust-generated schema and rejects invalid parent types', () => {
     expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
