@@ -103,7 +103,7 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
         <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1}>Next</button>
         <select aria-label="Flow replay pace" value={pace} onChange={event => setPace(Number(event.target.value))}><option value={0.5}>Slow</option><option value={1}>Normal</option><option value={2}>Fast</option></select>
       </div>
-      <small>Readable replay of one reported request. Handoff motion is illustrative; measured times stay unchanged.</small>
+      <details className="flow-replay__explanation"><summary>About this replay</summary><small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small></details>
       {bottleneck ? <div className="flow-replay__bottleneck">Bottleneck: {name(bottleneck.station_id)} · {bottleneck.utilisation_permille === null ? 'utilisation unavailable' : `${(bottleneck.utilisation_permille / 10).toFixed(1)}% utilisation`}</div> : null}
     </Panel>
   </>;

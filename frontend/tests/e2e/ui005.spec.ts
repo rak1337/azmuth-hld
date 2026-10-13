@@ -201,7 +201,7 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
     await page.keyboard.press("f");
     await expect(page.getByTestId("ribbon")).toBeVisible();
     await seekPlayback(page, 0);
-    await page.getByTestId("transport-speed-0.5").click();
+    await page.getByLabel("Playback speed").selectOption("0.5");
     await page.getByTestId("transport-play").click();
 
     // Criterion 3: at 0.5x the ribbon says it is following and how long a hop is held.
@@ -239,7 +239,7 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
   test("keeps the whole speed range, including the packet's 0.05x", async ({ page }) => {
     await loadExampleAndRun(page);
     for (const speed of ["0.05", "0.1", "0.25", "0.5", "1", "2", "4", "8"]) {
-      await expect(page.getByTestId(`transport-speed-${speed}`)).toBeVisible();
+      await expect(page.getByLabel("Playback speed").locator(`option[value="${speed}"]`)).toHaveCount(1);
     }
   });
 });
@@ -399,7 +399,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-speed-" + speed).click();
+      await page.getByLabel("Playback speed").selectOption(speed);
       await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
       await page.getByTestId("transport-play").click();

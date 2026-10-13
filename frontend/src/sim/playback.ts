@@ -44,7 +44,7 @@ export type Lens = "flow" | "trace" | "pressure" | "levers";
 /** The lenses, in the order the bar offers them. */
 export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
   { id: "flow", label: "Data flow", hint: "Replay a reported request with readable processing and handoffs" },
-  { id: "trace", label: "Run timeline", hint: "Follow one request through its hops" },
+  { id: "trace", label: "Full run", hint: "Replay all traffic in measured simulation time; scrub to inspect queues and busy servers" },
   { id: "levers", label: "Levers", hint: "Drag a station's capacity and watch the jam drain" },
 ];
 

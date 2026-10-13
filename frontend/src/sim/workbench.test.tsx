@@ -87,6 +87,7 @@ async function loadExample(): Promise<void> {
   fireEvent.click(screen.getByTestId("load-example"));
   fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
   fireEvent.click(screen.getByTestId("view-simulate"));
+  fireEvent.click(screen.getByTestId("lens-trace"));
   await waitFor(() => {
     expect(screen.getByText("8 components")).toBeInTheDocument();
   });
@@ -131,6 +132,7 @@ describe("the empty state", () => {
   it("is a genuine empty state with a run affordance, and runs nothing", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("view-simulate"));
+  fireEvent.click(screen.getByTestId("lens-trace"));
     // Criterion 10: an empty document is not a paragraph about future work.
     expect(screen.getByRole("heading", { name: "Choose a system to simulate." })).toBeInTheDocument();
     expect(screen.getByTestId("run-simulation")).toBeDisabled();
@@ -251,7 +253,7 @@ describe("playback is UI state", () => {
     fireEvent.click(screen.getByTestId("transport-step-back"));
     fireEvent.click(screen.getByTestId("transport-play"));
     fireEvent.click(screen.getByTestId("transport-play"));
-    fireEvent.click(screen.getByTestId("transport-speed-8"));
+    fireEvent.change(screen.getByLabelText("Playback speed"), { target: { value: "8" } });
     fireEvent.click(screen.getByTestId("transport-loop"));
     fireEvent.click(screen.getByTestId("transport-next-saturation"));
     openTimeline();
@@ -348,6 +350,7 @@ describe("live re-run", () => {
   it("stops offering a run while the document has no components", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("view-simulate"));
+  fireEvent.click(screen.getByTestId("lens-trace"));
     // The document is empty, so the run affordance exists but the surface never ran anything.
     expect(simulateCalls.length).toBe(0);
     expect(screen.getByTestId("run-simulation")).toBeDisabled();
@@ -496,6 +499,7 @@ describe("simulation entry and actions", () => {
   it("opens examples from an empty Simulate canvas and keeps the loaded graph in Simulate", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("view-simulate"));
+  fireEvent.click(screen.getByTestId("lens-trace"));
     expect(screen.queryByTestId("sim-overlay")).toBeNull();
     fireEvent.click(screen.getByTestId("load-example"));
     expect(screen.getByTestId("component-library")).toBeVisible();

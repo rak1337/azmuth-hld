@@ -369,7 +369,7 @@ test.describe("the frame rate is measured, not assumed", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-speed-" + speed).click();
+      await page.getByLabel("Playback speed").selectOption(speed);
       await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 

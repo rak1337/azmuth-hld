@@ -1018,6 +1018,7 @@ export function Canvas({
             <Icon name="chevronDown" size={13} />
           </summary>
           <div className="canvas-actions__panel" id="canvas-actions-panel" role="group" aria-label="Canvas actions">
+            {traffic?.flowReplay ? <Button icon="plus" onClick={onOpenPalette}>Components and examples</Button> : null}
       {needsReadingView() && presentedNodeId === null ? <>
         <Button size="sm" onClick={applyReadingView}>Read from start</Button>
         <Button size="sm" onClick={onExploreComponents}>Explore components</Button>
@@ -1044,7 +1045,7 @@ export function Canvas({
           </div>
         </details>
       )}
-      <Button icon="plus" onClick={onOpenPalette}>Add component</Button>
+      {traffic?.flowReplay ? null : <Button icon="plus" onClick={onOpenPalette}>Add component</Button>}
       <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
 
       </div> : null}

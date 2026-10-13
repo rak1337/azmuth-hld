@@ -338,24 +338,15 @@ export function Bar({
           : `covered ${String(covered)} ms · ${String(traceLength)} events${report.truncation.truncated ? " (truncated)" : ""}`}
       </span>
 
-      <fieldset className="bar__speeds" disabled={!playable}>
-        <legend className="ui-visually-hidden">Speed</legend>
-        {PLAYBACK_SPEEDS.map((speed) => (
-          <button
-            key={speed}
-            type="button"
-            className="bar__speed"
-            aria-pressed={state.speed === speed}
-            data-testid={`transport-speed-${String(speed)}`}
-            disabled={!playable}
-            onClick={() => {
-              setSpeed(speed);
-            }}
-          >
-            {`${String(speed)}\u00d7`}
-          </button>
-        ))}
-      </fieldset>
+      <label className="bar__speed-select">
+        <span className="ui-visually-hidden">Playback speed</span>
+        <select data-testid="transport-speed" aria-label="Playback speed" value={state.speed} disabled={!playable} onChange={event => {
+          const speed = PLAYBACK_SPEEDS.find(value => String(value) === event.target.value);
+          if (speed !== undefined) setSpeed(speed);
+        }}>
+          {PLAYBACK_SPEEDS.map(speed => <option key={speed} value={speed}>{speed}× speed</option>)}
+        </select>
+      </label>
 
       <span className="bar__follow ui-tabular" data-testid="bar-follow">
         {/*
@@ -365,7 +356,7 @@ export function Bar({
          */}
         {selectedRequest === null
           ? playable
-            ? "no request followed · press T, F or X to follow one"
+            ? "All traffic in measured time · scrub to inspect queues"
             : "no request followed"
           : `following #${String(selectedRequest)}${ribbon === null ? "" : ` · ${String(ribbon.totalMs)} ms`}`}
       </span>

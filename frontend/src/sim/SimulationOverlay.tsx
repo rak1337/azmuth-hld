@@ -111,6 +111,23 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
   const stationId = bottleneck?.station_id;
   const station = document?.nodes.find(node => node.id === stationId)?.label ?? stationId ?? "none";
 
+  if (state.lens === "flow") return (
+    <div className="sim-overlay sim-overlay--live" data-testid="sim-overlay" data-phase="completed">
+      <div className="sim-overlay__strip" role="status">
+        <Badge tone="ok" dot>{`${String(report.network.completed)} completed`}</Badge>
+        {report.network.rejected > 0 ? <Badge tone="warn">{`${String(report.network.rejected)} rejected`}</Badge> : null}
+        <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
+        <span>One request replay</span>
+        <details className="sim-run-details"><summary>Run details</summary><div>
+          <p>Run {runCount} · {report.network.rejected} rejected</p>
+          <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.inSystem} in system</p>
+          <p>Bottleneck: {station}</p>
+          {report.truncation.truncated ? <p>Trace truncated: {report.truncation.kept} retained events.</p> : null}
+        </div></details>
+      </div>
+    </div>
+  );
+
   return (
     <div className="sim-overlay sim-overlay--live" data-testid="sim-overlay" data-phase="completed">
       <div className="sim-overlay__strip" role="status">
@@ -120,9 +137,9 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span className="ui-tabular">{`${String(report.network.completed)} completed`}</span>
         <span className="ui-tabular">{`${String(report.network.rejected)} rejected`}</span>
         <span className="ui-tabular">{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable · no completed requests"}</span>
-        {state.lens === "flow" ? <span>Request replay</span> : <span className="ui-tabular" data-testid="overlay-flying">
+        <span className="ui-tabular" data-testid="overlay-flying">
           {`${String(frame.particles.filter((particle) => particle.onEdge).length)} in flight`}
-        </span>}
+        </span>
         <span className="ui-tabular" data-testid="overlay-in-system">
           {`${String(frame.inSystem)} in system`}
         </span>

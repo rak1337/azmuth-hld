@@ -86,8 +86,8 @@ test.describe("a run becomes something watchable", () => {
     await page.getByTestId("transport-play").click();
     await page.getByTestId("transport-step").click();
     await page.getByTestId("transport-step-back").click();
-    await page.getByTestId("transport-speed-8").click();
-    await page.getByTestId("transport-speed-1").click();
+    await page.getByLabel("Playback speed").selectOption("8");
+    await page.getByLabel("Playback speed").selectOption("1");
     await page.getByTestId("transport-loop").click();
     await page.getByTestId("transport-next-saturation").click();
     await seekPlayback(page, 120);
@@ -201,7 +201,7 @@ test.describe("a run becomes something watchable", () => {
       if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
         await page.getByTestId("transport-play").click();
       }
-      await page.getByTestId("transport-speed-" + speed).click();
+      await page.getByLabel("Playback speed").selectOption(speed);
       await seekPlayback(page, 0);
       await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
