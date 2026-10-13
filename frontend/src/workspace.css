@@ -361,3 +361,7 @@
   .app[data-view="simulate"] .canvas-toolbar > .ui-button { display:none; }
   .app[data-view="simulate"] .bar__row--transport { padding-left:150px; height:96px; flex-wrap:wrap; }
 }
+.workload-controls { display:grid; gap:10px; margin:12px 0; padding:12px; border:1px solid var(--color-border); border-radius:10px; }
+.workload-controls label { display:grid; grid-template-columns:110px minmax(0,1fr); align-items:center; gap:10px; font-size:12px; }
+.workload-controls input,.workload-controls select { width:100%; min-width:0; padding:7px; border:1px solid var(--color-border-strong); border-radius:6px; background:var(--color-canvas); color:var(--color-text); font:inherit; }
+.workload-controls p { font-size:12px; color:var(--color-text-muted); margin:0; line-height:1.5; }

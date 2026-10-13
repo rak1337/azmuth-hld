@@ -62,6 +62,7 @@ import {
 } from "./playback";
 import {
   buildRunRequest,
+  workloadGraph,
   defaultRunSettings,
   settingsEqual,
   toCapacityRunInputs,
@@ -456,9 +457,10 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
    * own — and the analysis budgets the sweep ships with. A refusal and an unreachable service are kept
    * apart from a report exactly as the run is.
    */
+  const sweepKey = useMemo(() => JSON.stringify([document.revision, settings]), [document.revision, settings]);
   const runSweep = useCallback(() => {
     const request = {
-      graph: document,
+      graph: workloadGraph(document, settings),
       run: toCapacityRunInputs(settings),
       sweep: sweepOf(DEFAULT_CAPACITY_SETTINGS),
       analysis: analysisOf(DEFAULT_CAPACITY_SETTINGS),
@@ -469,7 +471,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     setSweep((current) => ({ ...current, phase: "running" }));
     void capacity(request, controller.signal).then((attempt) => {
       if (attempt.outcome === "completed") {
-        setSweep({ phase: "completed", report: attempt.report, revision: attempt.report.revision });
+        setSweep({ phase: "completed", report: attempt.report, revision: sweepKey });
         return;
       }
       if (attempt.outcome === "unreachable") {
@@ -478,7 +480,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       }
       setSweep({ phase: "refused", report: null, revision: "" });
     });
-  }, [document, settings]);
+  }, [document, settings, sweepKey]);
 
   // One sweep per document revision, and only while a lens that reads it is showing. The capacity
   // response names the binding station and what would not help; without it the Pressure sentence falls
@@ -488,7 +490,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     if (!sweepWanted || state.phase !== "completed" || report === null) {
       return;
     }
-    if (sweep.phase === "running" || sweep.revision === document.revision) {
+    if (sweep.phase === "running" || sweep.revision === sweepKey) {
       return;
     }
     const handle = window.setTimeout(() => {
@@ -497,7 +499,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     return () => {
       window.clearTimeout(handle);
     };
-  }, [document.revision, report, runSweep, state.phase, sweep.phase, sweep.revision, sweepWanted]);
+  }, [document.revision, report, runSweep, state.phase, sweep.phase, sweep.revision, sweepWanted, sweepKey]);
 
   /**
    * Follows one request: the canvas fades to its path, the ribbon is drawn from its journey, and at a

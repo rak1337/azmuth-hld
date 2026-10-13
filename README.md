@@ -173,3 +173,20 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 ## License
 
 [Apache 2.0](LICENSE). The frontend-design skill retains its upstream license; the Vercel skill is attributed to its source.
+
+## System-design enhancement tracker
+
+| Enhancement | Status | Next deliverable |
+| --- | --- | --- |
+| Distinct request paths | In progress: isolated paths implemented | Saved workloads and a concurrent traffic mix |
+| Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
+| Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
+| Failure scenarios | Planned | Dependency outages, timeouts, retry budgets, failover and circuit breakers |
+| Traffic patterns | Planned | Bursts, spikes and uneven demand distribution |
+| Queues and backpressure | Planned | Explain queue limits, consumer throughput, dropped work and upstream overload |
+| Storage trade-offs | Planned | Replication lag, consistency choices, partitioning and hot keys |
+| Evidence-based design feedback | Planned | Explain constraints and improvements using actual engine results |
+
+Implementation order: request paths, branching/cache behaviour, network behaviour, then failures. Existing queue and capacity controls remain available; their presence does not imply the richer behaviour above is implemented.
+
+In Simulate → Settings → Workload path, choose **One wired path**, select its entry and destination, and name the workload. Each run and capacity sweep studies the shortest directed path in the existing wiring, using that workload’s arrival interval. It excludes other branches without editing the drawing. Deleted or unreachable paths are refused rather than silently falling back to the whole system. Saved profiles, user-selected alternate paths and simultaneous workload mixes remain pending.

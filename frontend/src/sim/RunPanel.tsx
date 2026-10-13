@@ -12,6 +12,7 @@
  * from the previous run. No recommendation appears that cannot be traced to a reported metric.
  */
 
+import { declaredPath } from "../graph/declaredPath";
 import { useMemo, useState } from "react";
 
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
@@ -21,7 +22,7 @@ import type { Graph } from "@azmuth-hld/contracts";
 import { CapacityPanel, DEFAULT_CAPACITY_SETTINGS, type CapacitySettings } from "./CapacityPanel";
 import { engineBottleneck } from "./frame";
 import { bottleneckMetric, useSimulation } from "./SimulationProvider";
-import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, toCapacityRunInputs } from "./runInputs";
+import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, workloadGraph, toCapacityRunInputs } from "./runInputs";
 import type { SimulationReport } from "./types";
 
 /** One editable numeric run input. */
@@ -143,6 +144,7 @@ export function RunPanel({ document }: RunPanelProps) {
    * sweep is judged against, unless the user changes them and re-runs.
    */
   const capacityRunInputs = useMemo(() => toCapacityRunInputs(settings), [settings]);
+  const studyGraph = useMemo(() => workloadGraph(document, settings), [document, settings]);
   const provenance = inputProvenance(document, settings);
   const derivedIngress = provenance["ingress"];
   const derivedIngressIds = report?.model.ingress.map((index) => report.model.stations[index]?.id ?? "") ?? [];
@@ -174,11 +176,26 @@ export function RunPanel({ document }: RunPanelProps) {
 
       {state.stale ? (
         <p className="sim-panel__stale" data-testid="run-stale">
-          The document changed; the figures below are from the previous run until the new one answers.
+          Inputs or drawing changed; these figures are from the previous run until the new one answers.
         </p>
       ) : null}
 
       {report === null ? null : <BottleneckCallout report={report} />}
+
+      <fieldset className="workload-controls">
+        <legend>Workload path</legend>
+        <label>Workload name<input aria-label="Workload name" value={settings.id} maxLength={80} onChange={event => updateSettings({ id: event.target.value })} /></label>
+        <label>Study<select aria-label="Workload study" value={settings.pathTarget ? "path" : "system"} onChange={event => {
+          if (event.target.value === "system") updateSettings({ pathSource: undefined, pathTarget: undefined });
+          else { const source = document.nodes[0]?.id; updateSettings({ pathSource: source, pathTarget: source }); }
+        }}><option value="system">Entire system</option><option value="path">One wired path</option></select></label>
+        {settings.pathTarget ? <>
+          <label>Entry<select aria-label="Workload entry" value={settings.pathSource ?? ""} onChange={event => updateSettings({ pathSource: event.target.value, pathTarget: event.target.value })}>{document.nodes.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
+          <label>Destination<select aria-label="Workload destination" value={settings.pathTarget} onChange={event => updateSettings({ pathTarget: event.target.value })}>{document.nodes.filter(node => declaredPath(document.nodes, document.edges, settings.pathSource ?? "", node.id) !== null).map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
+          {declaredPath(document.nodes, document.edges, settings.pathSource ?? "", settings.pathTarget) === null ? <p role="alert">This path no longer exists. Choose a valid entry and destination before running.</p> : null}
+          <p>Isolated path study: traffic follows the shortest existing wired path. Other branches are excluded from this run; your drawing stays unchanged. Arrival interval applies to this workload.</p>
+        </> : null}
+      </fieldset>
 
       <div className="sim-panel__grid" data-testid="run-inputs">
         <NumberField
@@ -452,7 +469,7 @@ export function RunPanel({ document }: RunPanelProps) {
       <details className="capacity-shell" data-testid="capacity-shell">
         <summary className="sim-panel__subtitle">Load sweep and capacity</summary>
         <CapacityPanel
-          document={document}
+          document={studyGraph}
           runInputs={capacityRunInputs}
           settings={capacitySettings}
           onSettings={setCapacitySettings}

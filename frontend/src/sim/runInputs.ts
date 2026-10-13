@@ -16,6 +16,7 @@
 import type { Graph, NodeKind } from "@azmuth-hld/contracts";
 
 import type { CapacityRunInputs } from "./capacityTypes";
+import { declaredPath } from "../graph/declaredPath";
 import { derivedIngress } from "./frame";
 import type { RunInputs, SimulateRequest } from "./types";
 
@@ -68,6 +69,8 @@ export const SERVICE_KINDS = Object.keys(DEFAULT_SERVICE_MS) as readonly NodeKin
 /** The run controls the panel edits. Every field is a number the engine's `RunInputs` carries. */
 export interface RunSettings {
   readonly id: string;
+  readonly pathSource?: string;
+  readonly pathTarget?: string;
   readonly seed: number;
   readonly durationMs: number;
   readonly arrivalIntervalMs: number;
@@ -139,8 +142,8 @@ export function declaredServers(graph: Graph, nodeId: string): number | null {
  * time is an assumption of the run, and the panel says so.
  */
 export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<Record<string, SourcedInput<unknown>>> {
-  const ingress = derivedIngress(graph);
-  const explicit = settings.ingress.length > 0;
+  const ingress = derivedIngress(workloadGraph(graph, settings));
+  const explicit = settings.ingress.length > 0 || Boolean(settings.pathTarget);
   return {
     id: { value: settings.id, source: { kind: "assumption", detail: "a label this run is traced by" } },
     seed: {
@@ -173,7 +176,7 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       source: { kind: "default", detail: "the engine's default is an unbounded queue; the document declares none" },
     },
     ingress: {
-      value: explicit ? settings.ingress : ingress,
+      value: settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress,
       source: explicit
         ? { kind: "assumption", detail: "this run names its ingress instead of deriving it" }
         : { kind: "document", detail: "derived from the components no relationship targets" },
@@ -231,7 +234,7 @@ export function toRunInputs(settings: RunSettings): RunInputs {
       .map(([kind, ms]) => [kind, ms] as const),
     jitter_ms: settings.jitterMs,
     queue_capacity: settings.queueCapacity,
-    ingress: [...settings.ingress],
+    ingress: settings.pathTarget ? [settings.pathSource ?? ""] : [...settings.ingress],
     bucket_ms: settings.bucketMs,
     max_hops: settings.maxHops,
     max_events: settings.maxEvents,
@@ -267,15 +270,26 @@ export function toCapacityRunInputs(settings: RunSettings): CapacityRunInputs {
   };
 }
 
+/** An isolated study uses existing wiring only and never changes the saved drawing. */
+export function workloadGraph(graph: Graph, settings: RunSettings): Graph {
+  if (!settings.pathTarget) return graph;
+  const path = declaredPath(graph.nodes, graph.edges, settings.pathSource ?? "", settings.pathTarget);
+  const ids = new Set(path?.nodeIds ?? []);
+  // An invalid/deleted path becomes an empty model and is refused by the engine, never a full-system fallback.
+  return { ...graph, nodes: graph.nodes.filter(node => ids.has(node.id)), edges: [...(path?.edges ?? [])] };
+}
+
 /** Builds one request body from a document and the run settings. */
 export function buildRunRequest(graph: Graph, settings: RunSettings): SimulateRequest {
-  return { graph, run: toRunInputs(settings) };
+  return { graph: workloadGraph(graph, settings), run: toRunInputs(settings) };
 }
 
 /** Reports whether two settings would produce the same request body. */
 export function settingsEqual(left: RunSettings, right: RunSettings): boolean {
   return (
     left.id === right.id &&
+    left.pathSource === right.pathSource &&
+    left.pathTarget === right.pathTarget &&
     left.seed === right.seed &&
     left.durationMs === right.durationMs &&
     left.arrivalIntervalMs === right.arrivalIntervalMs &&

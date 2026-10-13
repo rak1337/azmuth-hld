@@ -23,7 +23,7 @@ import { failureText, useSimulation } from "./SimulationProvider";
 
 /** The overlay. */
 export function SimulationOverlay({ document }: { readonly document?: Graph }) {
-  const { state, frame, report, runNow, playable, runCount, bottleneck } = useSimulation();
+  const { state, frame, report, runNow, playable, runCount, bottleneck, settings } = useSimulation();
 
   if (state.phase === "empty" || (state.phase === "running" && report === null)) {
     return (
@@ -113,6 +113,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
   return (
     <div className="sim-overlay sim-overlay--live" data-testid="sim-overlay" data-phase="completed">
       <div className="sim-overlay__strip" role="status">
+        {settings.pathTarget ? <span title="Isolated wired path study">{settings.id}</span> : null}
         <span data-testid="overlay-run-badge"><Badge tone="ok" dot>{`${String(report.network.completed)} completed`}</Badge></span>
         {report.network.rejected > 0 ? <Badge tone="warn">{`${String(report.network.rejected)} rejected`}</Badge> : null}
         <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
