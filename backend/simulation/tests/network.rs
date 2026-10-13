@@ -1082,3 +1082,76 @@ fn a_cyclic_route_ends_at_the_declared_hop_bound_rather_than_running_forever() {
     assert!(report.network.conservation_holds(), "{:?}", report.network);
     assert_eq!(report.network.completed, report.network.truncated_journeys);
 }
+
+#[test]
+fn routed_arrivals_report_their_parent_even_beside_same_time_ingress() {
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["cdn".to_owned(), "api".to_owned()];
+    inputs.duration_ms = 40;
+    let report = example_report(inputs);
+    let simultaneous: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| {
+            event.kind == TraceKind::Arrival && event.station_id == "api" && event.time_ms == 0
+        })
+        .collect();
+    assert_eq!(simultaneous.len(), 2);
+    assert_eq!(
+        simultaneous
+            .iter()
+            .filter(|event| event.parent_request.is_none())
+            .count(),
+        1
+    );
+    assert_eq!(
+        simultaneous
+            .iter()
+            .filter(|event| event.parent_request.is_some())
+            .count(),
+        1
+    );
+    for arrival in report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::Arrival)
+    {
+        if let Some(parent) = arrival.parent_request {
+            assert!(parent < arrival.request);
+            let route = report
+                .trace
+                .iter()
+                .find(|event| event.kind == TraceKind::Route && event.request == parent)
+                .expect("parent route is retained");
+            assert_eq!(route.time_ms, arrival.time_ms);
+        }
+    }
+}
+
+#[test]
+fn simultaneous_arrivals_and_completions_never_double_book_a_worker() {
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["svc".to_owned()];
+    inputs.arrival_interval_ms = 10;
+    inputs.service_ms = vec![(NodeKind::Service, 20), (NodeKind::Database, 1)];
+    let network = from_graph(
+        graph(nodes, vec![edge("svc", Relationship::ReadsFrom, "db")]),
+        inputs,
+    )
+    .expect("model builds");
+    let report = NetworkEngine::new(network).expect("engine builds").run();
+    assert!(report.network.conservation_holds());
+    assert!(report.trace.iter().all(|event| event.busy_servers <= 1));
+    let svc = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "svc")
+        .unwrap();
+    assert_eq!(svc.completed, 50);
+    assert_eq!(svc.busy_ms, 1_000);
+    assert_eq!(svc.utilisation_permille, Some(1_000));
+}

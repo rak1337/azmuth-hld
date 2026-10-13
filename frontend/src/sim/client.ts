@@ -1,3 +1,4 @@
+import validateTraceEvent from "../graph/generated/traceEvent";
 import { engineFetch } from "../engine/transport";
 /**
  * Client for the simulation boundary.
@@ -42,6 +43,7 @@ function readResponse(value: unknown): SimulationResponse | null {
   if (candidate.outcome !== "completed" && candidate.outcome !== "refused" && candidate.outcome !== "unparseable") {
     return null;
   }
+  if (candidate.outcome === "completed" && (!candidate.result || !Array.isArray(candidate.result.trace) || !candidate.result.trace.every(event => validateTraceEvent(event)))) return null;
   return candidate as SimulationResponse;
 }
 

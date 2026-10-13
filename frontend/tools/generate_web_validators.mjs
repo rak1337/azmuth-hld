@@ -14,13 +14,14 @@ if (process.argv.slice(2).some((arg) => arg !== "--check")) throw new Error("Onl
 const output = resolve(root, "frontend/src/graph/generated");
 const artifacts = new Map();
 for (const [name, filename, type, allErrors] of [
+  ["traceEvent", "simulation-trace-0.1.0.schema.json", "TraceEvent", false],
   ["graph", "system-graph-0.3.0.schema.json", "Graph", true],
   ["report", "validation-report-0.1.0.schema.json", "ValidationReport", false],
 ]) {
   const schema = JSON.parse(await readFile(resolve(root, "shared/contracts/schema", filename), "utf8"));
   const ajv = new Ajv2020({ strict: false, ...(allErrors ? { allErrors: true } : {}), code: { source: true, esm: true } });
-  if (name === "graph") {
-    for (const format of ["uint8", "uint16", "uint32", "uint64", "int8", "int16", "int32", "int64"]) {
+  if (name === "graph" || name === "traceEvent") {
+    for (const format of ["uint", "uint8", "uint16", "uint32", "uint64", "int8", "int16", "int32", "int64"]) {
       ajv.addFormat(format, true);
     }
   }
@@ -33,7 +34,7 @@ for (const [name, filename, type, allErrors] of [
   if (/\brequire\s*\(/.test(code)) throw new Error("Unmapped standalone runtime helper");
   artifacts.set(`${name}.js`, header + code + "\n");
   artifacts.set(`${name}.d.ts`, header + `import type { ValidateFunction } from "ajv";\nimport type { ${type} } from "@azmuth-hld/contracts";\ndeclare const validate: ValidateFunction<${type}>;\nexport default validate;\n`);
-  if (name === "graph") artifacts.set("metadata.ts", header + `export const graphSchemaTitle = ${JSON.stringify(schema.title ?? "Graph")};\n`);
+  if (name === "graph" || name === "traceEvent") artifacts.set("metadata.ts", header + `export const graphSchemaTitle = ${JSON.stringify(schema.title ?? "Graph")};\n`);
 }
 if (!check) await mkdir(output, { recursive: true });
 for (const [filename, content] of artifacts) {

@@ -134,6 +134,7 @@ export interface TimelineItem {
 
 /** The whole surface state at one playback position. */
 export interface SimulationFrame {
+  readonly inventoryKnown?: boolean;
   readonly position: PlaybackPosition;
   readonly coveredMs: number;
   readonly bucketWidthMs: number;
@@ -210,6 +211,7 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
+  readonly unmatchedRoutes: readonly { startMs: number }[];
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
   readonly trace: readonly TraceEvent[];
@@ -322,7 +324,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
     }
   }
   const segment = low > 0 ? (segments[low - 1] ?? null) : null;
-  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs)) {
+  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs)) {
     return null;
   }
   return segment;
@@ -335,6 +337,7 @@ export interface VisitEvents {
   readonly firstObservedMs: number;
   readonly lastObservedMs: number;
   readonly rejectionMs: number | null;
+  readonly parentRequest: number | null | undefined;
   readonly arrivalMs: number | null;
   readonly serviceStartMs: number | null;
   readonly serviceEndMs: number | null;
@@ -455,25 +458,12 @@ export function derivedIngress(document: Graph): readonly NodeId[] {
 /**
  * Builds every derived structure one report needs.
  *
- * Hop reconstruction is the one genuinely subtle piece of this module, because the trace does not carry a
- * parent link and the engine interleaves. Its protocol, read from `NetworkEngine`:
+ * Routing emits a source `route` and schedules the destination's `arrival` under a new visit ID.
+ * Other events can interleave at the same timestamp, so adjacency and timing do not prove lineage.
  *
- * - Routing a completion emits a `route` event at the source and then schedules the destination's
- *   `arrival` at the same instant of simulated time, **under a newly allocated request identity**.
- * - Events in between are possible: dispatching the next waiting request at the source emits its
- *   `service_start` before the scheduled arrival runs, and other stations' events can be scheduled
- *   earlier in the same millisecond. A route is therefore *not* matched by adjacency in the trace.
- * - Identity is allocated once, monotonically, from one counter. So an `arrival` for an identity never
- *   seen before is the birth of a request: an ingress arrival if no route is outstanding, and otherwise
- *   the destination of the route that created it.
- *
- * That last rule is what this walk uses, with the model's own equal-split rotation as a check: a pending
- * route is matched to the first later arrival that (a) carries an identity the trace has not shown
- * before and (b) lands on the successor that route's rotation position names. Matching on both keeps the
- * reconstruction exact even when the two events are separated by another station's traffic.
- *
- * A route whose destination arrival the retained trace does not hold is kept as an open hop ending at
- * the observation boundary, so a request in flight at the boundary is drawn rather than dropped.
+ * Explicit `parent_request` IDs join destination arrivals to their source route events. Ingress
+ * arrivals have no parent. Missing source/destination records remain unknown, including retained
+ * suffixes and legacy traces; neither successor rotation nor timestamp coincidence is lineage.
  */
 export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const trace = report.trace;
@@ -520,15 +510,11 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       // A request returning to a station it has already been seen at is a cycle, not a new leg.
       return;
     }
-    const match = pending.findIndex((candidate) => {
-      const successors = stationAt(report, candidate.fromIndex)?.successors ?? [];
-      if (successors.length === 0) {
-        return false;
-      }
-      return successors[candidate.routeOrdinal % successors.length] === event.station;
-    });
+    // Match the explicit engine lineage. Ingress and legacy arrivals without a parent are never
+    // guessed into a pending route, even when timestamps and destinations happen to coincide.
+    const match = event.parent_request == null ? -1 : pending.findIndex(candidate => candidate.request === event.parent_request);
     if (match === -1) {
-      // No route is outstanding for this station, so this arrival is an ingress arrival.
+      // The retained trace does not establish a source route for this arrival.
       return;
     }
     const routed = pending.splice(match, 1)[0];
@@ -554,36 +540,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     }
   });
 
-  // A route whose destination arrival the retained trace does not hold is still a request that left a
-  // station. It is kept as an open hop ending at the observation boundary, so a request in flight at the
-  // boundary is drawn rather than silently dropped. Its destination is the route's own successor, read
-  // from the derived model rather than guessed; the hop's own two timestamps remain the trace's.
-  for (const routed of pending) {
-    const successors = stationAt(report, routed.fromIndex)?.successors ?? [];
-    if (successors.length === 0) {
-      continue;
-    }
-    // The equal-split rule rotates a station's completions through its successors in station order, so
-    // this request's destination is the successor at the rotation position the engine was holding.
-    const successor = successors[routed.routeOrdinal % successors.length];
-    if (successor === undefined) {
-      continue;
-    }
-    const hop: RequestHop = {
-      request: routed.request,
-      fromIndex: routed.fromIndex,
-      fromStationId: stationIds[routed.fromIndex] ?? `station-${String(routed.fromIndex)}`,
-      toIndex: successor,
-      toStationId: stationIds[successor] ?? "",
-      startMs: routed.startMs,
-      endMs: Math.max(routed.startMs, report.covered_ms),
-      order: trace.length,
-      arrivalRequest: routed.request,
-      routeOrdinal: routed.routeOrdinal,
-    };
-    hops.push(hop);
-    hopsByStation[routed.fromIndex]?.push(hop);
-  }
+  // Unobserved destinations remain unknown. Never infer an open hop from rotation counters:
+  // a retained suffix does not reveal how many routes preceded it.
 
   const edges: IndexedEdge[] = [];
   for (const route of report.model.routes) {
@@ -613,7 +571,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const visitEvents = new Map<number, VisitEvents>();
   const put = (request: number, change: Partial<VisitEvents>): void => {
     const existing = visitEvents.get(request) ?? {
-      stationId: "", stationIndex: -1, firstObservedMs: 0, lastObservedMs: 0, rejectionMs: null,
+      stationId: "", stationIndex: -1, firstObservedMs: 0, lastObservedMs: 0, rejectionMs: null, parentRequest: undefined,
       arrivalMs: null,
       serviceStartMs: null,
       serviceEndMs: null,
@@ -624,7 +582,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   };
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
-    put(event.request, { stationId: event.station_id, stationIndex: event.station, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
     if (event.kind === "rejection") put(event.request, { rejectionMs: event.time_ms });
     if (event.kind === "arrival") {
       put(event.request, { arrivalMs: event.time_ms });
@@ -699,7 +657,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   const journeyStarts: number[] = [];
   for (const [request, events] of visitEvents) {
-    if (events.arrivalMs !== null && !hopByArrival.has(request)) {
+    if (events.arrivalMs !== null && !hopByArrival.has(request) && events.parentRequest === null) {
       journeyStarts.push(request);
     }
   }
@@ -708,6 +666,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   return {
     report,
     trace,
+    unmatchedRoutes: pending,
     timeline,
     hopsByStation,
     hops,
@@ -962,7 +921,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     reportedEndToEndMs: reported,
     matches: reported === null ? null : totalMs === reported,
     outcome: complete ? "completed" : lastVisit.rejected ? "rejected" : "incomplete",
-    complete: complete && visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false),
+    complete: complete && index.visitEvents.get(firstVisit.request)?.parentRequest === null && visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false),
   };
 }
 
@@ -1133,6 +1092,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     particleCount: particles.length,
     particlesNotDrawn: Math.max(0, particles.length - MAX_DRAWN_PARTICLES),
     inSystem,
+    inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.startMs > clamped),
     rejectionsSeen: stations.reduce((total, station) => total + station.rejectionsSeen, 0),
     lastEvent: before,
     nextEvent: after,

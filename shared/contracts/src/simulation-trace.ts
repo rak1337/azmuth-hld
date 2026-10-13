@@ -1,0 +1,66 @@
+/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
+
+/**
+ * What a trace event records.
+ *
+ * The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
+ * diverging, so a client can key on either.
+ *
+ * This interface was referenced by `TraceEvent`'s JSON-Schema
+ * via the `definition` "TraceKind".
+ */
+export type TraceKind = "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+
+/**
+ * One entry of the bounded event trace.
+ *
+ * Every field derives from an event the engine processed. `queue_depth` and `busy_servers` are the
+ * state **after** the event's action, so a frame rendered between two consecutive events is exact
+ * without the client inferring anything.
+ */
+export interface TraceEvent {
+  /**
+   * Occupied servers at this station after the event.
+   */
+  busy_servers: number;
+  /**
+   * For a service completion or a journey end: how long this request has been in the system.
+   */
+  end_to_end_latency_ms?: number | null;
+  /**
+   * What happened.
+   */
+  kind: "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+  /**
+   * Previous station visit that created this routed visit; null for ingress.
+   */
+  parent_request?: number | null;
+  /**
+   * Waiting requests at this station after the event.
+   */
+  queue_depth: number;
+  /**
+   * Request identity.
+   */
+  request: number;
+  /**
+   * Global event sequence, in processing order.
+   */
+  sequence: number;
+  /**
+   * Station index in the derived model's station order.
+   */
+  station: number;
+  /**
+   * Node identifier of that station.
+   */
+  station_id: string;
+  /**
+   * For a service completion: how long this request occupied this station.
+   */
+  station_latency_ms?: number | null;
+  /**
+   * Simulated time in whole milliseconds.
+   */
+  time_ms: number;
+}

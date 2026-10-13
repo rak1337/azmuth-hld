@@ -1,5 +1,5 @@
 /**
- * The simulate response, as a hand-written mirror of the Rust contract.
+ * Simulation report mirrors, with TraceEvent generated from the Rust contract.
  *
  * Rust is canonical (ADR-0003). `backend/api/src/simulate.rs` owns the transport shape,
  * `backend/simulation/src/network.rs` owns the report shape and `backend/simulation/src/model.rs` owns the
@@ -16,6 +16,7 @@
  * that station. Nothing here is optional because the surface might not have a value.
  */
 
+import type { TraceEvent as EngineTraceEvent } from "@azmuth-hld/contracts";
 import type { NodeKind } from "@azmuth-hld/contracts";
 
 import type { Graph } from "@azmuth-hld/contracts";
@@ -234,18 +235,7 @@ export type TraceKind =
   | "journey_end";
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export interface TraceEvent {
-  readonly sequence: number;
-  readonly time_ms: number;
-  readonly station: number;
-  readonly station_id: string;
-  readonly request: number;
-  readonly kind: TraceKind;
-  readonly queue_depth: number;
-  readonly busy_servers: number;
-  readonly station_latency_ms: number | null;
-  readonly end_to_end_latency_ms: number | null;
-}
+export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request"> & Pick<EngineTraceEvent, "parent_request">;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {

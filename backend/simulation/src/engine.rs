@@ -316,10 +316,13 @@ impl Engine {
 
     fn dispatch(&mut self) {
         loop {
-            let Some(server) = self
-                .servers_free_at
-                .iter()
-                .position(|free_at| free_at.millis() <= self.now.millis())
+            let Some(server) =
+                self.servers_free_at
+                    .iter()
+                    .enumerate()
+                    .position(|(server, free_at)| {
+                        self.busy_since[server].is_none() && free_at.millis() <= self.now.millis()
+                    })
             else {
                 return;
             };

@@ -1,0 +1,20 @@
+//! Export the canonical trace schema used to generate browser transport types.
+use std::path::PathBuf;
+fn main() {
+    let schema = schemars::schema_for!(azmuth_hld_simulation::TraceEvent);
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../shared/contracts/schema/simulation-trace-0.1.0.schema.json");
+    let contents = format!(
+        "{}\n",
+        serde_json::to_string_pretty(&schema).expect("schema JSON")
+    );
+    if std::env::args().any(|arg| arg == "--check") {
+        assert_eq!(
+            std::fs::read_to_string(path).expect("committed schema"),
+            contents,
+            "Trace schema is stale; regenerate it from Rust"
+        );
+    } else {
+        std::fs::write(path, contents).expect("write schema");
+    }
+}

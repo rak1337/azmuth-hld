@@ -422,3 +422,26 @@ fn metrics_echo_the_run_inputs_for_provenance() {
     assert_eq!(metrics.seed, 20_260_920);
     assert_eq!(metrics.planned_duration_ms, 500);
 }
+
+#[test]
+fn completion_ties_do_not_reserve_an_occupied_worker() {
+    let mut engine = engine(scenario("worker-ownership", 1_000, 10, 1, 20, 0, None));
+    let mut active = std::collections::HashSet::new();
+    while let Some(event) = engine.step() {
+        match event.kind {
+            EventKind::ServiceStart { request, server } => {
+                assert_eq!(server, 0);
+                assert!(active.is_empty(), "worker already serving {active:?}");
+                active.insert(request);
+            }
+            EventKind::ServiceEnd { request, .. } => {
+                assert!(active.remove(&request));
+            }
+            _ => {}
+        }
+    }
+    let metrics = engine.metrics();
+    assert_eq!(metrics.completed, 50);
+    assert_eq!(metrics.busy_ms, 1_000);
+    assert!(metrics.conservation_holds());
+}

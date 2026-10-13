@@ -178,7 +178,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 
 | Enhancement | Status | Next deliverable |
 | --- | --- | --- |
-| Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Missing trace timing, rejection replay and unknown gauges corrected; finish routing lineage and broader browser audits |
+| Simulation correctness and visual integrity | Priority 0: in progress; live-request counts corrected | Explicit Rust routing lineage, worker ownership at timestamp ties, missing trace timing, rejection replay and unknown gauges corrected; broader browser and engine audits remain |
 | Distinct request paths | In progress: isolated paths and saved profiles implemented | Concurrent workload traffic mix |
 | Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
@@ -197,3 +197,5 @@ Correctness acceptance: count live requests rather than departed station visits;
 Network `arrivals` counts visits across stations; `ingress_arrivals` counts entering journeys. Live-request conservation is `ingress_arrivals = completed + rejected + in_system`. Routed source visits retire when the destination arrival takes over; they are not additional active requests.
 
 Replay never substitutes zero for missing journey timing: a retained suffix can show a reported completion without claiming its earlier path or total duration is known. Component pressure is instantaneous: occupied workers without a queue are working, while full occupancy with waiting work indicates queued pressure. Whole-run utilisation remains a separate engine metric. Missing station observations are shown as unavailable.
+
+Trace handoffs carry the Rust engine’s `parent_request` visit ID. Playback never joins an ingress or missing parent to a route by timestamp or rotation. Missing destination arrivals remain unknown instead of creating a guessed wire animation. Trace schema, types and validators are generated with `cargo run -p azmuth-hld-simulation --example export_trace_schema`, `pnpm contracts:gen` and `pnpm validators:gen`; CI checks schema drift.

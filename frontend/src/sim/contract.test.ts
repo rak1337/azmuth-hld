@@ -161,6 +161,7 @@ describe("the recorded response", () => {
         "end_to_end_latency_ms",
         "kind",
         "queue_depth",
+        "parent_request",
         "request",
         "sequence",
         "station",

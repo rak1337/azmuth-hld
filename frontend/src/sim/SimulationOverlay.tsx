@@ -119,7 +119,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
         <details className="sim-run-details"><summary>Run details</summary><div>
           <p>Run {runCount} · {report.network.rejected} rejected</p>
-          <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated ? "frame inventory unavailable from retained trace" : `${frame.inSystem} in system`}</p>
+          <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated || frame.inventoryKnown === false ? "frame inventory unavailable from partial routing trace" : `${frame.inSystem} in system`}</p>
           <p>Bottleneck: {station}</p>
           {report.truncation.truncated ? <p>Trace truncated: {report.truncation.kept} retained events. End-of-run active requests: {report.network.in_system}.</p> : null}
         </div></details>

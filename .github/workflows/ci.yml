@@ -29,6 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.94.0
         with:
           targets: wasm32-unknown-unknown
+      - run: cargo run -p azmuth-hld-simulation --example export_trace_schema -- --check
       - run: pnpm build:production
       - run: pnpm engine:check
       - uses: actions/upload-artifact@v4

@@ -33,6 +33,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::event::SimTime;
@@ -50,7 +51,7 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// Every field derives from an event the engine processed. `queue_depth` and `busy_servers` are the
 /// state **after** the event's action, so a frame rendered between two consecutive events is exact
 /// without the client inferring anything.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
     /// Global event sequence, in processing order.
     pub sequence: u64,
@@ -62,6 +63,8 @@ pub struct TraceEvent {
     pub station_id: String,
     /// Request identity.
     pub request: u64,
+    /// Previous station visit that created this routed visit; null for ingress.
+    pub parent_request: Option<u64>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -85,7 +88,7 @@ impl TraceEvent {
 ///
 /// The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
 /// diverging, so a client can key on either.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
     /// A request enters a station.
@@ -133,6 +136,7 @@ struct RequestState {
     /// The engine allocates one identity per created request from a single counter, so this flag — not
     /// a comparison against the current state length — is what makes an arrival an ingress arrival.
     origin_ingress: bool,
+    parent_request: Option<u64>,
 }
 
 /// One schedulable event. The network engine's own closed vocabulary; it deliberately does not extend
@@ -515,6 +519,7 @@ impl NetworkEngine {
         hops: u32,
         end_on_arrival: bool,
         origin_ingress: bool,
+        parent_request: Option<u64>,
     ) -> u64 {
         let request = self.state.len() as u64;
         self.state.push(RequestState {
@@ -522,6 +527,7 @@ impl NetworkEngine {
             hops,
             end_on_arrival,
             origin_ingress,
+            parent_request,
         });
         request
     }
@@ -534,7 +540,7 @@ impl NetworkEngine {
         for tick in 0..count {
             let time = tick.saturating_mul(interval);
             for station in &ingress {
-                let request = self.create_request(time, 0, false, true);
+                let request = self.create_request(time, 0, false, true, None);
                 self.schedule(
                     time,
                     Scheduled::Arrival {
@@ -717,6 +723,10 @@ impl NetworkEngine {
             station,
             station_id: self.model.stations[station].id.clone(),
             request,
+            parent_request: self
+                .state
+                .get(request as usize)
+                .and_then(|state| state.parent_request),
             kind,
             queue_depth: depth,
             busy_servers: self.busy_servers[station],
@@ -1003,7 +1013,8 @@ impl NetworkEngine {
         if end_on_arrival {
             self.truncated_journeys = self.truncated_journeys.saturating_add(1);
         }
-        let next_request = self.create_request(created_ms, next_hops, end_on_arrival, false);
+        let next_request =
+            self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
         self.schedule(
             self.now.millis(),
             Scheduled::Arrival {
@@ -1015,9 +1026,14 @@ impl NetworkEngine {
 
     fn dispatch(&mut self, station: usize) {
         loop {
-            let Some(server) = self.servers_free_at[station]
-                .iter()
-                .position(|free_at| free_at.millis() <= self.now.millis())
+            let Some(server) =
+                self.servers_free_at[station]
+                    .iter()
+                    .enumerate()
+                    .position(|(server, free_at)| {
+                        self.busy_since[station][server].is_none()
+                            && free_at.millis() <= self.now.millis()
+                    })
             else {
                 return;
             };

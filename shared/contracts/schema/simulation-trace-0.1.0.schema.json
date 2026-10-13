@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TraceEvent",
+  "description": "One entry of the bounded event trace.\n\nEvery field derives from an event the engine processed. `queue_depth` and `busy_servers` are the\nstate **after** the event's action, so a frame rendered between two consecutive events is exact\nwithout the client inferring anything.",
+  "type": "object",
+  "properties": {
+    "busy_servers": {
+      "description": "Occupied servers at this station after the event.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "end_to_end_latency_ms": {
+      "description": "For a service completion or a journey end: how long this request has been in the system.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "kind": {
+      "description": "What happened.",
+      "$ref": "#/$defs/TraceKind"
+    },
+    "parent_request": {
+      "description": "Previous station visit that created this routed visit; null for ingress.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "queue_depth": {
+      "description": "Waiting requests at this station after the event.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "request": {
+      "description": "Request identity.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "sequence": {
+      "description": "Global event sequence, in processing order.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "station": {
+      "description": "Station index in the derived model's station order.",
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "station_id": {
+      "description": "Node identifier of that station.",
+      "type": "string"
+    },
+    "station_latency_ms": {
+      "description": "For a service completion: how long this request occupied this station.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "time_ms": {
+      "description": "Simulated time in whole milliseconds.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "sequence",
+    "time_ms",
+    "station",
+    "station_id",
+    "request",
+    "kind",
+    "queue_depth",
+    "busy_servers"
+  ],
+  "$defs": {
+    "TraceKind": {
+      "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
+      "oneOf": [
+        {
+          "description": "A request enters a station.",
+          "type": "string",
+          "const": "arrival"
+        },
+        {
+          "description": "A request joins a station's waiting line.",
+          "type": "string",
+          "const": "enqueue"
+        },
+        {
+          "description": "A request begins service on one of a station's servers.",
+          "type": "string",
+          "const": "service_start"
+        },
+        {
+          "description": "A request finishes service at a station.",
+          "type": "string",
+          "const": "service_end"
+        },
+        {
+          "description": "A request was refused because the station's queue was full.",
+          "type": "string",
+          "const": "rejection"
+        },
+        {
+          "description": "A completed request leaves a station for its next station.",
+          "type": "string",
+          "const": "route"
+        },
+        {
+          "description": "A request finished its journey and left the modelled system.",
+          "type": "string",
+          "const": "journey_end"
+        }
+      ]
+    }
+  }
+}
