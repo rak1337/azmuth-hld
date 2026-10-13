@@ -73,7 +73,7 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
   const dot = route.length > 0 ? pointAlongRoute(route, reducedMotion ? 0.5 : progress) : null;
 
   const gauge = frame.stations.find(station => station.id === step.stationId);
-  const description = step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'wait' ? 'Waiting for an available worker' : step.kind === 'finish' ? journey.complete ? 'Request completed' : 'End of retained trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request';
+  const description = step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'reject' ? 'Request rejected at this component' : step.kind === 'unknown' ? 'Visit timing unavailable in observed trace' : step.kind === 'wait' ? 'Waiting for an available worker' : step.kind === 'finish' ? journey.outcome === 'completed' ? journey.complete ? 'Request completed' : 'Request completed; earlier steps unavailable' : journey.complete ? 'Request completed' : 'End of observed trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request';
   const jump = (next: number) => {
     pause();
     elapsedRef.current = steps.slice(0, Math.max(0, next)).reduce((sum, item) => sum + item.durationMs, 0);
@@ -100,7 +100,7 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
         <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1} aria-label="Next">›</button>
         <select aria-label="Flow replay pace" value={pace} onChange={event => setPace(Number(event.target.value))}><option value={0.5}>Slow</option><option value={1}>Normal</option><option value={2}>Fast</option></select>
         <details className="flow-replay__details"><summary>Details</summary><div>
-          <p>{step.kind === 'transfer' ? 'Illustrative handoff' : `${step.measuredMs} ms measured`} · {gauge?.queueDepth ?? 0} waiting · {gauge?.busyServers ?? 0} working</p>
+          <p>{step.kind === 'transfer' ? 'Illustrative handoff' : step.measuredMs === null ? "Timing unavailable" : `${step.measuredMs} ms measured`} · {gauge?.lowerBound ? "unknown" : gauge?.queueDepth ?? 0} waiting · {gauge?.lowerBound ? "unknown" : gauge?.busyServers ?? 0} working</p>
           {bottleneck ? <p>Bottleneck: {name(bottleneck.station_id)}</p> : null}
           <small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small>
         </div></details>

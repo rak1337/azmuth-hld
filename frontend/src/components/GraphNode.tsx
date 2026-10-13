@@ -19,7 +19,7 @@ import { Icon } from "@azmuth-hld/ui";
 import { NODE_KIND_CAPTIONS } from "../graph/model";
 import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
 import { useSimulation } from "../sim/SimulationProvider";
-import type { FrameStation } from "../sim/frame";
+import { liveBand } from "../sim/stationPressure";
 
 /** Keyboard activation follows React Flow's existing click-to-connect path and validation. */
 function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -36,7 +36,7 @@ export interface NodeStateSummary {
   readonly busyServers: number;
   readonly servers: number;
   /** Utilisation band used for the colour cue, always accompanied by the figure as text. */
-  readonly band: "idle" | "busy" | "saturated";
+  readonly band: "idle" | "busy" | "saturated" | "unknown";
   /** Whether the figures are a lower bound, which they are when the trace is a retained suffix. */
   readonly lowerBound: boolean;
 }
@@ -73,18 +73,7 @@ function focusNameInput(input: HTMLInputElement | null): void { input?.focus(); 
  * cannot disagree. The station's aggregate utilisation band is a different quantity and appears in the
  * drill-down, named as utilisation.
  */
-function liveBand(station: FrameStation): NodeStateSummary["band"] {
-  if (station.servers === 0) {
-    return "idle";
-  }
-  if (station.busyServers >= station.servers) {
-    return "saturated";
-  }
-  if (station.busyServers > 0 || station.queueDepth > 0) {
-    return "busy";
-  }
-  return "idle";
-}
+
 
 /**
  * One node card.
@@ -178,8 +167,8 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
         <span className={`graph-node__detail${live && live.queueDepth > 0 ? " graph-node__detail--queue" : ""}`} title={data.badge ?? undefined}>{live && live.queueDepth > 0 ? `${live.lowerBound ? "≥ " : ""}${live.queueDepth} waiting` : data.badge ?? ""}</span>
         {live === undefined ? ((data.lint ?? []).length === 0 ? null :
           <span className="graph-node__check" title={(data.lint ?? []).join("\n")} aria-label="Design checks available"><Icon name="alert" size={13} /></span>) : (
-          <span className="graph-node__live ui-tabular" data-band={live.band} title={bottleneck ? "Most utilised station in this run" : "Busy servers at the playhead"}>
-            <span className="graph-node__dot" />{live.lowerBound ? "≥ " : ""}{live.busyServers}/{live.servers} busy
+          <span className="graph-node__live ui-tabular" data-band={live.band} title={live.band === "unknown" ? "No station observation is retained at this time" : bottleneck ? "Most utilised station in this run; worker occupancy is instantaneous" : "Busy servers at the playhead; queued work determines pressure"}>
+            <span className="graph-node__dot" />{live.band === "unknown" ? "State unknown" : `${live.busyServers}/${live.servers} busy`}
           </span>
         )}
       </div>

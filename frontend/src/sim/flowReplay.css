@@ -32,3 +32,5 @@
 .sim-run-details p { margin:6px 0; }
 
 .bar__speed-select select { color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border-strong); border-radius:7px; padding:6px 8px; font:inherit; font-size:12px; }
+.flow-replay__halo--unknown { stroke:var(--color-text-muted); stroke-dasharray:4 4; }
+.flow-replay__halo--reject { stroke:var(--color-error); }

@@ -374,3 +374,4 @@
 .app .graph-node__detail--queue { color:var(--color-warn); }
 /* The status strip itself is passive, but its details disclosure must accept input. */
 .app .sim-run-details { pointer-events:auto; }
+.app .graph-node__live[data-band="unknown"] .graph-node__dot { background:var(--color-text-muted); }

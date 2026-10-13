@@ -169,6 +169,9 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly arrivalKnown?: boolean;
+  readonly completionKnown?: boolean;
+  readonly rejected?: boolean;
   /**
    * The trace's own identity for this visit.
    *
@@ -194,6 +197,7 @@ export interface JourneyVisit {
 
 /** One request's path through the network, end to end. */
 export interface RequestJourney {
+  readonly outcome?: "completed" | "rejected" | "incomplete";
   readonly visits: readonly JourneyVisit[];
   /** The last visit's service end minus the first visit's arrival: the sum of every hop's cost. */
   readonly totalMs: number;
@@ -326,6 +330,11 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly stationId: string;
+  readonly stationIndex: number;
+  readonly firstObservedMs: number;
+  readonly lastObservedMs: number;
+  readonly rejectionMs: number | null;
   readonly arrivalMs: number | null;
   readonly serviceStartMs: number | null;
   readonly serviceEndMs: number | null;
@@ -604,6 +613,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const visitEvents = new Map<number, VisitEvents>();
   const put = (request: number, change: Partial<VisitEvents>): void => {
     const existing = visitEvents.get(request) ?? {
+      stationId: "", stationIndex: -1, firstObservedMs: 0, lastObservedMs: 0, rejectionMs: null,
       arrivalMs: null,
       serviceStartMs: null,
       serviceEndMs: null,
@@ -614,6 +624,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   };
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
+    put(event.request, { stationId: event.station_id, stationIndex: event.station, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    if (event.kind === "rejection") put(event.request, { rejectionMs: event.time_ms });
     if (event.kind === "arrival") {
       put(event.request, { arrivalMs: event.time_ms });
     } else if (event.kind === "service_start") {
@@ -910,20 +922,23 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const events = index.visitEvents.get(current);
     const incoming = index.hopByArrival.get(current);
     const outgoing = index.hopByVisit.get(current);
-    const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? "";
-    const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? -1;
-    const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? 0;
-    const serviceEndMs = outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? arrivalMs;
+    const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? events?.stationId ?? "";
+    const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
+    const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
+    const serviceEndMs = outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs ?? null;
     visits.push({
       request: current,
+      arrivalKnown: events?.arrivalMs !== null && events?.arrivalMs !== undefined || incoming !== undefined,
+      completionKnown: outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
+      rejected: events?.rejectionMs != null,
       stationId,
       stationIndex,
       arrivalMs,
       serviceStartMs,
       serviceEndMs,
-      waitedMs: serviceStartMs === null ? null : serviceStartMs - arrivalMs,
-      servedMs: serviceStartMs === null ? null : serviceEndMs - serviceStartMs,
+      waitedMs: serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
+      servedMs: serviceStartMs === null || (outgoing === undefined && events?.serviceEndMs == null) ? null : serviceEndMs - serviceStartMs,
       dwellMs: serviceEndMs - arrivalMs,
     });
     if (outgoing === undefined) {
@@ -946,7 +961,8 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     totalMs,
     reportedEndToEndMs: reported,
     matches: reported === null ? null : totalMs === reported,
-    complete,
+    outcome: complete ? "completed" : lastVisit.rejected ? "rejected" : "incomplete",
+    complete: complete && visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false),
   };
 }
 
@@ -984,7 +1000,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       servers: station.servers,
       stateAtMs: last?.timeMs ?? 0,
       stateSequence: last?.sequence ?? -1,
-      lowerBound: index.truncated,
+      lowerBound: index.truncated && last === null,
       rejectionsSeen: last?.rejections ?? 0,
       rejecting: last?.kind === "rejection",
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
