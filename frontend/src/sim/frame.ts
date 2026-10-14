@@ -335,6 +335,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly enqueueMs: number | null;
   readonly stationId: string;
   readonly stationIndex: number;
   readonly firstObservedMs: number;
@@ -576,6 +577,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     const existing = visitEvents.get(request) ?? {
       stationId: "", stationIndex: -1, firstObservedMs: 0, lastObservedMs: 0, rejectionMs: null, parentRequest: undefined,
       arrivalMs: null,
+      enqueueMs: null,
       serviceStartMs: null,
       serviceEndMs: null,
       journeyEndMs: null,
@@ -586,6 +588,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
     put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });
     if (event.kind === "rejection") put(event.request, { rejectionMs: event.time_ms });
     if (event.kind === "arrival") {
       put(event.request, { arrivalMs: event.time_ms });
@@ -906,7 +909,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
       arrivalMs,
       serviceStartMs,
       serviceEndMs,
-      waitedMs: serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
+      waitedMs: events?.rejectionMs != null && events.enqueueMs != null ? events.rejectionMs - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
       servedMs: serviceStartMs === null || (outgoing === undefined && events?.serviceEndMs == null) ? null : serviceEndMs - serviceStartMs,
       dwellMs: serviceEndMs - arrivalMs,
     });
