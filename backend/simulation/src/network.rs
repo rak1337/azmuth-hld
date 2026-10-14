@@ -175,6 +175,8 @@ struct RequestState {
 pub enum CacheOutcome {
     /// Served without visiting the origin.
     Hit,
+    /// Write skipped lookup and followed the origin path.
+    Bypass,
     /// Continued along the declared origin path.
     Miss,
 }
@@ -1250,8 +1252,12 @@ impl NetworkEngine {
                 .iter()
                 .find(|rule| rule.node_id == self.model.stations[station].id)
             {
-                let hit = self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille);
-                self.state[request as usize].cache_outcome = Some(if hit {
+                let write = self.model.run.workloads[index].operation
+                    == crate::model::RequestOperation::Write;
+                let hit = !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille);
+                self.state[request as usize].cache_outcome = Some(if write {
+                    CacheOutcome::Bypass
+                } else if hit {
                     CacheOutcome::Hit
                 } else {
                     CacheOutcome::Miss

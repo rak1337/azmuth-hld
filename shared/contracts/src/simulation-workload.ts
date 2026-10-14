@@ -1,6 +1,14 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
+ * Request class used for explicit cache routing semantics.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "RequestOperation".
+ */
+export type RequestOperation = "read" | "write";
+
+/**
  * One workload shares station capacity with every other workload in the same run.
  */
 export interface Workload {
@@ -24,6 +32,10 @@ export interface Workload {
    * One-way link latency assumptions on existing path hops.
    */
   link_delays?: LinkDelay[];
+  /**
+   * Reads may hit caches; writes always follow their declared origin path.
+   */
+  operation?: "read" | "write";
   /**
    * Physical dependency outages contributed to the shared run.
    */

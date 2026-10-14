@@ -6,7 +6,7 @@
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "CacheOutcome".
  */
-export type CacheOutcome = "hit" | "miss";
+export type CacheOutcome = "hit" | "bypass" | "miss";
 /**
  * Reason an actual arrival was refused by the simulation.
  *

@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Reads may hit caches; writes always follow their declared origin path.
+    #[serde(default)]
+    pub operation: RequestOperation,
     /// Maximum waiting time at each component queue; service time is excluded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_timeout_ms: Option<u64>,
@@ -140,6 +143,19 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// Request class used for explicit cache routing semantics.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum RequestOperation {
+    /// Read traffic may use a configured cache lookup.
+    #[default]
+    Read,
+    /// Write traffic bypasses lookup and follows the full declared path.
+    Write,
 }
 
 /// A half-open interval that rejects new arrivals and pauses queued dispatch.

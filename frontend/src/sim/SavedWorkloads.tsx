@@ -33,7 +33,7 @@ function ProfileList({ graph }: { graph: Graph }) {
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
           const remaining = (settings.workloads ?? []).filter(workload => workload.id !== profile.name);
           const path = declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target ?? '');
-          const workloads = event.target.checked && path ? [...remaining, joinSharedWires(remaining, { id: profile.name, queue_timeout_ms: profile.queueTimeoutMs, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, link_delays: profile.linkDelays, outages: profile.outages, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs })] : remaining;
+          const workloads = event.target.checked && path ? [...remaining, joinSharedWires(remaining, { id: profile.name, operation:profile.operation, queue_timeout_ms: profile.queueTimeoutMs, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, link_delays: profile.linkDelays, outages: profile.outages, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs })] : remaining;
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.flatMap(workload => [workload.duration_ms, ...(workload.outages ?? []).map(outage => outage.end_ms)])) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
@@ -78,7 +78,7 @@ function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: 
         {rule ? <><small>{rule.hit_permille / 10}% assumed hits · {100 - rule.hit_permille / 10}% misses</small><label>Hit rate (‰)<input type="number" aria-label={`Cache hit rate for ${node.label} in ${workload.id}`} min={0} max={1000} step={1} value={rule.hit_permille} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 0 && value <= 1000) onChange(rules.map(item => item.node_id === node.id ? { ...item, hit_permille: value } : item)); }} /></label></> : null}
       </div>;
     })}
-    <small>0 always visits the origin; 1000 always hits. Hits finish locally unless a wired return is enabled. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
+    <small>Writes bypass lookup. For reads, 0 always visits the origin; 1000 always hits. Hits finish locally unless a wired return is enabled. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
   </details>;
 }
 
@@ -130,6 +130,7 @@ function RouteControls({ graph, workload, onChange }: { graph: Graph; workload: 
 
 function DemandControls({ workload, onChange }: { workload: Workload; onChange: (workload: Workload) => void }) {
   return <details className="workload-demand"><summary>Demand: {Math.round(1000 / workload.arrival_interval_ms * 10) / 10} req/s</summary>
+    <label>Operation<select aria-label={`Operation for ${workload.id}`} value={workload.operation ?? 'read'} onChange={event => onChange({ ...workload,operation:event.target.value === 'write' ? 'write' : 'read' })}><option value="read">Read</option><option value="write">Write</option></select></label>
     <label>Queue timeout (ms; 0 disables)<input type="number" aria-label={`Queue timeout for ${workload.id}`} min={0} max={86400000} step={1} value={workload.queue_timeout_ms ?? 0} onChange={event => { const timeout = Number(event.target.value); if (Number.isSafeInteger(timeout) && timeout >= 0 && timeout <= 86400000) onChange({ ...workload,queue_timeout_ms:timeout || undefined }); }} /></label>
     <label>Arrival interval (ms)<input type="number" aria-label={`Arrival interval for ${workload.id}`} min={1} max={86400000} step={1} value={workload.arrival_interval_ms} onChange={event => { const interval = Number(event.target.value); if (Number.isSafeInteger(interval) && interval > 0 && interval <= 86400000) onChange({ ...workload,arrival_interval_ms:interval }); }} /></label>
     <label>Traffic duration (ms)<input type="number" aria-label={`Traffic duration for ${workload.id}`} min={1} max={86400000} step={1} value={workload.duration_ms} onChange={event => { const duration = Number(event.target.value); if (Number.isSafeInteger(duration) && duration > 0 && duration <= 86400000 && (workload.traffic_windows ?? []).every(window => window.end_ms <= duration)) onChange({ ...workload,duration_ms:duration }); }} /></label>

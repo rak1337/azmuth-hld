@@ -96,3 +96,9 @@ it('preserves link assumptions for a declared cache response wire', () => {
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.link_delays).toEqual(workload.link_delays);
   expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[] })).toThrow();
 });
+
+it('round trips the write class without losing its explicit routing assumptions', () => {
+  const workload = { id:'Write',operation:'write' as const,path:['api','cache','origin'],arrival_interval_ms:20,duration_ms:100,cache_rules:[{ node_id:'cache',hit_permille:1000 }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.operation).toBe('write');
+});

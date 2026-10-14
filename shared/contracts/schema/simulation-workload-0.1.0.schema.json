@@ -34,6 +34,11 @@
         "$ref": "#/$defs/LinkDelay"
       }
     },
+    "operation": {
+      "description": "Reads may hit caches; writes always follow their declared origin path.",
+      "$ref": "#/$defs/RequestOperation",
+      "default": "read"
+    },
     "outages": {
       "description": "Physical dependency outages contributed to the shared run.",
       "type": "array",
@@ -175,6 +180,21 @@
         "from",
         "to",
         "latency_ms"
+      ]
+    },
+    "RequestOperation": {
+      "description": "Request class used for explicit cache routing semantics.",
+      "oneOf": [
+        {
+          "description": "Read traffic may use a configured cache lookup.",
+          "type": "string",
+          "const": "read"
+        },
+        {
+          "description": "Write traffic bypasses lookup and follows the full declared path.",
+          "type": "string",
+          "const": "write"
+        }
       ]
     },
     "TrafficWindow": {

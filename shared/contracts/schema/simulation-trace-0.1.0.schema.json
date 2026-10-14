@@ -159,6 +159,11 @@
           "const": "hit"
         },
         {
+          "description": "Write skipped lookup and followed the origin path.",
+          "type": "string",
+          "const": "bypass"
+        },
+        {
           "description": "Continued along the declared origin path.",
           "type": "string",
           "const": "miss"

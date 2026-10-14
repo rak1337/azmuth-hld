@@ -29,6 +29,10 @@ const requests = [
   ["simulate", {}],
   ["capacity", {}],
 ];
+const cacheWrite = JSON.parse(JSON.stringify(requests[0][1]));
+cacheWrite.run.workloads[0].id = "cache-write";
+cacheWrite.run.workloads[0].operation = "write";
+requests.push(["simulate",cacheWrite]);
 for (const factor of [0.5,1,2,4]) {
   requests.push(["simulate", { graph,run:{ ...fixture.result.model.run,workloads:[
     { id:"mix-read",path:["api","cache"],arrival_interval_ms:Math.ceil(10/factor),duration_ms:1000,traffic_windows:[{ start_ms:250,end_ms:500,arrival_interval_ms:Math.ceil(5/factor) }] },
@@ -64,6 +68,12 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.stations.find(station => station.station_id === "cdn").arrivals,0,"application cache hit bypasses origin");
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals,4,"cache returns to the actual caller component");
     assert.equal(browser.result.links.find(link => link.from === "cache" && link.to === "api").deliveries,2,"return wire applies real network assumptions");
+    assert.equal(browser.result.network.completed,2);
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "cache-write")) {
+    assert.equal(browser.result.stations.find(station => station.station_id === "cdn").arrivals,2,"writes cannot use read cache shortcut");
+    assert.ok(browser.result.trace.some(event => event.cache_outcome === "bypass"));
+    assert.ok(!browser.result.trace.some(event => event.cache_outcome === "hit"));
     assert.equal(browser.result.network.completed,2);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
