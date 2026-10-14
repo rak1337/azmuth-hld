@@ -31,10 +31,14 @@
       "minimum": 0
     },
     "rejected": {
-      "description": "Journeys rejected by a full waiting line.",
+      "description": "Journeys rejected by queue limits, deadlines or unavailability.",
       "type": "integer",
       "format": "uint64",
       "minimum": 0
+    },
+    "rejection_counts": {
+      "description": "Terminal failures by reported cause; omitted when all counts are zero.",
+      "$ref": "#/$defs/RejectionCounts"
     }
   },
   "required": [
@@ -110,6 +114,32 @@
             "max_ms"
           ]
         }
+      ]
+    },
+    "RejectionCounts": {
+      "description": "Terminal rejection causes accumulated independently of retained trace.",
+      "type": "object",
+      "properties": {
+        "queue_full": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "queue_timeout": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "unavailable": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "queue_full",
+        "queue_timeout",
+        "unavailable"
       ]
     }
   }

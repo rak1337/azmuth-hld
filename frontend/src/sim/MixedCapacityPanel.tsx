@@ -1,3 +1,4 @@
+import { workloadFailures } from './workloadFailures';
 import { useEffect, useRef, useState } from 'react';
 import type { Graph } from '@azmuth-hld/contracts';
 import type { SimulationReport } from './types';
@@ -40,7 +41,7 @@ function SweepEvidence({ report, graph, factor }: { report: SimulationReport; gr
   const queues = report.series.map(series => ({ series,peak:Math.max(0,...series.buckets.map(bucket => bucket.max_queue_depth)) })).filter(item => item.peak > 0).sort((a,b) => b.peak - a.peak).slice(0,5);
   const wires = [...(report.links ?? [])].filter(link => link.waiting > 0).sort((a,b) => b.waiting - a.waiting).slice(0,5);
   return <details><summary>Evidence at {factor}×</summary>
-    {report.workloads?.length ? <ul aria-label={`Workload outcomes at ${factor}×`}>{report.workloads.map(workload => <li key={workload.id}><strong>{workload.id}</strong>: {workload.completed} completed, {workload.rejected} rejected, {workload.in_system} active of {workload.ingress_arrivals} entered. p95 {workload.end_to_end_latency.status === 'available' ? `${workload.end_to_end_latency.p95_ms} ms` : 'unavailable'}.</li>)}</ul> : null}
+    {report.workloads?.length ? <ul aria-label={`Workload outcomes at ${factor}×`}>{report.workloads.map(workload => <li key={workload.id}><strong>{workload.id}</strong>: {workload.completed} completed, {workload.rejected} rejected, {workload.in_system} active of {workload.ingress_arrivals} entered. {workloadFailures(workload)}. p95 {workload.end_to_end_latency.status === 'available' ? `${workload.end_to_end_latency.p95_ms} ms` : 'unavailable'}.</li>)}</ul> : null}
     {queues.length ? <ul aria-label={`Component queues at ${factor}×`}>{queues.map(({ series,peak }) => <li key={series.station_id}>{label(series.station_id)}: peak waiting queue {peak}. {report.stations.find(station => station.station_id === series.station_id)?.rejected ?? 0} rejected arrivals.</li>)}</ul> : <p>{report.series.length ? "No component waiting queue was observed." : "Component queue observations are unavailable."}</p>}
     {wires.length ? <ul aria-label={`Wire queues at ${factor}×`}>{wires.map(link => <li key={`${link.from}:${link.to}`}>{label(link.from)} → {label(link.to)}: {link.waiting} waiting for bandwidth at the observation boundary. More component workers cannot increase this wire’s configured bandwidth.</li>)}</ul> : <p>{report.links === undefined ? "Wire queue observations are unavailable." : "No wire bandwidth queue remained at the observation boundary."}</p>}
     <small>Showing up to five largest component queue peaks and five wire queues. Queue peaks cover the observed run; wire waiting is a snapshot at its end. These are different measurements, not a single pressure score.</small>

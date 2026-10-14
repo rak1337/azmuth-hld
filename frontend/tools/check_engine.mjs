@@ -55,6 +55,7 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "queue-deadline")) {
     assert.equal(browser.result.trace.filter(event => event.rejection_reason === "queue_timeout").length,2,"waiting deadlines execute in WASM");
+    assert.equal(browser.result.workloads[0].rejection_counts.queue_timeout,2,"full-run timeout accounting reaches WASM");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"timeout conservation");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);

@@ -1995,6 +1995,13 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
                     && matches!(later.kind, TraceKind::ServiceStart | TraceKind::JourneyEnd))
         );
     }
+    assert_eq!(report.workloads[0].rejection_counts.queue_timeout, 2);
+    assert_eq!(report.workloads[0].rejection_counts.queue_full, 0);
+    let mut truncated = model.clone();
+    truncated.run.max_trace_events = 1;
+    let truncated = NetworkEngine::new(truncated).unwrap().run();
+    assert!(truncated.truncation.truncated);
+    assert_eq!(truncated.workloads, report.workloads);
     let mut patient = model;
     patient.run.workloads[0].queue_timeout_ms = Some(80);
     let patient = NetworkEngine::new(patient).unwrap().run();

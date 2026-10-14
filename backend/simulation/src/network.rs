@@ -34,7 +34,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::event::SimTime;
 use crate::metrics::{LatencyStats, StopReason};
@@ -355,6 +355,25 @@ impl NetworkMetrics {
     }
 }
 
+/// Terminal rejection causes accumulated independently of retained trace.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct RejectionCounts {
+    pub queue_full: u64,
+    pub queue_timeout: u64,
+    pub unavailable: u64,
+}
+impl RejectionCounts {
+    fn is_empty(&self) -> bool {
+        self.queue_full == 0 && self.queue_timeout == 0 && self.unavailable == 0
+    }
+    fn record(&mut self, reason: RejectionReason) {
+        match reason {
+            RejectionReason::QueueFull => self.queue_full += 1,
+            RejectionReason::QueueTimeout => self.queue_timeout += 1,
+            RejectionReason::Unavailable => self.unavailable += 1,
+        }
+    }
+}
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
@@ -364,7 +383,10 @@ pub struct WorkloadMetrics {
     pub ingress_arrivals: u64,
     /// Journeys completed at their path destination.
     pub completed: u64,
-    /// Journeys rejected by a full waiting line.
+    /// Terminal failures by reported cause; omitted when all counts are zero.
+    #[serde(default, skip_serializing_if = "RejectionCounts::is_empty")]
+    pub rejection_counts: RejectionCounts,
+    /// Journeys rejected by queue limits, deadlines or unavailability.
     pub rejected: u64,
     /// Entered journeys that have neither completed nor been rejected.
     pub in_system: u64,
@@ -374,6 +396,7 @@ pub struct WorkloadMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    rejection_counts: RejectionCounts,
     arrivals: u64,
     completed: u64,
     rejected: u64,
@@ -1129,6 +1152,9 @@ impl NetworkEngine {
             state.rejection_reason = Some(reason);
             if let Some(index) = state.workload {
                 self.workload_accounting[index].rejected += 1;
+                self.workload_accounting[index]
+                    .rejection_counts
+                    .record(reason);
             }
         }
         if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
@@ -1516,6 +1542,7 @@ impl NetworkEngine {
                     ingress_arrivals: totals.arrivals,
                     completed: totals.completed,
                     rejected: totals.rejected,
+                    rejection_counts: totals.rejection_counts.clone(),
                     in_system: totals
                         .arrivals
                         .saturating_sub(totals.completed)

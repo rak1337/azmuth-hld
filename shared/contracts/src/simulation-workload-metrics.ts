@@ -85,7 +85,27 @@ export interface WorkloadMetrics {
    */
   ingress_arrivals: number;
   /**
-   * Journeys rejected by a full waiting line.
+   * Journeys rejected by queue limits, deadlines or unavailability.
    */
   rejected: number;
+  rejection_counts?: RejectionCounts;
+}
+/**
+ * Terminal failures by reported cause; omitted when all counts are zero.
+ */
+export interface RejectionCounts {
+  queue_full: number;
+  queue_timeout: number;
+  unavailable: number;
+}
+/**
+ * Terminal rejection causes accumulated independently of retained trace.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "RejectionCounts".
+ */
+export interface RejectionCounts1 {
+  queue_full: number;
+  queue_timeout: number;
+  unavailable: number;
 }
