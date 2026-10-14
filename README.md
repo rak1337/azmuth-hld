@@ -182,7 +182,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Browser verification and richer mixed-load scaling guidance |
 | Branching and cache behaviour | In progress: CDN hit/miss controls and saved rules | Application cache call/return semantics, read/write routing and asynchronous handoffs |
 | Network behaviour | In progress: scheduled one-way link delay and truthful in-flight state | Browser verification |
-| Failure scenarios | In progress: timed dependency outages and explicit failure reasons | Timeouts, retry budgets, failover and circuit breakers |
+| Failure scenarios | In progress: timed outages, waiting-queue timeouts and explicit failure reasons | End-to-end deadlines, retry budgets, failover and circuit breakers |
 | Traffic patterns | In progress: per-path demand and explicit burst windows | Hot-key demand |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | Planned | Replication lag, consistency choices, partitioning and hot keys |
@@ -217,3 +217,5 @@ Workloads accept timed `outages` naming path dependencies. Their physical outage
 A queued finite wire offers **Try 2× bandwidth** in Run details. It changes the shared wire input and reruns the canonical engine. The next report compares actual waiting, deliveries and journey outcomes only when graph, traffic, seed, other assumptions and observation window match. A trial is not a promised improvement; stale reports cannot trigger it.
 
 Selected profiles expose **Demand** controls for independent arrival intervals and traffic durations. Use unequal rates to concentrate demand on a chosen wired branch or shared dependency; the engine runs each stream separately against shared workers and queues. Duration cannot cut off an existing burst window. The observation window grows to include longer traffic generation; shortening generation leaves the observation window available to drain pending requests. **Save pattern** preserves these inputs. This is per-path demand, not key-level partition or hot-key modelling.
+
+Named workloads can set `queue_timeout_ms` (1–86400000 ms) to bound waiting at each component queue. Selected profiles expose this in **Demand**; 0 disables the browser setting. A request still queued at its deadline is removed and rejected with `queue_timeout`; its worker capacity is never consumed. Once a worker is reserved, the waiting timer has no effect. Existing service is not cancelled, and this is not an end-to-end response deadline. At timestamp ties, scheduler insertion order decides whether reservation or expiry happens first. **Save pattern** preserves the timeout. Replay labels only actual timeout rejections.

@@ -33,6 +33,10 @@ export interface Workload {
    */
   path: string[];
   /**
+   * Maximum waiting time at each component queue; service time is excluded.
+   */
+  queue_timeout_ms?: number | null;
+  /**
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];

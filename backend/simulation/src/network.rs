@@ -185,6 +185,8 @@ pub enum CacheOutcome {
 pub enum RejectionReason {
     /// Waiting capacity was exhausted.
     QueueFull,
+    /// Waiting exceeded the workload queue timeout.
+    QueueTimeout,
     /// The dependency was in a declared outage interval.
     Unavailable,
 }
@@ -193,6 +195,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    QueueTimeout {
+        station: usize,
+        request: u64,
+    },
     Recovery {
         station: usize,
     },
@@ -1002,6 +1008,19 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::QueueTimeout { station, request } => {
+                if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+                    self.account_queue(station);
+                    self.waiting[station].remove(position);
+                    self.reject_request(
+                        station,
+                        request,
+                        self.bucket_of(self.now.millis()),
+                        RejectionReason::QueueTimeout,
+                    );
+                    self.dispatch(station);
+                }
+            }
             Scheduled::Recovery { station } => self.dispatch(station),
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
             Scheduled::ServiceStart {
@@ -1076,6 +1095,15 @@ impl NetworkEngine {
         }
         self.account_queue(station);
         self.waiting[station].push_back(request);
+        if let Some(timeout) = state
+            .and_then(|state| state.workload)
+            .and_then(|index| self.model.run.workloads[index].queue_timeout_ms)
+        {
+            self.schedule(
+                self.now.millis().saturating_add(timeout),
+                Scheduled::QueueTimeout { station, request },
+            );
+        }
         self.emit(station, request, TraceKind::Enqueue, None, None);
         self.dispatch(station);
     }

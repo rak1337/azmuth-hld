@@ -48,6 +48,15 @@
         "type": "string"
       }
     },
+    "queue_timeout_ms": {
+      "description": "Maximum waiting time at each component queue; service time is excluded.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "traffic_windows": {
       "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
       "type": "array",

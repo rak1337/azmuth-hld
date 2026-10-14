@@ -13,6 +13,7 @@ const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandw
 const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const requests = [
+  ["simulate",{ graph:outageGraph,run:{ ...fixture.result.model.run,service_ms:[["service",20]],workloads:[{ id:"queue-deadline",path:["api","primary"],arrival_interval_ms:10,duration_ms:40,queue_timeout_ms:5 }] } }],
   ["simulate", { graph: outageGraph, run: outageFixture.result.model.run }],
   ["simulate", { graph, run: sharedWire.result.model.run }],
   ["simulate", { graph: cachedGraph, run: { ...fixture.result.model.run, workloads: [{ id: "cdn-read", path: ["cdn", "api", "primary"], arrival_interval_ms: 20, duration_ms: 1000, cache_rules: [{ node_id: "cdn", hit_permille: 1000 }] }] } }],
@@ -51,6 +52,10 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.workloads.find(workload => workload.id === "mix-read").ingress_arrivals,expected,"mixed sweep burst schedule");
     assert.equal(browser.result.workloads.find(workload => workload.id === "mix-write").ingress_arrivals,Math.ceil(1000/request.run.workloads[1].arrival_interval_ms),"mixed sweep peer demand");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"mixed sweep conservation");
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "queue-deadline")) {
+    assert.equal(browser.result.trace.filter(event => event.rejection_reason === "queue_timeout").length,2,"waiting deadlines execute in WASM");
+    assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"timeout conservation");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

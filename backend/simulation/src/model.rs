@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Maximum waiting time at each component queue; service time is excluded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_timeout_ms: Option<u64>,
     /// Physical dependency outages contributed to the shared run.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outages: Vec<DependencyOutage>,
@@ -482,6 +485,12 @@ impl Network {
                 || workload.path.len() > self.run.max_hops as usize
             {
                 return Err("invalid workload name, timing or path length".into());
+            }
+            if workload
+                .queue_timeout_ms
+                .is_some_and(|timeout| timeout == 0 || timeout > 86_400_000)
+            {
+                return Err("queue timeout must be between 1 and 86400000 ms".into());
             }
             if workload.traffic_windows.len() > 32 {
                 return Err("too many traffic windows".into());

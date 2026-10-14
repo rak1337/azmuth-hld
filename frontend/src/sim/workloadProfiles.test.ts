@@ -76,3 +76,9 @@ it('preserves outages and extends observation to recovery without changing gener
   expect(() => saveWorkloadProfile('g',{ ...workload,outages:[{ node_id:'db',start_ms:500,end_ms:50 }] })).toThrow();
   expect(readProfiles('g')[0]?.outages).toEqual(workload.outages);
 });
+
+it('persists queue timeout and rejects invalid stored deadlines', () => {
+  saveWorkloadProfile('g',{ id:'Timed',path:['api','db'],arrival_interval_ms:10,duration_ms:100,queue_timeout_ms:5 });
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.queue_timeout_ms).toBe(5);
+  expect(() => saveWorkloadProfile('g',{ id:'Invalid',path:['api','db'],arrival_interval_ms:10,duration_ms:100,queue_timeout_ms:0 })).toThrow();
+});

@@ -13,7 +13,7 @@ export type CacheOutcome = "hit" | "miss";
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "RejectionReason".
  */
-export type RejectionReason = "queue_full" | "unavailable";
+export type RejectionReason = "queue_full" | "queue_timeout" | "unavailable";
 /**
  * What a trace event records.
  *
