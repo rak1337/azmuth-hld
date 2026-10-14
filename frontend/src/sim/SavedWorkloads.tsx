@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Graph, Workload, TrafficWindow, CacheRule } from '@azmuth-hld/contracts';
+import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay } from '@azmuth-hld/contracts';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
@@ -31,13 +31,14 @@ function ProfileList({ graph }: { graph: Graph }) {
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
           const remaining = (settings.workloads ?? []).filter(workload => workload.id !== profile.name);
           const path = declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target ?? '');
-          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
+          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, link_delays: profile.linkDelays, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.map(workload => workload.duration_ms)) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
         {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
+        {mixed ? <LinkControls graph={graph} workload={mixed} onChange={link_delays => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, link_delays } : workload) })} /> : null}
         <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · unavailable'}</span>
         <button type="button" aria-label={`Remove workload ${profile.name}`} onClick={() => { try { setProfiles(removeProfile(graph.graph_id, profile.name)); setSettings({ ...settings, workloads: settings.workloads?.filter(workload => workload.id !== profile.name) }); setMessage(`Removed ${profile.name}.`); } catch { setMessage('Browser storage is unavailable.'); } }}>×</button>
       </li>;
@@ -70,5 +71,15 @@ function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: 
       </div>;
     })}
     <small>0 always visits the origin; 1000 always serves locally. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
+  </details>;
+}
+
+function LinkControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (links: LinkDelay[]) => void }) {
+  const links = workload.link_delays ?? [];
+  const hops = workload.path.slice(0, -1).map((from,index) => ({ from, to: workload.path[index + 1]! })).filter((hop,index,list) => list.findIndex(item => item.from === hop.from && item.to === hop.to) === index);
+  const name = (id: string) => graph.nodes.find(node => node.id === id)?.label ?? id;
+  return <details className="workload-burst"><summary>Link timing</summary>
+    {hops.map(hop => <label key={JSON.stringify(hop)}>{name(hop.from)} → {name(hop.to)}<input type="number" aria-label={`Link delay from ${name(hop.from)} to ${name(hop.to)} in ${workload.id}`} min={0} max={86_400_000} step={1} value={links.find(link => link.from === hop.from && link.to === hop.to)?.latency_ms ?? 0} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 0 && value <= 86_400_000) { const rest = links.filter(link => link.from !== hop.from || link.to !== hop.to); onChange(value === 0 ? rest : [...rest, { ...hop, latency_ms: value }]); } }} />ms</label>)}
+    <small>One-way propagation delay on the existing wire. Transit consumes no component worker time. Zero means immediate arrival. Save pattern preserves these assumptions.</small>
   </details>;
 }

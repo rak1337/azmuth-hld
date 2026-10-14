@@ -49,3 +49,12 @@ it('preserves CDN rules through save and reload, and rejects impossible probabil
   expect(readProfiles('g')[0]?.cacheRules).toEqual(workload.cache_rules);
   expect(() => saveWorkloadProfile('g', { ...workload, cache_rules: [{ node_id: 'db', hit_permille: 500 }] })).toThrow();
 });
+
+it('round trips link latency and refuses an unwired hop without losing saved data', () => {
+  const workload = { id: 'Remote', path: ['cdn','api','db'], arrival_interval_ms: 20, duration_ms: 1000, link_delays: [{ from: 'cdn', to: 'api', latency_ms: 80 }] };
+  saveWorkloadProfile('g', workload);
+  expect(applyProfile(defaultRunSettings(), readProfiles('g')[0]!).workloads).toEqual([workload]);
+  expect(() => saveWorkloadProfile('g', { ...workload, link_delays: [{ from: 'cdn', to: 'db', latency_ms: 80 }] })).toThrow();
+  expect(readProfiles('g')[0]?.linkDelays).toEqual(workload.link_delays);
+  expect(() => saveWorkloadProfile('g', { ...workload, link_delays: [{ from: 'cdn', to: 'api', latency_ms: -1 }] })).toThrow();
+});
