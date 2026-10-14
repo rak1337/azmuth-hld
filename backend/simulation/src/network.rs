@@ -1278,6 +1278,28 @@ impl NetworkEngine {
     /// completion frees a server, so the next waiting request is dispatched — a terminal station's
     /// backlog must drain exactly like any other station's.
     fn complete_and_route(&mut self, station: usize, request: u64, end_to_end: u64) {
+        let hit_return = self.state.get(request as usize).and_then(|state| {
+            if state.cache_outcome != Some(CacheOutcome::Hit) {
+                return None;
+            }
+            state.workload.and_then(|index| {
+                self.model.run.workloads[index]
+                    .cache_rules
+                    .iter()
+                    .find(|rule| {
+                        rule.node_id == self.model.stations[station].id
+                            && rule.hit_return_to.is_some()
+                    })
+                    .map(|_| index)
+            })
+        });
+        if let Some(index) = hit_return {
+            self.state[request as usize].hops =
+                self.model.run.workloads[index].path.len() as u32 - 2;
+            self.route_to_successors(station, request);
+            self.dispatch(station);
+            return;
+        }
         if self.model.stations[station].successors.is_empty()
             || self
                 .state

@@ -833,6 +833,76 @@
       "target": "vector_store"
     },
     {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "service"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "external"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "cdn"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "waf"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "network_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "application_load_balancer"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "api_gateway"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "reverse_proxy"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "serverless_function"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "container_platform"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "model_inference"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "embedding_service"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "external_system"
+    },
+    {
+      "relationship": "calls",
+      "source": "cache",
+      "target": "identity_provider"
+    },
+    {
       "relationship": "replicates_to",
       "source": "cache",
       "target": "database"

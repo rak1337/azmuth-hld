@@ -192,7 +192,10 @@ impl LinkDelay {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CacheRule {
-    /// CDN node on the workload path before its destination.
+    /// Optional wired hit return to the final response component.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hit_return_to: Option<String>,
+    /// CDN or application cache on the workload path before its destination.
     pub node_id: String,
     /// Hit probability in per-mille, from zero to one thousand.
     pub hit_permille: u16,
@@ -565,10 +568,21 @@ impl Network {
                 if rule.hit_permille > 1000
                     || workload.path.last() == Some(&rule.node_id)
                     || !caches.insert(&rule.node_id)
-                    || self.stations[station].kind != "cdn"
+                    || !matches!(self.stations[station].kind, "cdn" | "cache")
                     || position + 1 >= workload.path.len()
                 {
-                    return Err("cache rule requires a CDN with a wired origin and a probability from 0 to 1000".into());
+                    return Err("cache rule requires a cache with a wired origin and a probability from 0 to 1000".into());
+                }
+                if let Some(target) = &rule.hit_return_to {
+                    let destination = self.index_of(target).ok_or("unknown cache return node")?;
+                    if workload.path.last() != Some(target)
+                        || target == &rule.node_id
+                        || !self.stations[station].successors.contains(&destination)
+                    {
+                        return Err(
+                            "cache hit return must be wired to the final response component".into(),
+                        );
+                    }
                 }
             }
             for pair in workload.path.windows(2) {

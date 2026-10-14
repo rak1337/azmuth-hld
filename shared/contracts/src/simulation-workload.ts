@@ -53,7 +53,11 @@ export interface CacheRule {
    */
   hit_permille: number;
   /**
-   * CDN node on the workload path before its destination.
+   * Optional wired hit return to the final response component.
+   */
+  hit_return_to?: string | null;
+  /**
+   * CDN or application cache on the workload path before its destination.
    */
   node_id: string;
 }

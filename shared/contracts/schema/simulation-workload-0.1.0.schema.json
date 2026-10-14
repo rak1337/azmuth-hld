@@ -84,8 +84,15 @@
           "maximum": 65535,
           "minimum": 0
         },
+        "hit_return_to": {
+          "description": "Optional wired hit return to the final response component.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "node_id": {
-          "description": "CDN node on the workload path before its destination.",
+          "description": "CDN or application cache on the workload path before its destination.",
           "type": "string"
         }
       },

@@ -1544,6 +1544,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: vec![CacheRule {
+                hit_return_to: None,
                 node_id: "cdn".into(),
                 hit_permille: probability,
             }],
@@ -2008,4 +2009,84 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     assert_eq!(patient.network.rejected, 0);
     assert_eq!(patient.network.completed, 4);
     assert!(patient.network.conservation_holds());
+}
+
+#[test]
+fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
+    use azmuth_hld_simulation::{CacheOutcome, CacheRule, Workload};
+    let nodes = vec![
+        node("api", NodeKind::Service, Default::default()),
+        node("cache", NodeKind::Cache, Default::default()),
+        node("origin", NodeKind::Service, Default::default()),
+        node("response", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![
+        edge("api", Relationship::ReadsFrom, "cache"),
+        edge("cache", Relationship::Calls, "origin"),
+        edge("origin", Relationship::Calls, "response"),
+        edge("cache", Relationship::Calls, "response"),
+    ];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
+    inputs.workloads = vec![Workload {
+        queue_timeout_ms: None,
+        id: "read".into(),
+        path: vec![
+            "api".into(),
+            "cache".into(),
+            "origin".into(),
+            "response".into(),
+        ],
+        arrival_interval_ms: 20,
+        duration_ms: 40,
+        traffic_windows: vec![],
+        outages: vec![],
+        link_delays: vec![],
+        cache_rules: vec![CacheRule {
+            node_id: "cache".into(),
+            hit_permille: 1000,
+            hit_return_to: Some("response".into()),
+        }],
+    }];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let hits = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(
+        hits.stations
+            .iter()
+            .find(|station| station.station_id == "origin")
+            .unwrap()
+            .arrivals,
+        0
+    );
+    assert_eq!(
+        hits.stations
+            .iter()
+            .find(|station| station.station_id == "response")
+            .unwrap()
+            .arrivals,
+        2
+    );
+    assert_eq!(hits.network.completed, 2);
+    assert!(hits.network.conservation_holds());
+    assert!(hits.trace.iter().any(|event| event.station_id == "cache"
+        && event.cache_outcome == Some(CacheOutcome::Hit)
+        && event.route_to.as_deref() == Some("response")));
+    let mut misses = model.clone();
+    misses.run.workloads[0].cache_rules[0].hit_permille = 0;
+    let misses = NetworkEngine::new(misses).unwrap().run();
+    assert_eq!(
+        misses
+            .stations
+            .iter()
+            .find(|station| station.station_id == "origin")
+            .unwrap()
+            .arrivals,
+        2
+    );
+    assert_eq!(misses.network.completed, 2);
+    assert!(misses.network.conservation_holds());
+    let mut invalid = model;
+    invalid.run.workloads[0].cache_rules[0].hit_return_to = Some("api".into());
+    assert!(NetworkEngine::new(invalid).is_err());
 }

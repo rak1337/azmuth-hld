@@ -667,7 +667,7 @@ pub fn is_allowed(source: NodeKind, relationship: Relationship, target: NodeKind
     };
 
     match relationship {
-        Calls => issues_requests(source) && serves_requests(target),
+        Calls => (issues_requests(source) || source == NodeKind::Cache) && serves_requests(target),
         ReadsFrom => reads_state(source) && readable_state(target),
         WritesTo => writes_state(source) && writable_state(target),
         PublishesTo => publishes_messages(source) && message_channel(target),
@@ -810,8 +810,11 @@ mod tests {
                 for target in v0_kinds {
                     assert_eq!(
                         is_allowed(source, relationship, target),
-                        expected(source, relationship, target),
-                        "0.1.0 triple {source:?} {relationship:?} {target:?} changed"
+                        expected(source, relationship, target)
+                            || (source == Cache
+                                && relationship == Calls
+                                && matches!(target, Service | External)),
+                        "legacy triple or explicit cache-call extension {source:?} {relationship:?} {target:?}"
                     );
                 }
             }

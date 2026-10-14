@@ -26,7 +26,7 @@ function ProfileList({ graph }: { graph: Graph }) {
     <button type="button" onClick={save} disabled={!settings.id.trim() || Boolean(settings.workloads?.length)}>Save workload profile</button>
     {profiles.length > 0 ? <ul aria-label="Saved workload profiles">{profiles.map(profile => {
       const pathAvailable = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index - 1] && edge.target === id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
-      const available = pathAvailable && (profile.cacheRules ?? []).every(rule => graph.nodes.some(node => node.id === rule.node_id && node.kind === "cdn"));
+      const available = pathAvailable && (profile.cacheRules ?? []).every(rule => graph.nodes.some(node => node.id === rule.node_id && (node.kind === "cdn" || node.kind === "cache")) && (!rule.hit_return_to || graph.edges.some(edge => edge.source === rule.node_id && edge.target === rule.hit_return_to)));
       const mixed = settings.workloads?.find(workload => workload.id === profile.name);
       return <li key={profile.name}>
         <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its path or CDN configuration no longer matches this drawing'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
@@ -65,17 +65,20 @@ function BurstControls({ workload, onChange }: { workload: Workload; onChange: (
 }
 
 function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (rules: CacheRule[]) => void }) {
-  const candidates = graph.nodes.filter(node => node.kind === 'cdn' && workload.path.slice(0, -1).includes(node.id));
+  const candidates = graph.nodes.filter(node => (node.kind === 'cdn' || node.kind === 'cache') && workload.path.slice(0, -1).includes(node.id));
   if (!candidates.length) return null;
   const rules = workload.cache_rules ?? [];
-  return <details className="workload-burst"><summary>CDN cache</summary>
+  return <details className="workload-burst"><summary>Cache lookup</summary>
     {candidates.map(node => {
       const rule = rules.find(rule => rule.node_id === node.id);
-      return <div key={node.id}><label><input type="checkbox" aria-label={`Enable CDN cache ${node.label} for ${workload.id}`} checked={rule !== undefined} onChange={event => onChange(event.target.checked ? [...rules, { node_id: node.id, hit_permille: 500 }] : rules.filter(rule => rule.node_id !== node.id))} />{node.label}</label>
+      const destination = workload.path.at(-1)!;
+      const canReturn = graph.edges.some(edge => edge.source === node.id && edge.target === destination);
+      return <div key={node.id}><label><input type="checkbox" aria-label={`Enable cache lookup ${node.label} for ${workload.id}`} checked={rule !== undefined} onChange={event => onChange(event.target.checked ? [...rules, { node_id: node.id, hit_permille: 500 }] : rules.filter(rule => rule.node_id !== node.id))} />{node.label}</label>
+        {rule && canReturn ? <label><input type="checkbox" aria-label={`Return cache hits from ${node.label} for ${workload.id}`} checked={Boolean(rule.hit_return_to)} onChange={event => onChange(rules.map(item => item.node_id === node.id ? { ...item,hit_return_to:event.target.checked ? destination : undefined } : item))} />Return hits to {graph.nodes.find(node => node.id === destination)?.label ?? destination}</label> : null}
         {rule ? <><small>{rule.hit_permille / 10}% assumed hits · {100 - rule.hit_permille / 10}% misses</small><label>Hit rate (‰)<input type="number" aria-label={`Cache hit rate for ${node.label} in ${workload.id}`} min={0} max={1000} step={1} value={rule.hit_permille} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 0 && value <= 1000) onChange(rules.map(item => item.node_id === node.id ? { ...item, hit_permille: value } : item)); }} /></label></> : null}
       </div>;
     })}
-    <small>0 always visits the origin; 1000 always serves locally. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
+    <small>0 always visits the origin; 1000 always hits. Hits finish locally unless a wired return is enabled. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
   </details>;
 }
 

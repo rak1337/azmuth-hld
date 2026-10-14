@@ -12,7 +12,9 @@ const cachedGraph = { ...graph, schema_version: "0.3.0", nodes: graph.nodes.map(
 const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandwidth.json", "utf8"));
 const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
+const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:"cache",target:"cdn",relationship:"calls" },{ id:"cache-response",source:"cache",target:"api",relationship:"calls" }] };
 const requests = [
+  ["simulate",{ graph:returnGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"cache-return",path:["api","cache","cdn","api"],arrival_interval_ms:20,duration_ms:40,cache_rules:[{ node_id:"cache",hit_permille:1000,hit_return_to:"api" }] }] } }],
   ["simulate",{ graph:outageGraph,run:{ ...fixture.result.model.run,service_ms:[["service",20]],workloads:[{ id:"queue-deadline",path:["api","primary"],arrival_interval_ms:10,duration_ms:40,queue_timeout_ms:5 }] } }],
   ["simulate", { graph: outageGraph, run: outageFixture.result.model.run }],
   ["simulate", { graph, run: sharedWire.result.model.run }],
@@ -39,7 +41,7 @@ for (const [operation, request] of requests) {
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
   if (request.run?.workloads?.some(workload => workload.id === "read" && workload.traffic_windows?.length)) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
-  if (request.run?.workloads?.some(workload => workload.cache_rules?.length)) {
+  if (request.run?.workloads?.some(workload => workload.id === "cdn-read" && workload.cache_rules?.length)) {
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals, 0, "cache hits bypass the origin in WASM");
     assert.equal(browser.result.network.completed, 50);
   }
@@ -57,6 +59,11 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.trace.filter(event => event.rejection_reason === "queue_timeout").length,2,"waiting deadlines execute in WASM");
     assert.equal(browser.result.workloads[0].rejection_counts.queue_timeout,2,"full-run timeout accounting reaches WASM");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"timeout conservation");
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "cache-return")) {
+    assert.equal(browser.result.stations.find(station => station.station_id === "cdn").arrivals,0,"application cache hit bypasses origin");
+    assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals,4,"cache returns to the actual caller component");
+    assert.equal(browser.result.network.completed,2);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

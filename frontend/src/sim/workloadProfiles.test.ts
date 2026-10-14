@@ -82,3 +82,10 @@ it('persists queue timeout and rejects invalid stored deadlines', () => {
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.queue_timeout_ms).toBe(5);
   expect(() => saveWorkloadProfile('g',{ id:'Invalid',path:['api','db'],arrival_interval_ms:10,duration_ms:100,queue_timeout_ms:0 })).toThrow();
 });
+
+it('persists explicit cache return while rejecting a different response endpoint', () => {
+  const workload = { id:'Return',path:['api','cache','origin','api'],arrival_interval_ms:20,duration_ms:100,cache_rules:[{ node_id:'cache',hit_permille:700,hit_return_to:'api' }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules).toEqual(workload.cache_rules);
+  expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,hit_return_to:'origin' }] })).toThrow();
+});
