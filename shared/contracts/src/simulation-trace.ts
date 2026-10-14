@@ -8,6 +8,13 @@
  */
 export type CacheOutcome = "hit" | "miss";
 /**
+ * Reason an actual arrival was refused by the simulation.
+ *
+ * This interface was referenced by `TraceEvent`'s JSON-Schema
+ * via the `definition` "RejectionReason".
+ */
+export type RejectionReason = "queue_full" | "unavailable";
+/**
  * What a trace event records.
  *
  * The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
@@ -54,6 +61,10 @@ export interface TraceEvent {
    * Waiting requests at this station after the event.
    */
   queue_depth: number;
+  /**
+   * Present on a rejection event, distinguishing overload from outage failure.
+   */
+  rejection_reason?: RejectionReason | null;
   /**
    * Request identity.
    */

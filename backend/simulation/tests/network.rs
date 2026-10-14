@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
@@ -1300,6 +1301,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
@@ -1397,6 +1399,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
@@ -1420,6 +1423,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        outages: Vec::new(),
         link_delays: Vec::new(),
         cache_rules: Vec::new(),
         id: "spike".into(),
@@ -1496,6 +1500,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: Vec::new(),
             id: "invalid".into(),
@@ -1530,6 +1535,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: vec![CacheRule {
                 node_id: "cdn".into(),
@@ -1611,6 +1617,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        outages: Vec::new(),
         id: "remote".into(),
         path: vec!["source".into(), "svc".into()],
         arrival_interval_ms: 100,
@@ -1670,6 +1677,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        outages: Vec::new(),
         id: name.into(),
         path: vec!["source".into(), "svc".into()],
         arrival_interval_ms: 100,
@@ -1727,4 +1735,86 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     assert!(invalid.audited().is_err());
     invalid.run.workloads[1].link_delays[0].bandwidth_bytes_per_sec = Some(0);
     assert!(invalid.audited().is_err());
+}
+
+#[test]
+fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
+    use azmuth_hld_simulation::{DependencyOutage, RejectionReason, Workload};
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 20)];
+    inputs.workloads = vec![Workload {
+        id: "failure".into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: 10,
+        duration_ms: 100,
+        cache_rules: vec![],
+        traffic_windows: vec![],
+        link_delays: vec![],
+        outages: vec![DependencyOutage {
+            node_id: "svc".into(),
+            start_ms: 15,
+            end_ms: 45,
+        }],
+    }];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    let failures: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::Rejection)
+        .collect();
+    assert_eq!(
+        failures
+            .iter()
+            .map(|event| event.time_ms)
+            .collect::<Vec<_>>(),
+        [20, 30, 40]
+    );
+    assert!(
+        failures
+            .iter()
+            .all(|event| event.rejection_reason == Some(RejectionReason::Unavailable))
+    );
+    assert!(report.trace.iter().any(|event| event.station_id == "svc"
+        && event.kind == TraceKind::ServiceStart
+        && event.time_ms == 45));
+    assert!(
+        !report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::ServiceStart
+                && event.time_ms >= 15
+                && event.time_ms < 45)
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::ServiceEnd && event.time_ms == 20)
+    );
+    assert_eq!(report.network.completed, 3);
+    assert_eq!(report.network.rejected, 3);
+    assert_eq!(report.network.in_system, 4);
+    assert_eq!(report.network.busy_ms, 75);
+    assert!(report.network.conservation_holds());
+    let mut shared = model.clone();
+    let mut peer = shared.run.workloads[0].clone();
+    peer.id = "peer".into();
+    peer.outages.clear();
+    shared.run.workloads.push(peer);
+    let shared_report = NetworkEngine::new(shared).unwrap().run();
+    assert_eq!(shared_report.workloads[1].rejected, 3);
+    assert_eq!(shared_report.network.rejected, 6);
+    assert!(shared_report.network.conservation_holds());
+    let mut no_more_arrivals = model;
+    no_more_arrivals.run.workloads[0].duration_ms = 15;
+    let resumed = NetworkEngine::new(no_more_arrivals).unwrap().run();
+    assert_eq!(resumed.network.completed, 2);
+    assert_eq!(resumed.network.in_system, 0);
 }

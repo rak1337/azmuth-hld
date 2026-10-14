@@ -25,6 +25,10 @@ export interface Workload {
    */
   link_delays?: LinkDelay[];
   /**
+   * Physical dependency outages contributed to the shared run.
+   */
+  outages?: DependencyOutage[];
+  /**
    * Ordered node IDs; every adjacent pair must be an existing directed route.
    */
   path: string[];
@@ -80,6 +84,26 @@ export interface LinkDelay {
    * Next node on this workload path.
    */
   to: string;
+}
+/**
+ * A half-open interval that rejects new arrivals and pauses queued dispatch.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "DependencyOutage".
+ */
+export interface DependencyOutage {
+  /**
+   * Exclusive recovery time within the run observation window.
+   */
+  end_ms: number;
+  /**
+   * Dependency on this workload path; the outage affects every workload using it.
+   */
+  node_id: string;
+  /**
+   * Inclusive outage start.
+   */
+  start_ms: number;
 }
 /**
  * A half-open traffic interval with an explicit offered rate.

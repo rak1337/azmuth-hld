@@ -83,6 +83,9 @@ pub struct TraceEvent {
     /// Scheduled serialization end; propagation follows without occupying the wire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transmission_end_ms: Option<u64>,
+    /// Present on a rejection event, distinguishing overload from outage failure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rejection_reason: Option<RejectionReason>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -159,6 +162,7 @@ struct RequestState {
     cache_outcome: Option<CacheOutcome>,
     route_plan: Option<(usize, u64)>,
     transmission: Option<(u64, u64)>,
+    rejection_reason: Option<RejectionReason>,
 }
 
 /// Outcome of an actual engine cache lookup.
@@ -171,10 +175,23 @@ pub enum CacheOutcome {
     Miss,
 }
 
+/// Reason an actual arrival was refused by the simulation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RejectionReason {
+    /// Waiting capacity was exhausted.
+    QueueFull,
+    /// The dependency was in a declared outage interval.
+    Unavailable,
+}
+
 /// One schedulable event. The network engine's own closed vocabulary; it deliberately does not extend
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    Recovery {
+        station: usize,
+    },
     Arrival {
         station: usize,
         request: u64,
@@ -423,6 +440,7 @@ pub struct NetworkEngine {
     /// Per station, waiting requests in arrival order.
     waiting: Vec<VecDeque<u64>>,
     state: Vec<RequestState>,
+    outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
     link_free_at: BTreeMap<(usize, usize), u64>,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
     arrivals: Vec<u64>,
@@ -537,6 +555,15 @@ impl NetworkEngine {
                     .or_insert_with(|| link.clone());
             }
         }
+        let mut outage_windows: BTreeMap<usize, Vec<(u64, u64)>> = BTreeMap::new();
+        for workload in &model.run.workloads {
+            for outage in &workload.outages {
+                outage_windows
+                    .entry(model.index_of(&outage.node_id).expect("audited outage"))
+                    .or_default()
+                    .push((outage.start_ms, outage.end_ms));
+            }
+        }
         let mut engine = Self {
             rng: SplitMix64::new(model.run.seed),
             queue: BTreeMap::new(),
@@ -546,6 +573,7 @@ impl NetworkEngine {
             busy_since,
             waiting,
             state: Vec::new(),
+            outage_windows,
             link_free_at: BTreeMap::new(),
             link_specs,
             arrivals: vec![0; station_count],
@@ -578,6 +606,14 @@ impl NetworkEngine {
             model,
         };
         engine.rng = SplitMix64::new(engine.model.run.seed);
+        let recoveries: std::collections::BTreeSet<_> = engine
+            .outage_windows
+            .iter()
+            .flat_map(|(&station, windows)| windows.iter().map(move |&(_, end)| (end, station)))
+            .collect();
+        for (end, station) in recoveries {
+            engine.schedule(end, Scheduled::Recovery { station });
+        }
         engine.schedule_ingress();
         Ok(engine)
     }
@@ -605,6 +641,7 @@ impl NetworkEngine {
             cache_outcome: None,
             route_plan: None,
             transmission: None,
+            rejection_reason: None,
         });
         request
     }
@@ -863,6 +900,13 @@ impl NetworkEngine {
             } else {
                 None
             },
+            rejection_reason: if kind == TraceKind::Rejection {
+                self.state
+                    .get(request as usize)
+                    .and_then(|state| state.rejection_reason)
+            } else {
+                None
+            },
             kind,
             queue_depth: depth,
             busy_servers: self.busy_servers[station],
@@ -917,6 +961,7 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::Recovery { station } => self.dispatch(station),
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
             Scheduled::ServiceStart {
                 station,
@@ -960,6 +1005,11 @@ impl NetworkEngine {
             return;
         }
 
+        if self.unavailable(station) {
+            self.reject_request(station, request, index, RejectionReason::Unavailable);
+            return;
+        }
+
         // An `external` station is a pass-through demand source: no queue, no server, no service time.
         if self.model.stations[station].is_pass_through() {
             self.pass_through_cross(station, request);
@@ -979,25 +1029,42 @@ impl NetworkEngine {
             None => false,
         };
         if full {
-            self.rejections[station] = self.rejections[station].saturating_add(1);
-            self.rejected = self.rejected.saturating_add(1);
-            if let Some(index) = state.and_then(|state| state.workload) {
-                self.workload_accounting[index].rejected += 1;
-            }
-            if let Some(bucket) = self
-                .bucket_rejections
-                .get_mut(station)
-                .and_then(|buckets| buckets.get_mut(index))
-            {
-                *bucket = bucket.saturating_add(1);
-            }
-            self.emit(station, request, TraceKind::Rejection, None, None);
+            self.reject_request(station, request, index, RejectionReason::QueueFull);
             return;
         }
         self.account_queue(station);
         self.waiting[station].push_back(request);
         self.emit(station, request, TraceKind::Enqueue, None, None);
         self.dispatch(station);
+    }
+
+    fn unavailable(&self, station: usize) -> bool {
+        self.outage_windows.get(&station).is_some_and(|windows| {
+            windows
+                .iter()
+                .any(|&(start, end)| self.now.millis() >= start && self.now.millis() < end)
+        })
+    }
+
+    fn reject_request(
+        &mut self,
+        station: usize,
+        request: u64,
+        bucket: usize,
+        reason: RejectionReason,
+    ) {
+        self.rejections[station] += 1;
+        self.rejected += 1;
+        if let Some(state) = self.state.get_mut(request as usize) {
+            state.rejection_reason = Some(reason);
+            if let Some(index) = state.workload {
+                self.workload_accounting[index].rejected += 1;
+            }
+        }
+        if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
+            *slot += 1;
+        }
+        self.emit(station, request, TraceKind::Rejection, None, None);
     }
 
     /// Crosses one request over a pass-through station.
@@ -1276,6 +1343,9 @@ impl NetworkEngine {
     }
 
     fn dispatch(&mut self, station: usize) {
+        if self.unavailable(station) {
+            return;
+        }
         loop {
             let Some(server) = self.free_server(station) else {
                 return;

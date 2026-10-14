@@ -58,6 +58,17 @@
       "format": "uint64",
       "minimum": 0
     },
+    "rejection_reason": {
+      "description": "Present on a rejection event, distinguishing overload from outage failure.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RejectionReason"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "request": {
       "description": "Request identity.",
       "type": "integer",
@@ -151,6 +162,21 @@
           "description": "Continued along the declared origin path.",
           "type": "string",
           "const": "miss"
+        }
+      ]
+    },
+    "RejectionReason": {
+      "description": "Reason an actual arrival was refused by the simulation.",
+      "oneOf": [
+        {
+          "description": "Waiting capacity was exhausted.",
+          "type": "string",
+          "const": "queue_full"
+        },
+        {
+          "description": "The dependency was in a declared outage interval.",
+          "type": "string",
+          "const": "unavailable"
         }
       ]
     },

@@ -10,7 +10,10 @@ const fixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-002-exampl
 const capacity = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-004-example-capacity.json", "utf8"));
 const cachedGraph = { ...graph, schema_version: "0.3.0", nodes: graph.nodes.map(node => node.id === "cdn" ? { ...node, kind: "cdn" } : node) };
 const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandwidth.json", "utf8"));
+const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
+const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const requests = [
+  ["simulate", { graph: outageGraph, run: outageFixture.result.model.run }],
   ["simulate", { graph, run: sharedWire.result.model.run }],
   ["simulate", { graph: cachedGraph, run: { ...fixture.result.model.run, workloads: [{ id: "cdn-read", path: ["cdn", "api", "primary"], arrival_interval_ms: 20, duration_ms: 1000, cache_rules: [{ node_id: "cdn", hit_permille: 1000 }] }] } }],
   ["simulate", { graph, run: { ...fixture.result.model.run, workloads: [
@@ -35,6 +38,7 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "remote")) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (request.run?.workloads?.some(workload => workload.id === "wire-read")) assert.deepEqual(browser.result.trace.filter(event => event.kind === "route").map(event => event.transmission_start_ms), [0,10]);
+  if (request.run?.workloads?.some(workload => workload.outages?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
 assert.equal(JSON.parse(execute("validate", JSON.stringify(graph))).outcome, "valid");

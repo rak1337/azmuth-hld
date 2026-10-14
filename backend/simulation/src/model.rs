@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Physical dependency outages contributed to the shared run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outages: Vec<DependencyOutage>,
     /// One-way link latency assumptions on existing path hops.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub link_delays: Vec<LinkDelay>,
@@ -134,6 +137,18 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// A half-open interval that rejects new arrivals and pauses queued dispatch.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DependencyOutage {
+    /// Dependency on this workload path; the outage affects every workload using it.
+    pub node_id: String,
+    /// Inclusive outage start.
+    pub start_ms: u64,
+    /// Exclusive recovery time within the run observation window.
+    pub end_ms: u64,
 }
 
 /// Propagation latency for an existing directed hop; it occupies no station worker.
@@ -481,6 +496,19 @@ impl Network {
                     return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
                 }
                 previous_end = window.end_ms;
+            }
+            if workload.outages.len() > 32 {
+                return Err("too many dependency outages".into());
+            }
+            for outage in &workload.outages {
+                if !workload.path.contains(&outage.node_id)
+                    || outage.end_ms <= outage.start_ms
+                    || outage.end_ms > self.run.duration_ms
+                {
+                    return Err(
+                        "dependency outage must name a path node and lie within the run".into(),
+                    );
+                }
             }
             let mut links = BTreeSet::new();
             for link in &workload.link_delays {

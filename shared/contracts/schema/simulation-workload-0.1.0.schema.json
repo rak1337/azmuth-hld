@@ -34,6 +34,13 @@
         "$ref": "#/$defs/LinkDelay"
       }
     },
+    "outages": {
+      "description": "Physical dependency outages contributed to the shared run.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DependencyOutage"
+      }
+    },
     "path": {
       "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
       "type": "array",
@@ -77,6 +84,34 @@
       "required": [
         "node_id",
         "hit_permille"
+      ]
+    },
+    "DependencyOutage": {
+      "description": "A half-open interval that rejects new arrivals and pauses queued dispatch.",
+      "type": "object",
+      "properties": {
+        "end_ms": {
+          "description": "Exclusive recovery time within the run observation window.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "node_id": {
+          "description": "Dependency on this workload path; the outage affects every workload using it.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive outage start.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
       ]
     },
     "LinkDelay": {
