@@ -74,7 +74,9 @@ function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { 
   const dot = route.length > 0 ? pointAlongRoute(route, reducedMotion ? 0.5 : progress) : null;
 
   const gauge = frame.stations.find(station => station.id === step.stationId);
-  const description = step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'reject' ? 'Request rejected at this component' : step.kind === 'unknown' ? 'Visit timing unavailable in observed trace' : step.kind === 'wait' ? 'Waiting for an available worker' : step.kind === 'finish' ? journey.outcome === 'completed' ? journey.complete ? 'Request completed' : 'Request completed; earlier steps unavailable' : journey.complete ? 'Request completed' : 'End of observed trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request';
+  const completedVisit = journey.visits.find(visit => visit.stationId === step.stationId && visit.serviceEndMs === step.timeMs);
+  const cacheOutcome = completedVisit ? index.trace.find(event => event.request === completedVisit.request && event.kind === "service_end")?.cache_outcome : undefined;
+  const description = (cacheOutcome && (step.kind === "finish" || step.kind === "transfer") ? `CDN cache ${cacheOutcome}. ` : "") + (step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'reject' ? 'Request rejected at this component' : step.kind === 'unknown' ? 'Visit timing unavailable in observed trace' : step.kind === 'wait' ? 'Waiting for an available worker' : step.kind === 'finish' ? journey.outcome === 'completed' ? journey.complete ? 'Request completed' : 'Request completed; earlier steps unavailable' : journey.complete ? 'Request completed' : 'End of observed trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request');
   const jump = (next: number) => {
     pause();
     elapsedRef.current = steps.slice(0, Math.max(0, next)).reduce((sum, item) => sum + item.durationMs, 0);

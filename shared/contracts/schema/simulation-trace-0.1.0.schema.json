@@ -10,6 +10,17 @@
       "format": "uint32",
       "minimum": 0
     },
+    "cache_outcome": {
+      "description": "Cache outcome, present only after a declared lookup was executed.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CacheOutcome"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "end_to_end_latency_ms": {
       "description": "For a service completion or a journey end: how long this request has been in the system.",
       "type": [
@@ -94,6 +105,21 @@
     "busy_servers"
   ],
   "$defs": {
+    "CacheOutcome": {
+      "description": "Outcome of an actual engine cache lookup.",
+      "oneOf": [
+        {
+          "description": "Served without visiting the origin.",
+          "type": "string",
+          "const": "hit"
+        },
+        {
+          "description": "Continued along the declared origin path.",
+          "type": "string",
+          "const": "miss"
+        }
+      ]
+    },
     "TraceKind": {
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [

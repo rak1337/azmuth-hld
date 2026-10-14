@@ -1,6 +1,13 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
+ * Outcome of an actual engine cache lookup.
+ *
+ * This interface was referenced by `TraceEvent`'s JSON-Schema
+ * via the `definition` "CacheOutcome".
+ */
+export type CacheOutcome = "hit" | "miss";
+/**
  * What a trace event records.
  *
  * The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
@@ -23,6 +30,10 @@ export interface TraceEvent {
    * Occupied servers at this station after the event.
    */
   busy_servers: number;
+  /**
+   * Cache outcome, present only after a declared lookup was executed.
+   */
+  cache_outcome?: CacheOutcome | null;
   /**
    * For a service completion or a journey end: how long this request has been in the system.
    */

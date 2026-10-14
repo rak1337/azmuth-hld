@@ -10,6 +10,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "cache_rules": {
+      "description": "Explicit CDN cache lookups along this workload path.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CacheRule"
+      }
+    },
     "duration_ms": {
       "description": "Window during which this workload generates arrivals, within the run duration.",
       "type": "integer",
@@ -43,6 +50,28 @@
     "duration_ms"
   ],
   "$defs": {
+    "CacheRule": {
+      "description": "Declared CDN hit probability; hits finish locally, misses follow the wired origin path.",
+      "type": "object",
+      "properties": {
+        "hit_permille": {
+          "description": "Hit probability in per-mille, from zero to one thousand.",
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "node_id": {
+          "description": "CDN node on the workload path before its destination.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "hit_permille"
+      ]
+    },
     "TrafficWindow": {
       "description": "A half-open traffic interval with an explicit offered rate.",
       "type": "object",

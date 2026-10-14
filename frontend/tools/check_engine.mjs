@@ -8,7 +8,9 @@ initSync({ module: readFileSync(new URL("../src/engine/generated/azmuth_engine_b
 const graph = JSON.parse(readFileSync("backend/api/tests/fixtures/ui-002-example.json", "utf8"));
 const fixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-002-example-simulate.json", "utf8"));
 const capacity = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-004-example-capacity.json", "utf8"));
+const cachedGraph = { ...graph, schema_version: "0.3.0", nodes: graph.nodes.map(node => node.id === "cdn" ? { ...node, kind: "cdn" } : node) };
 const requests = [
+  ["simulate", { graph: cachedGraph, run: { ...fixture.result.model.run, workloads: [{ id: "cdn-read", path: ["cdn", "api", "primary"], arrival_interval_ms: 20, duration_ms: 1000, cache_rules: [{ node_id: "cdn", hit_permille: 1000 }] }] } }],
   ["simulate", { graph, run: { ...fixture.result.model.run, workloads: [
     { id: "read", path: ["api", "cache"], arrival_interval_ms: 10, duration_ms: 1000, traffic_windows: [{ start_ms: 250, end_ms: 500, arrival_interval_ms: 5 }] },
     { id: "write", path: ["api", "primary"], arrival_interval_ms: 20, duration_ms: 1000 },
@@ -23,7 +25,11 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
-  if (request.run?.workloads) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
+  if (request.run?.workloads?.some(workload => workload.traffic_windows?.length)) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
+  if (request.run?.workloads?.some(workload => workload.cache_rules?.length)) {
+    assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals, 0, "cache hits bypass the origin in WASM");
+    assert.equal(browser.result.network.completed, 50);
+  }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
 assert.equal(JSON.parse(execute("validate", JSON.stringify(graph))).outcome, "valid");

@@ -68,6 +68,9 @@ pub struct TraceEvent {
     /// Named workload responsible for this visit, when running a concurrent mix.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workload_id: Option<String>,
+    /// Cache outcome, present only after a declared lookup was executed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_outcome: Option<CacheOutcome>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -141,6 +144,17 @@ struct RequestState {
     origin_ingress: bool,
     parent_request: Option<u64>,
     workload: Option<usize>,
+    cache_outcome: Option<CacheOutcome>,
+}
+
+/// Outcome of an actual engine cache lookup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CacheOutcome {
+    /// Served without visiting the origin.
+    Hit,
+    /// Continued along the declared origin path.
+    Miss,
 }
 
 /// One schedulable event. The network engine's own closed vocabulary; it deliberately does not extend
@@ -559,6 +573,7 @@ impl NetworkEngine {
             origin_ingress,
             parent_request,
             workload: None,
+            cache_outcome: None,
         });
         request
     }
@@ -781,6 +796,10 @@ impl NetworkEngine {
                 .get(request as usize)
                 .and_then(|state| state.workload)
                 .map(|index| self.model.run.workloads[index].id.clone()),
+            cache_outcome: self
+                .state
+                .get(request as usize)
+                .and_then(|state| state.cache_outcome),
             kind,
             queue_depth: depth,
             busy_servers: self.busy_servers[station],
@@ -995,6 +1014,25 @@ impl NetworkEngine {
             *bucket = bucket.saturating_add(1);
         }
         self.latency_samples[station].push(station_latency);
+        if let Some(index) = self
+            .state
+            .get(request as usize)
+            .and_then(|state| state.workload)
+        {
+            if let Some(rule) = self.model.run.workloads[index]
+                .cache_rules
+                .iter()
+                .find(|rule| rule.node_id == self.model.stations[station].id)
+            {
+                let hit = self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille);
+                self.state[request as usize].cache_outcome = Some(if hit {
+                    CacheOutcome::Hit
+                } else {
+                    CacheOutcome::Miss
+                });
+            }
+        }
+
         let end_to_end = self.end_to_end_for(request);
         self.emit(
             station,
@@ -1015,6 +1053,10 @@ impl NetworkEngine {
     /// backlog must drain exactly like any other station's.
     fn complete_and_route(&mut self, station: usize, request: u64, end_to_end: u64) {
         if self.model.stations[station].successors.is_empty()
+            || self
+                .state
+                .get(request as usize)
+                .is_some_and(|state| state.cache_outcome == Some(CacheOutcome::Hit))
             || self.state.get(request as usize).is_some_and(|state| {
                 state.workload.is_some_and(|index| {
                     state.hops as usize + 1 >= self.model.run.workloads[index].path.len()

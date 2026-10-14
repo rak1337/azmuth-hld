@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Explicit CDN cache lookups along this workload path.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cache_rules: Vec<CacheRule>,
     /// Ordered, non-overlapping rate overrides; omitted means steady traffic.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub traffic_windows: Vec<TrafficWindow>,
@@ -128,6 +131,16 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CacheRule {
+    /// CDN node on the workload path before its destination.
+    pub node_id: String,
+    /// Hit probability in per-mille, from zero to one thousand.
+    pub hit_permille: u16,
 }
 
 /// A half-open traffic interval with an explicit offered rate.
@@ -430,6 +443,23 @@ impl Network {
                     return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
                 }
                 previous_end = window.end_ms;
+            }
+            let mut caches = BTreeSet::new();
+            for rule in &workload.cache_rules {
+                let position = workload
+                    .path
+                    .iter()
+                    .position(|id| id == &rule.node_id)
+                    .ok_or("cache lookup is outside the workload path")?;
+                let station = self.index_of(&rule.node_id).ok_or("unknown cache node")?;
+                if rule.hit_permille > 1000
+                    || workload.path.last() == Some(&rule.node_id)
+                    || !caches.insert(&rule.node_id)
+                    || self.stations[station].kind != "cdn"
+                    || position + 1 >= workload.path.len()
+                {
+                    return Err("cache rule requires a CDN with a wired origin and a probability from 0 to 1000".into());
+                }
             }
             for pair in workload.path.windows(2) {
                 let from = self.index_of(&pair[0]).ok_or("unknown workload node")?;

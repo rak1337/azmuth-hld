@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "read".into(),
             path: vec!["a".into(), "svc".into(), "cache".into()],
@@ -1298,6 +1299,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "write".into(),
             path: vec!["b".into(), "svc".into(), "db".into()],
@@ -1393,6 +1395,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "invalid".into(),
             path: path.into_iter().map(String::from).collect(),
@@ -1414,6 +1417,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        cache_rules: Vec::new(),
         id: "spike".into(),
         path: vec!["source".into(), "svc".into()],
         arrival_interval_ms: 20,
@@ -1488,6 +1492,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            cache_rules: Vec::new(),
             id: "invalid".into(),
             path: vec!["api".into(), "primary".into()],
             arrival_interval_ms: 20,
@@ -1495,5 +1500,95 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             traffic_windows: windows,
         }];
         assert!(from_graph(ui_002_example(), inputs).is_err());
+    }
+}
+
+#[test]
+fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
+    use azmuth_hld_simulation::{CacheOutcome, CacheRule, Workload};
+    let nodes = vec![
+        node("cdn", NodeKind::Cdn, Default::default()),
+        node("api", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Database, Default::default()),
+    ];
+    let edges = vec![
+        edge("cdn", Relationship::ServesFrom, "api"),
+        edge("api", Relationship::ReadsFrom, "db"),
+    ];
+    for probability in [0, 1000, 500] {
+        let mut document = graph(nodes.clone(), edges.clone());
+        document.schema_version = "0.3.0".into();
+        let mut inputs = run_inputs();
+        inputs.service_ms = vec![
+            (NodeKind::Cdn, 2),
+            (NodeKind::Service, 3),
+            (NodeKind::Database, 1),
+        ];
+        inputs.workloads = vec![Workload {
+            cache_rules: vec![CacheRule {
+                node_id: "cdn".into(),
+                hit_permille: probability,
+            }],
+            traffic_windows: vec![],
+            id: "read".into(),
+            path: vec!["cdn".into(), "api".into(), "db".into()],
+            arrival_interval_ms: 20,
+            duration_ms: 1000,
+        }];
+        let mut invalid = inputs.clone();
+        invalid.workloads[0].cache_rules[0].hit_permille = 1001;
+        assert!(from_graph(document.clone(), invalid).is_err());
+        let mut invalid = inputs.clone();
+        invalid.workloads[0].cache_rules[0].node_id = "api".into();
+        assert!(from_graph(document.clone(), invalid).is_err());
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert_eq!(report, NetworkEngine::new(model).unwrap().run());
+        let hits = report
+            .trace
+            .iter()
+            .filter(|event| {
+                event.station_id == "cdn"
+                    && event.kind == TraceKind::ServiceEnd
+                    && event.cache_outcome == Some(CacheOutcome::Hit)
+            })
+            .count() as u64;
+        let misses = report
+            .trace
+            .iter()
+            .filter(|event| {
+                event.station_id == "cdn"
+                    && event.kind == TraceKind::ServiceEnd
+                    && event.cache_outcome == Some(CacheOutcome::Miss)
+            })
+            .count() as u64;
+        assert_eq!(hits + misses, 50);
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == "api")
+                .unwrap()
+                .arrivals,
+            misses
+        );
+        assert_eq!(report.network.completed, 50);
+        assert!(report.network.conservation_holds());
+        if probability == 1000 {
+            assert_eq!(hits, 50);
+        }
+        if probability == 0 {
+            assert_eq!(misses, 50);
+        }
+        if probability == 500 {
+            assert!(hits > 0 && misses > 0);
+        }
+        for event in report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::JourneyEnd && event.station_id == "cdn")
+        {
+            assert_eq!(event.end_to_end_latency_ms, Some(2));
+        }
     }
 }

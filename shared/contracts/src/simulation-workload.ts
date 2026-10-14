@@ -9,6 +9,10 @@ export interface Workload {
    */
   arrival_interval_ms: number;
   /**
+   * Explicit CDN cache lookups along this workload path.
+   */
+  cache_rules?: CacheRule[];
+  /**
    * Window during which this workload generates arrivals, within the run duration.
    */
   duration_ms: number;
@@ -24,6 +28,22 @@ export interface Workload {
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];
+}
+/**
+ * Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "CacheRule".
+ */
+export interface CacheRule {
+  /**
+   * Hit probability in per-mille, from zero to one thousand.
+   */
+  hit_permille: number;
+  /**
+   * CDN node on the workload path before its destination.
+   */
+  node_id: string;
 }
 /**
  * A half-open traffic interval with an explicit offered rate.
