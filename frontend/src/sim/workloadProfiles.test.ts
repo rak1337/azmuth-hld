@@ -58,3 +58,10 @@ it('round trips link latency and refuses an unwired hop without losing saved dat
   expect(readProfiles('g')[0]?.linkDelays).toEqual(workload.link_delays);
   expect(() => saveWorkloadProfile('g', { ...workload, link_delays: [{ from: 'cdn', to: 'api', latency_ms: -1 }] })).toThrow();
 });
+it('persists payload, shared bandwidth and regional delay and refuses zero finite bandwidth', () => {
+  const workload = { id: 'Payload', path: ['api','db'], arrival_interval_ms: 20, duration_ms: 1000, link_delays: [{ from:'api',to:'db',latency_ms:5,cross_region_ms:80,payload_bytes:200,bandwidth_bytes_per_sec:1000 }] };
+  saveWorkloadProfile('g', workload);
+  expect(applyProfile(defaultRunSettings(), readProfiles('g')[0]!).workloads).toEqual([workload]);
+  expect(() => saveWorkloadProfile('g', { ...workload, link_delays: [{ ...workload.link_delays[0]!,bandwidth_bytes_per_sec:0 }] })).toThrow();
+  expect(readProfiles('g')[0]?.linkDelays).toEqual(workload.link_delays);
+});

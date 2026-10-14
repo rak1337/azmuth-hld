@@ -39,6 +39,10 @@ function valid(value: unknown): value is WorkloadProfile {
     const links = new Set<string>();
     for (const link of p.linkDelays) {
       if (!link || typeof link.from !== 'string' || typeof link.to !== 'string' || !p.path.some((id,index,path) => id === link.from && path[index+1] === link.to) || !Number.isSafeInteger(link.latency_ms) || link.latency_ms < 0 || link.latency_ms > 86_400_000) return false;
+      const payload = link.payload_bytes ?? 0;
+      const region = link.cross_region_ms ?? 0;
+      const bandwidth = link.bandwidth_bytes_per_sec;
+      if (!Number.isSafeInteger(payload) || payload < 0 || payload > 1_073_741_824 || !Number.isSafeInteger(region) || region < 0 || region > 86_400_000 || (bandwidth != null && (!whole(bandwidth) || Math.ceil(payload * 1000 / bandwidth) > 86_400_000))) return false;
       const pair = JSON.stringify([link.from, link.to]);
       if (links.has(pair)) return false;
       links.add(pair);
