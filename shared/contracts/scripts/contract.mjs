@@ -15,6 +15,7 @@ const sourceDir = join(here, "..", "src");
  * TypeScript file is generated from its schema, so nothing here is written by hand.
  */
 const artifacts = [
+  { name: "LinkMetrics", schema: "simulation-link-metrics-0.1.0.schema.json", output: "simulation-link-metrics.ts" },
   { name: "WorkloadMetrics", schema: "simulation-workload-metrics-0.1.0.schema.json", output: "simulation-workload-metrics.ts" },
   { name: "Workload", schema: "simulation-workload-0.1.0.schema.json", output: "simulation-workload.ts" },
   { name: "TraceEvent", schema: "simulation-trace-0.1.0.schema.json", output: "simulation-trace.ts" },
@@ -93,7 +94,7 @@ export async function generateAll() {
   for (const artifact of artifacts) {
     const schema = JSON.parse(await readFile(join(schemaDir, artifact.schema), "utf8"));
     const types = await compile(schema, artifact.name, {
-      bannerComment: (artifact.name === "TraceEvent" || artifact.name === "Workload" || artifact.name === "WorkloadMetrics") ? "/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */" : banner,
+      bannerComment: (artifact.name === "TraceEvent" || artifact.name === "Workload" || artifact.name === "WorkloadMetrics" || artifact.name === "LinkMetrics") ? "/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */" : banner,
       additionalProperties: false,
       declareExternallyReferenced: true,
       unreachableDefinitions: true,

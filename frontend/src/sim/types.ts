@@ -253,6 +253,7 @@ export interface SimulationReport {
   readonly model: SimulationModel;
   readonly stations: readonly StationMetrics[];
   readonly network: NetworkMetrics;
+  readonly links?: readonly import("@azmuth-hld/contracts").LinkMetrics[];
   readonly workloads?: readonly import("@azmuth-hld/contracts").WorkloadMetrics[];
   readonly series: readonly StationSeries[];
   readonly bucket_width_ms: number;

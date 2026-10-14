@@ -6,3 +6,5 @@ export * from "./simulation-trace";
 export * from "./simulation-workload";
 
 export * from "./simulation-workload-metrics";
+
+export * from "./simulation-link-metrics";

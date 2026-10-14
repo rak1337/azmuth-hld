@@ -14,6 +14,8 @@
  * flight, how many the drawing cap left out, and whether the trace is a retained suffix.
  */
 
+import { memo } from "react";
+import type { SimulationReport } from "./types";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
@@ -119,6 +121,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
         <details className="sim-run-details"><summary>Run details</summary><div>
           {report.workloads?.length ? <table aria-label="Workload results"><thead><tr><th>Workload</th><th>Entered</th><th>Done</th><th>Rejected</th><th>Active</th><th>p95</th></tr></thead><tbody>{report.workloads.map(workload => <tr key={workload.id}><th scope="row">{workload.id}</th><td>{workload.ingress_arrivals}</td><td>{workload.completed}</td><td>{workload.rejected}</td><td>{workload.in_system}</td><td>{workload.end_to_end_latency.status === "available" ? `${workload.end_to_end_latency.p95_ms} ms` : "Unavailable"}</td></tr>)}</tbody></table> : null}
+          <WireRunFacts report={report} />
           <p>Run {runCount} · {report.network.rejected} rejected</p>
           <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated || frame.inventoryKnown === false ? "frame inventory unavailable from partial routing trace" : `${frame.inSystem} in system`}</p>
           <p>Bottleneck: {station}</p>
@@ -129,3 +132,11 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
   );
 
 }
+
+const WireRunFacts = memo(function WireRunFacts({ report }: { report: SimulationReport }) {
+  return (report.links?.length ? <details><summary>Wire throughput and waiting</summary>
+            <p>Full-run serialization evidence; waiting counts are at the observation boundary. Completed payload bytes exclude partial transmissions and are not delivered-application bytes.</p>
+            {[...report.links].sort((a,b) => b.waiting - a.waiting || (b.utilisation_permille ?? 0) - (a.utilisation_permille ?? 0)).slice(0,20).map(link => <p key={`${link.from}->${link.to}`}><strong>{link.from} → {link.to}</strong>: {link.departures} sent, {link.deliveries} arrivals processed; {link.waiting} waiting, {link.transmitting} serializing, {link.propagating} propagating, {link.arrival_pending} arrival pending. {link.completed_payload_bytes} bytes in completed payloads{report.covered_ms > 0 ? ` (${(link.completed_payload_bytes / report.covered_ms * 1000).toFixed(1)} bytes/s over the observed window)` : ''}. {link.utilisation_permille == null ? link.bandwidth_bytes_per_sec === null ? 'Unlimited serialization capacity.' : 'Serialization occupancy unavailable.' : `${link.utilisation_permille / 10}% serialization-slot occupancy.`}{link.waiting > 0 ? ' A wire queue is observed; additional component workers cannot raise the configured wire bandwidth.' : ''}</p>)}
+            {report.links.length > 20 ? <small>Showing the 20 wires with the most waiting work and serialization occupancy.</small> : null}
+          </details> : null);
+});

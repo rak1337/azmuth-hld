@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LinkMetrics",
+  "description": "Full-state evidence for a declared physical wire at the observation boundary.",
+  "type": "object",
+  "properties": {
+    "arrival_pending": {
+      "description": "Transfer time elapsed but destination arrival is not yet processed at this boundary.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "bandwidth_bytes_per_sec": {
+      "description": "Declared finite wire capacity; null means unlimited.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "busy_ms": {
+      "description": "Serialization slot time occupied inside the observed window.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "completed_payload_bytes": {
+      "description": "Bytes in fully serialized payloads, excluding partial transmissions.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "deliveries": {
+      "description": "Destination arrivals actually processed, including arrivals rejected there.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "departures": {
+      "description": "Requests handed to this wire.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "from": {
+      "description": "Source node.",
+      "type": "string"
+    },
+    "propagating": {
+      "description": "Serialized requests still propagating to the destination.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "to": {
+      "description": "Destination node.",
+      "type": "string"
+    },
+    "transmissions_completed": {
+      "description": "Payload serializations completed, including requests still propagating afterward.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "transmitting": {
+      "description": "Requests currently serializing.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "utilisation_permille": {
+      "description": "Serialization occupancy over the observed window; null for unlimited wires.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "waiting": {
+      "description": "Requests waiting for a serialization slot at the observation boundary.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "from",
+    "to",
+    "departures",
+    "deliveries",
+    "arrival_pending",
+    "transmissions_completed",
+    "completed_payload_bytes",
+    "waiting",
+    "transmitting",
+    "propagating",
+    "busy_ms"
+  ]
+}

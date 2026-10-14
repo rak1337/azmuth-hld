@@ -161,6 +161,10 @@ struct RequestState {
     workload: Option<usize>,
     cache_outcome: Option<CacheOutcome>,
     route_plan: Option<(usize, u64)>,
+    route_from: Option<usize>,
+    routed_child: Option<u64>,
+    arrived: bool,
+    payload_bytes: u64,
     transmission: Option<(u64, u64)>,
     rejection_reason: Option<RejectionReason>,
 }
@@ -370,6 +374,37 @@ struct WorkloadAccounting {
     latencies: Vec<u64>,
 }
 
+/// Full-state evidence for a declared physical wire at the observation boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct LinkMetrics {
+    /// Source node.
+    pub from: String,
+    /// Destination node.
+    pub to: String,
+    /// Declared finite wire capacity; null means unlimited.
+    pub bandwidth_bytes_per_sec: Option<u64>,
+    /// Requests handed to this wire.
+    pub departures: u64,
+    /// Destination arrivals actually processed, including arrivals rejected there.
+    pub deliveries: u64,
+    /// Transfer time elapsed but destination arrival is not yet processed at this boundary.
+    pub arrival_pending: u64,
+    /// Payload serializations completed, including requests still propagating afterward.
+    pub transmissions_completed: u64,
+    /// Bytes in fully serialized payloads, excluding partial transmissions.
+    pub completed_payload_bytes: u64,
+    /// Requests waiting for a serialization slot at the observation boundary.
+    pub waiting: u64,
+    /// Requests currently serializing.
+    pub transmitting: u64,
+    /// Serialized requests still propagating to the destination.
+    pub propagating: u64,
+    /// Serialization slot time occupied inside the observed window.
+    pub busy_ms: u64,
+    /// Serialization occupancy over the observed window; null for unlimited wires.
+    pub utilisation_permille: Option<u32>,
+}
+
 /// Everything one run reports.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SimulationReport {
@@ -379,6 +414,9 @@ pub struct SimulationReport {
     pub stations: Vec<StationMetrics>,
     /// Network totals and end-to-end metrics.
     pub network: NetworkMetrics,
+    /// Declared wire evidence, independent of retained trace coverage.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<LinkMetrics>,
     /// Named workload journey totals, including events dropped from the replay trace.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub workloads: Vec<WorkloadMetrics>,
@@ -640,6 +678,10 @@ impl NetworkEngine {
             workload: None,
             cache_outcome: None,
             route_plan: None,
+            route_from: None,
+            routed_child: None,
+            arrived: false,
+            payload_bytes: 0,
             transmission: None,
             rejection_reason: None,
         });
@@ -977,6 +1019,7 @@ impl NetworkEngine {
     }
 
     fn handle_arrival(&mut self, station: usize, request: u64) {
+        self.state[request as usize].arrived = true;
         self.arrivals[station] = self.arrivals[station].saturating_add(1);
         let index = self.bucket_of(self.now.millis());
         if let Some(bucket) = self
@@ -1274,12 +1317,16 @@ impl NetworkEngine {
         } else {
             self.now.millis()
         };
-        let end = start
-            .saturating_add(transmission_ms)
-            .min(MAX_SCHEDULABLE_MS);
+        let end = start.saturating_add(transmission_ms);
+        let due = end.saturating_add(delay);
+        if due > MAX_SCHEDULABLE_MS {
+            self.stop = Some(StopReason::Bounded);
+            return;
+        }
         self.link_free_at.insert((station, successor), end);
-        let due = end.saturating_add(delay).min(MAX_SCHEDULABLE_MS);
         self.state[request as usize].transmission = Some((start, end));
+        self.state[request as usize].route_from = Some(station);
+        self.state[request as usize].payload_bytes = local.map_or(0, |link| link.payload_bytes);
         self.state[request as usize].route_plan = Some((successor, due));
         self.emit(station, request, TraceKind::Route, None, None);
         self.routed_from[station] = self.routed_from[station].saturating_add(1);
@@ -1300,6 +1347,7 @@ impl NetworkEngine {
         let next_request =
             self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
         self.state[next_request as usize].workload = workload;
+        self.state[request as usize].routed_child = Some(next_request);
         self.schedule(
             due,
             Scheduled::Arrival {
@@ -1431,6 +1479,7 @@ impl NetworkEngine {
             model: self.model.clone(),
             stations,
             network,
+            links: self.link_metrics(covered_ms),
             workloads: self
                 .workload_accounting
                 .iter()
@@ -1456,6 +1505,72 @@ impl NetworkEngine {
             covered_ms,
             events_processed: self.events_processed,
         }
+    }
+
+    fn link_metrics(&self, covered: u64) -> Vec<LinkMetrics> {
+        let mut links: BTreeMap<_, _> = self
+            .link_specs
+            .iter()
+            .map(|(&(from, to), spec)| {
+                (
+                    (from, to),
+                    LinkMetrics {
+                        from: self.model.stations[from].id.clone(),
+                        to: self.model.stations[to].id.clone(),
+                        bandwidth_bytes_per_sec: spec.bandwidth_bytes_per_sec,
+                        departures: 0,
+                        deliveries: 0,
+                        arrival_pending: 0,
+                        transmissions_completed: 0,
+                        completed_payload_bytes: 0,
+                        waiting: 0,
+                        transmitting: 0,
+                        propagating: 0,
+                        busy_ms: 0,
+                        utilisation_permille: None,
+                    },
+                )
+            })
+            .collect();
+        for state in &self.state {
+            let (Some(from), Some((to, due)), Some((start, end))) =
+                (state.route_from, state.route_plan, state.transmission)
+            else {
+                continue;
+            };
+            let Some(link) = links.get_mut(&(from, to)) else {
+                continue;
+            };
+            link.departures += 1;
+            let delivered = state
+                .routed_child
+                .is_some_and(|child| self.state[child as usize].arrived);
+            if delivered {
+                link.deliveries += 1;
+            }
+            link.busy_ms += end.min(covered).saturating_sub(start.min(covered));
+            if covered < start {
+                link.waiting += 1;
+            } else if covered < end {
+                link.transmitting += 1;
+            } else {
+                link.transmissions_completed += 1;
+                link.completed_payload_bytes += state.payload_bytes;
+                if covered < due {
+                    link.propagating += 1;
+                } else if !delivered {
+                    link.arrival_pending += 1;
+                }
+            }
+        }
+        for link in links.values_mut() {
+            link.utilisation_permille = if link.bandwidth_bytes_per_sec.is_some() {
+                permille(link.busy_ms, covered)
+            } else {
+                None
+            };
+        }
+        links.into_values().collect()
     }
 
     /// Kept and dropped trace counts.

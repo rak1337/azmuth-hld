@@ -47,7 +47,7 @@ pub use model::{
     Station, StationRole, TrafficWindow, Workload, from_graph, validate_run,
 };
 pub use network::{
-    Bucket, CacheOutcome, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
+    Bucket, CacheOutcome, LinkMetrics, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
     NetworkMetrics, NetworkSnapshot, RejectionReason, SimulationReport, StationMetrics,
     StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
 };

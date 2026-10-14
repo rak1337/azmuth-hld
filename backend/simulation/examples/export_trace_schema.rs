@@ -14,6 +14,10 @@ fn main() {
             "simulation-workload-metrics-0.1.0.schema.json",
             schemars::schema_for!(azmuth_hld_simulation::WorkloadMetrics),
         ),
+        (
+            "simulation-link-metrics-0.1.0.schema.json",
+            schemars::schema_for!(azmuth_hld_simulation::LinkMetrics),
+        ),
     ] {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../shared/contracts/schema")

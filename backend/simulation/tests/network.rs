@@ -1724,7 +1724,29 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     );
     assert_eq!(report.network.completed, 2);
     assert_eq!(report.network.busy_ms, 2);
+    assert_eq!(report.links[0].busy_ms, 20);
+    assert_eq!(report.links[0].completed_payload_bytes, 2000);
+    assert_eq!(report.links[0].deliveries, 2);
+    assert_eq!(report.links[0].utilisation_permille, Some(200));
+    let mut clipped = model.clone();
+    clipped.run.max_trace_events = 1;
+    let clipped_report = NetworkEngine::new(clipped).unwrap().run();
+    assert!(clipped_report.truncation.truncated);
+    assert_eq!(clipped_report.links, report.links);
+
     assert!(report.network.conservation_holds());
+    let mut boundary = model.clone();
+    boundary.run.max_events = 1;
+    for workload in &mut boundary.run.workloads {
+        workload.link_delays[0].payload_bytes = 0;
+        workload.link_delays[0].bandwidth_bytes_per_sec = None;
+        workload.link_delays[0].latency_ms = 0;
+        workload.link_delays[0].cross_region_ms = 0;
+    }
+    let boundary_report = NetworkEngine::new(boundary).unwrap().run();
+    assert_eq!(boundary_report.links[0].arrival_pending, 1);
+    assert_eq!(boundary_report.links[0].deliveries, 0);
+    assert_eq!(boundary_report.network.in_system, 1);
     let mut engine = NetworkEngine::new(model.clone()).unwrap();
     for _ in 0..2 {
         engine.step();
@@ -1817,4 +1839,57 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     let resumed = NetworkEngine::new(no_more_arrivals).unwrap().run();
     assert_eq!(resumed.network.completed, 2);
     assert_eq!(resumed.network.in_system, 0);
+}
+
+#[test]
+fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
+    use azmuth_hld_simulation::{
+        LinkDelay, MAX_SCHEDULABLE_MS, StopReason, TrafficWindow, Workload,
+    };
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = MAX_SCHEDULABLE_MS;
+    inputs.max_sim_time_ms = MAX_SCHEDULABLE_MS;
+    inputs.bucket_ms = MAX_SCHEDULABLE_MS;
+    inputs.service_ms = vec![(NodeKind::Service, 1)];
+    inputs.workloads = vec![Workload {
+        id: "bound".into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: MAX_SCHEDULABLE_MS,
+        duration_ms: MAX_SCHEDULABLE_MS,
+        cache_rules: vec![],
+        outages: vec![],
+        traffic_windows: vec![TrafficWindow {
+            start_ms: MAX_SCHEDULABLE_MS - 1,
+            end_ms: MAX_SCHEDULABLE_MS,
+            arrival_interval_ms: 1,
+        }],
+        link_delays: vec![LinkDelay {
+            from: "source".into(),
+            to: "svc".into(),
+            latency_ms: 86_400_000,
+            cross_region_ms: 0,
+            payload_bytes: 0,
+            bandwidth_bytes_per_sec: None,
+        }],
+    }];
+    let report = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(report.stop, Some(StopReason::Bounded));
+    assert_eq!(report.network.completed, 1);
+    assert_eq!(report.network.in_system, 1);
+    assert!(report.network.conservation_holds());
+    assert!(
+        !report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Arrival
+                && event.station_id == "svc"
+                && event.time_ms > 86_400_000)
+    );
 }
