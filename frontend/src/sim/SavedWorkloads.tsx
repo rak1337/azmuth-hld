@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Graph, Workload, TrafficWindow } from '@azmuth-hld/contracts';
+import type { Graph, Workload, TrafficWindow, CacheRule } from '@azmuth-hld/contracts';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
@@ -23,20 +23,22 @@ function ProfileList({ graph }: { graph: Graph }) {
   return <div className="workload-profiles">
     <button type="button" onClick={save} disabled={!settings.id.trim() || Boolean(settings.workloads?.length)}>Save workload profile</button>
     {profiles.length > 0 ? <ul aria-label="Saved workload profiles">{profiles.map(profile => {
-      const available = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index - 1] && edge.target === id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
+      const pathAvailable = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index - 1] && edge.target === id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
+      const available = pathAvailable && (profile.cacheRules ?? []).every(rule => graph.nodes.some(node => node.id === rule.node_id && node.kind === "cdn"));
       const mixed = settings.workloads?.find(workload => workload.id === profile.name);
       return <li key={profile.name}>
-        <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its wired path no longer exists'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
+        <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its path or CDN configuration no longer matches this drawing'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
           const remaining = (settings.workloads ?? []).filter(workload => workload.id !== profile.name);
           const path = declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target ?? '');
-          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
+          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.map(workload => workload.duration_ms)) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
         {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
-        <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · path missing'}</span>
+        {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
+        <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · unavailable'}</span>
         <button type="button" aria-label={`Remove workload ${profile.name}`} onClick={() => { try { setProfiles(removeProfile(graph.graph_id, profile.name)); setSettings({ ...settings, workloads: settings.workloads?.filter(workload => workload.id !== profile.name) }); setMessage(`Removed ${profile.name}.`); } catch { setMessage('Browser storage is unavailable.'); } }}>×</button>
       </li>;
     })}</ul> : null}
@@ -53,5 +55,20 @@ function BurstControls({ workload, onChange }: { workload: Workload; onChange: (
     {window ? <>{([['start_ms', 'Start (ms)', 0], ['end_ms', 'End (ms)', 1], ['arrival_interval_ms', 'Interval (ms)', 1]] as const).map(([field, label, minimum]) => <label key={field}>{label}<input type="number" aria-label={`${label} for ${workload.id}`} min={minimum} step={1} value={window[field]} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= minimum) onChange([{ ...window, [field]: value }]); }} /></label>)}
     <small>Arrivals begin at Start; End is exclusive. Outside the window, the profile’s steady rate resumes. Each interval starts a new arrival clock.</small>
     {window.end_ms <= window.start_ms || window.end_ms > workload.duration_ms ? <p role="alert">Keep the burst inside the profile duration, with End after Start.</p> : null}</> : null}
+  </details>;
+}
+
+function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (rules: CacheRule[]) => void }) {
+  const candidates = graph.nodes.filter(node => node.kind === 'cdn' && workload.path.slice(0, -1).includes(node.id));
+  if (!candidates.length) return null;
+  const rules = workload.cache_rules ?? [];
+  return <details className="workload-burst"><summary>CDN cache</summary>
+    {candidates.map(node => {
+      const rule = rules.find(rule => rule.node_id === node.id);
+      return <div key={node.id}><label><input type="checkbox" aria-label={`Enable CDN cache ${node.label} for ${workload.id}`} checked={rule !== undefined} onChange={event => onChange(event.target.checked ? [...rules, { node_id: node.id, hit_permille: 500 }] : rules.filter(rule => rule.node_id !== node.id))} />{node.label}</label>
+        {rule ? <><small>{rule.hit_permille / 10}% assumed hits · {100 - rule.hit_permille / 10}% misses</small><label>Hit rate (‰)<input type="number" aria-label={`Cache hit rate for ${node.label} in ${workload.id}`} min={0} max={1000} step={1} value={rule.hit_permille} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 0 && value <= 1000) onChange(rules.map(item => item.node_id === node.id ? { ...item, hit_permille: value } : item)); }} /></label></> : null}
+      </div>;
+    })}
+    <small>0 always visits the origin; 1000 always serves locally. Intermediate outcomes use the run’s seed. This models an assumed lookup probability, not keys, eviction or fills. Save pattern preserves these rules.</small>
   </details>;
 }

@@ -40,3 +40,12 @@ it('refuses damaged or overlapping burst records without overwriting saved profi
   localStorage.setItem('azmuth:workloads:v1:g', JSON.stringify([{ name: 'Bad', source: 'api', target: 'db', path: ['api','db'], arrivalIntervalMs: 20, durationMs: 100, trafficWindows: [{ start_ms: 0, end_ms: 50, arrival_interval_ms: 1 }, { start_ms: 40, end_ms: 60, arrival_interval_ms: 1 }] }]));
   expect(readProfiles('g')).toEqual([]);
 });
+
+it('preserves CDN rules through save and reload, and rejects impossible probabilities', () => {
+  const workload = { id: 'CDN read', path: ['cdn', 'api', 'db'], arrival_interval_ms: 20, duration_ms: 1000, cache_rules: [{ node_id: 'cdn', hit_permille: 800 }] };
+  saveWorkloadProfile('g', workload);
+  expect(applyProfile(defaultRunSettings(), readProfiles('g')[0]!).workloads).toEqual([workload]);
+  expect(() => saveWorkloadProfile('g', { ...workload, cache_rules: [{ node_id: 'cdn', hit_permille: 1001 }] })).toThrow();
+  expect(readProfiles('g')[0]?.cacheRules).toEqual(workload.cache_rules);
+  expect(() => saveWorkloadProfile('g', { ...workload, cache_rules: [{ node_id: 'db', hit_permille: 500 }] })).toThrow();
+});

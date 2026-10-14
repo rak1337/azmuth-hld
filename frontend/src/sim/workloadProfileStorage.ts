@@ -1,10 +1,11 @@
-import type { Workload, TrafficWindow } from "@azmuth-hld/contracts";
+import type { Workload, TrafficWindow, CacheRule } from "@azmuth-hld/contracts";
 import type { RunSettings } from './runInputs';
 
 export interface WorkloadProfile {
   name: string;
   path?: string[];
   trafficWindows?: TrafficWindow[];
+  cacheRules?: CacheRule[];
   source?: string;
   target?: string;
   arrivalIntervalMs: number;
@@ -24,6 +25,14 @@ function valid(value: unknown): value is WorkloadProfile {
       previous = window.end_ms;
     }
   }
+  if (p.cacheRules !== undefined) {
+    if (!p.path || !Array.isArray(p.cacheRules) || p.cacheRules.length > p.path.length) return false;
+    const nodes = new Set<string>();
+    for (const rule of p.cacheRules) {
+      if (!rule || typeof rule.node_id !== 'string' || !p.path.slice(0, -1).includes(rule.node_id) || nodes.has(rule.node_id) || !Number.isSafeInteger(rule.hit_permille) || rule.hit_permille < 0 || rule.hit_permille > 1000) return false;
+      nodes.add(rule.node_id);
+    }
+  }
   return typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 80 && whole(p.arrivalIntervalMs) && whole(p.durationMs) &&
     (p.source === undefined || typeof p.source === 'string') && (p.target === undefined || typeof p.target === 'string') && Boolean(p.source) === Boolean(p.target);
 }
@@ -40,7 +49,7 @@ export function saveProfile(graphId: string, settings: RunSettings): WorkloadPro
 }
 
 export function saveWorkloadProfile(graphId: string, workload: Workload): WorkloadProfile[] {
-  return saveRecord(graphId, { name: workload.id, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
+  return saveRecord(graphId, { name: workload.id, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
 }
 
 function saveRecord(graphId: string, profile: WorkloadProfile): WorkloadProfile[] {
@@ -58,5 +67,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, workloads: profile.path ? [{ id: profile.name, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
+  return { ...settings, workloads: profile.path ? [{ id: profile.name, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
 }
