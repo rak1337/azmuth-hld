@@ -102,6 +102,24 @@
       "format": "uint64",
       "minimum": 0
     },
+    "transmission_end_ms": {
+      "description": "Scheduled serialization end; propagation follows without occupying the wire.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "transmission_start_ms": {
+      "description": "Scheduled serialization start after waiting for shared wire capacity.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "workload_id": {
       "description": "Named workload responsible for this visit, when running a concurrent mix.",
       "type": [

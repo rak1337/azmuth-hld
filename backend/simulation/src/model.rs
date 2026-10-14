@@ -140,12 +140,34 @@ pub struct Workload {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LinkDelay {
+    /// Workload payload bytes transmitted on this hop; defaults to zero.
+    #[serde(default, skip_serializing_if = "link_zero")]
+    pub payload_bytes: u64,
+    /// Shared wire capacity in bytes per second; omitted means unlimited transmission.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bandwidth_bytes_per_sec: Option<u64>,
+    /// Additional one-way regional propagation latency, at most one day.
+    #[serde(default, skip_serializing_if = "link_zero")]
+    pub cross_region_ms: u64,
     /// Source node on this workload path.
     pub from: String,
     /// Next node on this workload path.
     pub to: String,
     /// One-way model latency in milliseconds, at most one day.
     pub latency_ms: u64,
+}
+
+fn link_zero(value: &u64) -> bool {
+    *value == 0
+}
+
+impl LinkDelay {
+    /// Serialization time, rounded up to the engine's whole-millisecond resolution.
+    pub fn transmission_ms(&self) -> u64 {
+        self.bandwidth_bytes_per_sec.map_or(0, |bandwidth| {
+            ((u128::from(self.payload_bytes) * 1000).div_ceil(u128::from(bandwidth.max(1)))) as u64
+        })
+    }
 }
 
 /// Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
@@ -430,6 +452,7 @@ impl Network {
     /// assert the mapping's invariants directly instead of inferring them from a run.
     pub fn audited(&self) -> Result<(), String> {
         let mut names = BTreeSet::new();
+        let mut wire_specs = BTreeMap::new();
         if self.run.workloads.len() > MAX_INGRESS {
             return Err("too many workloads".into());
         }
@@ -461,6 +484,26 @@ impl Network {
             }
             let mut links = BTreeSet::new();
             for link in &workload.link_delays {
+                let physical = (
+                    link.latency_ms,
+                    link.cross_region_ms,
+                    link.bandwidth_bytes_per_sec,
+                );
+                if let Some(previous) = wire_specs.insert((&link.from, &link.to), physical) {
+                    if previous != physical {
+                        return Err(
+                            "workloads on the same wire must agree on propagation and bandwidth"
+                                .into(),
+                        );
+                    }
+                }
+                if link.bandwidth_bytes_per_sec == Some(0)
+                    || link.payload_bytes > 1_073_741_824
+                    || link.cross_region_ms > 86_400_000
+                    || link.transmission_ms() > 86_400_000
+                {
+                    return Err("invalid link payload, bandwidth or regional delay".into());
+                }
                 if link.latency_ms > 86_400_000
                     || !links.insert((&link.from, &link.to))
                     || !workload

@@ -83,12 +83,33 @@
       "description": "Propagation latency for an existing directed hop; it occupies no station worker.",
       "type": "object",
       "properties": {
+        "bandwidth_bytes_per_sec": {
+          "description": "Shared wire capacity in bytes per second; omitted means unlimited transmission.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cross_region_ms": {
+          "description": "Additional one-way regional propagation latency, at most one day.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
         "from": {
           "description": "Source node on this workload path.",
           "type": "string"
         },
         "latency_ms": {
           "description": "One-way model latency in milliseconds, at most one day.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "payload_bytes": {
+          "description": "Workload payload bytes transmitted on this hop; defaults to zero.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0

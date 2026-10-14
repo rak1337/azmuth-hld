@@ -57,6 +57,14 @@ export interface CacheRule {
  */
 export interface LinkDelay {
   /**
+   * Shared wire capacity in bytes per second; omitted means unlimited transmission.
+   */
+  bandwidth_bytes_per_sec?: number | null;
+  /**
+   * Additional one-way regional propagation latency, at most one day.
+   */
+  cross_region_ms?: number;
+  /**
    * Source node on this workload path.
    */
   from: string;
@@ -64,6 +72,10 @@ export interface LinkDelay {
    * One-way model latency in milliseconds, at most one day.
    */
   latency_ms: number;
+  /**
+   * Workload payload bytes transmitted on this hop; defaults to zero.
+   */
+  payload_bytes?: number;
   /**
    * Next node on this workload path.
    */

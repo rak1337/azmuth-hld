@@ -77,6 +77,12 @@ pub struct TraceEvent {
     /// Scheduled destination arrival, not an observed completion.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub arrival_due_ms: Option<u64>,
+    /// Scheduled serialization start after waiting for shared wire capacity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transmission_start_ms: Option<u64>,
+    /// Scheduled serialization end; propagation follows without occupying the wire.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transmission_end_ms: Option<u64>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -152,6 +158,7 @@ struct RequestState {
     workload: Option<usize>,
     cache_outcome: Option<CacheOutcome>,
     route_plan: Option<(usize, u64)>,
+    transmission: Option<(u64, u64)>,
 }
 
 /// Outcome of an actual engine cache lookup.
@@ -416,6 +423,8 @@ pub struct NetworkEngine {
     /// Per station, waiting requests in arrival order.
     waiting: Vec<VecDeque<u64>>,
     state: Vec<RequestState>,
+    link_free_at: BTreeMap<(usize, usize), u64>,
+    link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
     arrivals: Vec<u64>,
     completions: Vec<u64>,
     rejections: Vec<u64>,
@@ -517,6 +526,17 @@ impl NetworkEngine {
             waiting.push(VecDeque::new());
         }
 
+        let mut link_specs = BTreeMap::new();
+        for workload in &model.run.workloads {
+            for link in &workload.link_delays {
+                link_specs
+                    .entry((
+                        model.index_of(&link.from).expect("audited link"),
+                        model.index_of(&link.to).expect("audited link"),
+                    ))
+                    .or_insert_with(|| link.clone());
+            }
+        }
         let mut engine = Self {
             rng: SplitMix64::new(model.run.seed),
             queue: BTreeMap::new(),
@@ -526,6 +546,8 @@ impl NetworkEngine {
             busy_since,
             waiting,
             state: Vec::new(),
+            link_free_at: BTreeMap::new(),
+            link_specs,
             arrivals: vec![0; station_count],
             completions: vec![0; station_count],
             rejections: vec![0; station_count],
@@ -582,6 +604,7 @@ impl NetworkEngine {
             workload: None,
             cache_outcome: None,
             route_plan: None,
+            transmission: None,
         });
         request
     }
@@ -821,6 +844,22 @@ impl NetworkEngine {
                     .get(request as usize)
                     .and_then(|state| state.route_plan)
                     .map(|(_, due)| due)
+            } else {
+                None
+            },
+            transmission_start_ms: if kind == TraceKind::Route {
+                self.state
+                    .get(request as usize)
+                    .and_then(|state| state.transmission)
+                    .map(|(start, _)| start)
+            } else {
+                None
+            },
+            transmission_end_ms: if kind == TraceKind::Route {
+                self.state
+                    .get(request as usize)
+                    .and_then(|state| state.transmission)
+                    .map(|(_, end)| end)
             } else {
                 None
             },
@@ -1142,22 +1181,38 @@ impl NetworkEngine {
         } else {
             successors[offset % successors.len()]
         };
-        let delay = workload
-            .and_then(|index| {
-                self.model.run.workloads[index]
-                    .link_delays
-                    .iter()
-                    .find(|link| {
-                        link.from == self.model.stations[station].id
-                            && link.to == self.model.stations[successor].id
-                    })
-            })
-            .map_or(0, |link| link.latency_ms);
-        let due = self
-            .now
-            .millis()
-            .saturating_add(delay)
+        let local = workload.and_then(|index| {
+            self.model.run.workloads[index]
+                .link_delays
+                .iter()
+                .find(|link| {
+                    link.from == self.model.stations[station].id
+                        && link.to == self.model.stations[successor].id
+                })
+        });
+        let physical = self.link_specs.get(&(station, successor));
+        let delay = physical.map_or(0, |link| {
+            link.latency_ms.saturating_add(link.cross_region_ms)
+        });
+        let transmission_ms = physical
+            .and_then(|link| link.bandwidth_bytes_per_sec)
+            .map_or(0, |bandwidth| {
+                ((u128::from(local.map_or(0, |link| link.payload_bytes)) * 1000)
+                    .div_ceil(u128::from(bandwidth))) as u64
+            });
+        let start = if physical.is_some_and(|link| link.bandwidth_bytes_per_sec.is_some()) {
+            self.now
+                .millis()
+                .max(*self.link_free_at.get(&(station, successor)).unwrap_or(&0))
+        } else {
+            self.now.millis()
+        };
+        let end = start
+            .saturating_add(transmission_ms)
             .min(MAX_SCHEDULABLE_MS);
+        self.link_free_at.insert((station, successor), end);
+        let due = end.saturating_add(delay).min(MAX_SCHEDULABLE_MS);
+        self.state[request as usize].transmission = Some((start, end));
         self.state[request as usize].route_plan = Some((successor, due));
         self.emit(station, request, TraceKind::Route, None, None);
         self.routed_from[station] = self.routed_from[station].saturating_add(1);

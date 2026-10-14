@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import partial from './fixtures/link-delay.json';
+import bandwidth from './fixtures/link-bandwidth.json';
 import full from './fixtures/link-delay-full.json';
 import { buildFrame, buildFrameIndex, journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
@@ -23,4 +24,16 @@ describe('engine-reported delayed handoffs', () => {
     expect(journey.complete).toBe(true);
     expect(flowSteps(journey).find(step => step.kind === 'transfer')?.measuredMs).toBe(20);
   });
+});
+
+it('holds link-queued requests at the sender until their actual serialization starts', () => {
+  const report = bandwidth.result as unknown as SimulationReport;
+  const frame = buildFrame(buildFrameIndex(report), 5);
+  expect(frame.inSystem).toBe(2);
+  expect(frame.inventoryKnown).toBe(true);
+  expect(frame.edges.find(edge => edge.id === 'cdn->api')?.waitingForLink).toBe(1);
+  expect(frame.edges.find(edge => edge.id === 'cdn->api')?.inFlight).toBe(1);
+  const waiting = frame.particles.find(particle => particle.waitingForLink)!;
+  expect(waiting.progress).toBe(0);
+  expect(frame.particles.filter(particle => !particle.waitingForLink)).toHaveLength(1);
 });

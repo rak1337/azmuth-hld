@@ -83,6 +83,14 @@ export interface TraceEvent {
    */
   time_ms: number;
   /**
+   * Scheduled serialization end; propagation follows without occupying the wire.
+   */
+  transmission_end_ms?: number | null;
+  /**
+   * Scheduled serialization start after waiting for shared wire capacity.
+   */
+  transmission_start_ms?: number | null;
+  /**
    * Named workload responsible for this visit, when running a concurrent mix.
    */
   workload_id?: string | null;

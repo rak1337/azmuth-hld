@@ -236,7 +236,7 @@ export type TraceKind =
   | "journey_end";
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms">;
+export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms">;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {

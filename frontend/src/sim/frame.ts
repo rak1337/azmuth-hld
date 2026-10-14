@@ -53,6 +53,7 @@ export type RequestStage =
 
 /** A request present on an edge or at the position the playhead sits on. */
 export interface FrameParticle {
+  readonly waitingForLink?: boolean;
   /** Request identity. A routed request is a new identity, exactly as the engine allocates it. */
   readonly request: number;
   readonly stationId: string;
@@ -106,6 +107,7 @@ export type UtilisationBand = "idle" | "busy" | "hot" | "saturated" | "unavailab
 
 /** One edge's frame state: the traffic the trace reports crossing it. */
 export interface FrameEdge {
+  readonly waitingForLink?: number;
   readonly id: string;
   readonly fromStationId: string;
   readonly toStationId: string;
@@ -267,6 +269,7 @@ export interface StationRecord {
 
 /** One contiguous stretch of one request's life, between two of the trace's own timestamps. */
 export interface LifeSegment {
+  readonly movementStartMs?: number;
   readonly pendingArrival?: boolean;
   readonly stage: RequestStage;
   readonly stationIndex: number;
@@ -688,6 +691,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
 /** A segment being folded, before its end is known. */
 interface SegmentDraft {
+  movementStartMs?: number;
   pendingArrival?: boolean;
   stage: RequestStage;
   stationIndex: number;
@@ -785,6 +789,7 @@ function foldLife(
           startMs: event.time_ms,
           endMs: hop?.endMs ?? event.arrival_due_ms ?? Math.max(event.time_ms, coveredMs),
           pendingArrival: hop === undefined && toStationId !== null && event.arrival_due_ms != null,
+          movementStartMs: event.transmission_start_ms ?? event.time_ms,
           terminal: null,
         });
         break;
@@ -797,7 +802,7 @@ function foldLife(
   const lastMs =
     last === null
       ? null
-      : last.terminal !== null || last.stage === "routing"
+      : last.terminal !== null || (last.stage === "routing" && !last.pendingArrival)
         ? (last.endMs ?? firstMs)
         : null;
   return {
@@ -812,6 +817,8 @@ function foldLife(
       startMs: draft.startMs,
       endMs: draft.endMs,
       terminal: draft.terminal,
+      pendingArrival: draft.pendingArrival,
+      movementStartMs: draft.movementStartMs,
     })),
     firstMs,
     lastMs,
@@ -1017,6 +1024,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
 
   const particles: FrameParticle[] = [];
   const inFlightByEdge = new Map<string, number>();
+  const waitingByEdge = new Map<string, number>();
   let inSystem = 0;
 
   for (const life of index.lives) {
@@ -1048,8 +1056,11 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     // is the hop's two timestamps; a zero-length leg sits at the source, where the engine reported it.
     if (segment.stage === "routing" && segment.routeKey !== null && segment.endMs !== null) {
       if (clamped <= segment.endMs || segment.pendingArrival) {
-        const dwell = Math.max(0, segment.endMs - segment.startMs);
-        inFlightByEdge.set(segment.routeKey, (inFlightByEdge.get(segment.routeKey) ?? 0) + 1);
+        const movementStart = Math.max(segment.startMs, segment.movementStartMs ?? segment.startMs);
+        const waitingForLink = clamped < movementStart;
+        const dwell = Math.max(0, segment.endMs - movementStart);
+        const counts = waitingForLink ? waitingByEdge : inFlightByEdge;
+        counts.set(segment.routeKey, (counts.get(segment.routeKey) ?? 0) + 1);
         particles.push({
           request: life.request,
           stationId: segment.stationId,
@@ -1059,7 +1070,8 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
           dwellMs: dwell,
           sinceMs: segment.startMs,
           untilMs: segment.endMs,
-          progress: dwell > 0 ? Math.min(1, Math.max(0, (clamped - segment.startMs) / dwell)) : null,
+          progress: waitingForLink ? 0 : dwell > 0 ? Math.min(1, Math.max(0, (clamped - movementStart) / dwell)) : null,
+          waitingForLink,
           stage: "routing",
           elapsedMs: Math.max(0, clamped - segment.startMs),
           onEdge: true,
@@ -1071,6 +1083,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
   const withTraffic = edges.map((edge) => ({
     ...edge,
     inFlight: inFlightByEdge.get(edge.id) ?? 0,
+    waitingForLink: waitingByEdge.get(edge.id) ?? 0,
   }));
 
   // Deterministic order for the request list: by the millisecond the trace last reported the request,

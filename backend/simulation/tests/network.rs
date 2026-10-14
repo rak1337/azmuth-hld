@@ -1618,6 +1618,9 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         cache_rules: vec![],
         traffic_windows: vec![],
         link_delays: vec![LinkDelay {
+            payload_bytes: 0,
+            bandwidth_bytes_per_sec: None,
+            cross_region_ms: 0,
             from: "source".into(),
             to: "svc".into(),
             latency_ms: 20,
@@ -1653,4 +1656,75 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
             .iter()
             .any(|event| event.station_id == "svc")
     );
+}
+
+#[test]
+fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
+    use azmuth_hld_simulation::{LinkDelay, Workload};
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 1)];
+    let workload = |name: &str| Workload {
+        id: name.into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: 100,
+        duration_ms: 100,
+        cache_rules: vec![],
+        traffic_windows: vec![],
+        link_delays: vec![LinkDelay {
+            from: "source".into(),
+            to: "svc".into(),
+            latency_ms: 5,
+            cross_region_ms: 10,
+            payload_bytes: 1000,
+            bandwidth_bytes_per_sec: Some(100_000),
+        }],
+    };
+    inputs.workloads = vec![workload("read"), workload("write")];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    let routes: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::Route)
+        .collect();
+    assert_eq!(
+        routes
+            .iter()
+            .map(|event| event.transmission_start_ms)
+            .collect::<Vec<_>>(),
+        [Some(0), Some(10)]
+    );
+    assert_eq!(
+        routes
+            .iter()
+            .map(|event| event.transmission_end_ms)
+            .collect::<Vec<_>>(),
+        [Some(10), Some(20)]
+    );
+    assert_eq!(
+        routes
+            .iter()
+            .map(|event| event.arrival_due_ms)
+            .collect::<Vec<_>>(),
+        [Some(25), Some(35)]
+    );
+    assert_eq!(report.network.completed, 2);
+    assert_eq!(report.network.busy_ms, 2);
+    assert!(report.network.conservation_holds());
+    let mut engine = NetworkEngine::new(model.clone()).unwrap();
+    for _ in 0..2 {
+        engine.step();
+    }
+    assert_eq!(engine.snapshot().restore().run(), engine.run());
+    let mut invalid = model;
+    invalid.run.workloads[1].link_delays[0].bandwidth_bytes_per_sec = Some(50_000);
+    assert!(invalid.audited().is_err());
+    invalid.run.workloads[1].link_delays[0].bandwidth_bytes_per_sec = Some(0);
+    assert!(invalid.audited().is_err());
 }
