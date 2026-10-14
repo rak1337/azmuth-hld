@@ -1,0 +1,91 @@
+/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
+
+/**
+ * Latency statistics over completed requests.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "LatencyStats".
+ */
+export type LatencyStats =
+  | {
+      status: "unavailable";
+    }
+  | {
+      /**
+       * Number of samples.
+       */
+      count: number;
+      /**
+       * Largest observed latency.
+       */
+      max_ms: number;
+      /**
+       * Nearest-rank median.
+       */
+      median_ms: number;
+      /**
+       * Smallest observed latency.
+       */
+      min_ms: number;
+      /**
+       * Nearest-rank 95th percentile.
+       */
+      p95_ms: number;
+      status: "available";
+    };
+
+/**
+ * Journey totals for one named workload, independent of retained trace coverage.
+ */
+export interface WorkloadMetrics {
+  /**
+   * Journeys completed at their path destination.
+   */
+  completed: number;
+  /**
+   * Latency distribution of completed journeys, including waiting.
+   */
+  end_to_end_latency:
+    | {
+        status: "unavailable";
+      }
+    | {
+        /**
+         * Number of samples.
+         */
+        count: number;
+        /**
+         * Largest observed latency.
+         */
+        max_ms: number;
+        /**
+         * Nearest-rank median.
+         */
+        median_ms: number;
+        /**
+         * Smallest observed latency.
+         */
+        min_ms: number;
+        /**
+         * Nearest-rank 95th percentile.
+         */
+        p95_ms: number;
+        status: "available";
+      };
+  /**
+   * Workload name from the run inputs.
+   */
+  id: string;
+  /**
+   * Entered journeys that have neither completed nor been rejected.
+   */
+  in_system: number;
+  /**
+   * Journeys that actually entered before the observation boundary.
+   */
+  ingress_arrivals: number;
+  /**
+   * Journeys rejected by a full waiting line.
+   */
+  rejected: number;
+}

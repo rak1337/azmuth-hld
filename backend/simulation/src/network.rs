@@ -300,6 +300,31 @@ impl NetworkMetrics {
     }
 }
 
+/// Journey totals for one named workload, independent of retained trace coverage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct WorkloadMetrics {
+    /// Workload name from the run inputs.
+    pub id: String,
+    /// Journeys that actually entered before the observation boundary.
+    pub ingress_arrivals: u64,
+    /// Journeys completed at their path destination.
+    pub completed: u64,
+    /// Journeys rejected by a full waiting line.
+    pub rejected: u64,
+    /// Entered journeys that have neither completed nor been rejected.
+    pub in_system: u64,
+    /// Latency distribution of completed journeys, including waiting.
+    pub end_to_end_latency: LatencyStats,
+}
+
+#[derive(Debug, Clone, Default)]
+struct WorkloadAccounting {
+    arrivals: u64,
+    completed: u64,
+    rejected: u64,
+    latencies: Vec<u64>,
+}
+
 /// Everything one run reports.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SimulationReport {
@@ -309,6 +334,9 @@ pub struct SimulationReport {
     pub stations: Vec<StationMetrics>,
     /// Network totals and end-to-end metrics.
     pub network: NetworkMetrics,
+    /// Named workload journey totals, including events dropped from the replay trace.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub workloads: Vec<WorkloadMetrics>,
     /// Declared time buckets, one series per station in station order.
     pub series: Vec<StationSeries>,
     /// Bucket width, in whole milliseconds, echoed.
@@ -388,6 +416,7 @@ pub struct NetworkEngine {
     latency_samples: Vec<Vec<u64>>,
     /// Per station, server time occupied by services that have already finished.
     busy_done_ms: Vec<u64>,
+    workload_accounting: Vec<WorkloadAccounting>,
     ingress_arrivals: u64,
     completed: u64,
     rejected: u64,
@@ -489,6 +518,7 @@ impl NetworkEngine {
             bucket_max_queue: vec![vec![0; bucket_count]; station_count],
             latency_samples: vec![Vec::new(); station_count],
             busy_done_ms: vec![0; station_count],
+            workload_accounting: vec![WorkloadAccounting::default(); model.run.workloads.len()],
             ingress_arrivals: 0,
             completed: 0,
             rejected: 0,
@@ -832,6 +862,9 @@ impl NetworkEngine {
             // Only the ingress stream that created the request counts it; a routed request arriving
             // downstream is a station arrival, not a new ingress arrival.
             self.ingress_arrivals = self.ingress_arrivals.saturating_add(1);
+            if let Some(index) = state.and_then(|state| state.workload) {
+                self.workload_accounting[index].arrivals += 1;
+            }
         }
         self.emit(station, request, TraceKind::Arrival, None, None);
 
@@ -864,6 +897,9 @@ impl NetworkEngine {
         if full {
             self.rejections[station] = self.rejections[station].saturating_add(1);
             self.rejected = self.rejected.saturating_add(1);
+            if let Some(index) = state.and_then(|state| state.workload) {
+                self.workload_accounting[index].rejected += 1;
+            }
             if let Some(bucket) = self
                 .bucket_rejections
                 .get_mut(station)
@@ -1000,6 +1036,14 @@ impl NetworkEngine {
 
     fn finish_journey(&mut self, station: usize, request: u64, end_to_end: u64) {
         self.completed = self.completed.saturating_add(1);
+        if let Some(index) = self
+            .state
+            .get(request as usize)
+            .and_then(|state| state.workload)
+        {
+            self.workload_accounting[index].completed += 1;
+            self.workload_accounting[index].latencies.push(end_to_end);
+        }
         self.end_to_end_samples.push(end_to_end);
         self.emit(
             station,
@@ -1177,6 +1221,22 @@ impl NetworkEngine {
             model: self.model.clone(),
             stations,
             network,
+            workloads: self
+                .workload_accounting
+                .iter()
+                .enumerate()
+                .map(|(index, totals)| WorkloadMetrics {
+                    id: self.model.run.workloads[index].id.clone(),
+                    ingress_arrivals: totals.arrivals,
+                    completed: totals.completed,
+                    rejected: totals.rejected,
+                    in_system: totals
+                        .arrivals
+                        .saturating_sub(totals.completed)
+                        .saturating_sub(totals.rejected),
+                    end_to_end_latency: LatencyStats::from_samples(totals.latencies.clone()),
+                })
+                .collect(),
             series,
             bucket_width_ms: self.model.run.bucket_ms,
             bucket_count,

@@ -1325,6 +1325,47 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     assert_eq!(ends[1].workload_id.as_deref(), Some("write"));
     assert_eq!(ends[1].station_id, "db");
     assert_eq!(ends[1].end_to_end_latency_ms, Some(41));
+    assert_eq!(report.workloads[0].completed, 1);
+    assert_eq!(report.workloads[1].completed, 1);
+    assert_eq!(
+        report
+            .workloads
+            .iter()
+            .map(|workload| workload.ingress_arrivals)
+            .sum::<u64>(),
+        report.network.ingress_arrivals
+    );
+    let mut clipped = report.model.clone();
+    clipped.run.max_trace_events = 1;
+    let clipped_report = NetworkEngine::new(clipped).unwrap().run();
+    assert!(clipped_report.truncation.truncated);
+    assert_eq!(clipped_report.workloads, report.workloads);
+    let mut overloaded = report.model.clone();
+    overloaded.run.queue_capacity = Some(1);
+    for workload in &mut overloaded.run.workloads {
+        workload.arrival_interval_ms = 1;
+    }
+    let overloaded_report = NetworkEngine::new(overloaded).unwrap().run();
+    assert!(
+        overloaded_report
+            .workloads
+            .iter()
+            .all(|workload| workload.rejected > 0)
+    );
+    for workload in &overloaded_report.workloads {
+        assert_eq!(
+            workload.ingress_arrivals,
+            workload.completed + workload.rejected + workload.in_system
+        );
+    }
+    assert_eq!(
+        overloaded_report
+            .workloads
+            .iter()
+            .map(|workload| workload.rejected)
+            .sum::<u64>(),
+        overloaded_report.network.rejected
+    );
     // Ending a declared path completes the journey even if that station has other routes.
     inputs.workloads[0].path.pop();
     let shorter = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())

@@ -1,3 +1,4 @@
+import validateWorkloadMetrics from "../graph/generated/workloadMetrics";
 import validateTraceEvent from "../graph/generated/traceEvent";
 import { engineFetch } from "../engine/transport";
 /**
@@ -43,6 +44,7 @@ function readResponse(value: unknown): SimulationResponse | null {
   if (candidate.outcome !== "completed" && candidate.outcome !== "refused" && candidate.outcome !== "unparseable") {
     return null;
   }
+  if (candidate.outcome === "completed" && candidate.result?.workloads !== undefined && (!Array.isArray(candidate.result.workloads) || !candidate.result.workloads.every(item => validateWorkloadMetrics(item)))) return null;
   if (candidate.outcome === "completed" && (!candidate.result || !Array.isArray(candidate.result.trace) || !candidate.result.trace.every(event => validateTraceEvent(event)))) return null;
   return candidate as SimulationResponse;
 }

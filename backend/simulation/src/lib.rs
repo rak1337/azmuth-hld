@@ -49,7 +49,7 @@ pub use model::{
 pub use network::{
     Bucket, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics,
     NetworkSnapshot, SimulationReport, StationMetrics, StationSeries, TraceEvent, TraceKind,
-    Truncation,
+    Truncation, WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{

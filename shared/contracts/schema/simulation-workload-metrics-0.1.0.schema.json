@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkloadMetrics",
+  "description": "Journey totals for one named workload, independent of retained trace coverage.",
+  "type": "object",
+  "properties": {
+    "completed": {
+      "description": "Journeys completed at their path destination.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "end_to_end_latency": {
+      "description": "Latency distribution of completed journeys, including waiting.",
+      "$ref": "#/$defs/LatencyStats"
+    },
+    "id": {
+      "description": "Workload name from the run inputs.",
+      "type": "string"
+    },
+    "in_system": {
+      "description": "Entered journeys that have neither completed nor been rejected.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "ingress_arrivals": {
+      "description": "Journeys that actually entered before the observation boundary.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "rejected": {
+      "description": "Journeys rejected by a full waiting line.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "ingress_arrivals",
+    "completed",
+    "rejected",
+    "in_system",
+    "end_to_end_latency"
+  ],
+  "$defs": {
+    "LatencyStats": {
+      "description": "Latency statistics over completed requests.",
+      "oneOf": [
+        {
+          "description": "No request completed inside the covered window, so no sample exists.",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "description": "Nearest-rank statistics over the completed requests.",
+          "type": "object",
+          "properties": {
+            "count": {
+              "description": "Number of samples.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "max_ms": {
+              "description": "Largest observed latency.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "median_ms": {
+              "description": "Nearest-rank median.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "min_ms": {
+              "description": "Smallest observed latency.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "p95_ms": {
+              "description": "Nearest-rank 95th percentile.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "required": [
+            "status",
+            "count",
+            "min_ms",
+            "median_ms",
+            "p95_ms",
+            "max_ms"
+          ]
+        }
+      ]
+    }
+  }
+}

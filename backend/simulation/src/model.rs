@@ -718,7 +718,11 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
 
     let queue_unbounded = run.queue_capacity.is_none();
     let assumptions = vec![
-        if run.workloads.is_empty() { "traffic is split equally across a station's distinct successors".to_owned() } else { "named workloads follow their declared paths and share station capacity".to_owned() },
+        if run.workloads.is_empty() {
+            "traffic is split equally across a station's distinct successors".to_owned()
+        } else {
+            "named workloads follow their declared paths and share station capacity".to_owned()
+        },
         format!(
             "multiple edges between the same ordered pair are one route; {duplicated} edge pairing(s) were deduplicated"
         ),

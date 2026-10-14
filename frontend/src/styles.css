@@ -3921,3 +3921,7 @@ p {
 /* Keep simulation detail beside the map, with editing available on demand. */
 .selection-editor > summary { padding: 12px 0; cursor: pointer; color: var(--color-text-muted); font-size: 12px; }
 .app[data-view="design"] .selection-editor > summary { display: none; }
+
+.sim-run-details table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.sim-run-details th, .sim-run-details td { padding: 6px; text-align: end; }
+.sim-run-details th:first-child { text-align: start; overflow-wrap: anywhere; }

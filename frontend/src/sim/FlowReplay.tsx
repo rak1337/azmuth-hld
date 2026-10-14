@@ -10,26 +10,27 @@ import { flowSteps, flowStepAt } from './flowReplayPlan';
 import { useSimulation } from './SimulationProvider';
 import './flowReplay.css';
 
+import { workloadReplayRequest } from './workloadReplay';
+
 type Props = { layout: Readonly<Record<NodeId, Point>>; hopRoutes: ReadonlyMap<string, readonly Point[]>; nodes: readonly Node[] };
 
 export function FlowReplay(props: Props) {
-  const { lens, frameIndex, selectedRequest, runCount } = useSimulation();
-  const request = useMemo(() => {
-    if (frameIndex === null) return null;
-    if (selectedRequest !== null) return selectedRequest;
-    // Prefer a complete, long path so the default replay explains more than one component.
-    let best: { request: number; visits: number; time: number } | null = null;
-    for (const event of frameIndex.trace.filter(event => event.kind === 'journey_end').slice(0, 200)) {
-      const candidate = journeyOf(frameIndex, event.request);
-      if (candidate && (best === null || candidate.visits.length > best.visits || (candidate.visits.length === best.visits && candidate.totalMs > best.time))) best = { request: event.request, visits: candidate.visits.length, time: candidate.totalMs };
-    }
-    return best?.request ?? frameIndex.lives[0]?.request ?? null;
-  }, [frameIndex, selectedRequest]);
-  if (lens !== 'flow' || frameIndex === null || request === null) return null;
-  return <Replay key={`${runCount}:${request}`} {...props} index={frameIndex} request={request} />;
+  const { lens, frameIndex, selectedRequest, selectRequest, runCount, pause } = useSimulation();
+  const [workload, setWorkload] = useState<string | null>(null);
+  const workloadIds = frameIndex?.report.model.run.workloads?.map(item => item.id) ?? [];
+  const selectedWorkload = selectedRequest === null ? undefined : frameIndex?.trace.find(event => event.request === selectedRequest)?.workload_id;
+  const effectiveWorkload = selectedWorkload ?? (workload !== null && workloadIds.includes(workload) ? workload : null);
+  const request = useMemo(() => frameIndex === null ? null : selectedRequest ?? workloadReplayRequest(frameIndex, effectiveWorkload), [frameIndex, selectedRequest, effectiveWorkload]);
+  if (lens !== 'flow' || frameIndex === null) return null;
+  const picker = workloadIds.length ? <select aria-label="Replay workload" value={effectiveWorkload ?? ''} onChange={event => { pause(); selectRequest(null); setWorkload(event.target.value || null); }}>
+    <option value="">Any workload</option>
+    {workloadIds.map(id => <option key={id} value={id}>{id}</option>)}
+  </select> : null;
+  if (request === null) return createPortal(<section className="flow-replay" aria-label="Request replay controls">{picker}<span>No visits for this workload are retained in the replay trace.</span></section>, document.body);
+  return <Replay key={`${runCount}:${request}`} {...props} index={frameIndex} request={request} picker={picker} />;
 }
 
-function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: FrameIndex; request: number }) {
+function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { index: FrameIndex; request: number; picker: import("react").ReactNode }) {
   const { state, reducedMotion, pause, play, seek, bottleneck } = useSimulation();
   const stale = state.stale;
   const journey = useMemo(() => journeyOf(index, request), [index, request]);
@@ -94,6 +95,7 @@ function Replay({ layout, hopRoutes, nodes, index, request }: Props & { index: F
         <span className="flow-replay__description" aria-live={state.playing ? 'off' : 'polite'}>{description}</span>
       </div>
       <div className="flow-replay__controls">
+        {picker}
         <button onClick={() => jump(0)} aria-label="Restart request replay">↺</button>
         <button onClick={() => jump(stepIndex - 1)} disabled={stepIndex === 0} aria-label="Previous">‹</button>
         <button onClick={state.playing ? pause : play}>{state.playing ? 'Pause flow' : 'Play flow'}</button>

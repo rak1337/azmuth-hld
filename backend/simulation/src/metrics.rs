@@ -6,7 +6,7 @@
 use serde::Serialize;
 
 /// Latency statistics over completed requests.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum LatencyStats {
     /// No request completed inside the covered window, so no sample exists.

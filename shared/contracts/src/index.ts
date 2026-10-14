@@ -4,3 +4,5 @@ export * from "./validation-report";
 export * from "./simulation-trace";
 
 export * from "./simulation-workload";
+
+export * from "./simulation-workload-metrics";
