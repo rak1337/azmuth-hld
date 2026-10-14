@@ -861,15 +861,14 @@ impl NetworkEngine {
     /// from the event itself. `sequence` is assigned at scheduling time, which is what makes a tie at
     /// one timestamp replay identically.
     fn schedule(&mut self, time_ms: u64, kind: Scheduled) {
-        if self.next_sequence > MAX_SCHEDULER_SEQUENCE {
-            // The sequence space is exhausted, so the run stops before an ordering tie could wrap.
+        if self.next_sequence > MAX_SCHEDULER_SEQUENCE || time_ms > MAX_SCHEDULABLE_MS {
+            // Refuse out-of-range events rather than wrapping sequence or running them early.
             self.stop = Some(StopReason::Bounded);
             return;
         }
         let sequence = self.next_sequence;
         self.next_sequence = self.next_sequence.saturating_add(1);
-        self.queue
-            .insert((time_ms.min(MAX_SCHEDULABLE_MS), sequence), kind);
+        self.queue.insert((time_ms, sequence), kind);
     }
 
     /// Pushes a trace event, dropping the oldest when the retained cap is reached.
@@ -1143,11 +1142,11 @@ impl NetworkEngine {
         let duration = self.model.stations[station]
             .service_ms
             .saturating_add(jitter);
-        let end = self
-            .now
-            .millis()
-            .saturating_add(duration)
-            .min(MAX_SCHEDULABLE_MS);
+        let end = self.now.millis().saturating_add(duration);
+        if end > MAX_SCHEDULABLE_MS {
+            self.stop = Some(StopReason::Bounded);
+            return;
+        }
         if let Some(slot) = self.servers_free_at[station].get_mut(server) {
             *slot = SimTime::from_millis(end);
         }

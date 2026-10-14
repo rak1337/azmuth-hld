@@ -1893,3 +1893,44 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
                 && event.time_ms > 86_400_000)
     );
 }
+
+#[test]
+fn service_beyond_scheduler_range_never_completes_early() {
+    use azmuth_hld_simulation::{MAX_SCHEDULABLE_MS, StopReason, TrafficWindow, Workload};
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("svc", Relationship::Calls, "db")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = MAX_SCHEDULABLE_MS;
+    inputs.max_sim_time_ms = MAX_SCHEDULABLE_MS;
+    inputs.bucket_ms = MAX_SCHEDULABLE_MS;
+    inputs.service_ms = vec![(NodeKind::Service, 10)];
+    inputs.workloads = vec![Workload {
+        id: "bound-service".into(),
+        path: vec!["svc".into(), "db".into()],
+        arrival_interval_ms: MAX_SCHEDULABLE_MS,
+        duration_ms: MAX_SCHEDULABLE_MS,
+        cache_rules: vec![],
+        outages: vec![],
+        link_delays: vec![],
+        traffic_windows: vec![TrafficWindow {
+            start_ms: MAX_SCHEDULABLE_MS - 1,
+            end_ms: MAX_SCHEDULABLE_MS,
+            arrival_interval_ms: 1,
+        }],
+    }];
+    let report = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(report.stop, Some(StopReason::Bounded));
+    assert_eq!(report.network.completed, 1);
+    assert_eq!(report.network.in_system, 1);
+    assert!(report.network.conservation_holds());
+    assert!(!report.trace.iter().any(|event| event.time_ms > 20
+        && matches!(
+            event.kind,
+            TraceKind::ServiceEnd | TraceKind::Route | TraceKind::JourneyEnd
+        )));
+}
