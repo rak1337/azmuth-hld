@@ -1,3 +1,4 @@
+import { MixedCapacityPanel } from './MixedCapacityPanel';
 /**
  * The run controls.
  *
@@ -468,7 +469,7 @@ export function RunPanel({ document }: RunPanelProps) {
         )}
       </div>
 
-      {settings.workloads?.length ? <p className="sim-panel__hint">Load sweeps currently support a single workload. Clear the mix or load one profile to sweep its capacity.</p> : <details className="capacity-shell" data-testid="capacity-shell">
+      {settings.workloads?.length ? <MixedCapacityPanel graph={document} settings={settings} /> : <details className="capacity-shell" data-testid="capacity-shell">
         <summary className="sim-panel__subtitle">Load sweep and capacity</summary>
         <CapacityPanel
           document={studyGraph}

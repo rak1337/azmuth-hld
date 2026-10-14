@@ -26,12 +26,18 @@ const requests = [
   ["simulate", {}],
   ["capacity", {}],
 ];
+for (const factor of [0.5,1,2,4]) {
+  requests.push(["simulate", { graph,run:{ ...fixture.result.model.run,workloads:[
+    { id:"mix-read",path:["api","cache"],arrival_interval_ms:Math.ceil(10/factor),duration_ms:1000,traffic_windows:[{ start_ms:250,end_ms:500,arrival_interval_ms:Math.ceil(5/factor) }] },
+    { id:"mix-write",path:["api","primary"],arrival_interval_ms:Math.ceil(20/factor),duration_ms:1000 },
+  ] } }]);
+}
 for (const [operation, request] of requests) {
   const body = JSON.stringify(request);
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
-  if (request.run?.workloads?.some(workload => workload.traffic_windows?.length)) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
+  if (request.run?.workloads?.some(workload => workload.id === "read" && workload.traffic_windows?.length)) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
   if (request.run?.workloads?.some(workload => workload.cache_rules?.length)) {
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals, 0, "cache hits bypass the origin in WASM");
     assert.equal(browser.result.network.completed, 50);
@@ -39,6 +45,13 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "remote")) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (request.run?.workloads?.some(workload => workload.id === "wire-read")) assert.deepEqual(browser.result.trace.filter(event => event.kind === "route").map(event => event.transmission_start_ms), [0,10]);
   if (request.run?.workloads?.some(workload => workload.outages?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
+  if (request.run?.workloads?.some(workload => workload.id === "mix-read")) {
+    const read = request.run.workloads[0];
+    const expected = Math.ceil(250/read.arrival_interval_ms) + Math.ceil(250/read.traffic_windows[0].arrival_interval_ms) + Math.ceil(500/read.arrival_interval_ms);
+    assert.equal(browser.result.workloads.find(workload => workload.id === "mix-read").ingress_arrivals,expected,"mixed sweep burst schedule");
+    assert.equal(browser.result.workloads.find(workload => workload.id === "mix-write").ingress_arrivals,Math.ceil(1000/request.run.workloads[1].arrival_interval_ms),"mixed sweep peer demand");
+    assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"mixed sweep conservation");
+  }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
 assert.equal(JSON.parse(execute("validate", JSON.stringify(graph))).outcome, "valid");
