@@ -14,6 +14,8 @@
  * flight, how many the drawing cap left out, and whether the trace is a retained suffix.
  */
 
+import { doubledWireSettings, wireComparison } from "./wireComparison";
+import type { RunSettings } from "./runInputs";
 import { memo } from "react";
 import type { SimulationReport } from "./types";
 import type { Graph } from "@azmuth-hld/contracts";
@@ -25,7 +27,7 @@ import { failureText, useSimulation } from "./SimulationProvider";
 
 /** The overlay. */
 export function SimulationOverlay({ document }: { readonly document?: Graph }) {
-  const { state, frame, report, runNow, playable, runCount, bottleneck, settings } = useSimulation();
+  const { state, frame, report, runNow, playable, runCount, bottleneck, settings, setSettings, previousReport } = useSimulation();
 
   if (state.phase === "empty" || (state.phase === "running" && report === null)) {
     return (
@@ -121,7 +123,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
         <details className="sim-run-details"><summary>Run details</summary><div>
           {report.workloads?.length ? <table aria-label="Workload results"><thead><tr><th>Workload</th><th>Entered</th><th>Done</th><th>Rejected</th><th>Active</th><th>p95</th></tr></thead><tbody>{report.workloads.map(workload => <tr key={workload.id}><th scope="row">{workload.id}</th><td>{workload.ingress_arrivals}</td><td>{workload.completed}</td><td>{workload.rejected}</td><td>{workload.in_system}</td><td>{workload.end_to_end_latency.status === "available" ? `${workload.end_to_end_latency.p95_ms} ms` : "Unavailable"}</td></tr>)}</tbody></table> : null}
-          <WireRunFacts report={report} />
+          <WireRunFacts report={report} previous={previousReport} settings={settings} onSettings={setSettings} stale={state.stale} />
           <p>Run {runCount} · {report.network.rejected} rejected</p>
           <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated || frame.inventoryKnown === false ? "frame inventory unavailable from partial routing trace" : `${frame.inSystem} in system`}</p>
           <p>Bottleneck: {station}</p>
@@ -133,10 +135,10 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
 
 }
 
-const WireRunFacts = memo(function WireRunFacts({ report }: { report: SimulationReport }) {
+const WireRunFacts = memo(function WireRunFacts({ report, previous, settings, onSettings, stale }: { report: SimulationReport; previous: SimulationReport | null; settings: RunSettings; onSettings: (settings: RunSettings) => void; stale: boolean }) {
   return (report.links?.length ? <details><summary>Wire throughput and waiting</summary>
             <p>Full-run serialization evidence; waiting counts are at the observation boundary. Completed payload bytes exclude partial transmissions and are not delivered-application bytes.</p>
-            {[...report.links].sort((a,b) => b.waiting - a.waiting || (b.utilisation_permille ?? 0) - (a.utilisation_permille ?? 0)).slice(0,20).map(link => <p key={`${link.from}->${link.to}`}><strong>{link.from} → {link.to}</strong>: {link.departures} sent, {link.deliveries} arrivals processed; {link.waiting} waiting, {link.transmitting} serializing, {link.propagating} propagating, {link.arrival_pending} arrival pending. {link.completed_payload_bytes} bytes in completed payloads{report.covered_ms > 0 ? ` (${(link.completed_payload_bytes / report.covered_ms * 1000).toFixed(1)} bytes/s over the observed window)` : ''}. {link.utilisation_permille == null ? link.bandwidth_bytes_per_sec === null ? 'Unlimited serialization capacity.' : 'Serialization occupancy unavailable.' : `${link.utilisation_permille / 10}% serialization-slot occupancy.`}{link.waiting > 0 ? ' A wire queue is observed; additional component workers cannot raise the configured wire bandwidth.' : ''}</p>)}
+            {[...report.links].sort((a,b) => b.waiting - a.waiting || (b.utilisation_permille ?? 0) - (a.utilisation_permille ?? 0)).slice(0,20).map(link => <p key={`${link.from}->${link.to}`}><strong>{link.from} → {link.to}</strong>: {link.departures} sent, {link.deliveries} arrivals processed; {link.waiting} waiting, {link.transmitting} serializing, {link.propagating} propagating, {link.arrival_pending} arrival pending. {link.completed_payload_bytes} bytes in completed payloads{report.covered_ms > 0 ? ` (${(link.completed_payload_bytes / report.covered_ms * 1000).toFixed(1)} bytes/s over the observed window)` : ''}. {link.utilisation_permille == null ? link.bandwidth_bytes_per_sec === null ? 'Unlimited serialization capacity.' : 'Serialization occupancy unavailable.' : `${link.utilisation_permille / 10}% serialization-slot occupancy.`}{link.waiting > 0 ? ' A wire queue is observed; additional component workers cannot raise the configured wire bandwidth.' : ''}{wireComparison(report,previous,link.from,link.to) ? <><br />{wireComparison(report,previous,link.from,link.to)}</> : null}{link.waiting > 0 && doubledWireSettings(settings,link) ? <button type="button" disabled={stale} onClick={() => { const next = doubledWireSettings(settings,link); if (next) onSettings(next); }}>Try 2× bandwidth: {link.from} → {link.to}</button> : null}</p>)}
             {report.links.length > 20 ? <small>Showing the 20 wires with the most waiting work and serialization occupancy.</small> : null}
           </details> : null);
 });
