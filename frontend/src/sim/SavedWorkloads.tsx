@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from '@azmuth-hld/contracts';
 import { updateSharedLinks, joinSharedWires } from './sharedWireSettings';
+import { routeVia } from './workloadRoute';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
@@ -37,6 +38,7 @@ function ProfileList({ graph }: { graph: Graph }) {
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
         {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
+        {mixed ? <RouteControls graph={graph} workload={mixed} onChange={replacement => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
         {mixed ? <LinkControls graph={graph} workload={mixed} workloads={settings.workloads ?? []} onChange={link_delays => setSettings({ ...settings, workloads: updateSharedLinks(settings.workloads ?? [], mixed.id, link_delays) })} /> : null}
@@ -106,5 +108,18 @@ function OutageControls({ graph, workload, onChange }: { graph: Graph; workload:
     </fieldset>)}
     <button type="button" disabled={outages.length >= 32 || candidates.length === 0} onClick={() => onChange([...outages,{ node_id:workload.path.at(-1)!,start_ms:Math.floor(workload.duration_ms / 4),end_ms:Math.max(1,Math.floor(workload.duration_ms / 2)) }])}>Add dependency outage</button>
     <small>Windows affect all selected workloads using that dependency; overlapping windows combine. New arrivals are rejected, running work finishes, and waiting work resumes at recovery. The observation window expands to cover recovery. Save pattern preserves the scenario.</small>
+  </details>;
+}
+
+function RouteControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (workload: Workload) => void }) {
+  return <details className="workload-route"><summary>Request route</summary>
+    <p>{workload.path.map(id => graph.nodes.find(node => node.id === id)?.label ?? id).join(' → ')}</p>
+    {workload.path.slice(0,-1).map((from,hop) => {
+      const candidates = graph.nodes.filter(node => routeVia(graph,workload,hop,node.id) !== null);
+      return <label key={`${hop}:${from}`}>After {graph.nodes.find(node => node.id === from)?.label ?? from}<select aria-label={`Next component after ${from} for ${workload.id}`} value={workload.path[hop+1]} onChange={event => { const next = routeVia(graph,workload,hop,event.target.value); if (next) onChange(next); }}>
+        {candidates.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
+      </select></label>;
+    })}
+    <small>Choose a wired branch at any hop. The rest follows the shortest route to the same destination; later hops can be changed too. Settings for removed dependencies are discarded. Save pattern keeps this exact route.</small>
   </details>;
 }
