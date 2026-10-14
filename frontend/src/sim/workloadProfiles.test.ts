@@ -89,3 +89,10 @@ it('persists explicit cache return while rejecting a different response endpoint
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules).toEqual(workload.cache_rules);
   expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,hit_return_to:'origin' }] })).toThrow();
 });
+
+it('preserves link assumptions for a declared cache response wire', () => {
+  const workload = { id:'Return wire',path:['api','cache','origin','response'],arrival_interval_ms:20,duration_ms:100,cache_rules:[{ node_id:'cache',hit_permille:700,hit_return_to:'response' }],link_delays:[{ from:'cache',to:'response',latency_ms:30,payload_bytes:1000,bandwidth_bytes_per_sec:100000 }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.link_delays).toEqual(workload.link_delays);
+  expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[] })).toThrow();
+});

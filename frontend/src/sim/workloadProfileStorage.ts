@@ -39,10 +39,10 @@ function valid(value: unknown): value is WorkloadProfile {
     }
   }
   if (p.linkDelays !== undefined) {
-    if (!p.path || !Array.isArray(p.linkDelays) || p.linkDelays.length >= p.path.length) return false;
+    if (!p.path || !Array.isArray(p.linkDelays) || p.linkDelays.length > p.path.length - 1 + (p.cacheRules?.length ?? 0)) return false;
     const links = new Set<string>();
     for (const link of p.linkDelays) {
-      if (!link || typeof link.from !== 'string' || typeof link.to !== 'string' || !p.path.some((id,index,path) => id === link.from && path[index+1] === link.to) || !Number.isSafeInteger(link.latency_ms) || link.latency_ms < 0 || link.latency_ms > 86_400_000) return false;
+      if (!link || typeof link.from !== 'string' || typeof link.to !== 'string' || !(p.path.some((id,index,path) => id === link.from && path[index+1] === link.to) || p.cacheRules?.some(rule => rule.node_id === link.from && rule.hit_return_to === link.to)) || !Number.isSafeInteger(link.latency_ms) || link.latency_ms < 0 || link.latency_ms > 86_400_000) return false;
       const payload = link.payload_bytes ?? 0;
       const region = link.cross_region_ms ?? 0;
       const bandwidth = link.bandwidth_bytes_per_sec;

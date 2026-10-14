@@ -14,7 +14,7 @@ const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/depende
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:"cache",target:"cdn",relationship:"calls" },{ id:"cache-response",source:"cache",target:"api",relationship:"calls" }] };
 const requests = [
-  ["simulate",{ graph:returnGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"cache-return",path:["api","cache","cdn","api"],arrival_interval_ms:20,duration_ms:40,cache_rules:[{ node_id:"cache",hit_permille:1000,hit_return_to:"api" }] }] } }],
+  ["simulate",{ graph:returnGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"cache-return",link_delays:[{ from:"cache",to:"api",latency_ms:10,payload_bytes:1000,bandwidth_bytes_per_sec:100000 }],path:["api","cache","cdn","api"],arrival_interval_ms:20,duration_ms:40,cache_rules:[{ node_id:"cache",hit_permille:1000,hit_return_to:"api" }] }] } }],
   ["simulate",{ graph:outageGraph,run:{ ...fixture.result.model.run,service_ms:[["service",20]],workloads:[{ id:"queue-deadline",path:["api","primary"],arrival_interval_ms:10,duration_ms:40,queue_timeout_ms:5 }] } }],
   ["simulate", { graph: outageGraph, run: outageFixture.result.model.run }],
   ["simulate", { graph, run: sharedWire.result.model.run }],
@@ -63,6 +63,7 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "cache-return")) {
     assert.equal(browser.result.stations.find(station => station.station_id === "cdn").arrivals,0,"application cache hit bypasses origin");
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals,4,"cache returns to the actual caller component");
+    assert.equal(browser.result.links.find(link => link.from === "cache" && link.to === "api").deliveries,2,"return wire applies real network assumptions");
     assert.equal(browser.result.network.completed,2);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);

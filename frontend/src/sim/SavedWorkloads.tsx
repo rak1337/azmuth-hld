@@ -41,7 +41,7 @@ function ProfileList({ graph }: { graph: Graph }) {
         {mixed ? <DemandControls workload={mixed} onChange={replacement => setSettings({ ...settings, durationMs: Math.max(settings.durationMs, replacement.duration_ms), workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <RouteControls graph={graph} workload={mixed} onChange={replacement => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
-        {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
+        {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules, link_delays:workload.link_delays?.filter(link => workload.path.some((id,index) => id === link.from && workload.path[index+1] === link.to) || cache_rules.some(rule => rule.node_id === link.from && rule.hit_return_to === link.to)) } : workload) })} /> : null}
         {mixed ? <LinkControls graph={graph} workload={mixed} workloads={settings.workloads ?? []} onChange={link_delays => setSettings({ ...settings, workloads: updateSharedLinks(settings.workloads ?? [], mixed.id, link_delays) })} /> : null}
         {mixed ? <OutageControls graph={graph} workload={mixed} onChange={outages => setSettings({ ...settings, durationMs: Math.max(settings.durationMs, ...outages.map(outage => outage.end_ms)), workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, outages } : workload) })} /> : null}
         <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · unavailable'}</span>
@@ -85,7 +85,7 @@ function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: 
 function LinkControls({ graph, workload, workloads, onChange }: { graph: Graph; workload: Workload; workloads: readonly Workload[]; onChange: (links: LinkDelay[]) => void }) {
   const links = workload.link_delays ?? [];
   const shared = workloads.flatMap(item => item.link_delays ?? []);
-  const hops = workload.path.slice(0, -1).map((from,index) => ({ from, to: workload.path[index + 1]! })).filter((hop,index,list) => list.findIndex(item => item.from === hop.from && item.to === hop.to) === index);
+  const hops = [...workload.path.slice(0, -1).map((from,index) => ({ from, to: workload.path[index + 1]! })), ...(workload.cache_rules ?? []).flatMap(rule => rule.hit_return_to ? [{ from:rule.node_id,to:rule.hit_return_to }] : [])].filter((hop,index,list) => list.findIndex(item => item.from === hop.from && item.to === hop.to) === index);
   const name = (id: string) => graph.nodes.find(node => node.id === id)?.label ?? id;
   return <details className="workload-burst"><summary>Link timing and capacity</summary>
     {hops.map(hop => {

@@ -546,10 +546,14 @@ impl Network {
                 }
                 if link.latency_ms > 86_400_000
                     || !links.insert((&link.from, &link.to))
-                    || !workload
+                    || !(workload
                         .path
                         .windows(2)
                         .any(|pair| pair[0] == link.from && pair[1] == link.to)
+                        || workload.cache_rules.iter().any(|rule| {
+                            rule.node_id == link.from
+                                && rule.hit_return_to.as_ref() == Some(&link.to)
+                        }))
                 {
                     return Err(
                         "link delay must name a unique existing workload hop and be within one day"

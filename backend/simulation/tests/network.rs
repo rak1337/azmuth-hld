@@ -2013,7 +2013,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
 
 #[test]
 fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
-    use azmuth_hld_simulation::{CacheOutcome, CacheRule, Workload};
+    use azmuth_hld_simulation::{CacheOutcome, CacheRule, LinkDelay, Workload};
     let nodes = vec![
         node("api", NodeKind::Service, Default::default()),
         node("cache", NodeKind::Cache, Default::default()),
@@ -2042,7 +2042,14 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         duration_ms: 40,
         traffic_windows: vec![],
         outages: vec![],
-        link_delays: vec![],
+        link_delays: vec![LinkDelay {
+            from: "cache".into(),
+            to: "response".into(),
+            latency_ms: 10,
+            cross_region_ms: 0,
+            payload_bytes: 1000,
+            bandwidth_bytes_per_sec: Some(100000),
+        }],
         cache_rules: vec![CacheRule {
             node_id: "cache".into(),
             hit_permille: 1000,
@@ -2066,6 +2073,20 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
             .unwrap()
             .arrivals,
         2
+    );
+    assert_eq!(
+        hits.links
+            .iter()
+            .find(|link| link.from == "cache" && link.to == "response")
+            .unwrap()
+            .deliveries,
+        2
+    );
+    assert!(
+        hits.trace
+            .iter()
+            .filter(|event| event.station_id == "response" && event.kind == TraceKind::Arrival)
+            .all(|event| event.time_ms >= 22)
     );
     assert_eq!(hits.network.completed, 2);
     assert!(hits.network.conservation_holds());

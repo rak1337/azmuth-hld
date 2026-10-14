@@ -13,6 +13,6 @@ export function routeVia(graph: Graph, workload: Workload, hop: number, next: st
   return { ...workload, path,
     cache_rules: workload.cache_rules?.filter(rule => path.slice(0,-1).includes(rule.node_id)),
     outages: workload.outages?.filter(outage => path.includes(outage.node_id)),
-    link_delays: workload.link_delays?.filter(link => path.some((id,index) => id === link.from && path[index + 1] === link.to)),
+    link_delays: workload.link_delays?.filter(link => path.some((id,index) => id === link.from && path[index + 1] === link.to) || workload.cache_rules?.some(rule => path.slice(0,-1).includes(rule.node_id) && rule.node_id === link.from && rule.hit_return_to === link.to)),
   };
 }
