@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from '@azmuth-hld/contracts';
 import { updateSharedLinks, joinSharedWires } from './sharedWireSettings';
-import { routeVia } from './workloadRoute';
+import { routeVia, returnToEntry } from './workloadRoute';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
@@ -116,7 +116,9 @@ function OutageControls({ graph, workload, onChange }: { graph: Graph; workload:
 }
 
 function RouteControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (workload: Workload) => void }) {
+  const response = returnToEntry(graph,workload);
   return <details className="workload-route"><summary>Request route</summary>
+    {response ? <button type="button" onClick={() => onChange(response)}>Return response to entry</button> : null}
     <p>{workload.path.map(id => graph.nodes.find(node => node.id === id)?.label ?? id).join(' → ')}</p>
     {workload.path.slice(0,-1).map((from,hop) => {
       const candidates = graph.nodes.filter(node => routeVia(graph,workload,hop,node.id) !== null);
@@ -124,7 +126,7 @@ function RouteControls({ graph, workload, onChange }: { graph: Graph; workload: 
         {candidates.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
       </select></label>;
     })}
-    <small>Choose a wired branch at any hop. The rest follows the shortest route to the same destination; later hops can be changed too. Settings for removed dependencies are discarded. Save pattern keeps this exact route.</small>
+    <small>Choose a wired branch at any hop. The rest follows the shortest route to the same destination; later hops can be changed too. A return to the entry is allowed as the final response visit. Settings for removed dependencies are discarded. Save pattern keeps this exact route.</small>
   </details>;
 }
 
