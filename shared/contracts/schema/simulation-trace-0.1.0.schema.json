@@ -4,6 +4,15 @@
   "description": "One entry of the bounded event trace.\n\nEvery field derives from an event the engine processed. `queue_depth` and `busy_servers` are the\nstate **after** the event's action, so a frame rendered between two consecutive events is exact\nwithout the client inferring anything.",
   "type": "object",
   "properties": {
+    "arrival_due_ms": {
+      "description": "Scheduled destination arrival, not an observed completion.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "busy_servers": {
       "description": "Occupied servers at this station after the event.",
       "type": "integer",
@@ -54,6 +63,13 @@
       "type": "integer",
       "format": "uint64",
       "minimum": 0
+    },
+    "route_to": {
+      "description": "Destination selected by the engine for a route event.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "sequence": {
       "description": "Global event sequence, in processing order.",

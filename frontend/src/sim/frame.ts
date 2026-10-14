@@ -17,11 +17,9 @@
  * 3. **Truncation is stated, not hidden.** When the trace is a retained suffix, anything derived from it
  *    is reported as a lower bound.
  *
- * One engine fact shapes the edge animation, and it is worth stating plainly: routing a completed
- * request to its successor costs zero simulated time (the successor's arrival event carries the same
- * `time_ms`). A particle therefore travels over the interval between its last event at the source and
- * its arrival at the destination — the values those two events report. Where that interval is zero the
- * particle waits at the source instead of being given invented travel time.
+ * Routed handoffs use the engine's departure and arrival timestamps. Explicit route destinations
+ * and scheduled arrival times also preserve requests still in transit at the observation boundary.
+ * A scheduled arrival is not an observed destination visit; zero-delay legs gain no invented time.
  */
 
 import type { Graph, NodeId } from "@azmuth-hld/contracts";
@@ -212,7 +210,7 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
-  readonly unmatchedRoutes: readonly { startMs: number }[];
+  readonly unmatchedRoutes: readonly { startMs: number; known?: boolean }[];
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
   readonly trace: readonly TraceEvent[];
@@ -269,6 +267,7 @@ export interface StationRecord {
 
 /** One contiguous stretch of one request's life, between two of the trace's own timestamps. */
 export interface LifeSegment {
+  readonly pendingArrival?: boolean;
   readonly stage: RequestStage;
   readonly stationIndex: number;
   readonly stationId: string;
@@ -325,7 +324,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
     }
   }
   const segment = low > 0 ? (segments[low - 1] ?? null) : null;
-  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs)) {
+  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs && !segment.pendingArrival)) {
     return null;
   }
   return segment;
@@ -487,7 +486,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   const hops: RequestHop[] = [];
   const hopsByStation: RequestHop[][] = report.model.stations.map(() => []);
-  const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number }[] = [];
+  const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number; known: boolean }[] = [];
   /** Routes taken per station so far, which is the engine's own equal-split rotation position. */
   const routedSoFar = new Map<number, number>();
   /** Identities the trace has already shown, so a first sighting is a birth. */
@@ -498,7 +497,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       const routeOrdinal = routedSoFar.get(event.station) ?? 0;
       routedSoFar.set(event.station, routeOrdinal + 1);
       seenRequests.add(event.request);
-      pending.push({ request: event.request, fromIndex: event.station, startMs: event.time_ms, routeOrdinal });
+      pending.push({ request: event.request, fromIndex: event.station, startMs: event.time_ms, routeOrdinal, known: event.route_to != null && event.arrival_due_ms != null && stationIndexById.has(event.route_to) });
       return;
     }
     if (event.kind !== "arrival") {
@@ -610,7 +609,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const lives: RequestLife[] = [];
   const lifeByRequest = new Map<number, RequestLife>();
   for (const [request, events] of byRequest) {
-    const life = foldLife(request, events, hopByVisit, report.covered_ms);
+    const life = foldLife(request, events, hopByVisit, report.covered_ms, stationIndexById);
     lives.push(life);
     lifeByRequest.set(request, life);
   }
@@ -643,14 +642,14 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   // Departure milliseconds per drawn edge, so the crossings figure is a binary search too.
   const edgeStarts = new Map<string, number[]>();
-  for (const hop of hops) {
-    const key = `${hop.fromStationId}->${hop.toStationId}`;
+  for (const event of trace) {
+    if (event.kind !== "route") continue;
+    const target = event.route_to ?? hopByVisit.get(event.request)?.toStationId;
+    if (target == null) continue;
+    const key = `${event.station_id}->${target}`;
     const starts = edgeStarts.get(key);
-    if (starts === undefined) {
-      edgeStarts.set(key, [hop.startMs]);
-    } else {
-      starts.push(hop.startMs);
-    }
+    if (starts === undefined) edgeStarts.set(key, [event.time_ms]);
+    else starts.push(event.time_ms);
   }
   for (const starts of edgeStarts.values()) {
     starts.sort((left, right) => left - right);
@@ -689,6 +688,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
 /** A segment being folded, before its end is known. */
 interface SegmentDraft {
+  pendingArrival?: boolean;
   stage: RequestStage;
   stationIndex: number;
   stationId: string;
@@ -715,6 +715,7 @@ function foldLife(
   events: readonly TraceEvent[],
   hopByVisit: ReadonlyMap<number, RequestHop>,
   coveredMs: number,
+  stationIndexes: ReadonlyMap<string, number>,
 ): RequestLife {
   const segments: SegmentDraft[] = [];
   let open: SegmentDraft | null = null;
@@ -774,15 +775,16 @@ function foldLife(
       }
       case "route": {
         const hop = hopByVisit.get(request);
-        const toStationId = hop?.toStationId ?? null;
+        const toStationId = hop?.toStationId ?? (event.route_to && stationIndexes.has(event.route_to) ? event.route_to : null);
         begin({
           stage: "routing",
           ...at(event),
-          toStationIndex: hop?.toIndex ?? null,
+          toStationIndex: hop?.toIndex ?? (toStationId === null ? null : stationIndexes.get(toStationId) ?? null),
           toStationId,
           routeKey: toStationId === null ? null : `${event.station_id}->${toStationId}`,
           startMs: event.time_ms,
-          endMs: hop?.endMs ?? Math.max(event.time_ms, coveredMs),
+          endMs: hop?.endMs ?? event.arrival_due_ms ?? Math.max(event.time_ms, coveredMs),
+          pendingArrival: hop === undefined && toStationId !== null && event.arrival_due_ms != null,
           terminal: null,
         });
         break;
@@ -1025,6 +1027,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     }
     inSystem += 1;
     // Where the trace last reported the request, which is where the card's own figures are reported.
+    if (segment.stage !== "routing") {
     particles.push({
       request: life.request,
       stationId: segment.stationId,
@@ -1039,11 +1042,12 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
       elapsedMs: Math.max(0, clamped - segment.startMs),
       onEdge: false,
     });
+    }
 
     // A route leg is also a request on the wire, drawn along the leg's own reported interval. Its window
     // is the hop's two timestamps; a zero-length leg sits at the source, where the engine reported it.
     if (segment.stage === "routing" && segment.routeKey !== null && segment.endMs !== null) {
-      if (clamped <= segment.endMs) {
+      if (clamped <= segment.endMs || segment.pendingArrival) {
         const dwell = Math.max(0, segment.endMs - segment.startMs);
         inFlightByEdge.set(segment.routeKey, (inFlightByEdge.get(segment.routeKey) ?? 0) + 1);
         particles.push({
@@ -1094,7 +1098,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     particleCount: particles.length,
     particlesNotDrawn: Math.max(0, particles.length - MAX_DRAWN_PARTICLES),
     inSystem,
-    inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.startMs > clamped),
+    inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.known || route.startMs > clamped),
     rejectionsSeen: stations.reduce((total, station) => total + station.rejectionsSeen, 0),
     lastEvent: before,
     nextEvent: after,

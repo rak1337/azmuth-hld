@@ -27,6 +27,10 @@ export type TraceKind = "arrival" | "enqueue" | "service_start" | "service_end" 
  */
 export interface TraceEvent {
   /**
+   * Scheduled destination arrival, not an observed completion.
+   */
+  arrival_due_ms?: number | null;
+  /**
    * Occupied servers at this station after the event.
    */
   busy_servers: number;
@@ -54,6 +58,10 @@ export interface TraceEvent {
    * Request identity.
    */
   request: number;
+  /**
+   * Destination selected by the engine for a route event.
+   */
+  route_to?: string | null;
   /**
    * Global event sequence, in processing order.
    */

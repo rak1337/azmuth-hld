@@ -71,6 +71,12 @@ pub struct TraceEvent {
     /// Cache outcome, present only after a declared lookup was executed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_outcome: Option<CacheOutcome>,
+    /// Destination selected by the engine for a route event.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub route_to: Option<String>,
+    /// Scheduled destination arrival, not an observed completion.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrival_due_ms: Option<u64>,
     /// What happened.
     pub kind: TraceKind,
     /// Waiting requests at this station after the event.
@@ -145,6 +151,7 @@ struct RequestState {
     parent_request: Option<u64>,
     workload: Option<usize>,
     cache_outcome: Option<CacheOutcome>,
+    route_plan: Option<(usize, u64)>,
 }
 
 /// Outcome of an actual engine cache lookup.
@@ -574,6 +581,7 @@ impl NetworkEngine {
             parent_request,
             workload: None,
             cache_outcome: None,
+            route_plan: None,
         });
         request
     }
@@ -800,6 +808,22 @@ impl NetworkEngine {
                 .state
                 .get(request as usize)
                 .and_then(|state| state.cache_outcome),
+            route_to: if kind == TraceKind::Route {
+                self.state
+                    .get(request as usize)
+                    .and_then(|state| state.route_plan)
+                    .map(|(to, _)| self.model.stations[to].id.clone())
+            } else {
+                None
+            },
+            arrival_due_ms: if kind == TraceKind::Route {
+                self.state
+                    .get(request as usize)
+                    .and_then(|state| state.route_plan)
+                    .map(|(_, due)| due)
+            } else {
+                None
+            },
             kind,
             queue_depth: depth,
             busy_servers: self.busy_servers[station],
@@ -1065,7 +1089,6 @@ impl NetworkEngine {
         {
             self.finish_journey(station, request, end_to_end);
         } else {
-            self.emit(station, request, TraceKind::Route, None, None);
             self.route_to_successors(station, request);
         }
         self.dispatch(station);
@@ -1119,6 +1142,24 @@ impl NetworkEngine {
         } else {
             successors[offset % successors.len()]
         };
+        let delay = workload
+            .and_then(|index| {
+                self.model.run.workloads[index]
+                    .link_delays
+                    .iter()
+                    .find(|link| {
+                        link.from == self.model.stations[station].id
+                            && link.to == self.model.stations[successor].id
+                    })
+            })
+            .map_or(0, |link| link.latency_ms);
+        let due = self
+            .now
+            .millis()
+            .saturating_add(delay)
+            .min(MAX_SCHEDULABLE_MS);
+        self.state[request as usize].route_plan = Some((successor, due));
+        self.emit(station, request, TraceKind::Route, None, None);
         self.routed_from[station] = self.routed_from[station].saturating_add(1);
 
         let hops = self
@@ -1138,7 +1179,7 @@ impl NetworkEngine {
             self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
         self.state[next_request as usize].workload = workload;
         self.schedule(
-            self.now.millis(),
+            due,
             Scheduled::Arrival {
                 station: successor,
                 request: next_request,

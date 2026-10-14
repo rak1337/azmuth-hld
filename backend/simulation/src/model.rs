@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// One-way link latency assumptions on existing path hops.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub link_delays: Vec<LinkDelay>,
     /// Explicit CDN cache lookups along this workload path.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cache_rules: Vec<CacheRule>,
@@ -131,6 +134,18 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// Propagation latency for an existing directed hop; it occupies no station worker.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LinkDelay {
+    /// Source node on this workload path.
+    pub from: String,
+    /// Next node on this workload path.
+    pub to: String,
+    /// One-way model latency in milliseconds, at most one day.
+    pub latency_ms: u64,
 }
 
 /// Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
@@ -443,6 +458,21 @@ impl Network {
                     return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
                 }
                 previous_end = window.end_ms;
+            }
+            let mut links = BTreeSet::new();
+            for link in &workload.link_delays {
+                if link.latency_ms > 86_400_000
+                    || !links.insert((&link.from, &link.to))
+                    || !workload
+                        .path
+                        .windows(2)
+                        .any(|pair| pair[0] == link.from && pair[1] == link.to)
+                {
+                    return Err(
+                        "link delay must name a unique existing workload hop and be within one day"
+                            .into(),
+                    );
+                }
             }
             let mut caches = BTreeSet::new();
             for rule in &workload.cache_rules {

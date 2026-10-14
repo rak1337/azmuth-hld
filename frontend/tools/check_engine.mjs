@@ -15,6 +15,7 @@ const requests = [
     { id: "read", path: ["api", "cache"], arrival_interval_ms: 10, duration_ms: 1000, traffic_windows: [{ start_ms: 250, end_ms: 500, arrival_interval_ms: 5 }] },
     { id: "write", path: ["api", "primary"], arrival_interval_ms: 20, duration_ms: 1000 },
   ] } }],
+  ["simulate", { graph, run: { ...fixture.result.model.run, workloads: [{ id: "remote", path: ["cdn", "api"], arrival_interval_ms: 20, duration_ms: 1000, link_delays: [{ from: "cdn", to: "api", latency_ms: 20 }] }] } }],
   ["simulate", { graph, run: fixture.result.model.run }],
   ["capacity", { graph, run: capacity.result.run, sweep: capacity.result.sweep, analysis: capacity.result.analysis }],
   ["simulate", {}],
@@ -30,6 +31,7 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals, 0, "cache hits bypass the origin in WASM");
     assert.equal(browser.result.network.completed, 50);
   }
+  if (request.run?.workloads?.some(workload => workload.link_delays?.length)) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
 assert.equal(JSON.parse(execute("validate", JSON.stringify(graph))).outcome, "valid");

@@ -104,7 +104,7 @@ function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { 
         <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1} aria-label="Next">›</button>
         <select aria-label="Flow replay pace" value={pace} onChange={event => setPace(Number(event.target.value))}><option value={0.5}>Slow</option><option value={1}>Normal</option><option value={2}>Fast</option></select>
         <details className="flow-replay__details"><summary>Details</summary><div>
-          <p>{step.kind === 'transfer' ? 'Illustrative handoff' : step.measuredMs === null ? "Timing unavailable" : `${step.measuredMs} ms measured`} · {gauge?.lowerBound ? "unknown" : gauge?.queueDepth ?? 0} waiting · {gauge?.lowerBound ? "unknown" : gauge?.busyServers ?? 0} working</p>
+          <p>{step.kind === 'transfer' ? step.measuredMs === null ? 'Arrival timing unavailable; illustrative handoff' : `${step.measuredMs} ms measured in transit; paced for readability` : step.measuredMs === null ? "Timing unavailable" : `${step.measuredMs} ms measured`} · {gauge?.lowerBound ? "unknown" : gauge?.queueDepth ?? 0} waiting · {gauge?.lowerBound ? "unknown" : gauge?.busyServers ?? 0} working</p>
           {bottleneck ? <p>Bottleneck: {name(bottleneck.station_id)}</p> : null}
           <small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small>
         </div></details>

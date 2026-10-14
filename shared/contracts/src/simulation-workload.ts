@@ -21,6 +21,10 @@ export interface Workload {
    */
   id: string;
   /**
+   * One-way link latency assumptions on existing path hops.
+   */
+  link_delays?: LinkDelay[];
+  /**
    * Ordered node IDs; every adjacent pair must be an existing directed route.
    */
   path: string[];
@@ -44,6 +48,26 @@ export interface CacheRule {
    * CDN node on the workload path before its destination.
    */
   node_id: string;
+}
+/**
+ * Propagation latency for an existing directed hop; it occupies no station worker.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "LinkDelay".
+ */
+export interface LinkDelay {
+  /**
+   * Source node on this workload path.
+   */
+  from: string;
+  /**
+   * One-way model latency in milliseconds, at most one day.
+   */
+  latency_ms: number;
+  /**
+   * Next node on this workload path.
+   */
+  to: string;
 }
 /**
  * A half-open traffic interval with an explicit offered rate.

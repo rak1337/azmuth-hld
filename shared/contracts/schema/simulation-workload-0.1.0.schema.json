@@ -27,6 +27,13 @@
       "description": "Unique name for trace attribution.",
       "type": "string"
     },
+    "link_delays": {
+      "description": "One-way link latency assumptions on existing path hops.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LinkDelay"
+      }
+    },
     "path": {
       "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
       "type": "array",
@@ -70,6 +77,32 @@
       "required": [
         "node_id",
         "hit_permille"
+      ]
+    },
+    "LinkDelay": {
+      "description": "Propagation latency for an existing directed hop; it occupies no station worker.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Source node on this workload path.",
+          "type": "string"
+        },
+        "latency_ms": {
+          "description": "One-way model latency in milliseconds, at most one day.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "to": {
+          "description": "Next node on this workload path.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "latency_ms"
       ]
     },
     "TrafficWindow": {

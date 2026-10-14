@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "read".into(),
@@ -1299,6 +1300,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "write".into(),
@@ -1395,6 +1397,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            link_delays: Vec::new(),
             cache_rules: Vec::new(),
             traffic_windows: Vec::new(),
             id: "invalid".into(),
@@ -1417,6 +1420,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        link_delays: Vec::new(),
         cache_rules: Vec::new(),
         id: "spike".into(),
         path: vec!["source".into(), "svc".into()],
@@ -1492,6 +1496,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            link_delays: Vec::new(),
             cache_rules: Vec::new(),
             id: "invalid".into(),
             path: vec!["api".into(), "primary".into()],
@@ -1525,6 +1530,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            link_delays: Vec::new(),
             cache_rules: vec![CacheRule {
                 node_id: "cdn".into(),
                 hit_permille: probability,
@@ -1591,4 +1597,60 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             assert_eq!(event.end_to_end_latency_ms, Some(2));
         }
     }
+}
+
+#[test]
+fn link_delay_changes_journey_latency_without_occupying_workers() {
+    use azmuth_hld_simulation::{LinkDelay, Workload};
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 10)];
+    inputs.workloads = vec![Workload {
+        id: "remote".into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: 100,
+        duration_ms: 100,
+        cache_rules: vec![],
+        traffic_windows: vec![],
+        link_delays: vec![LinkDelay {
+            from: "source".into(),
+            to: "svc".into(),
+            latency_ms: 20,
+        }],
+    }];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    let route = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::Route)
+        .unwrap();
+    assert_eq!(route.time_ms, 0);
+    assert_eq!(route.route_to.as_deref(), Some("svc"));
+    assert_eq!(route.arrival_due_ms, Some(20));
+    let end = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::JourneyEnd)
+        .unwrap();
+    assert_eq!(end.end_to_end_latency_ms, Some(30));
+    assert_eq!(report.network.busy_ms, 10);
+    let mut short = model;
+    short.run.max_sim_time_ms = 5;
+    let in_flight = NetworkEngine::new(short).unwrap().run();
+    assert_eq!(in_flight.network.in_system, 1);
+    assert_eq!(in_flight.network.completed, 0);
+    assert_eq!(in_flight.network.busy_ms, 0);
+    assert!(in_flight.network.conservation_holds());
+    assert!(
+        !in_flight
+            .trace
+            .iter()
+            .any(|event| event.station_id == "svc")
+    );
 }
