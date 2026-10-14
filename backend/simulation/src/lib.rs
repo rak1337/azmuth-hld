@@ -43,8 +43,8 @@ pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
     DEFAULT_SERVICE_MS, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS,
-    ModelError, NOT_MODELLED, Network, Route, RunInputs, Station, StationRole, Workload,
-    from_graph, validate_run,
+    ModelError, NOT_MODELLED, Network, Route, RunInputs, Station, StationRole, TrafficWindow,
+    Workload, from_graph, validate_run,
 };
 pub use network::{
     Bucket, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics,

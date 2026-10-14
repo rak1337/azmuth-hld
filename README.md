@@ -183,7 +183,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Branching and cache behaviour | Planned | Explicit hit/miss and read/write routing with synchronous versus asynchronous handoffs |
 | Network behaviour | Planned | Measured link latency, bandwidth, payload size and cross-region delay |
 | Failure scenarios | Planned | Dependency outages, timeouts, retry budgets, failover and circuit breakers |
-| Traffic patterns | Planned | Bursts, spikes and uneven demand distribution |
+| Traffic patterns | In progress: explicit per-workload burst windows | Persist traffic windows in profiles and add uneven demand distribution |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | Planned | Replication lag, consistency choices, partitioning and hot keys |
 | Evidence-based design feedback | Planned | Explain constraints and improvements using actual engine results |
@@ -203,3 +203,5 @@ Trace handoffs carry the Rust engine’s `parent_request` visit ID. Playback nev
 Queue summaries integrate actual waiting depth over model time (whole-request averages rounded down), including unchanged backlog across bucket boundaries. Requests assigned immediately to a free worker do not emit a waiting event. Inspect a component and open **Queue behaviour** for its limit, observed completion rate and rejected work. Local queueing/rejection is implemented; upstream blocking, retry and backpressure propagation remain unmodelled.
 
 The Rust simulation boundary accepts optional `run.workloads`: named directed node paths with independent `arrival_interval_ms` and `duration_ms`. Workloads share the same station workers and queues, follow only their declared wiring, and finish at their path destination. Trace `workload_id` identifies each visit. Omitting workloads preserves default ingress traffic. Browser mix selection is available beside saved profiles. Run details shows Rust-reported entered, completed, rejected and active journeys plus p95 latency for each workload. These totals remain valid with a truncated replay trace. Data flow’s **Replay workload** selector follows a retained request from the selected workload. If none of its visits are retained, it shows an unavailable message instead of borrowing another workload’s request. Capacity sweeps currently support one study at a time; they are disabled for mixed runs.
+
+Selected workload profiles expose **Traffic burst** controls in Settings. A half-open `[Start, End)` window overrides that workload’s arrival interval; outside it the steady interval applies. Each segment begins its clock at its inclusive start. Rust validates ordering, bounds and rates before allocation, and uses the same schedule for capacity limits and execution. Burst controls currently belong to the selected mix; saving their windows back into profiles remains pending.

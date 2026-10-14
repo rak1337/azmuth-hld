@@ -3925,3 +3925,8 @@ p {
 .sim-run-details table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
 .sim-run-details th, .sim-run-details td { padding: 6px; text-align: end; }
 .sim-run-details th:first-child { text-align: start; overflow-wrap: anywhere; }
+
+.workload-burst { flex-basis: 100%; font-size: 12px; }
+.workload-burst summary { cursor: pointer; }
+.workload-burst label { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+.workload-burst input[type="number"] { width: 90px; }

@@ -1291,12 +1291,14 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            traffic_windows: Vec::new(),
             id: "read".into(),
             path: vec!["a".into(), "svc".into(), "cache".into()],
             arrival_interval_ms: 100,
             duration_ms: 100,
         },
         Workload {
+            traffic_windows: Vec::new(),
             id: "write".into(),
             path: vec!["b".into(), "svc".into(), "db".into()],
             arrival_interval_ms: 100,
@@ -1391,10 +1393,106 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            traffic_windows: Vec::new(),
             id: "invalid".into(),
             path: path.into_iter().map(String::from).collect(),
             arrival_interval_ms: interval,
             duration_ms: 100,
+        }];
+        assert!(from_graph(ui_002_example(), inputs).is_err());
+    }
+}
+
+#[test]
+fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
+    use azmuth_hld_simulation::{TrafficWindow, Workload};
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.workloads = vec![Workload {
+        id: "spike".into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: 20,
+        duration_ms: 100,
+        traffic_windows: vec![TrafficWindow {
+            start_ms: 30,
+            end_ms: 60,
+            arrival_interval_ms: 5,
+        }],
+    }];
+    let model = from_graph(graph(nodes.clone(), edges.clone()), inputs.clone()).unwrap();
+    assert_eq!(model.scheduled_arrivals(), 10);
+    let report = NetworkEngine::new(model).unwrap().run();
+    let times: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::Arrival && event.station_id == "source")
+        .map(|event| event.time_ms)
+        .collect();
+    assert_eq!(times, [0, 20, 30, 35, 40, 45, 50, 55, 60, 80]);
+    assert_eq!(report.workloads[0].ingress_arrivals, 10);
+    assert_eq!(report.workloads[0].completed, 5);
+    assert_eq!(report.workloads[0].in_system, 5);
+    assert!(report.network.conservation_holds());
+    inputs.workloads[0].traffic_windows.clear();
+    let steady = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    let peak = |report: &SimulationReport| {
+        report
+            .series
+            .iter()
+            .flat_map(|series| &series.buckets)
+            .map(|bucket| bucket.max_queue_depth)
+            .max()
+            .unwrap()
+    };
+    assert!(peak(&report) > peak(&steady));
+}
+
+#[test]
+fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
+    use azmuth_hld_simulation::{TrafficWindow, Workload};
+    for windows in [
+        vec![TrafficWindow {
+            start_ms: 20,
+            end_ms: 10,
+            arrival_interval_ms: 1,
+        }],
+        vec![TrafficWindow {
+            start_ms: 0,
+            end_ms: 101,
+            arrival_interval_ms: 1,
+        }],
+        vec![TrafficWindow {
+            start_ms: 0,
+            end_ms: 10,
+            arrival_interval_ms: 0,
+        }],
+        vec![
+            TrafficWindow {
+                start_ms: 20,
+                end_ms: 40,
+                arrival_interval_ms: 1,
+            },
+            TrafficWindow {
+                start_ms: 30,
+                end_ms: 50,
+                arrival_interval_ms: 1,
+            },
+        ],
+    ] {
+        let mut inputs = run_inputs();
+        inputs.workloads = vec![Workload {
+            id: "invalid".into(),
+            path: vec!["api".into(), "primary".into()],
+            arrival_interval_ms: 20,
+            duration_ms: 100,
+            traffic_windows: windows,
         }];
         assert!(from_graph(ui_002_example(), inputs).is_err());
     }

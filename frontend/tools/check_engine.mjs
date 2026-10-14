@@ -10,7 +10,7 @@ const fixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-002-exampl
 const capacity = JSON.parse(readFileSync("frontend/src/sim/fixtures/ui-004-example-capacity.json", "utf8"));
 const requests = [
   ["simulate", { graph, run: { ...fixture.result.model.run, workloads: [
-    { id: "read", path: ["api", "cache"], arrival_interval_ms: 10, duration_ms: 1000 },
+    { id: "read", path: ["api", "cache"], arrival_interval_ms: 10, duration_ms: 1000, traffic_windows: [{ start_ms: 250, end_ms: 500, arrival_interval_ms: 5 }] },
     { id: "write", path: ["api", "primary"], arrival_interval_ms: 20, duration_ms: 1000 },
   ] } }],
   ["simulate", { graph, run: fixture.result.model.run }],
@@ -23,6 +23,7 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.workloads) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
 assert.equal(JSON.parse(execute("validate", JSON.stringify(graph))).outcome, "valid");

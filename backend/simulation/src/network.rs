@@ -571,11 +571,13 @@ impl NetworkEngine {
                     .model
                     .index_of(&workload.path[0])
                     .expect("audited workload");
-                for tick in 0..workload.duration_ms.div_ceil(workload.arrival_interval_ms) {
-                    let time = tick * workload.arrival_interval_ms;
-                    let request = self.create_request(time, 0, false, true, None);
-                    self.state[request as usize].workload = Some(index);
-                    self.schedule(time, Scheduled::Arrival { station, request });
+                for (start, end, interval) in workload.traffic_segments() {
+                    for tick in 0..(end - start).div_ceil(interval) {
+                        let time = start + tick * interval;
+                        let request = self.create_request(time, 0, false, true, None);
+                        self.state[request as usize].workload = Some(index);
+                        self.schedule(time, Scheduled::Arrival { station, request });
+                    }
                 }
             }
             return;

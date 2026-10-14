@@ -20,4 +20,28 @@ export interface Workload {
    * Ordered node IDs; every adjacent pair must be an existing directed route.
    */
   path: string[];
+  /**
+   * Ordered, non-overlapping rate overrides; omitted means steady traffic.
+   */
+  traffic_windows?: TrafficWindow[];
+}
+/**
+ * A half-open traffic interval with an explicit offered rate.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "TrafficWindow".
+ */
+export interface TrafficWindow {
+  /**
+   * Milliseconds between arrivals in this window, at least one.
+   */
+  arrival_interval_ms: number;
+  /**
+   * End of the override, exclusive; must lie within the workload duration.
+   */
+  end_ms: number;
+  /**
+   * First arrival time in the window, inclusive.
+   */
+  start_ms: number;
 }

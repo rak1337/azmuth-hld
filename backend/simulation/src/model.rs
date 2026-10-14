@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Ordered, non-overlapping rate overrides; omitted means steady traffic.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub traffic_windows: Vec<TrafficWindow>,
     /// Unique name for trace attribution.
     pub id: String,
     /// Ordered node IDs; every adjacent pair must be an existing directed route.
@@ -125,6 +128,47 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// A half-open traffic interval with an explicit offered rate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TrafficWindow {
+    /// First arrival time in the window, inclusive.
+    pub start_ms: u64,
+    /// End of the override, exclusive; must lie within the workload duration.
+    pub end_ms: u64,
+    /// Milliseconds between arrivals in this window, at least one.
+    pub arrival_interval_ms: u64,
+}
+
+impl Workload {
+    /// Partition the generation window into steady and overridden intervals.
+    /// Each segment starts its own deterministic arrival clock at its inclusive boundary.
+    pub fn traffic_segments(&self) -> Vec<(u64, u64, u64)> {
+        let mut segments = Vec::new();
+        let mut cursor = 0;
+        for window in &self.traffic_windows {
+            if window.start_ms > cursor {
+                segments.push((cursor, window.start_ms, self.arrival_interval_ms));
+            }
+            segments.push((window.start_ms, window.end_ms, window.arrival_interval_ms));
+            cursor = window.end_ms;
+        }
+        if cursor < self.duration_ms {
+            segments.push((cursor, self.duration_ms, self.arrival_interval_ms));
+        }
+        segments
+    }
+
+    /// Construction count used by the scheduler guard, before requests are allocated.
+    pub fn scheduled_arrivals(&self) -> u64 {
+        self.traffic_segments()
+            .iter()
+            .fold(0_u64, |sum, &(start, end, interval)| {
+                sum.saturating_add(end.saturating_sub(start).div_ceil(interval.max(1)))
+            })
+    }
 }
 
 /// Why a graph could not be mapped, or the run inputs could not be accepted.
@@ -345,7 +389,7 @@ impl Network {
     pub fn scheduled_arrivals(&self) -> u64 {
         if !self.run.workloads.is_empty() {
             return self.run.workloads.iter().fold(0_u64, |sum, workload| {
-                sum.saturating_add(workload.duration_ms.div_ceil(workload.arrival_interval_ms))
+                sum.saturating_add(workload.scheduled_arrivals())
             });
         }
         let per_ingress = self.run.duration_ms.div_ceil(self.run.arrival_interval_ms);
@@ -372,6 +416,20 @@ impl Network {
                 || workload.path.len() > self.run.max_hops as usize
             {
                 return Err("invalid workload name, timing or path length".into());
+            }
+            if workload.traffic_windows.len() > 32 {
+                return Err("too many traffic windows".into());
+            }
+            let mut previous_end = 0;
+            for window in &workload.traffic_windows {
+                if window.start_ms < previous_end
+                    || window.end_ms <= window.start_ms
+                    || window.end_ms > workload.duration_ms
+                    || window.arrival_interval_ms == 0
+                {
+                    return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
+                }
+                previous_end = window.end_ms;
             }
             for pair in workload.path.windows(2) {
                 let from = self.index_of(&pair[0]).ok_or("unknown workload node")?;

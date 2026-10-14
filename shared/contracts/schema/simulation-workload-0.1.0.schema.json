@@ -26,6 +26,13 @@
       "items": {
         "type": "string"
       }
+    },
+    "traffic_windows": {
+      "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TrafficWindow"
+      }
     }
   },
   "additionalProperties": false,
@@ -34,5 +41,37 @@
     "path",
     "arrival_interval_ms",
     "duration_ms"
-  ]
+  ],
+  "$defs": {
+    "TrafficWindow": {
+      "description": "A half-open traffic interval with an explicit offered rate.",
+      "type": "object",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between arrivals in this window, at least one.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "end_ms": {
+          "description": "End of the override, exclusive; must lie within the workload duration.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "start_ms": {
+          "description": "First arrival time in the window, inclusive.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "start_ms",
+        "end_ms",
+        "arrival_interval_ms"
+      ]
+    }
+  }
 }

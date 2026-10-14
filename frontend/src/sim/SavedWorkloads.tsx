@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Graph } from '@azmuth-hld/contracts';
+import type { Graph, Workload, TrafficWindow } from '@azmuth-hld/contracts';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile } from './workloadProfileStorage';
@@ -24,6 +24,7 @@ function ProfileList({ graph }: { graph: Graph }) {
     <button type="button" onClick={save} disabled={!settings.id.trim() || Boolean(settings.workloads?.length)}>Save workload profile</button>
     {profiles.length > 0 ? <ul aria-label="Saved workload profiles">{profiles.map(profile => {
       const available = !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
+      const mixed = settings.workloads?.find(workload => workload.id === profile.name);
       return <li key={profile.name}>
         <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its wired path no longer exists'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
@@ -33,6 +34,7 @@ function ProfileList({ graph }: { graph: Graph }) {
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.map(workload => workload.duration_ms)) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
+        {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · path missing'}</span>
         <button type="button" aria-label={`Remove workload ${profile.name}`} onClick={() => { try { setProfiles(removeProfile(graph.graph_id, profile.name)); setSettings({ ...settings, workloads: settings.workloads?.filter(workload => workload.id !== profile.name) }); setMessage(`Removed ${profile.name}.`); } catch { setMessage('Browser storage is unavailable.'); } }}>×</button>
       </li>;
@@ -41,4 +43,14 @@ function ProfileList({ graph }: { graph: Graph }) {
     <small>Save named wired paths, then select Mix to run them together. Profiles save the path, arrival interval and duration on this device. Other simulation assumptions stay current. Saving the same name updates it.</small>
     {message ? <p role="status">{message}</p> : null}
   </div>;
+}
+
+function BurstControls({ workload, onChange }: { workload: Workload; onChange: (windows: TrafficWindow[]) => void }) {
+  const window = workload.traffic_windows?.[0];
+  return <details className="workload-burst"><summary>Traffic burst</summary>
+    <label><input type="checkbox" aria-label={`Enable burst for ${workload.id}`} checked={window !== undefined} onChange={event => onChange(event.target.checked ? [{ start_ms: Math.floor(workload.duration_ms / 4), end_ms: Math.max(1, Math.floor(workload.duration_ms / 2)), arrival_interval_ms: Math.max(1, Math.floor(workload.arrival_interval_ms / 4)) }] : [])} />Enable rate override</label>
+    {window ? <>{([['start_ms', 'Start (ms)', 0], ['end_ms', 'End (ms)', 1], ['arrival_interval_ms', 'Interval (ms)', 1]] as const).map(([field, label, minimum]) => <label key={field}>{label}<input type="number" aria-label={`${label} for ${workload.id}`} min={minimum} step={1} value={window[field]} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= minimum) onChange([{ ...window, [field]: value }]); }} /></label>)}
+    <small>Arrivals begin at Start; End is exclusive. Outside the window, the profile’s steady rate resumes. Each interval starts a new arrival clock.</small>
+    {window.end_ms <= window.start_ms || window.end_ms > workload.duration_ms ? <p role="alert">Keep the burst inside the profile duration, with End after Start.</p> : null}</> : null}
+  </details>;
 }
