@@ -1,0 +1,26 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
+import type { Graph } from '@azmuth-hld/contracts';
+import { defaultRunSettings } from './runInputs';
+import { saveWorkloadProfile } from './workloadProfileStorage';
+import { WorkloadProfiles } from './SavedWorkloads';
+const state = vi.hoisted(() => ({ settings: {} as ReturnType<typeof defaultRunSettings>,setSettings:vi.fn() }));
+vi.mock('./SimulationProvider',() => ({ useSimulation:() => state }));
+const graph = { graph_id:'demand',nodes:[{ id:'api',label:'API' },{ id:'db',label:'Database' }],edges:[{ source:'api',target:'db' }] } as Graph;
+beforeEach(() => { cleanup(); localStorage.clear(); state.setSettings.mockClear(); state.settings={ ...defaultRunSettings(),durationMs:1000,workloads:[{ id:'Read',path:['api','db'],arrival_interval_ms:20,duration_ms:1000,traffic_windows:[{ start_ms:100,end_ms:300,arrival_interval_ms:5 }] },{ id:'Write',path:['api','db'],arrival_interval_ms:100,duration_ms:1000 }] }; for (const workload of state.settings.workloads!) saveWorkloadProfile(graph.graph_id,workload); });
+it('changes one path demand while preserving peer traffic and shared assumptions', () => {
+  render(<WorkloadProfiles graph={graph} />);
+  fireEvent.change(screen.getByLabelText('Arrival interval for Read'),{ target:{ value:'10' } });
+  const next = state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].arrival_interval_ms).toBe(10);
+  expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+  expect(next.workloads[0].traffic_windows).toEqual(state.settings.workloads![0]!.traffic_windows);
+  expect(next.seed).toBe(state.settings.seed);
+});
+it('preserves burst validity and extends observation for longer generation', () => {
+  render(<WorkloadProfiles graph={graph} />);
+  fireEvent.change(screen.getByLabelText('Traffic duration for Read'),{ target:{ value:'200' } });
+  expect(state.setSettings).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Traffic duration for Read'),{ target:{ value:'2000' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].durationMs).toBe(2000);
+});

@@ -38,6 +38,7 @@ function ProfileList({ graph }: { graph: Graph }) {
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
         {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
+        {mixed ? <DemandControls workload={mixed} onChange={replacement => setSettings({ ...settings, durationMs: Math.max(settings.durationMs, replacement.duration_ms), workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <RouteControls graph={graph} workload={mixed} onChange={replacement => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
@@ -121,5 +122,13 @@ function RouteControls({ graph, workload, onChange }: { graph: Graph; workload: 
       </select></label>;
     })}
     <small>Choose a wired branch at any hop. The rest follows the shortest route to the same destination; later hops can be changed too. Settings for removed dependencies are discarded. Save pattern keeps this exact route.</small>
+  </details>;
+}
+
+function DemandControls({ workload, onChange }: { workload: Workload; onChange: (workload: Workload) => void }) {
+  return <details className="workload-demand"><summary>Demand: {Math.round(1000 / workload.arrival_interval_ms * 10) / 10} req/s</summary>
+    <label>Arrival interval (ms)<input type="number" aria-label={`Arrival interval for ${workload.id}`} min={1} max={86400000} step={1} value={workload.arrival_interval_ms} onChange={event => { const interval = Number(event.target.value); if (Number.isSafeInteger(interval) && interval > 0 && interval <= 86400000) onChange({ ...workload,arrival_interval_ms:interval }); }} /></label>
+    <label>Traffic duration (ms)<input type="number" aria-label={`Traffic duration for ${workload.id}`} min={1} max={86400000} step={1} value={workload.duration_ms} onChange={event => { const duration = Number(event.target.value); if (Number.isSafeInteger(duration) && duration > 0 && duration <= 86400000 && (workload.traffic_windows ?? []).every(window => window.end_ms <= duration)) onChange({ ...workload,duration_ms:duration }); }} /></label>
+    <small>Each path has its own demand. A shorter interval sends more requests through that path and its shared dependencies. Duration must include existing burst windows. Save pattern keeps these values.</small>
   </details>;
 }
