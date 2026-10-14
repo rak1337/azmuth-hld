@@ -1,0 +1,37 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { Graph } from '@azmuth-hld/contracts';
+import { MixedCapacityPanel } from './MixedCapacityPanel';
+import { defaultRunSettings } from './runInputs';
+import fixture from './fixtures/wire-trial-before.json';
+import type { SimulationReport, SimulationResponse } from './types';
+const mock = vi.hoisted(() => ({ run:vi.fn() }));
+vi.mock('./mixedSweep',() => ({ runMixedSweep:mock.run }));
+const graph = { graph_id:'g',nodes:[{ id:'cdn',label:'CDN' },{ id:'api',label:'API' }] } as Graph;
+const settings = defaultRunSettings();
+const points = [{ factor:1,attempt:{ outcome:'completed',report:fixture.result as unknown as SimulationReport,response:fixture as unknown as SimulationResponse } }];
+beforeEach(() => { cleanup(); mock.run.mockReset(); });
+it('shows bounded coverage and separate workload and wire evidence, then invalidates changed inputs', async () => {
+  mock.run.mockResolvedValue(points);
+  const view = render(<MixedCapacityPanel graph={graph} settings={settings} />);
+  fireEvent.click(screen.getByText('Run mixed-load sweep'));
+  await screen.findByRole('table',{ name:'Mixed-load sweep results' });
+  expect(screen.getByText(/Incomplete.*30 ms/)).toBeTruthy();
+  expect(screen.getByRole('list',{ name:'Workload outcomes at 1×' }).textContent).toContain('wire-read');
+  expect(screen.getByRole('list',{ name:'Wire queues at 1×' }).textContent).toContain('4 waiting for bandwidth');
+  view.rerender(<MixedCapacityPanel graph={graph} settings={{ ...settings,seed:17 }} />);
+  expect(screen.queryByRole('table')).toBeNull();
+  expect(screen.getByText(/Inputs changed/)).toBeTruthy();
+});
+it('aborts cancellation and discards late answers', async () => {
+  let resolve!: (value:typeof points) => void;
+  mock.run.mockImplementation(() => new Promise(done => { resolve=done; }));
+  render(<MixedCapacityPanel graph={graph} settings={settings} />);
+  fireEvent.click(screen.getByText('Run mixed-load sweep'));
+  const signal = mock.run.mock.calls[0]![2] as AbortSignal;
+  fireEvent.click(screen.getByText('Cancel sweep'));
+  expect(signal.aborted).toBe(true);
+  resolve(points);
+  await waitFor(() => expect(screen.getByText('Run mixed-load sweep')).toBeTruthy());
+  expect(screen.queryByRole('table')).toBeNull();
+});
