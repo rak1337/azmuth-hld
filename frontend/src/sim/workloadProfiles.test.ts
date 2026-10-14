@@ -65,3 +65,14 @@ it('persists payload, shared bandwidth and regional delay and refuses zero finit
   expect(() => saveWorkloadProfile('g', { ...workload, link_delays: [{ ...workload.link_delays[0]!,bandwidth_bytes_per_sec:0 }] })).toThrow();
   expect(readProfiles('g')[0]?.linkDelays).toEqual(workload.link_delays);
 });
+
+it('preserves outages and extends observation to recovery without changing generation duration', () => {
+  const workload = { id:'Outage',path:['api','db'],arrival_interval_ms:20,duration_ms:100,outages:[{ node_id:'db',start_ms:50,end_ms:500 }] };
+  saveWorkloadProfile('g',workload);
+  const loaded = applyProfile(defaultRunSettings(),readProfiles('g')[0]!);
+  expect(loaded.durationMs).toBe(500);
+  expect(loaded.workloads).toEqual([workload]);
+  expect(() => saveWorkloadProfile('g',{ ...workload,outages:[{ node_id:'missing',start_ms:50,end_ms:500 }] })).toThrow();
+  expect(() => saveWorkloadProfile('g',{ ...workload,outages:[{ node_id:'db',start_ms:500,end_ms:50 }] })).toThrow();
+  expect(readProfiles('g')[0]?.outages).toEqual(workload.outages);
+});

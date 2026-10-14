@@ -1,4 +1,4 @@
-import type { Workload, TrafficWindow, CacheRule, LinkDelay } from "@azmuth-hld/contracts";
+import type { Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from "@azmuth-hld/contracts";
 import type { RunSettings } from './runInputs';
 
 export interface WorkloadProfile {
@@ -7,6 +7,7 @@ export interface WorkloadProfile {
   trafficWindows?: TrafficWindow[];
   cacheRules?: CacheRule[];
   linkDelays?: LinkDelay[];
+  outages?: DependencyOutage[];
   source?: string;
   target?: string;
   arrivalIntervalMs: number;
@@ -48,6 +49,12 @@ function valid(value: unknown): value is WorkloadProfile {
       links.add(pair);
     }
   }
+  if (p.outages !== undefined) {
+    if (!p.path || !Array.isArray(p.outages) || p.outages.length > 32) return false;
+    for (const outage of p.outages) {
+      if (!outage || !p.path.includes(outage.node_id) || !Number.isSafeInteger(outage.start_ms) || outage.start_ms < 0 || !whole(outage.end_ms) || outage.end_ms <= outage.start_ms || outage.end_ms > 86_400_000) return false;
+    }
+  }
   return typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 80 && whole(p.arrivalIntervalMs) && whole(p.durationMs) &&
     (p.source === undefined || typeof p.source === 'string') && (p.target === undefined || typeof p.target === 'string') && Boolean(p.source) === Boolean(p.target);
 }
@@ -64,7 +71,7 @@ export function saveProfile(graphId: string, settings: RunSettings): WorkloadPro
 }
 
 export function saveWorkloadProfile(graphId: string, workload: Workload): WorkloadProfile[] {
-  return saveRecord(graphId, { name: workload.id, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
+  return saveRecord(graphId, { name: workload.id, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), outages: workload.outages?.map(outage => ({ ...outage })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
 }
 
 function saveRecord(graphId: string, profile: WorkloadProfile): WorkloadProfile[] {
@@ -82,5 +89,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, workloads: profile.path ? [{ id: profile.name, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
+  return { ...settings, workloads: profile.path ? [{ id: profile.name, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), outages: profile.outages?.map(outage => ({ ...outage })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: Math.max(profile.durationMs, ...(profile.outages ?? []).map(outage => outage.end_ms)) };
 }

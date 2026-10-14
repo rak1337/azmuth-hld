@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay } from '@azmuth-hld/contracts';
+import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from '@azmuth-hld/contracts';
 import { updateSharedLinks, joinSharedWires } from './sharedWireSettings';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
@@ -32,14 +32,15 @@ function ProfileList({ graph }: { graph: Graph }) {
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
           const remaining = (settings.workloads ?? []).filter(workload => workload.id !== profile.name);
           const path = declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target ?? '');
-          const workloads = event.target.checked && path ? [...remaining, joinSharedWires(remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, link_delays: profile.linkDelays, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs })] : remaining;
-          setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.map(workload => workload.duration_ms)) });
+          const workloads = event.target.checked && path ? [...remaining, joinSharedWires(remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, cache_rules: profile.cacheRules, link_delays: profile.linkDelays, outages: profile.outages, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs })] : remaining;
+          setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.flatMap(workload => [workload.duration_ms, ...(workload.outages ?? []).map(outage => outage.end_ms)])) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
         {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         {mixed ? <CacheControls graph={graph} workload={mixed} onChange={cache_rules => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, cache_rules } : workload) })} /> : null}
         {mixed ? <LinkControls graph={graph} workload={mixed} workloads={settings.workloads ?? []} onChange={link_delays => setSettings({ ...settings, workloads: updateSharedLinks(settings.workloads ?? [], mixed.id, link_delays) })} /> : null}
+        {mixed ? <OutageControls graph={graph} workload={mixed} onChange={outages => setSettings({ ...settings, durationMs: Math.max(settings.durationMs, ...outages.map(outage => outage.end_ms)), workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, outages } : workload) })} /> : null}
         <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · unavailable'}</span>
         <button type="button" aria-label={`Remove workload ${profile.name}`} onClick={() => { try { setProfiles(removeProfile(graph.graph_id, profile.name)); setSettings({ ...settings, workloads: settings.workloads?.filter(workload => workload.id !== profile.name) }); setMessage(`Removed ${profile.name}.`); } catch { setMessage('Browser storage is unavailable.'); } }}>×</button>
       </li>;
@@ -90,5 +91,20 @@ function LinkControls({ graph, workload, workloads, onChange }: { graph: Graph; 
       </fieldset>;
     })}
     <small>Bandwidth 0 means unlimited. Propagation, regional delay and capacity describe a shared wire: edits apply across selected workloads. Each workload keeps its own payload size. Added profiles use the active run’s wire assumptions. Transmission rounds up to milliseconds. Save pattern preserves these inputs.</small>
+  </details>;
+}
+
+function OutageControls({ graph, workload, onChange }: { graph: Graph; workload: Workload; onChange: (outages: DependencyOutage[]) => void }) {
+  const outages = workload.outages ?? [];
+  const candidates = graph.nodes.filter(node => workload.path.includes(node.id));
+  return <details className="workload-burst"><summary>Dependency outages</summary>
+    {outages.map((outage,index) => <fieldset key={index}><legend>Outage {index + 1}</legend>
+      <label>Dependency<select aria-label={`Outage dependency ${index + 1} in ${workload.id}`} value={outage.node_id} onChange={event => onChange(outages.map((item,i) => i === index ? { ...item,node_id:event.target.value } : item))}>{candidates.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</select></label>
+      {([['start_ms','Start (ms)',0],['end_ms','Recovery (ms)',1]] as const).map(([field,label,min]) => <label key={field}>{label}<input type="number" aria-label={`${label} for outage ${index + 1} in ${workload.id}`} min={min} max={86_400_000} step={1} value={outage[field]} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= min && value <= 86_400_000) onChange(outages.map((item,i) => i === index ? { ...item,[field]:value } : item)); }} /></label>)}
+      {outage.end_ms <= outage.start_ms ? <p role="alert">Recovery must follow the outage start.</p> : null}
+      <button type="button" aria-label={`Remove outage ${index + 1} from ${workload.id}`} onClick={() => onChange(outages.filter((_,i) => i !== index))}>Remove outage</button>
+    </fieldset>)}
+    <button type="button" disabled={outages.length >= 32 || candidates.length === 0} onClick={() => onChange([...outages,{ node_id:workload.path.at(-1)!,start_ms:Math.floor(workload.duration_ms / 4),end_ms:Math.max(1,Math.floor(workload.duration_ms / 2)) }])}>Add dependency outage</button>
+    <small>Windows affect all selected workloads using that dependency; overlapping windows combine. New arrivals are rejected, running work finishes, and waiting work resumes at recovery. The observation window expands to cover recovery. Save pattern preserves the scenario.</small>
   </details>;
 }
