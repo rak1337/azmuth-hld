@@ -1,7 +1,10 @@
+import type { Workload, TrafficWindow } from "@azmuth-hld/contracts";
 import type { RunSettings } from './runInputs';
 
 export interface WorkloadProfile {
   name: string;
+  path?: string[];
+  trafficWindows?: TrafficWindow[];
   source?: string;
   target?: string;
   arrivalIntervalMs: number;
@@ -12,6 +15,15 @@ const whole = (value: unknown): value is number => typeof value === 'number' && 
 function valid(value: unknown): value is WorkloadProfile {
   if (!value || typeof value !== 'object') return false;
   const p = value as Partial<WorkloadProfile>;
+  if (p.path !== undefined && (!Array.isArray(p.path) || p.path.length < 2 || p.path.length > 64 || !p.path.every(id => typeof id === 'string' && id.length > 0) || p.path[0] !== p.source || p.path.at(-1) !== p.target)) return false;
+  if (p.trafficWindows !== undefined) {
+    if (!p.path || !Array.isArray(p.trafficWindows) || p.trafficWindows.length > 32) return false;
+    let previous = 0;
+    for (const window of p.trafficWindows) {
+      if (!window || !Number.isSafeInteger(window.start_ms) || window.start_ms < previous || !whole(window.end_ms) || window.end_ms <= window.start_ms || !whole(window.arrival_interval_ms) || !whole(p.durationMs) || window.end_ms > p.durationMs) return false;
+      previous = window.end_ms;
+    }
+  }
   return typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 80 && whole(p.arrivalIntervalMs) && whole(p.durationMs) &&
     (p.source === undefined || typeof p.source === 'string') && (p.target === undefined || typeof p.target === 'string') && Boolean(p.source) === Boolean(p.target);
 }
@@ -24,6 +36,14 @@ export function readProfiles(graphId: string): WorkloadProfile[] {
 /** Read the latest storage before modifying it, rather than overwriting another tab's saved profiles. */
 export function saveProfile(graphId: string, settings: RunSettings): WorkloadProfile[] {
   const profile: WorkloadProfile = { name: settings.id.trim(), source: settings.pathSource, target: settings.pathTarget, arrivalIntervalMs: settings.arrivalIntervalMs, durationMs: settings.durationMs };
+  return saveRecord(graphId, profile);
+}
+
+export function saveWorkloadProfile(graphId: string, workload: Workload): WorkloadProfile[] {
+  return saveRecord(graphId, { name: workload.id, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
+}
+
+function saveRecord(graphId: string, profile: WorkloadProfile): WorkloadProfile[] {
   if (!valid(profile)) throw new Error('Give the workload a name and valid traffic settings before saving.');
   const profiles = readProfiles(graphId);
   const existing = profiles.findIndex(p => p.name === profile.name);
@@ -38,5 +58,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, workloads: undefined, id: profile.name, pathSource: profile.source, pathTarget: profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
+  return { ...settings, workloads: profile.path ? [{ id: profile.name, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: profile.durationMs };
 }

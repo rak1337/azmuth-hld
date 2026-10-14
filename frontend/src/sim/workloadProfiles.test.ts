@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defaultRunSettings } from './runInputs';
-import { applyProfile, readProfiles, removeProfile, saveProfile } from './workloadProfileStorage';
+import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
 beforeEach(()=>localStorage.clear());
 describe('saved workload profiles',()=>{
   it('persists profiles per drawing, updates names, and removes only the requested profile',()=>{
@@ -21,4 +21,22 @@ describe('saved workload profiles',()=>{
     expect(applied.queueCapacity).toBe(10);
     expect(applied.arrivalIntervalMs).toBe(50);
   });
+});
+
+it('round trips an explicit path and burst windows without losing other assumptions', () => {
+  const workload = { id: 'Burst read', path: ['api', 'cache', 'db'], arrival_interval_ms: 20, duration_ms: 1000, traffic_windows: [{ start_ms: 200, end_ms: 400, arrival_interval_ms: 5 }] };
+  saveWorkloadProfile('g', workload);
+  const restored = applyProfile({ ...defaultRunSettings(), seed: 17, queueCapacity: 3 }, readProfiles('g')[0]!);
+  expect(restored.workloads).toEqual([workload]);
+  expect(restored.seed).toBe(17);
+  expect(restored.queueCapacity).toBe(3);
+  saveWorkloadProfile('g', { ...workload, traffic_windows: [] });
+  expect(readProfiles('g')[0]?.trafficWindows).toEqual([]);
+});
+it('refuses damaged or overlapping burst records without overwriting saved profiles', () => {
+  saveProfile('g', { ...defaultRunSettings(), id: 'Existing' });
+  expect(() => saveWorkloadProfile('g', { id: 'Bad', path: ['api','db'], arrival_interval_ms: 10, duration_ms: 100, traffic_windows: [{ start_ms: 80, end_ms: 110, arrival_interval_ms: 1 }] })).toThrow();
+  expect(readProfiles('g').map(profile => profile.name)).toEqual(['Existing']);
+  localStorage.setItem('azmuth:workloads:v1:g', JSON.stringify([{ name: 'Bad', source: 'api', target: 'db', path: ['api','db'], arrivalIntervalMs: 20, durationMs: 100, trafficWindows: [{ start_ms: 0, end_ms: 50, arrival_interval_ms: 1 }, { start_ms: 40, end_ms: 60, arrival_interval_ms: 1 }] }]));
+  expect(readProfiles('g')).toEqual([]);
 });

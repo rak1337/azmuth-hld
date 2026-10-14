@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Graph, Workload, TrafficWindow } from '@azmuth-hld/contracts';
 import { declaredPath } from '../graph/declaredPath';
 import { useSimulation } from './SimulationProvider';
-import { applyProfile, readProfiles, removeProfile, saveProfile } from './workloadProfileStorage';
+import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
 
 export function WorkloadProfiles({ graph }: { graph: Graph }) {
   return <ProfileList key={graph.graph_id} graph={graph} />;
@@ -23,17 +23,18 @@ function ProfileList({ graph }: { graph: Graph }) {
   return <div className="workload-profiles">
     <button type="button" onClick={save} disabled={!settings.id.trim() || Boolean(settings.workloads?.length)}>Save workload profile</button>
     {profiles.length > 0 ? <ul aria-label="Saved workload profiles">{profiles.map(profile => {
-      const available = !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
+      const available = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index - 1] && edge.target === id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
       const mixed = settings.workloads?.find(workload => workload.id === profile.name);
       return <li key={profile.name}>
         <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its wired path no longer exists'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
         <label className="workload-profiles__mix"><input type="checkbox" aria-label={`Include ${profile.name} in traffic mix`} disabled={!profile.target || !available || profile.source === profile.target} checked={settings.workloads?.some(workload => workload.id === profile.name) ?? false} onChange={event => {
           const remaining = (settings.workloads ?? []).filter(workload => workload.id !== profile.name);
           const path = declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target ?? '');
-          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: [...path.nodeIds], arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
+          const workloads = event.target.checked && path ? [...remaining, { id: profile.name, path: profile.path ?? [...path.nodeIds], traffic_windows: profile.trafficWindows, arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : remaining;
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.map(workload => workload.duration_ms)) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
+        {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
         <span>{Math.round(1000 / profile.arrivalIntervalMs * 10) / 10} req/s{available ? '' : ' · path missing'}</span>
         <button type="button" aria-label={`Remove workload ${profile.name}`} onClick={() => { try { setProfiles(removeProfile(graph.graph_id, profile.name)); setSettings({ ...settings, workloads: settings.workloads?.filter(workload => workload.id !== profile.name) }); setMessage(`Removed ${profile.name}.`); } catch { setMessage('Browser storage is unavailable.'); } }}>×</button>
