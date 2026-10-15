@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Optional stable key binding database work to one shard lane.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_key: Option<String>,
     /// Reads may hit caches; writes always follow their declared origin path.
     #[serde(default)]
     pub operation: RequestOperation,
@@ -505,6 +508,20 @@ impl Network {
             {
                 return Err("invalid workload name, timing or path length".into());
             }
+            if let Some(key) = &workload.partition_key {
+                if key.is_empty()
+                    || key.len() > 128
+                    || !workload.path.iter().any(|id| {
+                        self.index_of(id)
+                            .is_some_and(|index| self.stations[index].kind == "database")
+                    })
+                {
+                    return Err(
+                        "partition key requires 1 to 128 bytes and a database on the workload path"
+                            .into(),
+                    );
+                }
+            }
             if workload
                 .queue_timeout_ms
                 .is_some_and(|timeout| timeout == 0 || timeout > 86_400_000)
@@ -810,7 +827,16 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         } else {
             StationRole::Queueing
         };
-        let servers = servers_for(node);
+        let servers = if node.kind == NodeKind::Database
+            && run
+                .workloads
+                .iter()
+                .any(|workload| workload.partition_key.is_some())
+        {
+            u32::from(node.configuration.shards.unwrap_or(1))
+        } else {
+            servers_for(node)
+        };
         if role == StationRole::Queueing && servers == 0 {
             return Err(ModelError::ZeroServers {
                 id: (*id).to_owned(),

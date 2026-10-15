@@ -46,6 +46,13 @@
         "$ref": "#/$defs/DependencyOutage"
       }
     },
+    "partition_key": {
+      "description": "Optional stable key binding database work to one shard lane.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "path": {
       "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
       "type": "array",

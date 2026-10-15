@@ -41,6 +41,10 @@ export interface Workload {
    */
   outages?: DependencyOutage[];
   /**
+   * Optional stable key binding database work to one shard lane.
+   */
+  partition_key?: string | null;
+  /**
    * Ordered node IDs; every adjacent pair must be an existing directed route.
    */
   path: string[];

@@ -13,7 +13,9 @@ const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandw
 const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:"cache",target:"cdn",relationship:"calls" },{ id:"cache-response",source:"cache",target:"api",relationship:"calls" }] };
+const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const requests = [
+  ["simulate",{ graph:shardGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"partitioned",partition_key:"hot",path:["api","primary"],arrival_interval_ms:5,duration_ms:40 }] } }],
   ["simulate",{ graph:returnGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"cache-return",link_delays:[{ from:"cache",to:"api",latency_ms:10,payload_bytes:1000,bandwidth_bytes_per_sec:100000 }],path:["api","cache","cdn","api"],arrival_interval_ms:20,duration_ms:40,cache_rules:[{ node_id:"cache",hit_permille:1000,hit_return_to:"api" }] }] } }],
   ["simulate",{ graph:outageGraph,run:{ ...fixture.result.model.run,service_ms:[["service",20]],workloads:[{ id:"queue-deadline",path:["api","primary"],arrival_interval_ms:10,duration_ms:40,queue_timeout_ms:5 }] } }],
   ["simulate", { graph: outageGraph, run: outageFixture.result.model.run }],
@@ -29,7 +31,7 @@ const requests = [
   ["simulate", {}],
   ["capacity", {}],
 ];
-const cacheWrite = JSON.parse(JSON.stringify(requests[0][1]));
+const cacheWrite = JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "cache-return")[1]));
 cacheWrite.run.workloads[0].id = "cache-write";
 cacheWrite.run.workloads[0].operation = "write";
 requests.push(["simulate",cacheWrite]);
@@ -75,6 +77,10 @@ for (const [operation, request] of requests) {
     assert.ok(browser.result.trace.some(event => event.cache_outcome === "bypass"));
     assert.ok(!browser.result.trace.some(event => event.cache_outcome === "hit"));
     assert.equal(browser.result.network.completed,2);
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "partitioned")) {
+    assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2,"configured database shards reach WASM");
+    assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

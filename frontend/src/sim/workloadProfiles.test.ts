@@ -102,3 +102,8 @@ it('round trips the write class without losing its explicit routing assumptions'
   saveWorkloadProfile('g',workload);
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.operation).toBe('write');
 });
+
+it('preserves a partition key in saved workload patterns', () => {
+  saveWorkloadProfile('g',{ id:'Hot key',partition_key:'customer-1',path:['api','db'],arrival_interval_ms:5,duration_ms:100 });
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.partition_key).toBe('customer-1');
+});

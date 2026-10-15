@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
             outages: Vec::new(),
@@ -1303,6 +1304,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
             outages: Vec::new(),
@@ -1403,6 +1405,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
             outages: Vec::new(),
@@ -1429,6 +1432,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         outages: Vec::new(),
@@ -1508,6 +1512,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
             outages: Vec::new(),
@@ -1545,6 +1550,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
             outages: Vec::new(),
@@ -1630,6 +1636,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         outages: Vec::new(),
@@ -1692,6 +1699,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         outages: Vec::new(),
@@ -1788,6 +1796,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         id: "failure".into(),
@@ -1876,6 +1885,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         id: "bound".into(),
@@ -1929,6 +1939,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         id: "bound-service".into(),
@@ -1970,6 +1981,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: Some(5),
         id: "waiting".into(),
@@ -2042,6 +2054,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
         id: "read".into(),
@@ -2149,4 +2162,63 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     let mut invalid = model;
     invalid.run.workloads[0].cache_rules[0].hit_return_to = Some("api".into());
     assert!(NetworkEngine::new(invalid).is_err());
+}
+
+#[test]
+fn hot_partition_cannot_borrow_idle_shard_capacity() {
+    use azmuth_hld_simulation::Workload;
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node(
+            "db",
+            NodeKind::Database,
+            azmuth_hld_domain::NodeConfiguration {
+                shards: Some(2),
+                ..Default::default()
+            },
+        ),
+    ];
+    let edges = vec![edge("source", Relationship::ReadsFrom, "db")];
+    // External cannot read storage directly; use a service ingress with zero service.
+    let mut nodes = nodes;
+    nodes[0].kind = NodeKind::Service;
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 30;
+    inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
+    let base = Workload {
+        partition_key: Some("a".into()),
+        operation: Default::default(),
+        queue_timeout_ms: None,
+        id: "hot".into(),
+        path: vec!["source".into(), "db".into()],
+        arrival_interval_ms: 5,
+        duration_ms: 10,
+        traffic_windows: vec![],
+        cache_rules: vec![],
+        outages: vec![],
+        link_delays: vec![],
+    };
+    inputs.workloads = vec![base.clone()];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let hot = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(hot.network.completed, 1);
+    assert_eq!(hot.network.in_system, 1);
+    let mut balanced = model;
+    let mut peer = base;
+    peer.id = "other partition".into();
+    peer.partition_key = Some("b".into());
+    balanced.run.workloads.push(peer);
+    let balanced = NetworkEngine::new(balanced).unwrap().run();
+    assert_eq!(balanced.network.completed, 2);
+    assert_eq!(balanced.network.in_system, 2);
+    assert!(balanced.network.conservation_holds());
+    assert_eq!(
+        balanced
+            .stations
+            .iter()
+            .find(|station| station.station_id == "db")
+            .unwrap()
+            .servers,
+        2
+    );
 }

@@ -1103,11 +1103,10 @@ impl NetworkEngine {
         }
 
         // A request that can take a free worker never joins the waiting line.
-        if self.waiting[station].is_empty() {
-            if let Some(server) = self.free_server(station) {
-                self.reserve_start(station, request, server);
-                return;
-            }
+        self.dispatch(station);
+        if let Some(server) = self.free_server_for(station, request) {
+            self.reserve_start(station, request, server);
+            return;
         }
 
         let full = match self.model.run.queue_capacity {
@@ -1438,12 +1437,28 @@ impl NetworkEngine {
         );
     }
 
-    fn free_server(&self, station: usize) -> Option<usize> {
+    fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
+        let key = self.state[request as usize]
+            .workload
+            .and_then(|index| self.model.run.workloads[index].partition_key.as_deref());
+        let affinity = if self.model.stations[station].kind == "database" {
+            key.map(|key| {
+                let hash = key.bytes().fold(14695981039346656037u64, |hash, byte| {
+                    (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
+                });
+                (hash % self.model.stations[station].servers as u64) as usize
+            })
+        } else {
+            None
+        };
         self.servers_free_at[station]
             .iter()
             .enumerate()
-            .position(|(server, free_at)| {
-                self.busy_since[station][server].is_none() && free_at.millis() <= self.now.millis()
+            .find_map(|(server, free_at)| {
+                (affinity.is_none_or(|lane| lane == server)
+                    && self.busy_since[station][server].is_none()
+                    && free_at.millis() <= self.now.millis())
+                .then_some(server)
             })
     }
 
@@ -1476,14 +1491,18 @@ impl NetworkEngine {
             return;
         }
         loop {
-            let Some(server) = self.free_server(station) else {
+            let next = self.waiting[station]
+                .iter()
+                .enumerate()
+                .find_map(|(position, &request)| {
+                    self.free_server_for(station, request)
+                        .map(|server| (position, request, server))
+                });
+            let Some((position, request, server)) = next else {
                 return;
             };
-            if self.waiting[station].is_empty() {
-                return;
-            }
             self.account_queue(station);
-            let request = self.waiting[station].pop_front().expect("waiting request");
+            self.waiting[station].remove(position);
             self.reserve_start(station, request, server);
         }
     }
