@@ -12,7 +12,7 @@
 //!   than by document position keeps the derived model identical for a graph whose nodes were
 //!   reordered, and keeps station indices stable across processes.
 //! - **Servers** come from the document: `configuration.replicas` for a `service`,
-//!   `configuration.concurrency` for a `worker`, one otherwise. An `external` station has one
+//!   `configuration.concurrency` for a `worker`, and database `shards` only in explicit keyed studies; one otherwise. An `external` station has one
 //!   pass-through server and no queue.
 //! - **Routing** is the graph's edges, deduplicated by successor node. Multiple edges between the
 //!   same ordered pair of nodes are one route; the duplication count is reported, not counted twice.
@@ -994,7 +994,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     }
 
     let queue_unbounded = run.queue_capacity.is_none();
-    let assumptions = vec![
+    let mut assumptions = vec![
         if run.workloads.is_empty() {
             "traffic is split equally across a station's distinct successors".to_owned()
         } else {
@@ -1019,6 +1019,16 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ),
         "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.partition_key.is_some() || workload.partition_key_space.is_some())
+    {
+        assumptions.push("explicit keyed study: generic database shards are independent single-worker processing lanes; other storage kinds are not partitioned".to_owned());
+        assumptions.push("database keys bind to FNV-1a(key) modulo the configured lane count; finite key spaces select a reproducible key from workload, seed and ingress creation time".to_owned());
+        assumptions.push("database dispatch preserves FIFO within each lane while allowing other lanes to progress; waiting capacity is shared by the whole component, not allocated per shard".to_owned());
+        assumptions.push("unkeyed pooled waiting is not attributed to an arbitrary shard; shard occupancy covers the observed window and keyed waiting is measured at its boundary".to_owned());
+    }
 
     let network = Network {
         graph_id: graph.graph_id.to_string(),

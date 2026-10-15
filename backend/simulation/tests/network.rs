@@ -2228,6 +2228,12 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     distributed.run.workloads[0].partition_key = Some("conflict".into());
     assert!(NetworkEngine::new(distributed).is_err());
     let hot = NetworkEngine::new(model.clone()).unwrap().run();
+    assert!(
+        hot.model
+            .assumptions
+            .iter()
+            .any(|assumption| assumption.contains("waiting capacity is shared"))
+    );
     assert_eq!(hot.shards.len(), 2);
     assert_eq!(hot.shards.iter().map(|lane| lane.busy_ms).sum::<u64>(), 30);
     assert_eq!(
@@ -2250,6 +2256,11 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     peer.id = "other partition".into();
     peer.partition_key = Some("b".into());
     balanced.run.workloads.push(peer);
+    let mut limited = balanced.clone();
+    limited.run.queue_capacity = Some(1);
+    let limited = NetworkEngine::new(limited).unwrap().run();
+    assert_eq!(limited.network.rejected, 1);
+    assert!(limited.network.conservation_holds());
     let balanced = NetworkEngine::new(balanced).unwrap().run();
     assert_eq!(balanced.network.completed, 2);
     assert_eq!(balanced.network.in_system, 2);
