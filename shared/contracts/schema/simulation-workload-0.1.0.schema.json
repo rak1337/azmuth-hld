@@ -53,6 +53,15 @@
         "null"
       ]
     },
+    "partition_key_space": {
+      "description": "Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
     "path": {
       "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
       "type": "array",

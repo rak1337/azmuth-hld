@@ -1465,13 +1465,9 @@ impl NetworkEngine {
     }
 
     fn shard_metrics(&self, covered: u64) -> Vec<ShardMetrics> {
-        if !self
-            .model
-            .run
-            .workloads
-            .iter()
-            .any(|workload| workload.partition_key.is_some())
-        {
+        if !self.model.run.workloads.iter().any(|workload| {
+            workload.partition_key.is_some() || workload.partition_key_space.is_some()
+        }) {
             return vec![];
         }
         let mut lanes: BTreeMap<(usize, usize), ShardMetrics> = BTreeMap::new();
@@ -1522,9 +1518,26 @@ impl NetworkEngine {
         if self.model.stations[station].kind != "database" {
             return None;
         }
-        let key = self.state[request as usize]
-            .workload
-            .and_then(|index| self.model.run.workloads[index].partition_key.as_deref())?;
+        let state = &self.state[request as usize];
+        let workload = &self.model.run.workloads[state.workload?];
+        let synthetic;
+        let key = if let Some(key) = workload.partition_key.as_deref() {
+            key
+        } else if let Some(size) = workload.partition_key_space {
+            let mut value = workload
+                .id
+                .bytes()
+                .fold(self.model.run.seed ^ state.created_ms, |hash, byte| {
+                    (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
+                });
+            value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+            value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
+            value ^= value >> 31;
+            synthetic = format!("key-{}", value % u64::from(size));
+            &synthetic
+        } else {
+            return None;
+        };
         let hash = key.bytes().fold(14695981039346656037u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
         });

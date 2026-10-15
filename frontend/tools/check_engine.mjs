@@ -31,6 +31,11 @@ const requests = [
   ["simulate", {}],
   ["capacity", {}],
 ];
+const distributed=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "partitioned")[1]));
+distributed.run.workloads[0].id="distributed";
+delete distributed.run.workloads[0].partition_key;
+distributed.run.workloads[0].partition_key_space=64;
+requests.push(["simulate",distributed]);
 const cacheWrite = JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "cache-return")[1]));
 cacheWrite.run.workloads[0].id = "cache-write";
 cacheWrite.run.workloads[0].operation = "write";
@@ -83,6 +88,9 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "distributed")) {
+    assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"seeded key space uses both shards");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

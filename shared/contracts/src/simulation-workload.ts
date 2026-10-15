@@ -45,6 +45,10 @@ export interface Workload {
    */
   partition_key?: string | null;
   /**
+   * Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.
+   */
+  partition_key_space?: number | null;
+  /**
    * Ordered node IDs; every adjacent pair must be an existing directed route.
    */
   path: string[];

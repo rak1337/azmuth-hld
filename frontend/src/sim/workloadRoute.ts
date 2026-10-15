@@ -13,6 +13,7 @@ export function routeVia(graph: Graph, workload: Workload, hop: number, next: st
   const path = [...prefix, ...suffix.nodeIds];
   if (path.length > 64) return null;
   return { ...workload, path,
+    partition_key_space:graph.nodes.some(node => node.kind === "database" && path.includes(node.id)) ? workload.partition_key_space : undefined,
     partition_key:graph.nodes.some(node => node.kind === "database" && path.includes(node.id)) ? workload.partition_key : undefined,
     cache_rules: workload.cache_rules?.filter(rule => path.slice(0,-1).includes(rule.node_id)),
     outages: workload.outages?.filter(outage => path.includes(outage.node_id)),

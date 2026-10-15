@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            partition_key_space: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1304,6 +1305,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            partition_key_space: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1405,6 +1407,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            partition_key_space: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1432,6 +1435,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1512,6 +1516,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            partition_key_space: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1550,6 +1555,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            partition_key_space: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1636,6 +1642,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1699,6 +1706,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1796,6 +1804,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1885,6 +1894,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1939,6 +1949,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1981,6 +1992,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: Some(5),
@@ -2054,6 +2066,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        partition_key_space: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2186,6 +2199,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        partition_key_space: None,
         partition_key: Some("a".into()),
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2200,6 +2214,19 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     };
     inputs.workloads = vec![base.clone()];
     let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let mut distributed = model.clone();
+    distributed.run.duration_ms = 200;
+    distributed.run.workloads[0].duration_ms = 100;
+    distributed.run.workloads[0].partition_key = None;
+    distributed.run.workloads[0].partition_key_space = Some(64);
+    let first = NetworkEngine::new(distributed.clone()).unwrap().run();
+    let second = NetworkEngine::new(distributed.clone()).unwrap().run();
+    assert_eq!(first.shards, second.shards);
+    assert_eq!(first.network.ingress_arrivals, 20);
+    assert!(first.shards.iter().all(|lane| lane.busy_ms > 0));
+    assert!(first.network.conservation_holds());
+    distributed.run.workloads[0].partition_key = Some("conflict".into());
+    assert!(NetworkEngine::new(distributed).is_err());
     let hot = NetworkEngine::new(model.clone()).unwrap().run();
     assert_eq!(hot.shards.len(), 2);
     assert_eq!(hot.shards.iter().map(|lane| lane.busy_ms).sum::<u64>(), 30);

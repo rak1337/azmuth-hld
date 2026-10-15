@@ -107,3 +107,10 @@ it('preserves a partition key in saved workload patterns', () => {
   saveWorkloadProfile('g',{ id:'Hot key',partition_key:'customer-1',path:['api','db'],arrival_interval_ms:5,duration_ms:100 });
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.partition_key).toBe('customer-1');
 });
+
+it('saves a finite key space and refuses conflicting fixed-key settings', () => {
+  const workload={ id:'Distributed',partition_key_space:64,path:['api','db'],arrival_interval_ms:5,duration_ms:100 };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.partition_key_space).toBe(64);
+  expect(() => saveWorkloadProfile('g',{ ...workload,partition_key:'fixed' })).toThrow();
+});

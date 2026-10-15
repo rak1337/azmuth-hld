@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_key_space: Option<u32>,
     /// Optional stable key binding database work to one shard lane.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key: Option<String>,
@@ -508,6 +511,24 @@ impl Network {
             {
                 return Err("invalid workload name, timing or path length".into());
             }
+            if workload
+                .partition_key_space
+                .is_some_and(|size| size == 0 || size > 1_000_000)
+                || (workload.partition_key_space.is_some() && workload.partition_key.is_some())
+            {
+                return Err(
+                    "key space must be between 1 and 1000000 and cannot accompany a fixed key"
+                        .into(),
+                );
+            }
+            if workload.partition_key_space.is_some()
+                && !workload.path.iter().any(|id| {
+                    self.index_of(id)
+                        .is_some_and(|index| self.stations[index].kind == "database")
+                })
+            {
+                return Err("key space requires a database on the workload path".into());
+            }
             if let Some(key) = &workload.partition_key {
                 if key.is_empty()
                     || key.len() > 128
@@ -828,11 +849,9 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             StationRole::Queueing
         };
         let servers = if node.kind == NodeKind::Database
-            && run
-                .workloads
-                .iter()
-                .any(|workload| workload.partition_key.is_some())
-        {
+            && run.workloads.iter().any(|workload| {
+                workload.partition_key.is_some() || workload.partition_key_space.is_some()
+            }) {
             u32::from(node.configuration.shards.unwrap_or(1))
         } else {
             servers_for(node)
