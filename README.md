@@ -186,7 +186,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Traffic patterns | In progress: per-path demand and explicit burst windows | Key distribution |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | In progress: explicit database shard/key contention | Replication lag and consistency choices |
-| Evidence-based design feedback | In progress: observed wire constraints and actual bandwidth comparisons | Explain component/storage/failure constraints and verify improvements using engine results |
+| Evidence-based design feedback | In progress: observed wire constraints and actual bandwidth comparisons | Explain component/failure constraints and verify storage improvements using engine results |
 
 Implementation order: fix simulation/data-flow/pressure correctness and overlapping overlays first; then request paths, branching/cache behaviour, network behaviour, then failures. Existing queue and capacity controls remain available; their presence does not imply the richer behaviour above is implemented.
 
@@ -231,3 +231,5 @@ In **Request route**, **Return response to entry** appears when the last compone
 **Demand → Database partition key** enables an explicit shard-capacity study. If any selected workload supplies a key, generic `database` nodes use their configured `shards` as independent single-worker lanes (default 1). A key binds database visits to a deterministic FNV-1a hash modulo the shard count; equal keys share the same lane, and different keys may collide. Blank keys can use any free lane. Queued work is FIFO within a lane; a blocked hot lane does not block dispatch on other lanes. Service time and global waiting limits still apply. This opt-in model leaves legacy runs without keys unchanged. It models contention, not stored values, replication or consistency; other storage kinds are not yet partitioned. Save pattern preserves the key.
 
 Run details and mixed-sweep **Evidence** include **Database shard evidence** for keyed studies: per-lane observed occupancy, actual service completions and bound-key requests still waiting. These metrics come from full engine state and survive replay trace truncation. Unkeyed pooled waiting remains a component-level queue and is not attributed to an arbitrary shard. The panel shows the 20 most queued/busy lanes and explicitly separates whole-window occupancy from end-of-run waiting.
+
+Shard evidence flags **keyed contention** only when bound requests remain queued and another lane has zero observed busy time with known zero occupancy. It uses all reported lanes before truncating the table, keeps databases separate, and does not infer a diagnosis from missing occupancy or low average utilisation alone. This explains unused capacity without claiming that more shards automatically improve a single hot key.
