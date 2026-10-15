@@ -3,6 +3,7 @@ import type { RunSettings } from './runInputs';
 
 export interface WorkloadProfile {
   name: string;
+  replication?: Workload["replication"];
   partitionKey?: string;
   partitionKeySpace?: number;
   operation?: Workload["operation"];
@@ -22,6 +23,7 @@ const whole = (value: unknown): value is number => typeof value === 'number' && 
 function valid(value: unknown): value is WorkloadProfile {
   if (!value || typeof value !== 'object') return false;
   const p = value as Partial<WorkloadProfile>;
+  if (p.replication !== undefined && (!Array.isArray(p.replication) || p.replication.length>32 || !p.replication.every(rule => typeof rule.primary==='string' && rule.primary.length>0 && typeof rule.replica==='string' && rule.replica.length>0 && rule.primary!==rule.replica && Number.isSafeInteger(rule.lag_ms) && rule.lag_ms>=0 && rule.lag_ms<=86400000))) return false;
   if (p.partitionKeySpace !== undefined && (!whole(p.partitionKeySpace) || p.partitionKeySpace > 1000000 || p.partitionKey !== undefined)) return false;
   if (p.partitionKey !== undefined && (typeof p.partitionKey !== "string" || p.partitionKey.length === 0 || new TextEncoder().encode(p.partitionKey).length > 128)) return false;
   if (p.operation !== undefined && p.operation !== "read" && p.operation !== "write") return false;
@@ -80,7 +82,7 @@ export function saveProfile(graphId: string, settings: RunSettings): WorkloadPro
 }
 
 export function saveWorkloadProfile(graphId: string, workload: Workload): WorkloadProfile[] {
-  return saveRecord(graphId, { name: workload.id, partitionKey:workload.partition_key ?? undefined, partitionKeySpace:workload.partition_key_space ?? undefined, operation:workload.operation, queueTimeoutMs: workload.queue_timeout_ms ?? undefined, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), outages: workload.outages?.map(outage => ({ ...outage })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
+  return saveRecord(graphId, { name: workload.id, replication:workload.replication?.map(rule => ({ ...rule })), partitionKey:workload.partition_key ?? undefined, partitionKeySpace:workload.partition_key_space ?? undefined, operation:workload.operation, queueTimeoutMs: workload.queue_timeout_ms ?? undefined, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), outages: workload.outages?.map(outage => ({ ...outage })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
 }
 
 function saveRecord(graphId: string, profile: WorkloadProfile): WorkloadProfile[] {
@@ -98,5 +100,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, workloads: profile.path ? [{ id: profile.name, partition_key:profile.partitionKey, partition_key_space:profile.partitionKeySpace, operation:profile.operation, queue_timeout_ms: profile.queueTimeoutMs, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), outages: profile.outages?.map(outage => ({ ...outage })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: Math.max(profile.durationMs, ...(profile.outages ?? []).map(outage => outage.end_ms)) };
+  return { ...settings, workloads: profile.path ? [{ id: profile.name, replication:profile.replication?.map(rule => ({ ...rule })), partition_key:profile.partitionKey, partition_key_space:profile.partitionKeySpace, operation:profile.operation, queue_timeout_ms: profile.queueTimeoutMs, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), outages: profile.outages?.map(outage => ({ ...outage })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: Math.max(profile.durationMs, ...(profile.outages ?? []).map(outage => outage.end_ms)) };
 }

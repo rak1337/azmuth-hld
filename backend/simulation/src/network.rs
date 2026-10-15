@@ -198,6 +198,11 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    Replicate {
+        primary: usize,
+        replica: usize,
+        version: u64,
+    },
     QueueTimeout {
         station: usize,
         request: u64,
@@ -377,6 +382,27 @@ impl RejectionCounts {
         }
     }
 }
+/// Visibility and read observations for one declared logical replica.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ReplicationMetrics {
+    /// Primary component.
+    pub primary: String,
+    /// Replica component.
+    pub replica: String,
+    /// Declared fixed visibility delay.
+    pub lag_ms: u64,
+    /// Latest committed version at the observation boundary.
+    pub primary_version: u64,
+    /// Latest applied replica version at the observation boundary.
+    pub replica_version: u64,
+    /// Update events actually applied, including superseded versions.
+    pub applied_updates: u64,
+    /// Replica service completions sampled as reads.
+    pub reads: u64,
+    /// Reads whose replica version was behind the primary at service completion.
+    pub stale_reads: u64,
+}
+
 /// Full-state evidence for one database processing lane.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ShardMetrics {
@@ -469,6 +495,9 @@ pub struct SimulationReport {
     /// Per-lane database evidence for explicit keyed studies.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub shards: Vec<ShardMetrics>,
+    /// Actual logical replication and replica-read observations.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub replication: Vec<ReplicationMetrics>,
     /// Named workload journey totals, including events dropped from the replay trace.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub workloads: Vec<WorkloadMetrics>,
@@ -518,6 +547,11 @@ impl NetworkSnapshot {
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
+    replication: BTreeMap<(usize, usize), u64>,
+    versions: BTreeMap<usize, u64>,
+    replica_versions: BTreeMap<usize, u64>,
+    replica_reads: BTreeMap<usize, (u64, u64)>,
+    replica_applied: BTreeMap<usize, u64>,
     model: Network,
     rng: SplitMix64,
     queue: BTreeMap<(u64, u64), Scheduled>,
@@ -654,7 +688,27 @@ impl NetworkEngine {
                     .push((outage.start_ms, outage.end_ms));
             }
         }
+        let replication = model
+            .run
+            .workloads
+            .iter()
+            .flat_map(|workload| workload.replication.iter())
+            .map(|rule| {
+                (
+                    (
+                        model.index_of(&rule.primary).unwrap(),
+                        model.index_of(&rule.replica).unwrap(),
+                    ),
+                    rule.lag_ms,
+                )
+            })
+            .collect();
         let mut engine = Self {
+            replication,
+            versions: BTreeMap::new(),
+            replica_versions: BTreeMap::new(),
+            replica_reads: BTreeMap::new(),
+            replica_applied: BTreeMap::new(),
             rng: SplitMix64::new(model.run.seed),
             queue: BTreeMap::new(),
             next_sequence: 0,
@@ -1068,6 +1122,34 @@ impl NetworkEngine {
                     self.dispatch(station);
                 }
             }
+            Scheduled::Replicate {
+                primary,
+                replica,
+                version,
+            } => {
+                if self.unavailable(replica) {
+                    let recovery = self.outage_windows[&replica]
+                        .iter()
+                        .filter(|&&(start, end)| {
+                            start <= self.now.millis() && self.now.millis() < end
+                        })
+                        .map(|&(_, end)| end)
+                        .max()
+                        .unwrap();
+                    self.schedule(
+                        recovery,
+                        Scheduled::Replicate {
+                            primary,
+                            replica,
+                            version,
+                        },
+                    );
+                } else {
+                    let current = self.replica_versions.entry(replica).or_default();
+                    *current = (*current).max(version);
+                    *self.replica_applied.entry(replica).or_default() += 1;
+                }
+            }
             Scheduled::Recovery { station } => self.dispatch(station),
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
             Scheduled::ServiceStart {
@@ -1268,6 +1350,7 @@ impl NetworkEngine {
             *bucket = bucket.saturating_add(1);
         }
         self.latency_samples[station].push(station_latency);
+        self.observe_storage(station, request);
         if let Some(index) = self
             .state
             .get(request as usize)
@@ -1462,6 +1545,46 @@ impl NetworkEngine {
                 request: next_request,
             },
         );
+    }
+
+    fn observe_storage(&mut self, station: usize, request: u64) {
+        let Some(index) = self.state[request as usize].workload else {
+            return;
+        };
+        if self.model.run.workloads[index].operation == crate::RequestOperation::Write {
+            let targets: Vec<_> = self
+                .replication
+                .iter()
+                .filter(|((primary, _), _)| *primary == station)
+                .map(|(&(primary, replica), &lag)| (primary, replica, lag))
+                .collect();
+            if targets.is_empty() {
+                return;
+            }
+            let version = self.versions.entry(station).or_default();
+            *version += 1;
+            let version = *version;
+            for (primary, replica, lag) in targets {
+                self.schedule(
+                    self.now.millis().saturating_add(lag),
+                    Scheduled::Replicate {
+                        primary,
+                        replica,
+                        version,
+                    },
+                );
+            }
+        } else if let Some(&(primary, _)) = self
+            .replication
+            .keys()
+            .find(|(_, replica)| *replica == station)
+        {
+            let latest = *self.versions.get(&primary).unwrap_or(&0);
+            let observed = *self.replica_versions.get(&station).unwrap_or(&0);
+            let counts = self.replica_reads.entry(station).or_default();
+            counts.0 += 1;
+            counts.1 += u64::from(observed < latest);
+        }
     }
 
     fn shard_metrics(&self, covered: u64) -> Vec<ShardMetrics> {
@@ -1676,6 +1799,29 @@ impl NetworkEngine {
             network,
             links: self.link_metrics(covered_ms),
             shards: self.shard_metrics(covered_ms),
+            replication: self
+                .replication
+                .iter()
+                .map(|(&(primary, replica), &lag_ms)| {
+                    let primary_version = *self.versions.get(&primary).unwrap_or(&0);
+                    let replica_version = *self.replica_versions.get(&replica).unwrap_or(&0);
+                    let (reads, stale_reads) = self
+                        .replica_reads
+                        .get(&replica)
+                        .copied()
+                        .unwrap_or_default();
+                    ReplicationMetrics {
+                        primary: self.model.stations[primary].id.clone(),
+                        replica: self.model.stations[replica].id.clone(),
+                        lag_ms,
+                        primary_version,
+                        replica_version,
+                        reads,
+                        stale_reads,
+                        applied_updates: *self.replica_applied.get(&replica).unwrap_or(&0),
+                    }
+                })
+                .collect(),
             workloads: self
                 .workload_accounting
                 .iter()

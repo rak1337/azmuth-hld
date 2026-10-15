@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReplicationMetrics",
+  "description": "Visibility and read observations for one declared logical replica.",
+  "type": "object",
+  "properties": {
+    "applied_updates": {
+      "description": "Update events actually applied, including superseded versions.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "lag_ms": {
+      "description": "Declared fixed visibility delay.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "primary": {
+      "description": "Primary component.",
+      "type": "string"
+    },
+    "primary_version": {
+      "description": "Latest committed version at the observation boundary.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "reads": {
+      "description": "Replica service completions sampled as reads.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "replica": {
+      "description": "Replica component.",
+      "type": "string"
+    },
+    "replica_version": {
+      "description": "Latest applied replica version at the observation boundary.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "stale_reads": {
+      "description": "Reads whose replica version was behind the primary at service completion.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "primary",
+    "replica",
+    "lag_ms",
+    "primary_version",
+    "replica_version",
+    "applied_updates",
+    "reads",
+    "stale_reads"
+  ]
+}

@@ -78,6 +78,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "replication": {
+      "description": "Explicit asynchronous visibility delays between wired databases.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ReplicationRule"
+      }
+    },
     "traffic_windows": {
       "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
       "type": "array",
@@ -196,6 +203,32 @@
         "from",
         "to",
         "latency_ms"
+      ]
+    },
+    "ReplicationRule": {
+      "description": "Logical asynchronous replication of one versioned register between databases.",
+      "type": "object",
+      "properties": {
+        "lag_ms": {
+          "description": "Fixed visibility delay after a write commits, in milliseconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "primary": {
+          "description": "Primary database receiving writes.",
+          "type": "string"
+        },
+        "replica": {
+          "description": "Replica receiving delayed visibility updates.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "replica",
+        "lag_ms"
       ]
     },
     "RequestOperation": {

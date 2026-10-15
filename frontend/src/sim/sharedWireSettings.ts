@@ -21,3 +21,12 @@ export function joinSharedWires(workloads: readonly Workload[], incoming: Worklo
     return shared ? { ...link, ...physical(shared) } : link;
   }) };
 }
+
+/** A saved profile joins the current physical replica delay for an already declared pair. */
+export function joinSharedReplication(active: readonly Workload[], incoming: Workload): Workload {
+  const rules=active.flatMap(workload => workload.replication ?? []);
+  return { ...incoming,replication:incoming.replication?.map(rule => {
+    const current=rules.find(item => item.primary===rule.primary && item.replica===rule.replica);
+    return current ? { ...rule,lag_ms:current.lag_ms } : { ...rule };
+  }) };
+}

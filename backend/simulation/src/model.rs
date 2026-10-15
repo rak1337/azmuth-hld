@@ -63,8 +63,8 @@ pub const MAX_INGRESS: usize = 64;
 pub const NOT_MODELLED: &[&str] = &[
     "declared edge timeout_ms is carried into the model but not executed",
     "declared edge retries and backoff_ms are carried into the model but not executed",
-    "cache hit ratio and eviction are not modelled",
-    "database internals and replication lag are not modelled",
+    "cache key/value contents, eviction and fills are not modelled",
+    "database internals, quorum protocols and physical replication throughput are not modelled; declared single-register visibility lag is supported",
     "network round-trip time between stations is not modelled",
     "autoscaling is not modelled",
     "payload size has no effect on service time",
@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Explicit asynchronous visibility delays between wired databases.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replication: Vec<ReplicationRule>,
     /// Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key_space: Option<u32>,
@@ -149,6 +152,18 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+/// Logical asynchronous replication of one versioned register between databases.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReplicationRule {
+    /// Primary database receiving writes.
+    pub primary: String,
+    /// Replica receiving delayed visibility updates.
+    pub replica: String,
+    /// Fixed visibility delay after a write commits, in milliseconds.
+    pub lag_ms: u64,
 }
 
 /// Request class used for explicit cache routing semantics.
@@ -499,6 +514,55 @@ impl Network {
         if self.run.workloads.len() > MAX_INGRESS {
             return Err("too many workloads".into());
         }
+        let mut replicas = BTreeMap::new();
+        let mut primaries = BTreeSet::new();
+        for workload in &self.run.workloads {
+            if workload.replication.len() > 32 {
+                return Err("too many replication rules".into());
+            }
+            for rule in &workload.replication {
+                let primary = self
+                    .index_of(&rule.primary)
+                    .ok_or("unknown replication primary")?;
+                let replica = self
+                    .index_of(&rule.replica)
+                    .ok_or("unknown replication replica")?;
+                if primary == replica
+                    || rule.lag_ms > 86_400_000
+                    || self.stations[primary].kind != "database"
+                    || self.stations[replica].kind != "database"
+                    || !self.stations[primary].successors.contains(&replica)
+                {
+                    return Err(
+                        "replication requires two wired databases and lag within one day".into(),
+                    );
+                }
+                if let Some(previous) = replicas.insert(replica, (primary, rule.lag_ms)) {
+                    if previous != (primary, rule.lag_ms) {
+                        return Err("replica rules must agree across workloads".into());
+                    }
+                }
+                primaries.insert(primary);
+            }
+        }
+        if replicas.keys().any(|replica| primaries.contains(replica)) {
+            return Err("replication chains are not modelled".into());
+        }
+        for workload in &self.run.workloads {
+            if workload.operation == RequestOperation::Write
+                && workload.path.iter().any(|id| {
+                    self.index_of(id)
+                        .is_some_and(|index| replicas.contains_key(&index))
+                })
+            {
+                return Err("writes must target the primary, not a replica".into());
+            }
+            if !replicas.is_empty()
+                && (workload.partition_key.is_some() || workload.partition_key_space.is_some())
+            {
+                return Err("replication currently models one logical register; keyed replication is not supported".into());
+            }
+        }
         for workload in &self.run.workloads {
             if workload.id.trim().is_empty()
                 || workload.id.len() > 128
@@ -816,6 +880,22 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
                 .collect(),
         })?;
     let graph = validated.into_graph();
+    for rule in run
+        .workloads
+        .iter()
+        .flat_map(|workload| &workload.replication)
+    {
+        if !graph.edges.iter().any(|edge| {
+            edge.source.as_str() == rule.primary
+                && edge.target.as_str() == rule.replica
+                && edge.relationship == azmuth_hld_domain::Relationship::ReplicatesTo
+        }) {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "workloads.replication",
+                reason: "must follow a declared replicates_to wire",
+            });
+        }
+    }
 
     if graph.nodes.is_empty() {
         return Err(ModelError::NoNodes);
@@ -1030,6 +1110,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         assumptions.push("unkeyed pooled waiting is not attributed to an arbitrary shard; shard occupancy covers the observed window and keyed waiting is measured at its boundary".to_owned());
     }
 
+    if run
+        .workloads
+        .iter()
+        .any(|workload| !workload.replication.is_empty())
+    {
+        assumptions.push("declared replication is asynchronous visibility of one logical register; updates do not consume replica workers or model physical bandwidth".to_owned());
+        assumptions.push("replica staleness is checked against committed primary versions at read service completion; same-time updates and reads follow scheduler insertion order".to_owned());
+    }
     let network = Network {
         graph_id: graph.graph_id.to_string(),
         revision: graph.revision.clone(),

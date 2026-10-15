@@ -57,6 +57,10 @@ export interface Workload {
    */
   queue_timeout_ms?: number | null;
   /**
+   * Explicit asynchronous visibility delays between wired databases.
+   */
+  replication?: ReplicationRule[];
+  /**
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];
@@ -132,6 +136,26 @@ export interface DependencyOutage {
    * Inclusive outage start.
    */
   start_ms: number;
+}
+/**
+ * Logical asynchronous replication of one versioned register between databases.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "ReplicationRule".
+ */
+export interface ReplicationRule {
+  /**
+   * Fixed visibility delay after a write commits, in milliseconds.
+   */
+  lag_ms: number;
+  /**
+   * Primary database receiving writes.
+   */
+  primary: string;
+  /**
+   * Replica receiving delayed visibility updates.
+   */
+  replica: string;
 }
 /**
  * A half-open traffic interval with an explicit offered rate.

@@ -1,3 +1,4 @@
+import validateReplicationMetrics from "../graph/generated/replicationMetrics";
 import validateShardMetrics from "../graph/generated/shardMetrics";
 import validateLinkMetrics from "../graph/generated/linkMetrics";
 import validateWorkloadMetrics from "../graph/generated/workloadMetrics";
@@ -46,6 +47,7 @@ function readResponse(value: unknown): SimulationResponse | null {
   if (candidate.outcome !== "completed" && candidate.outcome !== "refused" && candidate.outcome !== "unparseable") {
     return null;
   }
+  if (candidate.outcome === "completed" && candidate.result?.replication !== undefined && (!Array.isArray(candidate.result.replication) || !candidate.result.replication.every(item => validateReplicationMetrics(item)))) return null;
   if (candidate.outcome === "completed" && candidate.result?.shards !== undefined && (!Array.isArray(candidate.result.shards) || !candidate.result.shards.every(item => validateShardMetrics(item)))) return null;
   if (candidate.outcome === "completed" && candidate.result?.links !== undefined && (!Array.isArray(candidate.result.links) || !candidate.result.links.every(item => validateLinkMetrics(item)))) return null;
   if (candidate.outcome === "completed" && candidate.result?.workloads !== undefined && (!Array.isArray(candidate.result.workloads) || !candidate.result.workloads.every(item => validateWorkloadMetrics(item)))) return null;

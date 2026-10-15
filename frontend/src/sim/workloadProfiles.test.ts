@@ -1,3 +1,4 @@
+import { joinSharedReplication } from './sharedWireSettings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defaultRunSettings } from './runInputs';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
@@ -113,4 +114,20 @@ it('saves a finite key space and refuses conflicting fixed-key settings', () => 
   saveWorkloadProfile('g',workload);
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.partition_key_space).toBe(64);
   expect(() => saveWorkloadProfile('g',{ ...workload,partition_key:'fixed' })).toThrow();
+});
+
+it('round trips explicit replica visibility assumptions without sharing mutable rules', () => {
+  const workload={ id:'Replica read',path:['api','replica'],arrival_interval_ms:5,duration_ms:100,replication:[{ primary:'primary',replica:'replica',lag_ms:20 }] };
+  saveWorkloadProfile('g',workload);
+  const applied=applyProfile(defaultRunSettings(),readProfiles('g')[0]!);
+  expect(applied.workloads?.[0]?.replication).toEqual(workload.replication);
+  expect(applied.workloads?.[0]?.replication?.[0]).not.toBe(workload.replication[0]);
+  expect(() => saveWorkloadProfile('g',{ ...workload,replication:[{ ...workload.replication[0]!,lag_ms:-1 }] })).toThrow();
+});
+
+it('joins active replica delay without mutating a saved profile', () => {
+  const profile={ id:'Read',path:['api','replica'],arrival_interval_ms:5,duration_ms:100,replication:[{ primary:'primary',replica:'replica',lag_ms:50 }] };
+  const active={ ...profile,id:'Write',replication:[{ primary:'primary',replica:'replica',lag_ms:10 }] };
+  expect(joinSharedReplication([active],profile).replication?.[0]?.lag_ms).toBe(10);
+  expect(profile.replication[0]?.lag_ms).toBe(50);
 });

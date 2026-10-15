@@ -13,8 +13,13 @@ const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandw
 const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:"cache",target:"cdn",relationship:"calls" },{ id:"cache-response",source:"cache",target:"api",relationship:"calls" }] };
+const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const requests = [
+  ["simulate",{ graph:replicationGraph,run:{ ...fixture.result.model.run,duration_ms:25,service_ms:[["service",0],["database",1]],workloads:[
+    { id:"replica-write",operation:"write",path:["api","primary"],arrival_interval_ms:100,duration_ms:1,replication:[{ primary:"primary",replica:"replica",lag_ms:10 }] },
+    { id:"replica-read",operation:"read",path:["api","replica"],arrival_interval_ms:5,duration_ms:20 },
+  ] } }],
   ["simulate",{ graph:shardGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"partitioned",partition_key:"hot",path:["api","primary"],arrival_interval_ms:5,duration_ms:40 }] } }],
   ["simulate",{ graph:returnGraph,run:{ ...fixture.result.model.run,workloads:[{ id:"cache-return",link_delays:[{ from:"cache",to:"api",latency_ms:10,payload_bytes:1000,bandwidth_bytes_per_sec:100000 }],path:["api","cache","cdn","api"],arrival_interval_ms:20,duration_ms:40,cache_rules:[{ node_id:"cache",hit_permille:1000,hit_return_to:"api" }] }] } }],
   ["simulate",{ graph:outageGraph,run:{ ...fixture.result.model.run,service_ms:[["service",20]],workloads:[{ id:"queue-deadline",path:["api","primary"],arrival_interval_ms:10,duration_ms:40,queue_timeout_ms:5 }] } }],
@@ -91,6 +96,11 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "distributed")) {
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"seeded key space uses both shards");
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "replica-write")) {
+    assert.equal(browser.result.replication[0].reads,4);
+    assert.equal(browser.result.replication[0].stale_reads,2);
+    assert.equal(browser.result.replication[0].replica_version,1);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

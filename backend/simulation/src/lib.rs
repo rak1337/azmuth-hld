@@ -43,13 +43,15 @@ pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
     CacheRule, DEFAULT_SERVICE_MS, DependencyOutage, LinkDelay, MAX_INGRESS, MAX_JITTER_MS,
-    MAX_ROUTES_PER_STATION, MAX_STATIONS, ModelError, NOT_MODELLED, Network, RequestOperation,
-    Route, RunInputs, Station, StationRole, TrafficWindow, Workload, from_graph, validate_run,
+    MAX_ROUTES_PER_STATION, MAX_STATIONS, ModelError, NOT_MODELLED, Network, ReplicationRule,
+    RequestOperation, Route, RunInputs, Station, StationRole, TrafficWindow, Workload, from_graph,
+    validate_run,
 };
 pub use network::{
     Bucket, CacheOutcome, LinkMetrics, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
-    NetworkMetrics, NetworkSnapshot, RejectionReason, ShardMetrics, SimulationReport,
-    StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
+    NetworkMetrics, NetworkSnapshot, RejectionReason, ReplicationMetrics, ShardMetrics,
+    SimulationReport, StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation,
+    WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{
