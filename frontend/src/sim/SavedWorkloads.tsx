@@ -1,3 +1,4 @@
+import { materializePattern } from './materializePattern';
 import { useEffect, useState } from 'react';
 import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from '@azmuth-hld/contracts';
 import { updateSharedLinks, joinSharedWires, joinSharedReplication } from './sharedWireSettings';
@@ -37,7 +38,7 @@ function ProfileList({ graph }: { graph: Graph }) {
           setSettings({ ...settings, workloads, pathSource: undefined, pathTarget: undefined, durationMs: Math.max(settings.durationMs, ...workloads.flatMap(workload => [workload.duration_ms, ...(workload.outages ?? []).map(outage => outage.end_ms)])) });
           setMessage(workloads.length ? `${workloads.length} workloads share this run.` : 'Traffic mix cleared.');
         }} />Mix</label>
-        {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, mixed)); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
+        {mixed ? <button type="button" aria-label={`Save traffic pattern for ${profile.name}`} onClick={() => { try { setProfiles(saveWorkloadProfile(graph.graph_id, materializePattern(settings.workloads ?? [], mixed))); setMessage(`Saved traffic pattern for ${profile.name}.`); } catch (error) { setMessage(error instanceof Error ? error.message : "Browser storage is unavailable."); } }}>Save pattern</button> : null}
         {mixed ? <DemandControls replicated={graph.edges.some(edge => edge.relationship === "replicates_to" && mixed.path.includes(edge.target))} partitioned={graph.nodes.some(node => node.kind === "database" && mixed.path.includes(node.id))} workload={mixed} onChange={replacement => setSettings({ ...settings, durationMs: Math.max(settings.durationMs, replacement.duration_ms), workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <RouteControls graph={graph} workload={mixed} onChange={replacement => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? replacement : workload) })} /> : null}
         {mixed ? <BurstControls workload={mixed} onChange={traffic_windows => setSettings({ ...settings, workloads: settings.workloads?.map(workload => workload.id === mixed.id ? { ...workload, traffic_windows } : workload) })} /> : null}
