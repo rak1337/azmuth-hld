@@ -16,6 +16,8 @@ const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:
 const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const requests = [
+  ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/read-retry.json","utf8")).result.model.run }],
+  ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/retry-deadline.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/transit-deadline.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/service-deadline.json","utf8")).result.model.run }],
   ["simulate",{ graph:replicationGraph,run:{ ...fixture.result.model.run,duration_ms:25,service_ms:[["service",0],["database",1]],workloads:[
@@ -74,7 +76,7 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "remote")) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (request.run?.workloads?.some(workload => workload.id === "wire-read")) assert.deepEqual(browser.result.trace.filter(event => event.kind === "route").map(event => event.transmission_start_ms), [0,10]);
-  if (request.run?.workloads?.some(workload => workload.outages?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
+  if (request.run?.workloads?.some(workload => workload.outages?.length && !workload.retry)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
   if (request.run?.workloads?.some(workload => workload.id === "mix-read")) {
     const read = request.run.workloads[0];
     const expected = Math.ceil(250/read.arrival_interval_ms) + Math.ceil(250/read.traffic_windows[0].arrival_interval_ms) + Math.ceil(500/read.arrival_interval_ms);
@@ -125,6 +127,11 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.network.completed,0,"expired journey never completes in WASM");
     assert.equal(browser.result.network.rejected,1);
     assert.equal(browser.result.workloads[0].rejection_counts.deadline,1);
+  }
+  if (request.run?.workloads?.some(workload => workload.retry)) {
+    assert.equal(browser.result.network.ingress_arrivals,1);
+    assert.equal(browser.result.workloads[0].retries_scheduled,2);
+    assert.equal(browser.result.network.completed,request.run.workloads[0].deadline_ms ? 0 : 1);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

@@ -91,6 +91,24 @@
       "format": "uint64",
       "minimum": 0
     },
+    "retry_due_ms": {
+      "description": "Retry arrival time scheduled after backoff.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "retry_request": {
+      "description": "Identity of a scheduled retry attempt at the same component.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "route_to": {
       "description": "Destination selected by the engine for a route event.",
       "type": [
@@ -214,6 +232,11 @@
     "TraceKind": {
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [
+        {
+          "description": "A failed read attempt scheduled a bounded retry, not a terminal rejection.",
+          "type": "string",
+          "const": "retry"
+        },
         {
           "description": "A request enters a station.",
           "type": "string",

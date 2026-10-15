@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest';
+import fixture from './fixtures/read-retry.json';
+import expired from './fixtures/retry-deadline.json';
+import { buildFrame, buildFrameIndex, journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import type { SimulationReport } from './types';
+const report=fixture.result as unknown as SimulationReport;
+it('keeps native attempts in one journey and replays backoff without a self-wire', () => {
+  const index=buildFrameIndex(report);
+  const end=report.trace.find(event => event.kind==='journey_end')!;
+  const journey=journeyOf(index,end.request)!;
+  expect(journey.outcome).toBe('completed');
+  expect(journey.visits.map(visit => visit.stationId)).toEqual(['api','primary','primary','primary']);
+  const steps=flowSteps(journey);
+  expect(steps.filter(step => step.kind==='retry').map(step => step.measuredMs)).toEqual([5,5]);
+  expect(steps.filter(step => step.kind==='transfer')).toHaveLength(1);
+  expect(buildFrame(index,4).inSystem).toBe(1);
+  expect(buildFrame(index,4).rejectionsSeen).toBe(0);
+  expect(buildFrame(index,13).inSystem).toBe(0);
+  expect(report.workloads![0]?.retries_scheduled).toBe(2);
+});
+it('cuts off native backoff at the original deadline and does not admit a late attempt', () => {
+  const report=expired.result as unknown as SimulationReport;
+  const index=buildFrameIndex(report);
+  const rejection=report.trace.find(event => event.kind==='rejection')!;
+  const journey=journeyOf(index,rejection.request)!;
+  expect(journey.outcome).toBe('rejected');
+  expect(flowSteps(journey).filter(step => step.kind==='retry').map(step => step.measuredMs)).toEqual([5,2]);
+  expect(buildFrame(index,9).inSystem).toBe(0);
+  expect(buildFrame(index,9).rejectionsSeen).toBe(1);
+  expect(report.network.ingress_arrivals).toBe(1);
+});

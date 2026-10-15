@@ -23,7 +23,8 @@ export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "una
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "TraceKind".
  */
-export type TraceKind = "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+export type TraceKind =
+  "retry" | "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
 
 /**
  * One entry of the bounded event trace.
@@ -56,7 +57,7 @@ export interface TraceEvent {
   /**
    * What happened.
    */
-  kind: "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+  kind: "retry" | "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
   /**
    * Previous station visit that created this routed visit; null for ingress.
    */
@@ -77,6 +78,14 @@ export interface TraceEvent {
    * Primary version captured at this replica arrival, when a freshness barrier was requested.
    */
   required_replica_version?: number | null;
+  /**
+   * Retry arrival time scheduled after backoff.
+   */
+  retry_due_ms?: number | null;
+  /**
+   * Identity of a scheduled retry attempt at the same component.
+   */
+  retry_request?: number | null;
   /**
    * Destination selected by the engine for a route event.
    */

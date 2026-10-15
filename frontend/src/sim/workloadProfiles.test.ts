@@ -143,3 +143,10 @@ it('saves bounded end-to-end deadlines and rejects a zero wire deadline', () => 
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.deadline_ms).toBe(20);
   expect(() => saveWorkloadProfile('g',{ ...workload,deadline_ms:0 })).toThrow();
 });
+
+it('persists bounded read retry policy and refuses unsafe write retries', () => {
+  const workload={ id:'Retry read',path:['api','db'],arrival_interval_ms:5,duration_ms:100,retry:{ max_retries:2,backoff_ms:10 } };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.retry).toEqual(workload.retry);
+  expect(() => saveWorkloadProfile('g',{ ...workload,operation:'write' })).toThrow();
+});

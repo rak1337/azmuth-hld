@@ -53,6 +53,12 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Identity of a scheduled retry attempt at the same component.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_request: Option<u64>,
+    /// Retry arrival time scheduled after backoff.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_due_ms: Option<u64>,
     /// False for a transit deadline: the emitting station had already completed its visit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub counts_as_station_rejection: Option<bool>,
@@ -118,6 +124,8 @@ impl TraceEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
+    /// A failed read attempt scheduled a bounded retry, not a terminal rejection.
+    Retry,
     /// A request enters a station.
     Arrival,
     /// A request joins a station's waiting line.
@@ -138,6 +146,7 @@ impl TraceKind {
     /// Stable wire name, used by every serialized form of the trace.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Retry => "retry",
             Self::Arrival => "arrival",
             Self::Enqueue => "enqueue",
             Self::ServiceStart => "service_start",
@@ -152,6 +161,8 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    retries: u8,
+    retry_plan: Option<(u64, u64)>,
     root: u64,
     terminal: bool,
     current_visit: u64,
@@ -449,6 +460,9 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Additional read attempts actually scheduled, independent of retained trace.
+    #[serde(default)]
+    pub retries_scheduled: u64,
     /// Workload name from the run inputs.
     pub id: String,
     /// Journeys that actually entered before the observation boundary.
@@ -468,6 +482,7 @@ pub struct WorkloadMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    retries_scheduled: u64,
     rejection_counts: RejectionCounts,
     arrivals: u64,
     completed: u64,
@@ -803,6 +818,8 @@ impl NetworkEngine {
         let request = self.state.len() as u64;
         let root = parent_request.map_or(request, |parent| self.state[parent as usize].root);
         self.state.push(RequestState {
+            retries: 0,
+            retry_plan: None,
             root,
             terminal: false,
             current_visit: request,
@@ -1033,7 +1050,18 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
-            counts_as_station_rejection: if kind == TraceKind::Rejection {
+            retry_request: if kind == TraceKind::Retry {
+                self.state[request as usize].retry_plan.map(|plan| plan.1)
+            } else {
+                None
+            },
+            retry_due_ms: if kind == TraceKind::Retry {
+                self.state[request as usize].retry_plan.map(|plan| plan.0)
+            } else {
+                None
+            },
+            counts_as_station_rejection: if matches!(kind, TraceKind::Rejection | TraceKind::Retry)
+            {
                 Some(self.state[request as usize].rejection_accounted)
             } else {
                 None
@@ -1092,7 +1120,7 @@ impl NetworkEngine {
             } else {
                 None
             },
-            rejection_reason: if kind == TraceKind::Rejection {
+            rejection_reason: if matches!(kind, TraceKind::Rejection | TraceKind::Retry) {
                 self.state
                     .get(request as usize)
                     .and_then(|state| state.rejection_reason)
@@ -1363,26 +1391,59 @@ impl NetworkEngine {
         if self.state[root as usize].terminal {
             return;
         }
-        self.state[root as usize].terminal = true;
         let station_rejection = !self.state[request as usize].visit_completed;
         self.state[request as usize].rejection_accounted = station_rejection;
+        self.state[request as usize].rejection_reason = Some(reason);
         if station_rejection {
             self.rejections[station] += 1;
-        }
-        self.rejected += 1;
-        if let Some(state) = self.state.get_mut(request as usize) {
-            state.rejection_reason = Some(reason);
-            if let Some(index) = state.workload {
-                self.workload_accounting[index].rejected += 1;
-                self.workload_accounting[index]
-                    .rejection_counts
-                    .record(reason);
-            }
-        }
-        if station_rejection {
             if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
                 *slot += 1;
             }
+        }
+        let workload = self.state[request as usize].workload;
+        let retry = workload
+            .and_then(|index| self.model.run.workloads[index].retry.as_ref())
+            .filter(|policy| {
+                reason != RejectionReason::Deadline
+                    && self.state[root as usize].retries < policy.max_retries
+            })
+            .cloned();
+        if let Some(policy) = retry {
+            let due = self.now.millis().saturating_add(policy.backoff_ms);
+            if due > MAX_SCHEDULABLE_MS {
+                self.stop = Some(StopReason::Bounded);
+                return;
+            }
+            self.state[root as usize].retries += 1;
+            let state = self.state[request as usize];
+            let next = self.create_request(
+                state.created_ms,
+                state.hops,
+                state.end_on_arrival,
+                false,
+                Some(request),
+            );
+            self.state[next as usize].workload = workload;
+            self.state[request as usize].visit_completed = true;
+            self.state[request as usize].retry_plan = Some((due, next));
+            self.workload_accounting[workload.unwrap()].retries_scheduled += 1;
+            self.schedule(
+                due,
+                Scheduled::Arrival {
+                    station,
+                    request: next,
+                },
+            );
+            self.emit(station, request, TraceKind::Retry, None, None);
+            return;
+        }
+        self.state[root as usize].terminal = true;
+        self.rejected += 1;
+        if let Some(index) = workload {
+            self.workload_accounting[index].rejected += 1;
+            self.workload_accounting[index]
+                .rejection_counts
+                .record(reason);
         }
         self.emit(station, request, TraceKind::Rejection, None, None);
     }
@@ -1972,6 +2033,7 @@ impl NetworkEngine {
                 .enumerate()
                 .map(|(index, totals)| WorkloadMetrics {
                     id: self.model.run.workloads[index].id.clone(),
+                    retries_scheduled: totals.retries_scheduled,
                     ingress_arrivals: totals.arrivals,
                     completed: totals.completed,
                     rejected: totals.rejected,

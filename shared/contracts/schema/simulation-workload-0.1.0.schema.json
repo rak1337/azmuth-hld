@@ -99,6 +99,17 @@
         "$ref": "#/$defs/ReplicationRule"
       }
     },
+    "retry": {
+      "description": "Bounded same-component retries for read failures, under the original journey deadline.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetryPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "sharded": {
       "description": "Explicitly enable configured database shard lanes, including unkeyed demand.",
       "type": "boolean",
@@ -278,6 +289,30 @@
           "type": "string",
           "const": "write"
         }
+      ]
+    },
+    "RetryPolicy": {
+      "description": "Additional read attempts shared across the whole journey.",
+      "type": "object",
+      "properties": {
+        "backoff_ms": {
+          "description": "Fixed delay between failed and new attempts, in milliseconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "max_retries": {
+          "description": "Maximum additional attempts, from one to eight.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "max_retries",
+        "backoff_ms"
       ]
     },
     "TrafficWindow": {

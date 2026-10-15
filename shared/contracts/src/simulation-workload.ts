@@ -76,6 +76,10 @@ export interface Workload {
    */
   replication?: ReplicationRule[];
   /**
+   * Bounded same-component retries for read failures, under the original journey deadline.
+   */
+  retry?: RetryPolicy | null;
+  /**
    * Explicitly enable configured database shard lanes, including unkeyed demand.
    */
   sharded?: boolean;
@@ -175,6 +179,22 @@ export interface ReplicationRule {
    * Replica receiving delayed visibility updates.
    */
   replica: string;
+}
+/**
+ * Additional read attempts shared across the whole journey.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "RetryPolicy".
+ */
+export interface RetryPolicy {
+  /**
+   * Fixed delay between failed and new attempts, in milliseconds.
+   */
+  backoff_ms: number;
+  /**
+   * Maximum additional attempts, from one to eight.
+   */
+  max_retries: number;
 }
 /**
  * A half-open traffic interval with an explicit offered rate.

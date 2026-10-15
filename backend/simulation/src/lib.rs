@@ -44,8 +44,8 @@ pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
     CacheRule, DEFAULT_SERVICE_MS, DependencyOutage, LinkDelay, MAX_INGRESS, MAX_JITTER_MS,
     MAX_ROUTES_PER_STATION, MAX_STATIONS, ModelError, NOT_MODELLED, Network, ReadConsistency,
-    ReplicationRule, RequestOperation, Route, RunInputs, Station, StationRole, TrafficWindow,
-    Workload, from_graph, validate_run,
+    ReplicationRule, RequestOperation, RetryPolicy, Route, RunInputs, Station, StationRole,
+    TrafficWindow, Workload, from_graph, validate_run,
 };
 pub use network::{
     Bucket, CacheOutcome, LinkMetrics, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
@@ -90,6 +90,7 @@ mod tests {
             TraceKind::ServiceStart,
             TraceKind::ServiceEnd,
             TraceKind::Rejection,
+            TraceKind::Retry,
             TraceKind::Route,
             TraceKind::JourneyEnd,
         ] {

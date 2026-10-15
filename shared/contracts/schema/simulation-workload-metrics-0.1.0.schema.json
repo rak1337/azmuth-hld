@@ -39,6 +39,13 @@
     "rejection_counts": {
       "description": "Terminal failures by reported cause; omitted when all counts are zero.",
       "$ref": "#/$defs/RejectionCounts"
+    },
+    "retries_scheduled": {
+      "description": "Additional read attempts actually scheduled, independent of retained trace.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
     }
   },
   "required": [

@@ -43,6 +43,7 @@ export type ParticleProgress = number | null;
 
 /** Where a request is, as the trace last reported it. */
 export type RequestStage =
+  | "backoff"
   | "arrived"
   | "queued"
   | "serving"
@@ -171,6 +172,8 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly attemptFailed?:boolean;
+  readonly retryPhase?: { startMs:number;endMs:number };
   readonly cancelledTransfer?: { toStationId:string; startMs:number; endMs:number; progress:number };
   readonly arrivalKnown?: boolean;
   readonly completionKnown?: boolean;
@@ -217,7 +220,9 @@ export interface FrameIndex {
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
   readonly trace: readonly TraceEvent[];
-  readonly transitRejectionTimes?: readonly number[];
+  readonly rejectionTimes?: readonly number[];
+  readonly retryByVisit?:ReadonlyMap<number,{ request:number;arrivalMs:number }>;
+  readonly retryByArrival?:ReadonlyMap<number,number>;
   /** Timeline items in sequence order. One item per trace event, with no invented events. */
   readonly timeline: readonly TimelineItem[];
   /** Per station index, every hop the trace shows, in departure order. */
@@ -330,7 +335,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
     }
   }
   const segment = low > 0 ? (segments[low - 1] ?? null) : null;
-  if (segment === null || segment.terminal !== null || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs && !segment.pendingArrival)) {
+  if (segment === null || segment.terminal !== null || (segment.stage === "backoff" && segment.endMs !== null && position >= segment.endMs) || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs && !segment.pendingArrival)) {
     return null;
   }
   return segment;
@@ -338,6 +343,8 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly retryAtMs?:number;
+  readonly retryDueMs?:number;
   readonly routeMovementStartMs?: number;
   readonly routeTo?:string;
   readonly routeDueMs?:number;
@@ -495,6 +502,9 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     endToEndLatencyMs: event.end_to_end_latency_ms,
   }));
 
+  const retryByVisit=new Map<number,{ request:number;arrivalMs:number }>();
+  const retryByArrival=new Map<number,number>();
+  const retryDeclarations=new Map(trace.filter(event => event.kind==='retry').map(event => [event.request,event]));
   const hops: RequestHop[] = [];
   const hopsByStation: RequestHop[][] = report.model.stations.map(() => []);
   const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number; known: boolean }[] = [];
@@ -514,6 +524,11 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.kind !== "arrival") {
       seenRequests.add(event.request);
       return;
+    }
+    const retry=event.parent_request == null ? undefined : retryDeclarations.get(event.parent_request);
+    if (retry?.retry_request===event.request) {
+      retryByVisit.set(retry.request,{ request:event.request,arrivalMs:event.time_ms });
+      retryByArrival.set(event.request,retry.request);seenRequests.add(event.request);return;
     }
     const fresh = !seenRequests.has(event.request);
     seenRequests.add(event.request);
@@ -595,6 +610,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
     put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    if (event.kind === "retry") put(event.request,{ retryAtMs:event.time_ms,retryDueMs:event.retry_due_ms ?? undefined });
     if (event.kind === "route") put(event.request,{ routeMovementStartMs:event.transmission_start_ms ?? event.time_ms,routeTo:event.route_to ?? undefined,routeDueMs:event.arrival_due_ms ?? undefined,routeStartMs:event.time_ms });
     if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });
     if (event.kind === "rejection") put(event.request, { rejectionMs: event.time_ms });
@@ -623,7 +639,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const lives: RequestLife[] = [];
   const lifeByRequest = new Map<number, RequestLife>();
   for (const [request, events] of byRequest) {
-    const life = foldLife(request, events, hopByVisit, report.covered_ms, stationIndexById);
+    const life = foldLife(request, events, hopByVisit, report.covered_ms, stationIndexById,retryByVisit);
     lives.push(life);
     lifeByRequest.set(request, life);
   }
@@ -639,7 +655,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       continue;
     }
     const rejections =
-      (rejectionTotals.get(event.station) ?? 0) + (event.kind === "rejection" && event.counts_as_station_rejection !== false ? 1 : 0);
+      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "rejection" || event.kind === "retry") && event.counts_as_station_rejection !== false ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
     bucket.push({
       timeMs: event.time_ms,
@@ -681,7 +697,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   return {
     report,
     trace,
-    transitRejectionTimes:trace.filter(event => event.kind === "rejection" && event.counts_as_station_rejection === false).map(event => event.time_ms),
+    rejectionTimes:trace.filter(event => event.kind === "rejection").map(event => event.time_ms),
+    retryByVisit,retryByArrival,
     unmatchedRoutes: pending,
     timeline,
     hopsByStation,
@@ -733,6 +750,7 @@ function foldLife(
   hopByVisit: ReadonlyMap<number, RequestHop>,
   coveredMs: number,
   stationIndexes: ReadonlyMap<string, number>,
+  retries:ReadonlyMap<number,{ request:number;arrivalMs:number }>,
 ): RequestLife {
   const segments: SegmentDraft[] = [];
   let open: SegmentDraft | null = null;
@@ -759,6 +777,9 @@ function foldLife(
 
   for (const event of events) {
     switch (event.kind) {
+      case "retry":
+        begin({ stage:'backoff',...at(event),...place(),startMs:event.time_ms,endMs:retries.get(request)?.arrivalMs ?? null,terminal:null });
+        break;
       case "arrival":
         begin({ stage: "arrived", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
         break;
@@ -815,7 +836,7 @@ function foldLife(
   const lastMs =
     last === null
       ? null
-      : last.terminal !== null || (last.stage === "routing" && !last.pendingArrival)
+      : last.terminal !== null || ((last.stage === "routing" && !last.pendingArrival) || (last.stage === "backoff" && last.endMs !== null))
         ? (last.endMs ?? firstMs)
         : null;
   return {
@@ -886,11 +907,12 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
   let first = visitId;
   while (true) {
     const incoming = index.hopByArrival.get(first);
-    if (incoming === undefined || seen.has(incoming.request)) {
+    const parent=incoming?.request ?? index.retryByArrival?.get(first);
+    if (parent === undefined || seen.has(parent)) {
       break;
     }
-    seen.add(incoming.request);
-    first = incoming.request;
+    seen.add(parent);
+    first = parent;
   }
 
   const visits: JourneyVisit[] = [];
@@ -903,29 +925,33 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     lastVisitId = current;
     const events = index.visitEvents.get(current);
     const incoming = index.hopByArrival.get(current);
+    const retry:{ request:number;arrivalMs:number } | undefined=events?.rejectionMs == null ? index.retryByVisit?.get(current) : undefined;
     const originalHop = index.hopByVisit.get(current);
     const outgoing = events?.rejectionMs != null ? undefined : originalHop;
     const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? events?.stationId ?? "";
     const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
     const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
-    const serviceEndMs = events?.rejectionMs ?? outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
+    const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs ?? null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      attemptFailed:events?.retryAtMs != null,
+      retryPhase:events?.retryAtMs != null ? { startMs:events.retryAtMs,endMs:events.rejectionMs ?? retry?.arrivalMs ?? Math.min(index.coveredMs,events.retryDueMs ?? index.coveredMs) } : undefined,
       cancelledTransfer:events?.rejectionMs != null && cancelledRoute ? { toStationId:cancelledRoute.to,startMs:cancelledRoute.start,endMs:events.rejectionMs,progress:Math.max(0,Math.min(1,(events.rejectionMs-(events.routeMovementStartMs ?? cancelledRoute.start))/Math.max(1,cancelledRoute.due-(events.routeMovementStartMs ?? cancelledRoute.start)))) } : undefined,
       request: current,
       arrivalKnown: events?.arrivalMs !== null && events?.arrivalMs !== undefined || incoming !== undefined,
-      completionKnown: outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
+      completionKnown: events?.retryAtMs != null || outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
       rejected: events?.rejectionMs != null,
       stationId,
       stationIndex,
       arrivalMs,
       serviceStartMs,
       serviceEndMs,
-      waitedMs: serviceStartMs === null && events?.rejectionMs != null && events.enqueueMs != null ? events.rejectionMs - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
+      waitedMs: serviceStartMs === null && events?.enqueueMs != null && (events.rejectionMs != null || events.retryAtMs != null) ? (events.retryAtMs ?? events.rejectionMs!) - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
       servedMs: serviceStartMs === null ? null : events?.serviceEndMs != null ? events.serviceEndMs-serviceStartMs : events?.rejectionMs != null ? events.rejectionMs-serviceStartMs : outgoing === undefined ? null : serviceEndMs - serviceStartMs,
       dwellMs: serviceEndMs - arrivalMs,
     });
+    if (retry) { current=retry.request;continue; }
     if (outgoing === undefined) {
       complete = events?.journeyEndMs !== null && events?.journeyEndMs !== undefined;
       current = null;
@@ -1128,7 +1154,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     particlesNotDrawn: Math.max(0, particles.length - MAX_DRAWN_PARTICLES),
     inSystem,
     inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.known || route.startMs > clamped),
-    rejectionsSeen: stations.reduce((total, station) => total + station.rejectionsSeen, 0) + countThrough(index.transitRejectionTimes ?? [],position),
+    rejectionsSeen: countThrough(index.rejectionTimes ?? [],position),
     lastEvent: before,
     nextEvent: after,
     truncated: index.truncated,
@@ -1197,6 +1223,7 @@ export function nextSaturation(index: FrameIndex, position: number): TimelineIte
 /** Counts of trace events by kind, for the diagnostics drawer and the evidence record. */
 export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, number>> {
   const counts: Record<TraceKind, number> = {
+    retry:0,
     arrival: 0,
     enqueue: 0,
     service_start: 0,

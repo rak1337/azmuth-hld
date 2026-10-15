@@ -3,7 +3,7 @@ import type { RequestJourney } from './frame';
 export interface FlowStep {
   stationId: string;
   toStationId: string | null;
-  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject';
+  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry';
   measuredMs: number | null;
   timeMs: number;
   durationMs: number;
@@ -16,10 +16,11 @@ export function flowSteps(journey: RequestJourney): FlowStep[] {
   for (const [i, visit] of journey.visits.entries()) {
     const base = { stationId: visit.stationId, toStationId: null };
     if ((visit.waitedMs ?? 0) > 0) steps.push({ ...base, kind: 'wait', measuredMs: visit.waitedMs!, timeMs: visit.arrivalMs, durationMs: 1300 });
-    if (!visit.rejected || visit.serviceStartMs !== null) steps.push({ ...base, kind: visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
+    if ((!visit.rejected && !visit.attemptFailed) || visit.serviceStartMs !== null) steps.push({ ...base, kind: visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
     if (visit.cancelledTransfer) steps.push({ ...base,toStationId:visit.cancelledTransfer.toStationId,kind:'transfer',measuredMs:visit.cancelledTransfer.endMs-visit.cancelledTransfer.startMs,timeMs:visit.cancelledTransfer.startMs,durationMs:1000,endProgress:visit.cancelledTransfer.progress });
+    if (visit.retryPhase) steps.push({ ...base,kind:'retry',measuredMs:visit.retryPhase.endMs-visit.retryPhase.startMs,timeMs:visit.retryPhase.startMs,durationMs:1300 });
     const next = journey.visits[i + 1];
-    if (next) steps.push({ ...base, toStationId: next.stationId, kind: 'transfer', measuredMs: visit.completionKnown === false || next.arrivalKnown === false ? null : Math.max(0, next.arrivalMs - visit.serviceEndMs), timeMs: visit.serviceEndMs, durationMs: 1000 });
+    if (next && !visit.retryPhase) steps.push({ ...base, toStationId: next.stationId, kind: 'transfer', measuredMs: visit.completionKnown === false || next.arrivalKnown === false ? null : Math.max(0, next.arrivalMs - visit.serviceEndMs), timeMs: visit.serviceEndMs, durationMs: 1000 });
   }
   const last = journey.visits.at(-1);
   if (last) steps.push({ stationId: last.stationId, toStationId: last.cancelledTransfer?.toStationId ?? null,endProgress:last.cancelledTransfer?.progress, kind: last.rejected ? 'reject' : 'finish', measuredMs: journey.complete && journey.visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false) ? journey.totalMs : null, timeMs: last.serviceEndMs, durationMs: 1300 });

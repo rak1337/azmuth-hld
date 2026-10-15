@@ -89,6 +89,10 @@ export interface WorkloadMetrics {
    */
   rejected: number;
   rejection_counts?: RejectionCounts;
+  /**
+   * Additional read attempts actually scheduled, independent of retained trace.
+   */
+  retries_scheduled?: number;
 }
 /**
  * Terminal failures by reported cause; omitted when all counts are zero.

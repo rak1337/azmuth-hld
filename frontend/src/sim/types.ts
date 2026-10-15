@@ -227,6 +227,7 @@ export interface StationSeries {
 
 /** What a trace event records. */
 export type TraceKind =
+  | "retry"
   | "arrival"
   | "enqueue"
   | "service_start"
@@ -236,7 +237,7 @@ export type TraceKind =
   | "journey_end";
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection">;
+export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms">;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {

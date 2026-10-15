@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Bounded same-component retries for read failures, under the original journey deadline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry: Option<RetryPolicy>,
     /// End-to-end budget from ingress arrival; expiration cancels the active visit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deadline_ms: Option<u64>,
@@ -180,6 +183,16 @@ pub struct ReplicationRule {
     pub replica: String,
     /// Fixed visibility delay after a write commits, in milliseconds.
     pub lag_ms: u64,
+}
+
+/// Additional read attempts shared across the whole journey.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RetryPolicy {
+    /// Maximum additional attempts, from one to eight.
+    pub max_retries: u8,
+    /// Fixed delay between failed and new attempts, in milliseconds.
+    pub backoff_ms: u64,
 }
 
 /// Replica-read freshness requirement in the single-register model.
@@ -652,6 +665,15 @@ impl Network {
                             .into(),
                     );
                 }
+            }
+            if workload.retry.as_ref().is_some_and(|retry| {
+                workload.operation != RequestOperation::Read
+                    || retry.max_retries == 0
+                    || retry.max_retries > 8
+                    || retry.backoff_ms == 0
+                    || retry.backoff_ms > 86_400_000
+            }) {
+                return Err("retry requires a read workload, 1 to 8 retries, and backoff between 1 and 86400000 ms".into());
             }
             if workload
                 .deadline_ms
