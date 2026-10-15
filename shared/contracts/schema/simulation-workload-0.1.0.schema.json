@@ -90,6 +90,11 @@
         "$ref": "#/$defs/ReplicationRule"
       }
     },
+    "sharded": {
+      "description": "Explicitly enable configured database shard lanes, including unkeyed demand.",
+      "type": "boolean",
+      "default": false
+    },
     "traffic_windows": {
       "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
       "type": "array",

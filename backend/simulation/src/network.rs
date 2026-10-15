@@ -496,7 +496,7 @@ pub struct SimulationReport {
     /// Declared wire evidence, independent of retained trace coverage.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<LinkMetrics>,
-    /// Per-lane database evidence for explicit keyed studies.
+    /// Per-lane database evidence for explicit shard studies.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub shards: Vec<ShardMetrics>,
     /// Actual logical replication and replica-read observations.
@@ -1612,9 +1612,13 @@ impl NetworkEngine {
     }
 
     fn shard_metrics(&self, covered: u64) -> Vec<ShardMetrics> {
-        if !self.model.run.workloads.iter().any(|workload| {
-            workload.partition_key.is_some() || workload.partition_key_space.is_some()
-        }) {
+        if !self
+            .model
+            .run
+            .workloads
+            .iter()
+            .any(|workload| workload.uses_shards())
+        {
             return vec![];
         }
         let mut lanes: BTreeMap<(usize, usize), ShardMetrics> = BTreeMap::new();

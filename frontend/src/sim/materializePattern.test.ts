@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Workload } from '@azmuth-hld/contracts';
+import type { Workload, Graph } from '@azmuth-hld/contracts';
 import { materializePattern } from './materializePattern';
 import { applyProfile, saveWorkloadProfile } from './workloadProfileStorage';
 import { defaultRunSettings } from './runInputs';
@@ -32,4 +32,16 @@ it('refuses conflicting replica visibility and preserves an independently suppli
   expect(materializePattern([],owner).replication).toEqual(owner.replication);
   const conflicting={ ...read,replication:[{ primary:'primary',replica:'replica',lag_ms:80 }] };
   expect(() => materializePattern([owner,conflicting],conflicting)).toThrow(/replica/);
+});
+
+it('captures shared shard mode without inventing a key for an unkeyed profile', () => {
+  const graph={ nodes:[{ id:'db',kind:'database' }] } as Graph;
+  const selected={ ...read,path:['api','db'],read_consistency:'eventual' as const };
+  const peer={ ...selected,id:'Hot',partition_key:'hot' };
+  const snapshot=materializePattern([peer,selected],selected,graph);
+  expect(snapshot.sharded).toBe(true);
+  expect(snapshot.partition_key).toBeUndefined();
+  expect(snapshot.partition_key_space).toBeUndefined();
+  const saved=saveWorkloadProfile('pooled-snapshot',snapshot)[0]!;
+  expect(applyProfile(defaultRunSettings(),saved).workloads?.[0]?.sharded).toBe(true);
 });

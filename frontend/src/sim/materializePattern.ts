@@ -1,6 +1,6 @@
-import type { Workload, DependencyOutage } from '@azmuth-hld/contracts';
+import type { Workload, DependencyOutage, Graph } from '@azmuth-hld/contracts';
 /** Capture shared wire/replica/outage assumptions without borrowing a peer's demand or payload. */
-export function materializePattern(active: readonly Workload[], selected: Workload): Workload {
+export function materializePattern(active: readonly Workload[], selected: Workload, graph?:Graph): Workload {
   const all=active.includes(selected) ? active : [...active,selected];
   const hops=[...selected.path.slice(0,-1).map((from,index) => ({ from,to:selected.path[index+1]! })),...(selected.cache_rules ?? []).flatMap(rule => rule.hit_return_to ? [{ from:rule.node_id,to:rule.hit_return_to }] : [])];
   const unique=hops.filter((hop,index) => hops.findIndex(item => item.from===hop.from && item.to===hop.to)===index);
@@ -32,5 +32,6 @@ export function materializePattern(active: readonly Workload[], selected: Worklo
     }
   }
   if (replication.length>32 || outages.length>32) throw new Error('This pattern exceeds the saved replica or outage limit. Simplify its shared assumptions before saving.');
-  return { ...selected,link_delays,replication,outages };
+  const sharded=Boolean(selected.sharded || all.some(workload => workload.sharded || workload.partition_key || workload.partition_key_space) && graph?.nodes.some(node => node.kind==='database' && selected.path.includes(node.id)));
+  return { ...selected,sharded,link_delays,replication,outages };
 }

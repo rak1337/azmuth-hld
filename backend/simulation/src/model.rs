@@ -12,7 +12,7 @@
 //!   than by document position keeps the derived model identical for a graph whose nodes were
 //!   reordered, and keeps station indices stable across processes.
 //! - **Servers** come from the document: `configuration.replicas` for a `service`,
-//!   `configuration.concurrency` for a `worker`, and database `shards` only in explicit keyed studies; one otherwise. An `external` station has one
+//!   `configuration.concurrency` for a `worker`, and database `shards` only in explicit shard studies; one otherwise. An `external` station has one
 //!   pass-through server and no queue.
 //! - **Routing** is the graph's edges, deduplicated by successor node. Multiple edges between the
 //!   same ordered pair of nodes are one route; the duplication count is reported, not counted twice.
@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Explicitly enable configured database shard lanes, including unkeyed demand.
+    #[serde(default)]
+    pub sharded: bool,
     /// Replica read visibility policy, independent of physical replication lag.
     #[serde(default)]
     pub read_consistency: ReadConsistency,
@@ -155,6 +158,13 @@ pub struct Workload {
     pub arrival_interval_ms: u64,
     /// Window during which this workload generates arrivals, within the run duration.
     pub duration_ms: u64,
+}
+
+impl Workload {
+    /// Whether this workload enables the shared database shard-capacity study.
+    pub fn uses_shards(&self) -> bool {
+        self.sharded || self.partition_key.is_some() || self.partition_key_space.is_some()
+    }
 }
 
 /// Logical asynchronous replication of one versioned register between databases.
@@ -584,10 +594,8 @@ impl Network {
             {
                 return Err("writes must target the primary, not a replica".into());
             }
-            if !replicas.is_empty()
-                && (workload.partition_key.is_some() || workload.partition_key_space.is_some())
-            {
-                return Err("replication currently models one logical register; keyed replication is not supported".into());
+            if !replicas.is_empty() && (workload.uses_shards()) {
+                return Err("replication currently models one logical register; shard studies cannot be combined with replication".into());
             }
         }
         for workload in &self.run.workloads {
@@ -601,6 +609,14 @@ impl Network {
                 || workload.path.len() > self.run.max_hops as usize
             {
                 return Err("invalid workload name, timing or path length".into());
+            }
+            if workload.sharded
+                && !workload.path.iter().any(|id| {
+                    self.index_of(id)
+                        .is_some_and(|index| self.stations[index].kind == "database")
+                })
+            {
+                return Err("shard study requires a database on the workload path".into());
             }
             if workload
                 .partition_key_space
@@ -956,9 +972,8 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             StationRole::Queueing
         };
         let servers = if node.kind == NodeKind::Database
-            && run.workloads.iter().any(|workload| {
-                workload.partition_key.is_some() || workload.partition_key_space.is_some()
-            }) {
+            && run.workloads.iter().any(|workload| workload.uses_shards())
+        {
             u32::from(node.configuration.shards.unwrap_or(1))
         } else {
             servers_for(node)
@@ -1126,12 +1141,8 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ),
         "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
-    if run
-        .workloads
-        .iter()
-        .any(|workload| workload.partition_key.is_some() || workload.partition_key_space.is_some())
-    {
-        assumptions.push("explicit keyed study: generic database shards are independent single-worker processing lanes; other storage kinds are not partitioned".to_owned());
+    if run.workloads.iter().any(|workload| workload.uses_shards()) {
+        assumptions.push("explicit shard study: generic database shards are independent single-worker processing lanes; other storage kinds are not partitioned".to_owned());
         assumptions.push("database keys bind to FNV-1a(key) modulo the configured lane count; finite key spaces select a reproducible key from workload, seed and ingress creation time".to_owned());
         assumptions.push("database dispatch preserves FIFO within each lane while allowing other lanes to progress; waiting capacity is shared by the whole component, not allocated per shard".to_owned());
         assumptions.push("unkeyed pooled waiting is not attributed to an arbitrary shard; shard occupancy covers the observed window and keyed waiting is measured at its boundary".to_owned());

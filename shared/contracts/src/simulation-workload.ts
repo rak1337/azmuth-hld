@@ -72,6 +72,10 @@ export interface Workload {
    */
   replication?: ReplicationRule[];
   /**
+   * Explicitly enable configured database shard lanes, including unkeyed demand.
+   */
+  sharded?: boolean;
+  /**
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];

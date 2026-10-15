@@ -40,6 +40,11 @@ const barrier=JSON.parse(JSON.stringify(requests.find(([,request]) => request.ru
 barrier.run.workloads[0].id="barrier-write";
 barrier.run.workloads[1].read_consistency="primary_at_arrival";
 requests.push(["simulate",barrier]);
+const pooled=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "partitioned")[1]));
+pooled.run.workloads[0].id="pooled";
+delete pooled.run.workloads[0].partition_key;
+pooled.run.workloads[0].sharded=true;
+requests.push(["simulate",pooled]);
 const distributed=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "partitioned")[1]));
 distributed.run.workloads[0].id="distributed";
 delete distributed.run.workloads[0].partition_key;
@@ -109,6 +114,10 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "barrier-write")) {
     assert.equal(browser.result.replication[0].stale_reads,1);
     assert.ok(browser.result.trace.some(event => event.kind === "enqueue" && event.required_replica_version === 1));
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "pooled")) {
+    assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2);
+    assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"unkeyed shard study keeps pooled demand");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }
