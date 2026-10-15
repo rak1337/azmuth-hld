@@ -28,6 +28,10 @@ export interface Workload {
    */
   cache_rules?: CacheRule[];
   /**
+   * End-to-end budget from ingress arrival; expiration cancels the active visit.
+   */
+  deadline_ms?: number | null;
+  /**
    * Window during which this workload generates arrivals, within the run duration.
    */
   duration_ms: number;

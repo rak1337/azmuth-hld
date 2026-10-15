@@ -1,0 +1,35 @@
+import { expect, it } from 'vitest';
+import transit from './fixtures/transit-deadline.json';
+import service from './fixtures/service-deadline.json';
+import { buildFrame, buildFrameIndex, journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import type { SimulationReport } from './types';
+import validateTraceEvent from '../graph/generated/traceEvent';
+it('ends a transit deadline at its measured wire position without inventing destination arrival or station rejection', () => {
+  const report=transit.result as unknown as SimulationReport;
+  const rejection=report.trace.find(event => event.rejection_reason==='deadline')!;
+  expect(validateTraceEvent(rejection)).toBe(true);
+  const index=buildFrameIndex(report);
+  const journey=journeyOf(index,rejection.request)!;
+  expect(journey.outcome).toBe('rejected');
+  expect(journey.visits.map(visit => visit.stationId)).toEqual(['cdn']);
+  const steps=flowSteps(journey);
+  const transfer=steps.find(step => step.kind==='transfer')!;
+  expect(transfer.measuredMs).toBe(5);
+  expect(transfer.endProgress).toBeCloseTo(1/6);
+  expect(steps.at(-1)?.endProgress).toBeCloseTo(1/6);
+  const frame=buildFrame(index,6);
+  expect(frame.inSystem).toBe(0);
+  expect(frame.rejectionsSeen).toBe(1);
+  expect(frame.stations.find(station => station.id==='cdn')?.rejectionsSeen).toBe(0);
+});
+it('preserves actual partial processing before cancellation with no later completion', () => {
+  const report=service.result as unknown as SimulationReport;
+  const rejection=report.trace.find(event => event.rejection_reason==='deadline')!;
+  const index=buildFrameIndex(report);
+  const steps=flowSteps(journeyOf(index,rejection.request)!);
+  expect(steps.map(step => step.kind)).toEqual(['process','reject']);
+  expect(steps[0]?.measuredMs).toBe(3);
+  expect(buildFrame(index,4).stations.find(station => station.id==='api')?.busyServers).toBe(0);
+  expect(report.network.completed).toBe(0);
+});

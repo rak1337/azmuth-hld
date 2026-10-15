@@ -53,6 +53,9 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// False for a transit deadline: the emitting station had already completed its visit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub counts_as_station_rejection: Option<bool>,
     /// Primary version captured at this replica arrival, when a freshness barrier was requested.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_replica_version: Option<u64>,
@@ -149,6 +152,13 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    root: u64,
+    terminal: bool,
+    current_visit: u64,
+    station: Option<usize>,
+    visit_completed: bool,
+    reservation: Option<(usize, usize)>,
+    rejection_accounted: bool,
     freshness_target: Option<u64>,
     /// Simulated time the ingress arrival created it.
     service_slot: Option<(usize, usize, u64, u64, bool)>,
@@ -194,6 +204,8 @@ pub enum RejectionReason {
     QueueFull,
     /// Waiting exceeded the workload queue timeout.
     QueueTimeout,
+    /// End-to-end budget expired and active processing was cancelled.
+    Deadline,
     /// The dependency was in a declared outage interval.
     Unavailable,
 }
@@ -202,6 +214,9 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    Deadline {
+        root: u64,
+    },
     Replicate {
         primary: usize,
         replica: usize,
@@ -370,16 +385,23 @@ impl NetworkMetrics {
 /// Terminal rejection causes accumulated independently of retained trace.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// End-to-end deadline failures.
+    #[serde(default)]
+    pub deadline: u64,
     pub queue_full: u64,
     pub queue_timeout: u64,
     pub unavailable: u64,
 }
 impl RejectionCounts {
     fn is_empty(&self) -> bool {
-        self.queue_full == 0 && self.queue_timeout == 0 && self.unavailable == 0
+        self.queue_full == 0
+            && self.queue_timeout == 0
+            && self.unavailable == 0
+            && self.deadline == 0
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::Deadline => self.deadline += 1,
             RejectionReason::QueueFull => self.queue_full += 1,
             RejectionReason::QueueTimeout => self.queue_timeout += 1,
             RejectionReason::Unavailable => self.unavailable += 1,
@@ -779,7 +801,15 @@ impl NetworkEngine {
         parent_request: Option<u64>,
     ) -> u64 {
         let request = self.state.len() as u64;
+        let root = parent_request.map_or(request, |parent| self.state[parent as usize].root);
         self.state.push(RequestState {
+            root,
+            terminal: false,
+            current_visit: request,
+            station: None,
+            visit_completed: false,
+            reservation: None,
+            rejection_accounted: true,
             freshness_target: None,
             service_slot: None,
             created_ms,
@@ -1003,6 +1033,11 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            counts_as_station_rejection: if kind == TraceKind::Rejection {
+                Some(self.state[request as usize].rejection_accounted)
+            } else {
+                None
+            },
             required_replica_version: self
                 .state
                 .get(request as usize)
@@ -1118,6 +1153,7 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::Deadline { root } => self.expire_journey(root),
             Scheduled::QueueTimeout { station, request } => {
                 if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
                     self.account_queue(station);
@@ -1175,8 +1211,56 @@ impl NetworkEngine {
         }
     }
 
+    fn expire_journey(&mut self, root: u64) {
+        if self.state[root as usize].terminal {
+            return;
+        }
+        let request = self.state[root as usize].current_visit;
+        let Some(station) = self.state[request as usize].station else {
+            return;
+        };
+        if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+            self.account_queue(station);
+            self.waiting[station].remove(position);
+        }
+        if let Some((owner, server)) = self.state[request as usize].reservation.take() {
+            if let Some(start) = self.busy_since[owner][server].take() {
+                self.account_busy(owner, start.millis(), self.now.millis());
+                self.busy_servers[owner] = self.busy_servers[owner].saturating_sub(1);
+            }
+            self.servers_free_at[owner][server] = self.now;
+            if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
+                slot.3 = self.now.millis();
+            }
+        }
+        self.reject_request(
+            station,
+            request,
+            self.bucket_of(self.now.millis()),
+            RejectionReason::Deadline,
+        );
+        self.dispatch(station);
+    }
+
     fn handle_arrival(&mut self, station: usize, request: u64) {
         self.state[request as usize].arrived = true;
+        let root = self.state[request as usize].root;
+        if self.state[root as usize].terminal {
+            return;
+        }
+        self.state[root as usize].current_visit = request;
+        self.state[request as usize].station = Some(station);
+        if self.state[request as usize].origin_ingress {
+            if let Some(deadline) = self.state[request as usize]
+                .workload
+                .and_then(|index| self.model.run.workloads[index].deadline_ms)
+            {
+                self.schedule(
+                    self.now.millis().saturating_add(deadline),
+                    Scheduled::Deadline { root },
+                );
+            }
+        }
         if self.state[request as usize].workload.is_some_and(|index| {
             self.model.run.workloads[index].operation == crate::RequestOperation::Read
                 && self.model.run.workloads[index].read_consistency
@@ -1275,7 +1359,16 @@ impl NetworkEngine {
         bucket: usize,
         reason: RejectionReason,
     ) {
-        self.rejections[station] += 1;
+        let root = self.state[request as usize].root;
+        if self.state[root as usize].terminal {
+            return;
+        }
+        self.state[root as usize].terminal = true;
+        let station_rejection = !self.state[request as usize].visit_completed;
+        self.state[request as usize].rejection_accounted = station_rejection;
+        if station_rejection {
+            self.rejections[station] += 1;
+        }
         self.rejected += 1;
         if let Some(state) = self.state.get_mut(request as usize) {
             state.rejection_reason = Some(reason);
@@ -1286,8 +1379,10 @@ impl NetworkEngine {
                     .record(reason);
             }
         }
-        if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
-            *slot += 1;
+        if station_rejection {
+            if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
+                *slot += 1;
+            }
         }
         self.emit(station, request, TraceKind::Rejection, None, None);
     }
@@ -1299,6 +1394,7 @@ impl NetworkEngine {
     /// carries the end-to-end latency, and then a route or a journey end. It emits no enqueue and no
     /// service start, because neither a waiting line nor a server ever exists there.
     fn pass_through_cross(&mut self, station: usize, request: u64) {
+        self.state[request as usize].visit_completed = true;
         let index = self.bucket_of(self.now.millis());
         self.completions[station] = self.completions[station].saturating_add(1);
         self.latency_samples[station].push(0);
@@ -1321,6 +1417,9 @@ impl NetworkEngine {
     }
 
     fn handle_service_start(&mut self, station: usize, request: u64, server: usize) {
+        if self.state[self.state[request as usize].root as usize].terminal {
+            return;
+        }
         let jitter = self.rng.range_inclusive(0, self.model.run.jitter_ms);
         let duration = self.model.stations[station]
             .service_ms
@@ -1351,6 +1450,11 @@ impl NetworkEngine {
     }
 
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
+        if self.state[self.state[request as usize].root as usize].terminal {
+            return;
+        }
+        self.state[request as usize].visit_completed = true;
+        self.state[request as usize].reservation = None;
         if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
             slot.4 = true;
         }
@@ -1465,6 +1569,11 @@ impl NetworkEngine {
     }
 
     fn finish_journey(&mut self, station: usize, request: u64, end_to_end: u64) {
+        let root = self.state[request as usize].root;
+        if self.state[root as usize].terminal {
+            return;
+        }
+        self.state[root as usize].terminal = true;
         self.completed = self.completed.saturating_add(1);
         if let Some(index) = self
             .state
@@ -1715,6 +1824,7 @@ impl NetworkEngine {
     }
 
     fn reserve_start(&mut self, station: usize, request: u64, server: usize) {
+        self.state[request as usize].reservation = Some((station, server));
         self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
         self.schedule(
             self.now.millis(),

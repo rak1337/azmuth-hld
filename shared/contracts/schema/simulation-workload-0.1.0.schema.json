@@ -17,6 +17,15 @@
         "$ref": "#/$defs/CacheRule"
       }
     },
+    "deadline_ms": {
+      "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "duration_ms": {
       "description": "Window during which this workload generates arrivals, within the run duration.",
       "type": "integer",

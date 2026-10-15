@@ -94,6 +94,10 @@ export interface WorkloadMetrics {
  * Terminal failures by reported cause; omitted when all counts are zero.
  */
 export interface RejectionCounts {
+  /**
+   * End-to-end deadline failures.
+   */
+  deadline?: number;
   queue_full: number;
   queue_timeout: number;
   unavailable: number;
@@ -105,6 +109,10 @@ export interface RejectionCounts {
  * via the `definition` "RejectionCounts".
  */
 export interface RejectionCounts1 {
+  /**
+   * End-to-end deadline failures.
+   */
+  deadline?: number;
   queue_full: number;
   queue_timeout: number;
   unavailable: number;

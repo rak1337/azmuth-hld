@@ -136,3 +136,10 @@ it('preserves the replica freshness floor policy in saved patterns', () => {
   saveWorkloadProfile('g',{ id:'Fresh read',path:['api','replica'],read_consistency:'primary_at_arrival',arrival_interval_ms:5,duration_ms:100,replication:[{ primary:'primary',replica:'replica',lag_ms:20 }] });
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.read_consistency).toBe('primary_at_arrival');
 });
+
+it('saves bounded end-to-end deadlines and rejects a zero wire deadline', () => {
+  const workload={ id:'Deadline',deadline_ms:20,path:['api','db'],arrival_interval_ms:5,duration_ms:100 };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.deadline_ms).toBe(20);
+  expect(() => saveWorkloadProfile('g',{ ...workload,deadline_ms:0 })).toThrow();
+});

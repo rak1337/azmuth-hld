@@ -16,6 +16,8 @@ const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:
 const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const requests = [
+  ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/transit-deadline.json","utf8")).result.model.run }],
+  ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/service-deadline.json","utf8")).result.model.run }],
   ["simulate",{ graph:replicationGraph,run:{ ...fixture.result.model.run,duration_ms:25,service_ms:[["service",0],["database",1]],workloads:[
     { id:"replica-write",operation:"write",path:["api","primary"],arrival_interval_ms:100,duration_ms:1,replication:[{ primary:"primary",replica:"replica",lag_ms:10 }] },
     { id:"replica-read",operation:"read",path:["api","replica"],arrival_interval_ms:5,duration_ms:20 },
@@ -118,6 +120,11 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "pooled")) {
     assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2);
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"unkeyed shard study keeps pooled demand");
+  }
+  if (request.run?.workloads?.some(workload => workload.deadline_ms)) {
+    assert.equal(browser.result.network.completed,0,"expired journey never completes in WASM");
+    assert.equal(browser.result.network.rejected,1);
+    assert.equal(browser.result.workloads[0].rejection_counts.deadline,1);
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

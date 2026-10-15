@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// End-to-end budget from ingress arrival; expiration cancels the active visit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deadline_ms: Option<u64>,
     /// Explicitly enable configured database shard lanes, including unkeyed demand.
     #[serde(default)]
     pub sharded: bool,
@@ -649,6 +652,12 @@ impl Network {
                             .into(),
                     );
                 }
+            }
+            if workload
+                .deadline_ms
+                .is_some_and(|value| value == 0 || value > 86_400_000)
+            {
+                return Err("deadline must be between 1 and 86400000 ms".into());
             }
             if workload
                 .queue_timeout_ms

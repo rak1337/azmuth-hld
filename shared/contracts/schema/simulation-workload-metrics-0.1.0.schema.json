@@ -120,6 +120,13 @@
       "description": "Terminal rejection causes accumulated independently of retained trace.",
       "type": "object",
       "properties": {
+        "deadline": {
+          "description": "End-to-end deadline failures.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "queue_full": {
           "type": "integer",
           "format": "uint64",

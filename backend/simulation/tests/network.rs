@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            deadline_ms: None,
             sharded: false,
             read_consistency: Default::default(),
             replication: vec![],
@@ -1308,6 +1309,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            deadline_ms: None,
             sharded: false,
             read_consistency: Default::default(),
             replication: vec![],
@@ -1413,6 +1415,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            deadline_ms: None,
             sharded: false,
             read_consistency: Default::default(),
             replication: vec![],
@@ -1444,6 +1447,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -1528,6 +1532,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            deadline_ms: None,
             sharded: false,
             read_consistency: Default::default(),
             replication: vec![],
@@ -1570,6 +1575,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            deadline_ms: None,
             sharded: false,
             read_consistency: Default::default(),
             replication: vec![],
@@ -1660,6 +1666,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -1727,6 +1734,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -1828,6 +1836,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -1921,6 +1930,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -1979,6 +1989,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -2025,6 +2036,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -2102,6 +2114,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -2238,6 +2251,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![],
@@ -2342,6 +2356,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.duration_ms = 25;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
+        deadline_ms: None,
         sharded: false,
         read_consistency: Default::default(),
         replication: vec![ReplicationRule {
@@ -2432,4 +2447,132 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     let lagged = NetworkEngine::new(lagged).unwrap().run();
     assert_eq!(lagged.replication[0].replica_version, 0);
     assert_eq!(lagged.replication[0].stale_reads, 4);
+}
+
+#[test]
+fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
+    use azmuth_hld_simulation::{RejectionReason, Workload};
+    let nodes = vec![
+        node("source", NodeKind::Service, Default::default()),
+        node("db", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "db")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.service_ms = vec![(NodeKind::Service, 20)];
+    let short = Workload {
+        deadline_ms: Some(3),
+        sharded: false,
+        read_consistency: Default::default(),
+        replication: vec![],
+        partition_key_space: None,
+        partition_key: None,
+        operation: Default::default(),
+        queue_timeout_ms: None,
+        id: "short".into(),
+        path: vec!["source".into(), "db".into()],
+        arrival_interval_ms: 100,
+        duration_ms: 1,
+        traffic_windows: vec![],
+        cache_rules: vec![],
+        outages: vec![],
+        link_delays: vec![],
+    };
+    let mut peer = short.clone();
+    peer.id = "peer".into();
+    peer.deadline_ms = None;
+    inputs.workloads = vec![short, peer];
+    let report = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(
+        (
+            report.network.completed,
+            report.network.rejected,
+            report.network.in_system
+        ),
+        (1, 1, 0)
+    );
+    assert!(report.network.conservation_holds());
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "source")
+            .unwrap()
+            .busy_ms,
+        23
+    );
+    assert!(report.trace.iter().any(
+        |event| event.time_ms == 3 && event.rejection_reason == Some(RejectionReason::Deadline)
+    ));
+    assert!(report.trace.iter().any(|event| event.time_ms == 23
+        && event.station_id == "source"
+        && event.kind == TraceKind::ServiceEnd));
+    assert_eq!(report.workloads[0].rejection_counts.deadline, 1);
+}
+
+#[test]
+fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
+    use azmuth_hld_simulation::{LinkDelay, Workload};
+    let nodes = vec![
+        node("source", NodeKind::External, Default::default()),
+        node("svc", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("source", Relationship::Calls, "svc")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 100;
+    inputs.workloads = vec![Workload {
+        deadline_ms: Some(5),
+        sharded: false,
+        read_consistency: Default::default(),
+        replication: vec![],
+        partition_key_space: None,
+        partition_key: None,
+        operation: Default::default(),
+        queue_timeout_ms: None,
+        id: "transit".into(),
+        path: vec!["source".into(), "svc".into()],
+        arrival_interval_ms: 100,
+        duration_ms: 1,
+        traffic_windows: vec![],
+        cache_rules: vec![],
+        outages: vec![],
+        link_delays: vec![LinkDelay {
+            from: "source".into(),
+            to: "svc".into(),
+            latency_ms: 30,
+            cross_region_ms: 0,
+            payload_bytes: 0,
+            bandwidth_bytes_per_sec: None,
+        }],
+    }];
+    let report = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(
+        (
+            report.network.completed,
+            report.network.rejected,
+            report.network.in_system
+        ),
+        (0, 1, 0)
+    );
+    assert!(report.network.conservation_holds());
+    assert!(report.stations.iter().all(|station| station.rejected == 0));
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "svc")
+            .unwrap()
+            .arrivals,
+        0
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.time_ms == 5 && event.counts_as_station_rejection == Some(false))
+    );
 }

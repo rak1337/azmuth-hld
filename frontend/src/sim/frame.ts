@@ -171,6 +171,7 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly cancelledTransfer?: { toStationId:string; startMs:number; endMs:number; progress:number };
   readonly arrivalKnown?: boolean;
   readonly completionKnown?: boolean;
   readonly rejected?: boolean;
@@ -216,6 +217,7 @@ export interface FrameIndex {
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
   readonly trace: readonly TraceEvent[];
+  readonly transitRejectionTimes?: readonly number[];
   /** Timeline items in sequence order. One item per trace event, with no invented events. */
   readonly timeline: readonly TimelineItem[];
   /** Per station index, every hop the trace shows, in departure order. */
@@ -258,6 +260,7 @@ export interface FrameIndex {
 
 /** One reported state of one station, as a trace event carried it. */
 export interface StationRecord {
+  readonly stationRejection?:boolean;
   readonly timeMs: number;
   readonly sequence: number;
   readonly queueDepth: number;
@@ -335,6 +338,10 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly routeMovementStartMs?: number;
+  readonly routeTo?:string;
+  readonly routeDueMs?:number;
+  readonly routeStartMs?:number;
   readonly enqueueMs: number | null;
   readonly stationId: string;
   readonly stationIndex: number;
@@ -588,6 +595,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
     put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    if (event.kind === "route") put(event.request,{ routeMovementStartMs:event.transmission_start_ms ?? event.time_ms,routeTo:event.route_to ?? undefined,routeDueMs:event.arrival_due_ms ?? undefined,routeStartMs:event.time_ms });
     if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });
     if (event.kind === "rejection") put(event.request, { rejectionMs: event.time_ms });
     if (event.kind === "arrival") {
@@ -631,7 +639,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       continue;
     }
     const rejections =
-      (rejectionTotals.get(event.station) ?? 0) + (event.kind === "rejection" ? 1 : 0);
+      (rejectionTotals.get(event.station) ?? 0) + (event.kind === "rejection" && event.counts_as_station_rejection !== false ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
     bucket.push({
       timeMs: event.time_ms,
@@ -639,6 +647,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       queueDepth: event.queue_depth,
       busyServers: event.busy_servers,
       kind: event.kind,
+      stationRejection:event.counts_as_station_rejection !== false,
       rejections,
     });
   }
@@ -672,6 +681,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   return {
     report,
     trace,
+    transitRejectionTimes:trace.filter(event => event.kind === "rejection" && event.counts_as_station_rejection === false).map(event => event.time_ms),
     unmatchedRoutes: pending,
     timeline,
     hopsByStation,
@@ -893,13 +903,16 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     lastVisitId = current;
     const events = index.visitEvents.get(current);
     const incoming = index.hopByArrival.get(current);
-    const outgoing = index.hopByVisit.get(current);
+    const originalHop = index.hopByVisit.get(current);
+    const outgoing = events?.rejectionMs != null ? undefined : originalHop;
     const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? events?.stationId ?? "";
     const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
     const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
-    const serviceEndMs = outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
+    const serviceEndMs = events?.rejectionMs ?? outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs ?? null;
+    const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      cancelledTransfer:events?.rejectionMs != null && cancelledRoute ? { toStationId:cancelledRoute.to,startMs:cancelledRoute.start,endMs:events.rejectionMs,progress:Math.max(0,Math.min(1,(events.rejectionMs-(events.routeMovementStartMs ?? cancelledRoute.start))/Math.max(1,cancelledRoute.due-(events.routeMovementStartMs ?? cancelledRoute.start)))) } : undefined,
       request: current,
       arrivalKnown: events?.arrivalMs !== null && events?.arrivalMs !== undefined || incoming !== undefined,
       completionKnown: outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
@@ -909,8 +922,8 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
       arrivalMs,
       serviceStartMs,
       serviceEndMs,
-      waitedMs: events?.rejectionMs != null && events.enqueueMs != null ? events.rejectionMs - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
-      servedMs: serviceStartMs === null || (outgoing === undefined && events?.serviceEndMs == null) ? null : serviceEndMs - serviceStartMs,
+      waitedMs: serviceStartMs === null && events?.rejectionMs != null && events.enqueueMs != null ? events.rejectionMs - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
+      servedMs: serviceStartMs === null ? null : events?.serviceEndMs != null ? events.serviceEndMs-serviceStartMs : events?.rejectionMs != null ? events.rejectionMs-serviceStartMs : outgoing === undefined ? null : serviceEndMs - serviceStartMs,
       dwellMs: serviceEndMs - arrivalMs,
     });
     if (outgoing === undefined) {
@@ -975,7 +988,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       stateSequence: last?.sequence ?? -1,
       lowerBound: index.truncated && last === null,
       rejectionsSeen: last?.rejections ?? 0,
-      rejecting: last?.kind === "rejection",
+      rejecting: last?.kind === "rejection" && last.stationRejection !== false,
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
     });
   }
@@ -1115,7 +1128,7 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     particlesNotDrawn: Math.max(0, particles.length - MAX_DRAWN_PARTICLES),
     inSystem,
     inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.known || route.startMs > clamped),
-    rejectionsSeen: stations.reduce((total, station) => total + station.rejectionsSeen, 0),
+    rejectionsSeen: stations.reduce((total, station) => total + station.rejectionsSeen, 0) + countThrough(index.transitRejectionTimes ?? [],position),
     lastEvent: before,
     nextEvent: after,
     truncated: index.truncated,
@@ -1204,4 +1217,10 @@ export function clampPosition(position: number, coveredMs: number): number {
     return 0;
   }
   return clampTime(Math.min(Math.max(0, position), Math.max(0, coveredMs)));
+}
+
+function countThrough(times: readonly number[],position:number):number {
+  let low=0,high=times.length;
+  while (low<high) { const mid=(low+high)>>>1;if (times[mid]!<=position) low=mid+1;else high=mid; }
+  return low;
 }
