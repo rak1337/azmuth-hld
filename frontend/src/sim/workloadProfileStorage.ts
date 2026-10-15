@@ -1,8 +1,10 @@
+import { workloadHops } from './workloadWiring';
 import type { Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from "@azmuth-hld/contracts";
 import type { RunSettings } from './runInputs';
 
 export interface WorkloadProfile {
   name: string;
+  failover?:Workload["failover"];
   retry?:Workload["retry"];
   deadlineMs?:number;
   sharded?: boolean;
@@ -31,12 +33,13 @@ function valid(value: unknown): value is WorkloadProfile {
   if (p.deadlineMs !== undefined && (!whole(p.deadlineMs) || p.deadlineMs>86400000)) return false;
   if (p.sharded !== undefined && typeof p.sharded !== "boolean") return false;
   if (p.readConsistency !== undefined && p.readConsistency !== "eventual" && p.readConsistency !== "primary_at_arrival") return false;
-  if (p.replication !== undefined && (!Array.isArray(p.replication) || p.replication.length>32 || !p.replication.every(rule => typeof rule.primary==='string' && rule.primary.length>0 && typeof rule.replica==='string' && rule.replica.length>0 && rule.primary!==rule.replica && Number.isSafeInteger(rule.lag_ms) && rule.lag_ms>=0 && rule.lag_ms<=86400000))) return false;
+  if (p.replication !== undefined && (!Array.isArray(p.replication) || p.replication.length>32 || !p.replication.every(rule => rule != null && typeof rule.primary==='string' && rule.primary.length>0 && typeof rule.replica==='string' && rule.replica.length>0 && rule.primary!==rule.replica && Number.isSafeInteger(rule.lag_ms) && rule.lag_ms>=0 && rule.lag_ms<=86400000))) return false;
   if (p.partitionKeySpace !== undefined && (!whole(p.partitionKeySpace) || p.partitionKeySpace > 1000000 || p.partitionKey !== undefined)) return false;
   if (p.partitionKey !== undefined && (typeof p.partitionKey !== "string" || p.partitionKey.length === 0 || new TextEncoder().encode(p.partitionKey).length > 128)) return false;
   if (p.operation !== undefined && p.operation !== "read" && p.operation !== "write") return false;
   if (p.queueTimeoutMs !== undefined && (!whole(p.queueTimeoutMs) || p.queueTimeoutMs > 86400000)) return false;
   if (p.path !== undefined && (!Array.isArray(p.path) || p.path.length < 2 || p.path.length > 64 || !p.path.every(id => typeof id === 'string' && id.length > 0) || p.path[0] !== p.source || p.path.at(-1) !== p.target)) return false;
+  if (p.failover !== undefined && (!Array.isArray(p.failover) || p.failover.length>32 || !p.path || !p.failover.every(rule => rule != null && typeof rule.primary==='string' && typeof rule.backup==='string' && rule.backup.length>0 && p.path!.indexOf(rule.primary)>0 && p.path!.filter(id => id===rule.primary).length===1 && !p.path!.includes(rule.backup)) || new Set(p.failover.map(rule => rule.primary)).size!==p.failover.length)) return false;
   if (p.trafficWindows !== undefined) {
     if (!p.path || !Array.isArray(p.trafficWindows) || p.trafficWindows.length > 32) return false;
     let previous = 0;
@@ -55,10 +58,10 @@ function valid(value: unknown): value is WorkloadProfile {
     }
   }
   if (p.linkDelays !== undefined) {
-    if (!p.path || !Array.isArray(p.linkDelays) || p.linkDelays.length > p.path.length - 1 + (p.cacheRules?.length ?? 0)) return false;
+    if (!p.path || !Array.isArray(p.linkDelays) || p.linkDelays.length > workloadHops({ path:p.path,cache_rules:p.cacheRules,failover:p.failover }).length) return false;
     const links = new Set<string>();
     for (const link of p.linkDelays) {
-      if (!link || typeof link.from !== 'string' || typeof link.to !== 'string' || !(p.path.some((id,index,path) => id === link.from && path[index+1] === link.to) || p.cacheRules?.some(rule => rule.node_id === link.from && rule.hit_return_to === link.to)) || !Number.isSafeInteger(link.latency_ms) || link.latency_ms < 0 || link.latency_ms > 86_400_000) return false;
+      if (!link || typeof link.from !== 'string' || typeof link.to !== 'string' || !workloadHops({ path:p.path,cache_rules:p.cacheRules,failover:p.failover }).some(hop => hop.from===link.from && hop.to===link.to) || !Number.isSafeInteger(link.latency_ms) || link.latency_ms < 0 || link.latency_ms > 86_400_000) return false;
       const payload = link.payload_bytes ?? 0;
       const region = link.cross_region_ms ?? 0;
       const bandwidth = link.bandwidth_bytes_per_sec;
@@ -71,7 +74,7 @@ function valid(value: unknown): value is WorkloadProfile {
   if (p.outages !== undefined) {
     if (!p.path || !Array.isArray(p.outages) || p.outages.length > 32) return false;
     for (const outage of p.outages) {
-      if (!outage || !p.path.includes(outage.node_id) || !Number.isSafeInteger(outage.start_ms) || outage.start_ms < 0 || !whole(outage.end_ms) || outage.end_ms <= outage.start_ms || outage.end_ms > 86_400_000) return false;
+      if (!outage || !(p.path.includes(outage.node_id) || p.failover?.some(rule => rule.backup===outage.node_id)) || !Number.isSafeInteger(outage.start_ms) || outage.start_ms < 0 || !whole(outage.end_ms) || outage.end_ms <= outage.start_ms || outage.end_ms > 86_400_000) return false;
     }
   }
   return typeof p.name === 'string' && p.name.trim().length > 0 && p.name.length <= 80 && whole(p.arrivalIntervalMs) && whole(p.durationMs) &&
@@ -90,7 +93,7 @@ export function saveProfile(graphId: string, settings: RunSettings): WorkloadPro
 }
 
 export function saveWorkloadProfile(graphId: string, workload: Workload): WorkloadProfile[] {
-  return saveRecord(graphId, { name: workload.id, retry:workload.retry ? { ...workload.retry } : undefined, deadlineMs:workload.deadline_ms ?? undefined, sharded:workload.sharded, readConsistency:workload.read_consistency, replication:workload.replication?.map(rule => ({ ...rule })), partitionKey:workload.partition_key ?? undefined, partitionKeySpace:workload.partition_key_space ?? undefined, operation:workload.operation, queueTimeoutMs: workload.queue_timeout_ms ?? undefined, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), outages: workload.outages?.map(outage => ({ ...outage })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
+  return saveRecord(graphId, { name: workload.id, failover:workload.failover?.map(rule => ({ ...rule })), retry:workload.retry ? { ...workload.retry } : undefined, deadlineMs:workload.deadline_ms ?? undefined, sharded:workload.sharded, readConsistency:workload.read_consistency, replication:workload.replication?.map(rule => ({ ...rule })), partitionKey:workload.partition_key ?? undefined, partitionKeySpace:workload.partition_key_space ?? undefined, operation:workload.operation, queueTimeoutMs: workload.queue_timeout_ms ?? undefined, source: workload.path[0], target: workload.path.at(-1), path: [...workload.path], trafficWindows: workload.traffic_windows?.map(window => ({ ...window })), cacheRules: workload.cache_rules?.map(rule => ({ ...rule })), linkDelays: workload.link_delays?.map(link => ({ ...link })), outages: workload.outages?.map(outage => ({ ...outage })), arrivalIntervalMs: workload.arrival_interval_ms, durationMs: workload.duration_ms });
 }
 
 function saveRecord(graphId: string, profile: WorkloadProfile): WorkloadProfile[] {
@@ -108,5 +111,5 @@ export function removeProfile(graphId: string, name: string): WorkloadProfile[] 
   return profiles;
 }
 export function applyProfile(settings: RunSettings, profile: WorkloadProfile): RunSettings {
-  return { ...settings, workloads: profile.path ? [{ id: profile.name, retry:profile.retry ? { ...profile.retry } : undefined, deadline_ms:profile.deadlineMs, sharded:profile.sharded, read_consistency:profile.readConsistency, replication:profile.replication?.map(rule => ({ ...rule })), partition_key:profile.partitionKey, partition_key_space:profile.partitionKeySpace, operation:profile.operation, queue_timeout_ms: profile.queueTimeoutMs, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), outages: profile.outages?.map(outage => ({ ...outage })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: Math.max(profile.durationMs, ...(profile.outages ?? []).map(outage => outage.end_ms)) };
+  return { ...settings, workloads: profile.path ? [{ id: profile.name, failover:profile.failover?.map(rule => ({ ...rule })), retry:profile.retry ? { ...profile.retry } : undefined, deadline_ms:profile.deadlineMs, sharded:profile.sharded, read_consistency:profile.readConsistency, replication:profile.replication?.map(rule => ({ ...rule })), partition_key:profile.partitionKey, partition_key_space:profile.partitionKeySpace, operation:profile.operation, queue_timeout_ms: profile.queueTimeoutMs, path: [...profile.path], traffic_windows: profile.trafficWindows?.map(window => ({ ...window })), cache_rules: profile.cacheRules?.map(rule => ({ ...rule })), link_delays: profile.linkDelays?.map(link => ({ ...link })), outages: profile.outages?.map(outage => ({ ...outage })), arrival_interval_ms: profile.arrivalIntervalMs, duration_ms: profile.durationMs }] : undefined, id: profile.name, pathSource: profile.path ? undefined : profile.source, pathTarget: profile.path ? undefined : profile.target, arrivalIntervalMs: profile.arrivalIntervalMs, durationMs: Math.max(profile.durationMs, ...(profile.outages ?? []).map(outage => outage.end_ms)) };
 }

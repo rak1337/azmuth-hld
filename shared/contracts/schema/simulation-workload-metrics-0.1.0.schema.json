@@ -14,6 +14,13 @@
       "description": "Latency distribution of completed journeys, including waiting.",
       "$ref": "#/$defs/LatencyStats"
     },
+    "failovers": {
+      "description": "Route decisions that selected a healthy wired backup.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
     "id": {
       "description": "Workload name from the run inputs.",
       "type": "string"

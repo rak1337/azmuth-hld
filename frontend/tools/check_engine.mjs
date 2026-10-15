@@ -13,9 +13,11 @@ const sharedWire = JSON.parse(readFileSync("frontend/src/sim/fixtures/link-bandw
 const outageFixture = JSON.parse(readFileSync("frontend/src/sim/fixtures/dependency-outage.json", "utf8"));
 const outageGraph = { ...graph, nodes: graph.nodes.map(node => node.id === "api" ? { ...node, configuration: { ...node.configuration, replicas: 1 } } : node) };
 const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:"cache",target:"cdn",relationship:"calls" },{ id:"cache-response",source:"cache",target:"api",relationship:"calls" }] };
+const failoverGraph={ ...graph,nodes:[...graph.nodes,{ ...graph.nodes.find(node => node.id==='api'),id:'backup',label:'Backup API' }],edges:[...graph.edges,{ id:'cdn-backup',source:'cdn',target:'backup',relationship:'calls' },{ id:'backup-primary',source:'backup',target:'primary',relationship:'reads_from' }] };
 const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const requests = [
+  ["simulate",{ graph:failoverGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/failover.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/read-retry.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/retry-deadline.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/transit-deadline.json","utf8")).result.model.run }],
@@ -76,7 +78,7 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "remote")) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (request.run?.workloads?.some(workload => workload.id === "wire-read")) assert.deepEqual(browser.result.trace.filter(event => event.kind === "route").map(event => event.transmission_start_ms), [0,10]);
-  if (request.run?.workloads?.some(workload => workload.outages?.length && !workload.retry)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
+  if (request.run?.workloads?.some(workload => workload.outages?.length && !workload.retry && !workload.failover?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
   if (request.run?.workloads?.some(workload => workload.id === "mix-read")) {
     const read = request.run.workloads[0];
     const expected = Math.ceil(250/read.arrival_interval_ms) + Math.ceil(250/read.traffic_windows[0].arrival_interval_ms) + Math.ceil(500/read.arrival_interval_ms);
@@ -132,6 +134,10 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.network.ingress_arrivals,1);
     assert.equal(browser.result.workloads[0].retries_scheduled,2);
     assert.equal(browser.result.network.completed,request.run.workloads[0].deadline_ms ? 0 : 1);
+  }
+  if (request.run?.workloads?.some(workload => workload.failover?.length)) {
+    assert.equal(browser.result.workloads[0].failovers,2);
+    assert.ok(browser.result.trace.some(event => event.failover_from==='api' && event.route_to==='backup'));
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

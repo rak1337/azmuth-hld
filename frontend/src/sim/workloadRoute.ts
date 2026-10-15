@@ -1,3 +1,4 @@
+import { validFailover, withFailover } from './workloadWiring';
 import type { Graph, Workload } from '@azmuth-hld/contracts';
 import { declaredPath } from '../graph/declaredPath';
 
@@ -12,15 +13,7 @@ export function routeVia(graph: Graph, workload: Workload, hop: number, next: st
   if (!suffix) return null;
   const path = [...prefix, ...suffix.nodeIds];
   if (path.length > 64) return null;
-  return { ...workload, path,
-    sharded:graph.nodes.some(node => node.kind === "database" && path.includes(node.id)) ? workload.sharded : false,
-    read_consistency:graph.edges.some(edge => edge.relationship === "replicates_to" && path.includes(edge.target)) ? workload.read_consistency : undefined,
-    partition_key_space:graph.nodes.some(node => node.kind === "database" && path.includes(node.id)) ? workload.partition_key_space : undefined,
-    partition_key:graph.nodes.some(node => node.kind === "database" && path.includes(node.id)) ? workload.partition_key : undefined,
-    cache_rules: workload.cache_rules?.filter(rule => path.slice(0,-1).includes(rule.node_id)),
-    outages: workload.outages?.filter(outage => path.includes(outage.node_id)),
-    link_delays: workload.link_delays?.filter(link => path.some((id,index) => id === link.from && path[index + 1] === link.to) || workload.cache_rules?.some(rule => path.slice(0,-1).includes(rule.node_id) && rule.node_id === link.from && rule.hit_return_to === link.to)),
-  };
+  return pruneRoute(graph,workload,path);
 }
 
 /** Add an actual response hop; never invent a return edge or caller reservation. */
@@ -29,8 +22,12 @@ export function returnToEntry(graph: Graph, workload: Workload): Workload | null
   const end = workload.path.at(-1);
   if (!entry || !end || entry === end || workload.path.length >= 64 || !graph.edges.some(edge => edge.source === end && edge.target === entry)) return null;
   const path = [...workload.path,entry];
-  return { ...workload,path,
-    cache_rules:workload.cache_rules?.map(rule => ({ ...rule,hit_return_to:undefined })),
-    link_delays:workload.link_delays?.filter(link => path.some((id,index) => id === link.from && path[index+1] === link.to)),
-  };
+  return pruneRoute(graph,{ ...workload,cache_rules:workload.cache_rules?.map(rule => ({ ...rule,hit_return_to:undefined })) },path);
+}
+
+function pruneRoute(graph:Graph,workload:Workload,path:string[]):Workload {
+  const failover=(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,path },rule));
+  const nodes=[...path,...failover.map(rule => rule.backup)];
+  const database=graph.nodes.some(node => node.kind==='database' && nodes.includes(node.id));
+  return withFailover({ ...workload,path,sharded:database ? workload.sharded : false,partition_key:database ? workload.partition_key : undefined,partition_key_space:database ? workload.partition_key_space : undefined,read_consistency:graph.edges.some(edge => edge.relationship==='replicates_to' && nodes.includes(edge.target)) ? workload.read_consistency : undefined,cache_rules:workload.cache_rules?.filter(rule => path.slice(0,-1).includes(rule.node_id)) },failover);
 }

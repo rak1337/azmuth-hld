@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Healthy wired alternatives considered when a declared dependency is unavailable at departure.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failover: Vec<FailoverRule>,
     /// Bounded same-component retries for read failures, under the original journey deadline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry: Option<RetryPolicy>,
@@ -167,6 +170,36 @@ pub struct Workload {
 }
 
 impl Workload {
+    /// Possible workload hop pairs; the audit still requires every configured link to be wired.
+    pub fn permitted_hops(&self) -> Vec<(String, String)> {
+        let choices = |node: &String| {
+            std::iter::once(node.clone())
+                .chain(
+                    self.failover
+                        .iter()
+                        .filter(|rule| &rule.primary == node)
+                        .map(|rule| rule.backup.clone()),
+                )
+                .collect::<Vec<_>>()
+        };
+        let mut hops = Vec::new();
+        for pair in self.path.windows(2) {
+            for from in choices(&pair[0]) {
+                for to in choices(&pair[1]) {
+                    hops.push((from.clone(), to));
+                }
+            }
+        }
+        for rule in &self.cache_rules {
+            if let Some(target) = &rule.hit_return_to {
+                for destination in choices(target) {
+                    hops.push((rule.node_id.clone(), destination));
+                }
+            }
+        }
+        hops
+    }
+
     /// Whether this workload enables the shared database shard-capacity study.
     pub fn uses_shards(&self) -> bool {
         self.sharded || self.partition_key.is_some() || self.partition_key_space.is_some()
@@ -183,6 +216,16 @@ pub struct ReplicationRule {
     pub replica: String,
     /// Fixed visibility delay after a write commits, in milliseconds.
     pub lag_ms: u64,
+}
+
+/// A same-kind backup for one unique dependency position.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FailoverRule {
+    /// Dependency on the declared path, after its entry.
+    pub primary: String,
+    /// Same-kind backup outside the declared path.
+    pub backup: String,
 }
 
 /// Additional read attempts shared across the whole journey.
@@ -593,20 +636,28 @@ impl Network {
         for workload in &self.run.workloads {
             if workload.read_consistency != ReadConsistency::Eventual
                 && (workload.operation != RequestOperation::Read
-                    || !workload.path.iter().any(|id| {
-                        self.index_of(id)
-                            .is_some_and(|index| replicas.contains_key(&index))
-                    }))
+                    || !workload
+                        .path
+                        .iter()
+                        .chain(workload.failover.iter().map(|rule| &rule.backup))
+                        .any(|id| {
+                            self.index_of(id)
+                                .is_some_and(|index| replicas.contains_key(&index))
+                        }))
             {
                 return Err(
                     "freshness barrier requires a read workload visiting a declared replica".into(),
                 );
             }
             if workload.operation == RequestOperation::Write
-                && workload.path.iter().any(|id| {
-                    self.index_of(id)
-                        .is_some_and(|index| replicas.contains_key(&index))
-                })
+                && workload
+                    .path
+                    .iter()
+                    .chain(workload.failover.iter().map(|rule| &rule.backup))
+                    .any(|id| {
+                        self.index_of(id)
+                            .is_some_and(|index| replicas.contains_key(&index))
+                    })
             {
                 return Err("writes must target the primary, not a replica".into());
             }
@@ -627,10 +678,14 @@ impl Network {
                 return Err("invalid workload name, timing or path length".into());
             }
             if workload.sharded
-                && !workload.path.iter().any(|id| {
-                    self.index_of(id)
-                        .is_some_and(|index| self.stations[index].kind == "database")
-                })
+                && !workload
+                    .path
+                    .iter()
+                    .chain(workload.failover.iter().map(|rule| &rule.backup))
+                    .any(|id| {
+                        self.index_of(id)
+                            .is_some_and(|index| self.stations[index].kind == "database")
+                    })
             {
                 return Err("shard study requires a database on the workload path".into());
             }
@@ -645,10 +700,14 @@ impl Network {
                 );
             }
             if workload.partition_key_space.is_some()
-                && !workload.path.iter().any(|id| {
-                    self.index_of(id)
-                        .is_some_and(|index| self.stations[index].kind == "database")
-                })
+                && !workload
+                    .path
+                    .iter()
+                    .chain(workload.failover.iter().map(|rule| &rule.backup))
+                    .any(|id| {
+                        self.index_of(id)
+                            .is_some_and(|index| self.stations[index].kind == "database")
+                    })
             {
                 return Err("key space requires a database on the workload path".into());
             }
@@ -687,6 +746,57 @@ impl Network {
             {
                 return Err("queue timeout must be between 1 and 86400000 ms".into());
             }
+            if workload.failover.len() > 32 {
+                return Err("too many failover rules".into());
+            }
+            let mut failover_nodes = BTreeSet::new();
+            for rule in &workload.failover {
+                let position = workload
+                    .path
+                    .iter()
+                    .position(|id| id == &rule.primary)
+                    .ok_or("failover primary is outside the path")?;
+                let primary = self
+                    .index_of(&rule.primary)
+                    .ok_or("unknown failover primary")?;
+                let backup = self
+                    .index_of(&rule.backup)
+                    .ok_or("unknown failover backup")?;
+                if workload.operation == RequestOperation::Write
+                    && self.stations[primary].kind == "database"
+                {
+                    return Err("database failover is read-only; promotion and write ownership are not modelled".into());
+                }
+                if position == 0
+                    || workload
+                        .path
+                        .iter()
+                        .filter(|id| *id == &rule.primary)
+                        .count()
+                        != 1
+                    || workload.path.contains(&rule.backup)
+                    || !failover_nodes.insert(&rule.primary)
+                    || self.stations[primary].kind != self.stations[backup].kind
+                    || !matches!(
+                        self.stations[primary].kind,
+                        "service" | "worker" | "database"
+                    )
+                {
+                    return Err("failover requires a unique service, worker or database dependency and a same-kind backup outside the path".into());
+                }
+                let caller = self
+                    .index_of(&workload.path[position - 1])
+                    .ok_or("unknown failover caller")?;
+                if !self.stations[caller].successors.contains(&backup)
+                    || workload.path.get(position + 1).is_some_and(|id| {
+                        !self.stations[backup]
+                            .successors
+                            .contains(&self.index_of(id).unwrap_or(usize::MAX))
+                    })
+                {
+                    return Err("failover backup needs real caller and continuation wires".into());
+                }
+            }
             if workload.traffic_windows.len() > 32 {
                 return Err("too many traffic windows".into());
             }
@@ -705,7 +815,11 @@ impl Network {
                 return Err("too many dependency outages".into());
             }
             for outage in &workload.outages {
-                if !workload.path.contains(&outage.node_id)
+                if !(workload.path.contains(&outage.node_id)
+                    || workload
+                        .failover
+                        .iter()
+                        .any(|rule| rule.backup == outage.node_id))
                     || outage.end_ms <= outage.start_ms
                     || outage.end_ms > self.run.duration_ms
                 {
@@ -738,14 +852,14 @@ impl Network {
                 }
                 if link.latency_ms > 86_400_000
                     || !links.insert((&link.from, &link.to))
-                    || !(workload
-                        .path
-                        .windows(2)
-                        .any(|pair| pair[0] == link.from && pair[1] == link.to)
-                        || workload.cache_rules.iter().any(|rule| {
-                            rule.node_id == link.from
-                                && rule.hit_return_to.as_ref() == Some(&link.to)
-                        }))
+                    || !workload
+                        .permitted_hops()
+                        .iter()
+                        .any(|(from, to)| from == &link.from && to == &link.to)
+                    || !self
+                        .index_of(&link.from)
+                        .zip(self.index_of(&link.to))
+                        .is_some_and(|(from, to)| self.stations[from].successors.contains(&to))
                 {
                     return Err(
                         "link delay must name a unique existing workload hop and be within one day"

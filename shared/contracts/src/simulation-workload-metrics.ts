@@ -73,6 +73,10 @@ export interface WorkloadMetrics {
         status: "available";
       };
   /**
+   * Route decisions that selected a healthy wired backup.
+   */
+  failovers?: number;
+  /**
    * Workload name from the run inputs.
    */
   id: string;

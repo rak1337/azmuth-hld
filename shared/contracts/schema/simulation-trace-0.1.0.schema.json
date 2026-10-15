@@ -46,6 +46,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "failover_from": {
+      "description": "Original unavailable dependency replaced by the actual route destination.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "kind": {
       "description": "What happened.",
       "$ref": "#/$defs/TraceKind"

@@ -32,6 +32,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "failover": {
+      "description": "Healthy wired alternatives considered when a declared dependency is unavailable at departure.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FailoverRule"
+      }
+    },
     "id": {
       "description": "Unique name for trace attribution.",
       "type": "string"
@@ -186,6 +193,25 @@
         "node_id",
         "start_ms",
         "end_ms"
+      ]
+    },
+    "FailoverRule": {
+      "description": "A same-kind backup for one unique dependency position.",
+      "type": "object",
+      "properties": {
+        "backup": {
+          "description": "Same-kind backup outside the declared path.",
+          "type": "string"
+        },
+        "primary": {
+          "description": "Dependency on the declared path, after its entry.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "backup"
       ]
     },
     "LinkDelay": {

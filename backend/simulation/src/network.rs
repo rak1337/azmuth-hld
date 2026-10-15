@@ -53,6 +53,9 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Original unavailable dependency replaced by the actual route destination.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failover_from: Option<String>,
     /// Identity of a scheduled retry attempt at the same component.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_request: Option<u64>,
@@ -161,6 +164,7 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    failover_from: Option<usize>,
     retries: u8,
     retry_plan: Option<(u64, u64)>,
     root: u64,
@@ -460,6 +464,9 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Route decisions that selected a healthy wired backup.
+    #[serde(default)]
+    pub failovers: u64,
     /// Additional read attempts actually scheduled, independent of retained trace.
     #[serde(default)]
     pub retries_scheduled: u64,
@@ -482,6 +489,7 @@ pub struct WorkloadMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    failovers: u64,
     retries_scheduled: u64,
     rejection_counts: RejectionCounts,
     arrivals: u64,
@@ -818,6 +826,7 @@ impl NetworkEngine {
         let request = self.state.len() as u64;
         let root = parent_request.map_or(request, |parent| self.state[parent as usize].root);
         self.state.push(RequestState {
+            failover_from: None,
             retries: 0,
             retry_plan: None,
             root,
@@ -1050,6 +1059,13 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            failover_from: if kind == TraceKind::Route {
+                self.state[request as usize]
+                    .failover_from
+                    .map(|index| self.model.stations[index].id.clone())
+            } else {
+                None
+            },
             retry_request: if kind == TraceKind::Retry {
                 self.state[request as usize].retry_plan.map(|plan| plan.1)
             } else {
@@ -1667,7 +1683,7 @@ impl NetworkEngine {
             .state
             .get(request as usize)
             .and_then(|state| state.workload);
-        let successor = if let Some(index) = workload {
+        let mut successor = if let Some(index) = workload {
             let hops = self.state[request as usize].hops as usize;
             self.model
                 .index_of(&self.model.run.workloads[index].path[hops + 1])
@@ -1675,6 +1691,22 @@ impl NetworkEngine {
         } else {
             successors[offset % successors.len()]
         };
+        if let Some(index) = workload {
+            if self.unavailable(successor) {
+                if let Some(backup) = self.model.run.workloads[index]
+                    .failover
+                    .iter()
+                    .find(|rule| rule.primary == self.model.stations[successor].id)
+                    .and_then(|rule| self.model.index_of(&rule.backup))
+                {
+                    if !self.unavailable(backup) && successors.contains(&backup) {
+                        self.state[request as usize].failover_from = Some(successor);
+                        successor = backup;
+                        self.workload_accounting[index].failovers += 1;
+                    }
+                }
+            }
+        }
         let local = workload.and_then(|index| {
             self.model.run.workloads[index]
                 .link_delays
@@ -2034,6 +2066,7 @@ impl NetworkEngine {
                 .map(|(index, totals)| WorkloadMetrics {
                     id: self.model.run.workloads[index].id.clone(),
                     retries_scheduled: totals.retries_scheduled,
+                    failovers: totals.failovers,
                     ingress_arrivals: totals.arrivals,
                     completed: totals.completed,
                     rejected: totals.rejected,

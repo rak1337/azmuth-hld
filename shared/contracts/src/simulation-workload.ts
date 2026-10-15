@@ -36,6 +36,10 @@ export interface Workload {
    */
   duration_ms: number;
   /**
+   * Healthy wired alternatives considered when a declared dependency is unavailable at departure.
+   */
+  failover?: FailoverRule[];
+  /**
    * Unique name for trace attribution.
    */
   id: string;
@@ -107,6 +111,22 @@ export interface CacheRule {
    * CDN or application cache on the workload path before its destination.
    */
   node_id: string;
+}
+/**
+ * A same-kind backup for one unique dependency position.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "FailoverRule".
+ */
+export interface FailoverRule {
+  /**
+   * Same-kind backup outside the declared path.
+   */
+  backup: string;
+  /**
+   * Dependency on the declared path, after its entry.
+   */
+  primary: string;
 }
 /**
  * Propagation latency for an existing directed hop; it occupies no station worker.

@@ -55,6 +55,10 @@ export interface TraceEvent {
    */
   end_to_end_latency_ms?: number | null;
   /**
+   * Original unavailable dependency replaced by the actual route destination.
+   */
+  failover_from?: string | null;
+  /**
    * What happened.
    */
   kind: "retry" | "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";

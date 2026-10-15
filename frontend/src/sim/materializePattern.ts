@@ -1,8 +1,9 @@
+import { workloadHops } from './workloadWiring';
 import type { Workload, DependencyOutage, Graph } from '@azmuth-hld/contracts';
 /** Capture shared wire/replica/outage assumptions without borrowing a peer's demand or payload. */
 export function materializePattern(active: readonly Workload[], selected: Workload, graph?:Graph): Workload {
   const all=active.includes(selected) ? active : [...active,selected];
-  const hops=[...selected.path.slice(0,-1).map((from,index) => ({ from,to:selected.path[index+1]! })),...(selected.cache_rules ?? []).flatMap(rule => rule.hit_return_to ? [{ from:rule.node_id,to:rule.hit_return_to }] : [])];
+  const hops=workloadHops(selected);
   const unique=hops.filter((hop,index) => hops.findIndex(item => item.from===hop.from && item.to===hop.to)===index);
   const shared=all.flatMap(workload => workload.link_delays ?? []);
   const link_delays=unique.flatMap(hop => {
@@ -14,7 +15,7 @@ export function materializePattern(active: readonly Workload[], selected: Worklo
     if (declared.some(link => signature(link)!==signature(owner))) throw new Error('Resolve conflicting shared wire settings before saving this pattern.');
     return [{ ...owner,payload_bytes:own?.payload_bytes ?? 0 }];
   });
-  const declaredReplicas=all.flatMap(workload => workload.replication ?? []).filter(rule => selected.path.includes(rule.primary) || selected.path.includes(rule.replica));
+  const declaredReplicas=all.flatMap(workload => workload.replication ?? []).filter(rule => [...selected.path,...(selected.failover ?? []).map(item => item.backup)].some(node => node===rule.primary || node===rule.replica));
   const owners=new Map<string,string>();
   for (const rule of declaredReplicas) {
     const signature=JSON.stringify([rule.primary,rule.lag_ms]);
@@ -23,7 +24,7 @@ export function materializePattern(active: readonly Workload[], selected: Worklo
   }
   const replication=declaredReplicas.filter((rule,index,rules) => rules.findIndex(item => item.primary===rule.primary && item.replica===rule.replica)===index).map(rule => ({ ...rule }));
   const outages:DependencyOutage[]=[];
-  for (const node_id of new Set(selected.path)) {
+  for (const node_id of new Set([...selected.path,...(selected.failover ?? []).map(rule => rule.backup)])) {
     const windows=all.flatMap(workload => workload.outages ?? []).filter(outage => outage.node_id===node_id).sort((a,b) => a.start_ms-b.start_ms);
     for (const window of windows) {
       const last=outages.at(-1);
