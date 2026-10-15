@@ -78,6 +78,11 @@
       "format": "uint64",
       "minimum": 0
     },
+    "read_consistency": {
+      "description": "Replica read visibility policy, independent of physical replication lag.",
+      "$ref": "#/$defs/ReadConsistency",
+      "default": "eventual"
+    },
     "replication": {
       "description": "Explicit asynchronous visibility delays between wired databases.",
       "type": "array",
@@ -203,6 +208,21 @@
         "from",
         "to",
         "latency_ms"
+      ]
+    },
+    "ReadConsistency": {
+      "description": "Replica-read freshness requirement in the single-register model.",
+      "oneOf": [
+        {
+          "description": "Read the currently applied replica version without a freshness barrier.",
+          "type": "string",
+          "const": "eventual"
+        },
+        {
+          "description": "Wait for the primary version captured at replica arrival; later writes are not included.",
+          "type": "string",
+          "const": "primary_at_arrival"
+        }
       ]
     },
     "ReplicationRule": {

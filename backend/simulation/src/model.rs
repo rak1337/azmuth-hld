@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Replica read visibility policy, independent of physical replication lag.
+    #[serde(default)]
+    pub read_consistency: ReadConsistency,
     /// Explicit asynchronous visibility delays between wired databases.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replication: Vec<ReplicationRule>,
@@ -164,6 +167,19 @@ pub struct ReplicationRule {
     pub replica: String,
     /// Fixed visibility delay after a write commits, in milliseconds.
     pub lag_ms: u64,
+}
+
+/// Replica-read freshness requirement in the single-register model.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadConsistency {
+    /// Read the currently applied replica version without a freshness barrier.
+    #[default]
+    Eventual,
+    /// Wait for the primary version captured at replica arrival; later writes are not included.
+    PrimaryAtArrival,
 }
 
 /// Request class used for explicit cache routing semantics.
@@ -549,6 +565,17 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if workload.read_consistency != ReadConsistency::Eventual
+                && (workload.operation != RequestOperation::Read
+                    || !workload.path.iter().any(|id| {
+                        self.index_of(id)
+                            .is_some_and(|index| replicas.contains_key(&index))
+                    }))
+            {
+                return Err(
+                    "freshness barrier requires a read workload visiting a declared replica".into(),
+                );
+            }
             if workload.operation == RequestOperation::Write
                 && workload.path.iter().any(|id| {
                     self.index_of(id)

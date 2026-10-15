@@ -75,6 +75,15 @@
       "format": "uint64",
       "minimum": 0
     },
+    "required_replica_version": {
+      "description": "Primary version captured at this replica arrival, when a freshness barrier was requested.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "route_to": {
       "description": "Destination selected by the engine for a route event.",
       "type": [

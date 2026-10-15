@@ -131,3 +131,8 @@ it('joins active replica delay without mutating a saved profile', () => {
   expect(joinSharedReplication([active],profile).replication?.[0]?.lag_ms).toBe(10);
   expect(profile.replication[0]?.lag_ms).toBe(50);
 });
+
+it('preserves the replica freshness floor policy in saved patterns', () => {
+  saveWorkloadProfile('g',{ id:'Fresh read',path:['api','replica'],read_consistency:'primary_at_arrival',arrival_interval_ms:5,duration_ms:100,replication:[{ primary:'primary',replica:'replica',lag_ms:20 }] });
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.read_consistency).toBe('primary_at_arrival');
+});

@@ -1,6 +1,13 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
+ * Replica-read freshness requirement in the single-register model.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "ReadConsistency".
+ */
+export type ReadConsistency = "eventual" | "primary_at_arrival";
+/**
  * Request class used for explicit cache routing semantics.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
@@ -56,6 +63,10 @@ export interface Workload {
    * Maximum waiting time at each component queue; service time is excluded.
    */
   queue_timeout_ms?: number | null;
+  /**
+   * Replica read visibility policy, independent of physical replication lag.
+   */
+  read_consistency?: "eventual" | "primary_at_arrival";
   /**
    * Explicit asynchronous visibility delays between wired databases.
    */

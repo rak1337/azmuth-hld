@@ -70,6 +70,10 @@ export interface TraceEvent {
    */
   request: number;
   /**
+   * Primary version captured at this replica arrival, when a freshness barrier was requested.
+   */
+  required_replica_version?: number | null;
+  /**
    * Destination selected by the engine for a route event.
    */
   route_to?: string | null;

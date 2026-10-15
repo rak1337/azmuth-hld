@@ -53,6 +53,9 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Primary version captured at this replica arrival, when a freshness barrier was requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub required_replica_version: Option<u64>,
     /// Global event sequence, in processing order.
     pub sequence: u64,
     /// Simulated time in whole milliseconds.
@@ -146,6 +149,7 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    freshness_target: Option<u64>,
     /// Simulated time the ingress arrival created it.
     service_slot: Option<(usize, usize, u64, u64, bool)>,
     created_ms: u64,
@@ -776,6 +780,7 @@ impl NetworkEngine {
     ) -> u64 {
         let request = self.state.len() as u64;
         self.state.push(RequestState {
+            freshness_target: None,
             service_slot: None,
             created_ms,
             hops,
@@ -998,6 +1003,10 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            required_replica_version: self
+                .state
+                .get(request as usize)
+                .and_then(|state| state.freshness_target),
             sequence: self.trace_sequence,
             time_ms: self.now.millis(),
             station,
@@ -1148,6 +1157,7 @@ impl NetworkEngine {
                     let current = self.replica_versions.entry(replica).or_default();
                     *current = (*current).max(version);
                     *self.replica_applied.entry(replica).or_default() += 1;
+                    self.dispatch(replica);
                 }
             }
             Scheduled::Recovery { station } => self.dispatch(station),
@@ -1167,6 +1177,20 @@ impl NetworkEngine {
 
     fn handle_arrival(&mut self, station: usize, request: u64) {
         self.state[request as usize].arrived = true;
+        if self.state[request as usize].workload.is_some_and(|index| {
+            self.model.run.workloads[index].operation == crate::RequestOperation::Read
+                && self.model.run.workloads[index].read_consistency
+                    == crate::ReadConsistency::PrimaryAtArrival
+        }) {
+            if let Some(&(primary, _)) = self
+                .replication
+                .keys()
+                .find(|(_, replica)| *replica == station)
+            {
+                self.state[request as usize].freshness_target =
+                    Some(*self.versions.get(&primary).unwrap_or(&0));
+            }
+        }
         self.arrivals[station] = self.arrivals[station].saturating_add(1);
         let index = self.bucket_of(self.now.millis());
         if let Some(bucket) = self
@@ -1668,6 +1692,12 @@ impl NetworkEngine {
     }
 
     fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
+        if self.state[request as usize]
+            .freshness_target
+            .is_some_and(|target| target > *self.replica_versions.get(&station).unwrap_or(&0))
+        {
+            return None;
+        }
         let affinity = self.partition_for(station, request);
         self.servers_free_at[station]
             .iter()

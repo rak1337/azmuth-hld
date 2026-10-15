@@ -36,6 +36,10 @@ const requests = [
   ["simulate", {}],
   ["capacity", {}],
 ];
+const barrier=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "replica-write")[1]));
+barrier.run.workloads[0].id="barrier-write";
+barrier.run.workloads[1].read_consistency="primary_at_arrival";
+requests.push(["simulate",barrier]);
 const distributed=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "partitioned")[1]));
 distributed.run.workloads[0].id="distributed";
 delete distributed.run.workloads[0].partition_key;
@@ -101,6 +105,10 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.replication[0].reads,4);
     assert.equal(browser.result.replication[0].stale_reads,2);
     assert.equal(browser.result.replication[0].replica_version,1);
+  }
+  if (request.run?.workloads?.some(workload => workload.id === "barrier-write")) {
+    assert.equal(browser.result.replication[0].stale_reads,1);
+    assert.ok(browser.result.trace.some(event => event.kind === "enqueue" && event.required_replica_version === 1));
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
 }

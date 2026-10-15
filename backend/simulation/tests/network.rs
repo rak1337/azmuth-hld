@@ -1291,6 +1291,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
             partition_key: None,
@@ -1306,6 +1307,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
             partition_key: None,
@@ -1409,6 +1411,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
             partition_key: None,
@@ -1438,6 +1441,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -1520,6 +1524,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
             partition_key: None,
@@ -1560,6 +1565,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
             partition_key: None,
@@ -1648,6 +1654,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -1713,6 +1720,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -1812,6 +1820,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -1903,6 +1912,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -1959,6 +1969,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -2003,6 +2014,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -2078,6 +2090,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: None,
@@ -2212,6 +2225,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
         partition_key: Some("a".into()),
@@ -2307,6 +2321,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.duration_ms = 25;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
+        read_consistency: Default::default(),
         replication: vec![ReplicationRule {
             primary: "primary".into(),
             replica: "replica".into(),
@@ -2352,6 +2367,34 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
         NetworkEngine::new(partial).unwrap().run().replication,
         report.replication
     );
+    let mut fresh = model.clone();
+    fresh.run.workloads[1].read_consistency =
+        azmuth_hld_simulation::ReadConsistency::PrimaryAtArrival;
+    let fresh_report = NetworkEngine::new(fresh.clone()).unwrap().run();
+    assert_eq!(fresh_report.replication[0].reads, 4);
+    assert_eq!(fresh_report.replication[0].stale_reads, 1);
+    assert!(
+        fresh_report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Enqueue
+                && event.required_replica_version == Some(1))
+    );
+    assert_eq!(
+        fresh_report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "replica")
+            .unwrap()
+            .busy_ms,
+        4
+    );
+    assert!(fresh_report.network.conservation_holds());
+    fresh.run.workloads[1].queue_timeout_ms = Some(3);
+    let timed = NetworkEngine::new(fresh).unwrap().run();
+    assert_eq!(timed.network.rejected, 1);
+    assert_eq!(timed.workloads[1].rejection_counts.queue_timeout, 1);
+    assert!(timed.network.conservation_holds());
     let mut outage = model.clone();
     outage.run.workloads[1].outages = vec![azmuth_hld_simulation::DependencyOutage {
         node_id: "replica".into(),
