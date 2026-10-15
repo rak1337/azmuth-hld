@@ -2201,6 +2201,21 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.workloads = vec![base.clone()];
     let model = from_graph(graph(nodes, edges), inputs).unwrap();
     let hot = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(hot.shards.len(), 2);
+    assert_eq!(hot.shards.iter().map(|lane| lane.busy_ms).sum::<u64>(), 30);
+    assert_eq!(
+        hot.shards
+            .iter()
+            .filter(|lane| lane.utilisation_permille == Some(0))
+            .count(),
+        1
+    );
+    let mut partial = model.clone();
+    partial.run.max_trace_events = 1;
+    assert_eq!(
+        NetworkEngine::new(partial).unwrap().run().shards,
+        hot.shards
+    );
     assert_eq!(hot.network.completed, 1);
     assert_eq!(hot.network.in_system, 1);
     let mut balanced = model;

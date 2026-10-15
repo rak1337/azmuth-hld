@@ -15,6 +15,7 @@ const sourceDir = join(here, "..", "src");
  * TypeScript file is generated from its schema, so nothing here is written by hand.
  */
 const artifacts = [
+  { name:"ShardMetrics",schema:"simulation-shard-metrics-0.1.0.schema.json",output:"simulation-shard-metrics.ts" },
   { name: "LinkMetrics", schema: "simulation-link-metrics-0.1.0.schema.json", output: "simulation-link-metrics.ts" },
   { name: "WorkloadMetrics", schema: "simulation-workload-metrics-0.1.0.schema.json", output: "simulation-workload-metrics.ts" },
   { name: "Workload", schema: "simulation-workload-0.1.0.schema.json", output: "simulation-workload.ts" },

@@ -8,3 +8,5 @@ export * from "./simulation-workload";
 export * from "./simulation-workload-metrics";
 
 export * from "./simulation-link-metrics";
+
+export * from "./simulation-shard-metrics";

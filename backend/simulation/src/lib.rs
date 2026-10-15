@@ -48,8 +48,8 @@ pub use model::{
 };
 pub use network::{
     Bucket, CacheOutcome, LinkMetrics, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
-    NetworkMetrics, NetworkSnapshot, RejectionReason, SimulationReport, StationMetrics,
-    StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
+    NetworkMetrics, NetworkSnapshot, RejectionReason, ShardMetrics, SimulationReport,
+    StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{

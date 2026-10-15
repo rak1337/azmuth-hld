@@ -3,6 +3,10 @@ use std::path::PathBuf;
 fn main() {
     for (name, schema) in [
         (
+            "simulation-shard-metrics-0.1.0.schema.json",
+            schemars::schema_for!(azmuth_hld_simulation::ShardMetrics),
+        ),
+        (
             "simulation-trace-0.1.0.schema.json",
             schemars::schema_for!(azmuth_hld_simulation::TraceEvent),
         ),

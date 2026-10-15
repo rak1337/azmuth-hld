@@ -147,6 +147,7 @@ impl TraceKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
     /// Simulated time the ingress arrival created it.
+    service_slot: Option<(usize, usize, u64, u64, bool)>,
     created_ms: u64,
     /// Stations already traversed, which bounds a routing cycle.
     hops: u32,
@@ -376,6 +377,23 @@ impl RejectionCounts {
         }
     }
 }
+/// Full-state evidence for one database processing lane.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ShardMetrics {
+    /// Owning database component.
+    pub station_id: String,
+    /// Zero-based configured lane index.
+    pub shard: u32,
+    /// Actual service occupancy clipped to observation.
+    pub busy_ms: u64,
+    /// Service-end events processed on this lane.
+    pub completed: u64,
+    /// Bound-key requests still waiting; unkeyed pooled waits are not assigned to a lane.
+    pub keyed_waiting: u64,
+    /// Occupancy over one lane's observed window, or unavailable at zero time.
+    pub utilisation_permille: Option<u32>,
+}
+
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
@@ -448,6 +466,9 @@ pub struct SimulationReport {
     /// Declared wire evidence, independent of retained trace coverage.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<LinkMetrics>,
+    /// Per-lane database evidence for explicit keyed studies.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub shards: Vec<ShardMetrics>,
     /// Named workload journey totals, including events dropped from the replay trace.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub workloads: Vec<WorkloadMetrics>,
@@ -701,6 +722,7 @@ impl NetworkEngine {
     ) -> u64 {
         let request = self.state.len() as u64;
         self.state.push(RequestState {
+            service_slot: None,
             created_ms,
             hops,
             end_on_arrival,
@@ -1202,6 +1224,8 @@ impl NetworkEngine {
             self.stop = Some(StopReason::Bounded);
             return;
         }
+        self.state[request as usize].service_slot =
+            Some((station, server, self.now.millis(), end, false));
         if let Some(slot) = self.servers_free_at[station].get_mut(server) {
             *slot = SimTime::from_millis(end);
         }
@@ -1221,6 +1245,9 @@ impl NetworkEngine {
     }
 
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
+        if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
+            slot.4 = true;
+        }
         let started = self.busy_since[station]
             .get_mut(server)
             .and_then(Option::take);
@@ -1437,20 +1464,75 @@ impl NetworkEngine {
         );
     }
 
-    fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
+    fn shard_metrics(&self, covered: u64) -> Vec<ShardMetrics> {
+        if !self
+            .model
+            .run
+            .workloads
+            .iter()
+            .any(|workload| workload.partition_key.is_some())
+        {
+            return vec![];
+        }
+        let mut lanes: BTreeMap<(usize, usize), ShardMetrics> = BTreeMap::new();
+        for (station, model) in self
+            .model
+            .stations
+            .iter()
+            .enumerate()
+            .filter(|(_, model)| model.kind == "database")
+        {
+            for lane in 0..model.servers as usize {
+                lanes.insert(
+                    (station, lane),
+                    ShardMetrics {
+                        station_id: model.id.clone(),
+                        shard: lane as u32,
+                        busy_ms: 0,
+                        completed: 0,
+                        keyed_waiting: 0,
+                        utilisation_permille: None,
+                    },
+                );
+            }
+            for &request in &self.waiting[station] {
+                if let Some(lane) = self.partition_for(station, request) {
+                    lanes.get_mut(&(station, lane)).unwrap().keyed_waiting += 1;
+                }
+            }
+        }
+        for state in &self.state {
+            if let Some((station, lane, start, end, completed)) = state.service_slot {
+                if let Some(metric) = lanes.get_mut(&(station, lane)) {
+                    metric.busy_ms += end.min(covered).saturating_sub(start.min(covered));
+                    metric.completed += u64::from(completed);
+                }
+            }
+        }
+        lanes
+            .into_values()
+            .map(|mut metric| {
+                metric.utilisation_permille = permille(metric.busy_ms, covered);
+                metric
+            })
+            .collect()
+    }
+
+    fn partition_for(&self, station: usize, request: u64) -> Option<usize> {
+        if self.model.stations[station].kind != "database" {
+            return None;
+        }
         let key = self.state[request as usize]
             .workload
-            .and_then(|index| self.model.run.workloads[index].partition_key.as_deref());
-        let affinity = if self.model.stations[station].kind == "database" {
-            key.map(|key| {
-                let hash = key.bytes().fold(14695981039346656037u64, |hash, byte| {
-                    (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
-                });
-                (hash % self.model.stations[station].servers as u64) as usize
-            })
-        } else {
-            None
-        };
+            .and_then(|index| self.model.run.workloads[index].partition_key.as_deref())?;
+        let hash = key.bytes().fold(14695981039346656037u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
+        });
+        Some((hash % self.model.stations[station].servers as u64) as usize)
+    }
+
+    fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
+        let affinity = self.partition_for(station, request);
         self.servers_free_at[station]
             .iter()
             .enumerate()
@@ -1580,6 +1662,7 @@ impl NetworkEngine {
             stations,
             network,
             links: self.link_metrics(covered_ms),
+            shards: self.shard_metrics(covered_ms),
             workloads: self
                 .workload_accounting
                 .iter()

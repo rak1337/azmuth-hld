@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShardMetrics",
+  "description": "Full-state evidence for one database processing lane.",
+  "type": "object",
+  "properties": {
+    "busy_ms": {
+      "description": "Actual service occupancy clipped to observation.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "completed": {
+      "description": "Service-end events processed on this lane.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "keyed_waiting": {
+      "description": "Bound-key requests still waiting; unkeyed pooled waits are not assigned to a lane.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "shard": {
+      "description": "Zero-based configured lane index.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "station_id": {
+      "description": "Owning database component.",
+      "type": "string"
+    },
+    "utilisation_permille": {
+      "description": "Occupancy over one lane's observed window, or unavailable at zero time.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "station_id",
+    "shard",
+    "busy_ms",
+    "completed",
+    "keyed_waiting"
+  ]
+}

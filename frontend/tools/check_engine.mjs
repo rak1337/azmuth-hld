@@ -80,6 +80,8 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "partitioned")) {
     assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2,"configured database shards reach WASM");
+    assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
+    assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
   }
   if (Object.hasOwn(request, "graph")) assert.equal(browser.outcome, "completed", `${operation} successful example`);
