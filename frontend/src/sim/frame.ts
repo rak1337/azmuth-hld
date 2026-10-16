@@ -78,8 +78,10 @@ export interface FrameParticle {
   readonly onEdge: boolean;
 }
 
-/** One station's frame state, derived from the trace's own fields. */
+/** Occupancy comes from trace fields; declared outage windows come from the report's run inputs. */
 export interface FrameStation {
+  /** Declared admission-outage window, independent of retained occupancy observations. */
+  readonly outageDeclared?: boolean;
   readonly passThrough?: boolean;
   readonly id: string;
   /** Station index in the derived model. */
@@ -217,6 +219,8 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
+  /** Physical outage assumptions from the run, merged once rather than scanned every frame. */
+  readonly outageWindows: ReadonlyMap<string, readonly { startMs:number; endMs:number }[]>;
   readonly unmatchedRoutes: readonly { startMs: number; known?: boolean }[];
   readonly report: SimulationReport;
   /** The trace in sequence order, which is the order the engine produced it. */
@@ -707,9 +711,27 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   }
   journeyStarts.sort((left, right) => left - right);
 
+  const outageWindows=new Map<string,{ startMs:number;endMs:number }[]>();
+  for (const workload of report.model.run.workloads ?? []) for (const outage of workload.outages ?? []) {
+    const windows=outageWindows.get(outage.node_id) ?? [];
+    windows.push({ startMs:outage.start_ms,endMs:outage.end_ms });
+    outageWindows.set(outage.node_id,windows);
+  }
+  for (const [id,windows] of outageWindows) {
+    windows.sort((a,b) => a.startMs-b.startMs || a.endMs-b.endMs);
+    const merged:typeof windows=[];
+    for (const window of windows) {
+      const previous=merged.at(-1);
+      if (previous && window.startMs <= previous.endMs) previous.endMs=Math.max(previous.endMs,window.endMs);
+      else merged.push({ ...window });
+    }
+    outageWindows.set(id,merged);
+  }
+
   return {
     report,
     trace,
+    outageWindows,
     rejectionTimes:trace.filter(event => event.kind === "rejection").map(event => event.time_ms),
     retryByVisit,retryByArrival,
     unmatchedRoutes: pending,
@@ -1019,6 +1041,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
     stations.push({
       id: station.id,
       passThrough: station.role === "pass_through",
+      outageDeclared:(index.outageWindows.get(station.id) ?? []).some(window => window.startMs <= position && position < window.endMs),
       index: index_,
       queueDepth: last?.queueDepth ?? 0,
       busyServers: last?.busyServers ?? 0,

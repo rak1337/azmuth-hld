@@ -28,8 +28,9 @@ function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
   }
 }
 
-/** Live per-node figures a run supplies. UI-003 owns the producer of this value. */
+/** Live component figures supplied by the current simulation frame. */
 export interface NodeStateSummary {
+  readonly outageDeclared?: boolean;
   readonly passThrough?: boolean;
   /** Queue depth at the playback position. */
   readonly queueDepth: number;
@@ -91,6 +92,7 @@ export function GraphNode(props: NodeProps<CanvasFlowNode>) {
   const queueDepth = station?.queueDepth;
   const previousStation = ghostFrame?.stations.find(candidate => candidate.id === props.id);
   const previousQueueDepth = previousStation?.lowerBound ? undefined : previousStation?.queueDepth;
+  const outageDeclared = station?.outageDeclared;
   const busyServers = station?.busyServers;
   const passThrough = station?.passThrough;
   const servers = station?.servers;
@@ -99,8 +101,8 @@ export function GraphNode(props: NodeProps<CanvasFlowNode>) {
   // A moving request need not redraw a card whose visible station figures did not change.
   const live = useMemo<NodeStateSummary | undefined>(() =>
     queueDepth === undefined || busyServers === undefined || servers === undefined || band === undefined || lowerBound === undefined
-      ? undefined : { queueDepth, previousQueueDepth, busyServers, servers, band, lowerBound, passThrough },
-  [queueDepth, previousQueueDepth, busyServers, servers, band, lowerBound, passThrough]);
+      ? undefined : { queueDepth, previousQueueDepth, outageDeclared, busyServers, servers, band, lowerBound, passThrough },
+  [queueDepth, previousQueueDepth, outageDeclared, busyServers, servers, band, lowerBound, passThrough]);
   return <GraphNodeCard {...props} live={live} bottleneck={state.bottleneckStationId === props.id} />;
 }
 
@@ -132,6 +134,13 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
     "--node-accent": `var(${kindColorVar(data.kind)})`,
     "--node-accent-soft": `var(${kindSoftVar(data.kind)})`,
   } as CSSProperties;
+
+  const outage = live?.outageDeclared === true;
+  const outageNotice = "Declared outage: arriving attempts are refused and queued dispatch pauses; active service may finish.";
+  const queueText = live === undefined ? data.badge ?? "" : live.band === "unknown" ? "Queue unknown" : live.passThrough ? data.badge ?? "" : `${live.lowerBound ? "≥ " : ""}${live.queueDepth} waiting`;
+  const summaryText = outage ? `Outage${live.band === "unknown" ? " · queue unknown" : !live.passThrough && live.queueDepth > 0 ? ` · ${live.queueDepth} waiting` : ""}` : queueText;
+  const summaryTitle = outage ? outageNotice : live?.previousQueueDepth === undefined ? data.badge ?? undefined : `Queue now: ${live.lowerBound ? "at least " : ""}${live.queueDepth}; previous run at this time: ${live.previousQueueDepth}`;
+  const activityTitle = outage ? outageNotice : live?.passThrough ? "Traffic passes through without queueing or occupying a worker" : live?.band === "unknown" ? "No station observation is retained at this time" : bottleneck ? "Most utilised station in this run; worker occupancy is instantaneous" : "Busy servers at the playhead; queued work determines pressure";
 
   return (
     <div
@@ -169,10 +178,10 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
         </div>
       </div>
       <div className="graph-node__summary">
-        <span className={`graph-node__detail${live && live.queueDepth > 0 ? " graph-node__detail--queue" : ""}`} title={live?.previousQueueDepth === undefined ? data.badge ?? undefined : `Queue now: ${live.lowerBound ? "at least " : ""}${live.queueDepth}; previous run at this time: ${live.previousQueueDepth}`}>{live ? live.band === "unknown" ? "Queue unknown" : live.passThrough ? data.badge ?? "" : `${live.lowerBound ? "≥ " : ""}${live.queueDepth} waiting` : data.badge ?? ""}</span>
+        <span className={`graph-node__detail${live && live.queueDepth > 0 ? " graph-node__detail--queue" : ""}`} data-outage={outage ? "true" : undefined} title={summaryTitle}>{summaryText}</span>
         {live === undefined ? ((data.lint ?? []).length === 0 ? null :
           <span className="graph-node__check" title={(data.lint ?? []).join("\n")} aria-label="Design checks available"><Icon name="alert" size={13} /></span>) : (
-          <span className="graph-node__live ui-tabular" data-band={live.band} title={live.passThrough ? "Traffic passes through without queueing or occupying a worker" : live.band === "unknown" ? "No station observation is retained at this time" : bottleneck ? "Most utilised station in this run; worker occupancy is instantaneous" : "Busy servers at the playhead; queued work determines pressure"}>
+          <span className="graph-node__live ui-tabular" data-band={live.band} data-outage={outage ? "true" : undefined} title={activityTitle}>
             <span className="graph-node__dot" />{live.passThrough ? "Pass-through" : live.band === "unknown" ? "State unknown" : `${live.busyServers}/${live.servers} busy`}
           </span>
         )}

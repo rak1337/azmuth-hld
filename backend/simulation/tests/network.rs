@@ -3224,3 +3224,201 @@ fn infrastructure_wires_do_not_forward_application_requests_or_create_replica_de
             .all(|station| station.arrivals == 0)
     );
 }
+
+#[test]
+fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() {
+    use std::collections::BTreeSet;
+    let document = graph(
+        vec![
+            node("source", NodeKind::External, Default::default()),
+            node("primary", NodeKind::Service, Default::default()),
+            node("backup", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("source", Relationship::Calls, "primary"),
+            edge("source", Relationship::Calls, "backup"),
+            edge("primary", Relationship::ReadsFrom, "db"),
+            edge("backup", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    for capacity in [None, Some(1), Some(3)] {
+        for deadline in [None, Some(4), Some(20)] {
+            for retries in [false, true] {
+                for circuits in [false, true] {
+                    for failover in [false, true] {
+                        for outages in [false, true] {
+                            let label = format!(
+                                "capacity={capacity:?},deadline={deadline:?},retries={retries},circuits={circuits},failover={failover},outages={outages}"
+                            );
+                            let mut inputs = run_inputs();
+                            inputs.duration_ms = 100;
+                            inputs.queue_capacity = capacity;
+                            inputs.jitter_ms = 2;
+                            inputs.service_ms = vec![
+                                (NodeKind::Service, 3),
+                                (NodeKind::Database, 7),
+                                (NodeKind::External, 0),
+                            ];
+                            let mut workloads = Vec::new();
+                            for (id, interval, duration) in [("reads", 3, 35), ("peer", 4, 41)] {
+                                workloads.push(serde_json::json!({
+                    "id":id,"path":["source","primary","db"],"arrival_interval_ms":interval,"duration_ms":duration,
+                    "deadline_ms":deadline,"queue_timeout_ms":5,
+                    "retry":if retries { serde_json::json!({"max_retries":2,"backoff_ms":2}) } else { serde_json::Value::Null },
+                    "failover":if failover { serde_json::json!([{"primary":"primary","backup":"backup"}]) } else { serde_json::json!([]) },
+                    "circuit_breakers":if circuits { serde_json::json!([{"node_id":"primary","failure_threshold":2,"cooldown_ms":8}]) } else { serde_json::json!([]) },
+                    "outages":if outages { serde_json::json!([{"node_id":"primary","start_ms":10,"end_ms":25}]) } else { serde_json::json!([]) },
+                    "link_delays":[{"from":"primary","to":"db","latency_ms":3,"bandwidth_bytes_per_sec":120,"payload_bytes":1}]
+                }));
+                            }
+                            inputs.workloads =
+                                serde_json::from_value(serde_json::Value::Array(workloads))
+                                    .unwrap();
+                            let model = from_graph(document.clone(), inputs)
+                                .unwrap_or_else(|error| panic!("{label}: {error}"));
+                            let report = NetworkEngine::new(model.clone()).unwrap().run();
+                            assert!(!report.truncation.truncated, "{label}");
+                            let mut roots = BTreeMap::new();
+                            let mut active_roots = BTreeSet::new();
+                            let mut active_visits = vec![BTreeSet::new(); report.stations.len()];
+                            let mut queued = vec![BTreeSet::new(); report.stations.len()];
+                            let mut serving = vec![BTreeSet::new(); report.stations.len()];
+                            for event in &report.trace {
+                                let root = if let Some(parent) = event.parent_request {
+                                    *roots.get(&parent).unwrap_or_else(|| {
+                                        panic!("{label}: missing parent {parent}")
+                                    })
+                                } else {
+                                    event.request
+                                };
+                                roots.insert(event.request, root);
+                                let station = event.station;
+                                match event.kind {
+                                    TraceKind::Arrival => {
+                                        assert!(
+                                            active_visits[station].insert(event.request),
+                                            "{label}: duplicate station arrival"
+                                        );
+                                        if event.parent_request.is_none() {
+                                            assert!(
+                                                active_roots.insert(root),
+                                                "{label}: duplicate ingress"
+                                            );
+                                        }
+                                    }
+                                    TraceKind::Enqueue => {
+                                        assert!(
+                                            queued[station].insert(event.request),
+                                            "{label}: duplicate enqueue"
+                                        );
+                                    }
+                                    TraceKind::ServiceStart => {
+                                        assert!(
+                                            active_visits[station].contains(&event.request),
+                                            "{label}: worker serves an absent visit"
+                                        );
+                                        queued[station].remove(&event.request);
+                                        assert!(
+                                            serving[station].insert(event.request),
+                                            "{label}: visit already owns a worker"
+                                        );
+                                    }
+                                    TraceKind::ServiceEnd => {
+                                        assert!(
+                                            active_visits[station].remove(&event.request),
+                                            "{label}: completion without active visit"
+                                        );
+                                        if !report.stations[station].pass_through {
+                                            assert!(
+                                                serving[station].remove(&event.request),
+                                                "{label}: completion without worker ownership"
+                                            );
+                                        }
+                                    }
+                                    TraceKind::Retry | TraceKind::Rejection => {
+                                        if event.counts_as_station_rejection != Some(false) {
+                                            assert!(
+                                                active_visits[station].remove(&event.request),
+                                                "{label}: failure without an active visit"
+                                            );
+                                            queued[station].remove(&event.request);
+                                            serving[station].remove(&event.request);
+                                        }
+                                        if event.kind == TraceKind::Rejection {
+                                            assert!(
+                                                active_roots.remove(&root),
+                                                "{label}: duplicate terminal failure"
+                                            );
+                                        }
+                                    }
+                                    TraceKind::JourneyEnd => {
+                                        assert!(
+                                            active_roots.remove(&root),
+                                            "{label}: duplicate journey completion"
+                                        );
+                                    }
+                                    TraceKind::Route => {}
+                                }
+                                assert_eq!(
+                                    event.queue_depth,
+                                    queued[station].len() as u64,
+                                    "{label}: queue snapshot at {}",
+                                    event.sequence
+                                );
+                                assert_eq!(
+                                    event.busy_servers,
+                                    serving[station].len() as u32,
+                                    "{label}: worker snapshot at {}",
+                                    event.sequence
+                                );
+                                assert!(
+                                    serving[station].len()
+                                        <= report.stations[station].servers as usize,
+                                    "{label}: overbooked workers"
+                                );
+                            }
+                            assert_eq!(
+                                active_roots.len() as u64,
+                                report.network.in_system,
+                                "{label}: independent logical inventory"
+                            );
+                            for (i, station) in report.stations.iter().enumerate() {
+                                assert_eq!(
+                                    active_visits[i].len() as u64,
+                                    station.in_system,
+                                    "{label}: independent component inventory"
+                                );
+                                let causes = &station.rejection_counts;
+                                assert_eq!(
+                                    causes.queue_full
+                                        + causes.queue_timeout
+                                        + causes.unavailable
+                                        + causes.deadline
+                                        + causes.circuit_open,
+                                    station.rejected,
+                                    "{label}: failed attempts"
+                                );
+                                assert!(
+                                    station.busy_ms <= station.capacity_ms,
+                                    "{label}: occupied time exceeds capacity"
+                                );
+                            }
+                            let mut capped = model;
+                            capped.run.max_trace_events = 1;
+                            let capped = NetworkEngine::new(capped).unwrap().run();
+                            assert_eq!(
+                                capped.network, report.network,
+                                "{label}: trace retention affects journey totals"
+                            );
+                            assert_eq!(
+                                capped.stations, report.stations,
+                                "{label}: trace retention affects component evidence"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
