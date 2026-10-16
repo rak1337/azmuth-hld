@@ -1,3 +1,4 @@
+import { CircuitEvidence } from './CircuitEvidence';
 import { ReplicationEvidence } from './ReplicationEvidence';
 import { ShardEvidence } from './ShardEvidence';
 import { workloadFailures } from './workloadFailures';
@@ -46,7 +47,7 @@ function SweepEvidence({ report, graph, factor }: { report: SimulationReport; gr
     {report.workloads?.length ? <ul aria-label={`Workload outcomes at ${factor}×`}>{report.workloads.map(workload => <li key={workload.id}><strong>{workload.id}</strong>: {workload.completed} completed, {workload.rejected} rejected, {workload.in_system} active of {workload.ingress_arrivals} entered. {workloadFailures(workload)}. {workload.retries_scheduled ?? "Unavailable"} retries scheduled; {workload.failovers ?? "Unavailable"} failovers. p95 {workload.end_to_end_latency.status === 'available' ? `${workload.end_to_end_latency.p95_ms} ms` : 'unavailable'}.</li>)}</ul> : null}
     {queues.length ? <ul aria-label={`Component queues at ${factor}×`}>{queues.map(({ series,peak }) => <li key={series.station_id}>{label(series.station_id)}: peak waiting queue {peak}. {report.stations.find(station => station.station_id === series.station_id)?.rejected ?? 0} rejected arrivals.</li>)}</ul> : <p>{report.series.length ? "No component waiting queue was observed." : "Component queue observations are unavailable."}</p>}
     {wires.length ? <ul aria-label={`Wire queues at ${factor}×`}>{wires.map(link => <li key={`${link.from}:${link.to}`}>{label(link.from)} → {label(link.to)}: {link.waiting} waiting for bandwidth at the observation boundary. More component workers cannot increase this wire’s configured bandwidth.</li>)}</ul> : <p>{report.links === undefined ? "Wire queue observations are unavailable." : "No wire bandwidth queue remained at the observation boundary."}</p>}
-    <ReplicationEvidence report={report} /><ShardEvidence report={report} />
+    <CircuitEvidence report={report} /><ReplicationEvidence report={report} /><ShardEvidence report={report} />
     <small>Showing up to five largest component queue peaks and five wire queues. Queue peaks cover the observed run; wire waiting is a snapshot at its end. These are different measurements, not a single pressure score.</small>
   </details>;
 }

@@ -30,6 +30,13 @@
         }
       ]
     },
+    "circuit_probe": {
+      "description": "True when this reported call was admitted as the circuit recovery probe.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "counts_as_station_rejection": {
       "description": "False for a transit deadline: the emitting station had already completed its visit.",
       "type": [
@@ -228,6 +235,11 @@
           "description": "End-to-end budget expired and active processing was cancelled.",
           "type": "string",
           "const": "deadline"
+        },
+        {
+          "description": "Caller circuit refused to issue a dependency call.",
+          "type": "string",
+          "const": "circuit_open"
         },
         {
           "description": "The dependency was in a declared outage interval.",

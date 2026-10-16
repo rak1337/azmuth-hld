@@ -28,6 +28,10 @@ export interface Workload {
    */
   cache_rules?: CacheRule[];
   /**
+   * Circuit guards on declared dependency stages; shared by matching caller boundaries.
+   */
+  circuit_breakers?: CircuitBreakerRule[];
+  /**
    * End-to-end budget from ingress arrival; expiration cancels the active visit.
    */
   deadline_ms?: number | null;
@@ -109,6 +113,26 @@ export interface CacheRule {
   hit_return_to?: string | null;
   /**
    * CDN or application cache on the workload path before its destination.
+   */
+  node_id: string;
+}
+/**
+ * Consecutive-failure circuit guard at a caller/dependency boundary.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "CircuitBreakerRule".
+ */
+export interface CircuitBreakerRule {
+  /**
+   * Positive cooldown before a single recovery probe, in milliseconds.
+   */
+  cooldown_ms: number;
+  /**
+   * Consecutive failed attempts required to open, from one to one thousand.
+   */
+  failure_threshold: number;
+  /**
+   * Dependency stage on the path or a configured backup.
    */
   node_id: string;
 }

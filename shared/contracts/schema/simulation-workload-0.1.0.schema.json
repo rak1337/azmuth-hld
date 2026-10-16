@@ -17,6 +17,13 @@
         "$ref": "#/$defs/CacheRule"
       }
     },
+    "circuit_breakers": {
+      "description": "Circuit guards on declared dependency stages; shared by matching caller boundaries.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CircuitBreakerRule"
+      }
+    },
     "deadline_ms": {
       "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
       "type": [
@@ -165,6 +172,35 @@
       "required": [
         "node_id",
         "hit_permille"
+      ]
+    },
+    "CircuitBreakerRule": {
+      "description": "Consecutive-failure circuit guard at a caller/dependency boundary.",
+      "type": "object",
+      "properties": {
+        "cooldown_ms": {
+          "description": "Positive cooldown before a single recovery probe, in milliseconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "failure_threshold": {
+          "description": "Consecutive failed attempts required to open, from one to one thousand.",
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "node_id": {
+          "description": "Dependency stage on the path or a configured backup.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "failure_threshold",
+        "cooldown_ms"
       ]
     },
     "DependencyOutage": {

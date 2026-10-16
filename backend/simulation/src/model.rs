@@ -117,6 +117,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Circuit guards on declared dependency stages; shared by matching caller boundaries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circuit_breakers: Vec<CircuitBreakerRule>,
     /// Healthy wired alternatives considered when a declared dependency is unavailable at departure.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failover: Vec<FailoverRule>,
@@ -216,6 +219,18 @@ pub struct ReplicationRule {
     pub replica: String,
     /// Fixed visibility delay after a write commits, in milliseconds.
     pub lag_ms: u64,
+}
+
+/// Consecutive-failure circuit guard at a caller/dependency boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CircuitBreakerRule {
+    /// Dependency stage on the path or a configured backup.
+    pub node_id: String,
+    /// Consecutive failed attempts required to open, from one to one thousand.
+    pub failure_threshold: u16,
+    /// Positive cooldown before a single recovery probe, in milliseconds.
+    pub cooldown_ms: u64,
 }
 
 /// A same-kind backup for one unique dependency position.
@@ -596,6 +611,7 @@ impl Network {
     pub fn audited(&self) -> Result<(), String> {
         let mut names = BTreeSet::new();
         let mut wire_specs = BTreeMap::new();
+        let mut circuit_specs = BTreeMap::new();
         if self.run.workloads.len() > MAX_INGRESS {
             return Err("too many workloads".into());
         }
@@ -795,6 +811,49 @@ impl Network {
                     })
                 {
                     return Err("failover backup needs real caller and continuation wires".into());
+                }
+            }
+            if workload.circuit_breakers.len() > 32 {
+                return Err("too many circuit breaker rules".into());
+            }
+            let mut guarded = BTreeSet::new();
+            for rule in &workload.circuit_breakers {
+                if !guarded.insert(&rule.node_id)
+                    || !(workload.path.iter().skip(1).any(|id| id == &rule.node_id)
+                        || workload
+                            .failover
+                            .iter()
+                            .any(|item| item.backup == rule.node_id))
+                    || rule.failure_threshold == 0
+                    || rule.failure_threshold > 1000
+                    || rule.cooldown_ms == 0
+                    || rule.cooldown_ms > 86_400_000
+                {
+                    return Err("circuit requires a dependency, threshold 1 to 1000 and cooldown 1 to 86400000 ms".into());
+                }
+                for (from, to) in workload
+                    .permitted_hops()
+                    .iter()
+                    .filter(|(_, to)| to == &rule.node_id)
+                {
+                    let source = self.index_of(from).ok_or("unknown circuit caller")?;
+                    let target = self.index_of(to).ok_or("unknown circuit target")?;
+                    if self.stations[target].is_pass_through() {
+                        return Err("circuit dependency must perform service rather than pass traffic through".into());
+                    }
+                    if !self.stations[source].successors.contains(&target) {
+                        continue;
+                    }
+                    if let Some(previous) = circuit_specs
+                        .insert((source, target), (rule.failure_threshold, rule.cooldown_ms))
+                    {
+                        if previous != (rule.failure_threshold, rule.cooldown_ms) {
+                            return Err(
+                                "workloads sharing a circuit boundary must agree on its policy"
+                                    .into(),
+                            );
+                        }
+                    }
                 }
             }
             if workload.traffic_windows.len() > 32 {

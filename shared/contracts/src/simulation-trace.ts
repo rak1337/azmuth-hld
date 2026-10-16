@@ -13,7 +13,7 @@ export type CacheOutcome = "hit" | "bypass" | "miss";
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "RejectionReason".
  */
-export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "unavailable";
+export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "circuit_open" | "unavailable";
 /**
  * What a trace event records.
  *
@@ -46,6 +46,10 @@ export interface TraceEvent {
    * Cache outcome, present only after a declared lookup was executed.
    */
   cache_outcome?: CacheOutcome | null;
+  /**
+   * True when this reported call was admitted as the circuit recovery probe.
+   */
+  circuit_probe?: boolean | null;
   /**
    * False for a transit deadline: the emitting station had already completed its visit.
    */

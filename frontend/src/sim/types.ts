@@ -237,7 +237,7 @@ export type TraceKind =
   | "journey_end";
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from">;
+export type TraceEvent = Omit<Required<EngineTraceEvent>, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from" | "circuit_probe"> & Pick<EngineTraceEvent, "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from" | "circuit_probe">;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {
@@ -254,6 +254,7 @@ export interface SimulationReport {
   readonly model: SimulationModel;
   readonly stations: readonly StationMetrics[];
   readonly network: NetworkMetrics;
+  readonly circuits?: readonly import("@azmuth-hld/contracts").CircuitMetrics[];
   readonly replication?: readonly import("@azmuth-hld/contracts").ReplicationMetrics[];
   readonly shards?: readonly import("@azmuth-hld/contracts").ShardMetrics[];
   readonly links?: readonly import("@azmuth-hld/contracts").LinkMetrics[];

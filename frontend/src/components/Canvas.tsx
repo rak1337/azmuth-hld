@@ -99,11 +99,9 @@ export interface CanvasTraffic {
   /** Station whose inside is open, so the overlay can dim everything else. */
   readonly selectedStationId: string | null;
   readonly reducedMotion: boolean;
-  /** Whether waiting is drawn as chip stacks. */
+  /** Whether cumulative wire traffic receives additional emphasis. */
   readonly pressure: boolean;
   readonly flowReplay?: boolean;
-  /** The previous run's waiting count per station, or `null` when there is no baseline. */
-  readonly ghost: ReadonlyMap<string, number> | null;
   /** Stations on the followed request's path, or `null` when nothing is followed. */
   readonly pathStationIds: ReadonlySet<string> | null;
   readonly followedRequest: number | null;
@@ -1310,7 +1308,6 @@ export function Canvas({
             reducedMotion={traffic.reducedMotion}
             selectedStationId={traffic.selectedStationId}
             pressure={traffic.pressure}
-            ghost={traffic.ghost}
             pathStationIds={traffic.pathStationIds}
             followedRequest={traffic.followedRequest}
             followStationId={traffic.followStationId}

@@ -53,6 +53,9 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// True when this reported call was admitted as the circuit recovery probe.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub circuit_probe: Option<bool>,
     /// Original unavailable dependency replaced by the actual route destination.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failover_from: Option<String>,
@@ -164,6 +167,10 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    circuit_caller: Option<usize>,
+    circuit_epoch: Option<u64>,
+    circuit_token: Option<u64>,
+    recovery_probe: bool,
     failover_from: Option<usize>,
     retries: u8,
     retry_plan: Option<(u64, u64)>,
@@ -221,6 +228,8 @@ pub enum RejectionReason {
     QueueTimeout,
     /// End-to-end budget expired and active processing was cancelled.
     Deadline,
+    /// Caller circuit refused to issue a dependency call.
+    CircuitOpen,
     /// The dependency was in a declared outage interval.
     Unavailable,
 }
@@ -229,6 +238,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    RetryArrival {
+        station: usize,
+        request: u64,
+    },
     Deadline {
         root: u64,
     },
@@ -400,6 +413,9 @@ impl NetworkMetrics {
 /// Terminal rejection causes accumulated independently of retained trace.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// Calls skipped by open or occupied half-open circuits.
+    #[serde(default)]
+    pub circuit_open: u64,
     /// End-to-end deadline failures.
     #[serde(default)]
     pub deadline: u64,
@@ -413,9 +429,11 @@ impl RejectionCounts {
             && self.queue_timeout == 0
             && self.unavailable == 0
             && self.deadline == 0
+            && self.circuit_open == 0
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::CircuitOpen => self.circuit_open += 1,
             RejectionReason::Deadline => self.deadline += 1,
             RejectionReason::QueueFull => self.queue_full += 1,
             RejectionReason::QueueTimeout => self.queue_timeout += 1,
@@ -547,6 +565,9 @@ pub struct SimulationReport {
     /// Actual logical replication and replica-read observations.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub replication: Vec<ReplicationMetrics>,
+    /// Caller-boundary state sampled at the observation boundary.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub circuits: Vec<crate::CircuitMetrics>,
     /// Named workload journey totals, including events dropped from the replay trace.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub workloads: Vec<WorkloadMetrics>,
@@ -596,6 +617,7 @@ impl NetworkSnapshot {
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
+    circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,
     replication: BTreeMap<(usize, usize), u64>,
     versions: BTreeMap<usize, u64>,
     replica_versions: BTreeMap<usize, u64>,
@@ -753,6 +775,7 @@ impl NetworkEngine {
             })
             .collect();
         let mut engine = Self {
+            circuits: BTreeMap::new(),
             replication,
             versions: BTreeMap::new(),
             replica_versions: BTreeMap::new(),
@@ -826,6 +849,10 @@ impl NetworkEngine {
         let request = self.state.len() as u64;
         let root = parent_request.map_or(request, |parent| self.state[parent as usize].root);
         self.state.push(RequestState {
+            circuit_caller: None,
+            circuit_epoch: None,
+            circuit_token: None,
+            recovery_probe: false,
             failover_from: None,
             retries: 0,
             retry_plan: None,
@@ -1059,6 +1086,16 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            circuit_probe: if matches!(kind, TraceKind::Route | TraceKind::Arrival)
+                && (self.state[request as usize].recovery_probe
+                    || self.state[request as usize]
+                        .circuit_token
+                        .is_some_and(|token| self.state[token as usize].recovery_probe))
+            {
+                Some(true)
+            } else {
+                None
+            },
             failover_from: if kind == TraceKind::Route {
                 self.state[request as usize]
                     .failover_from
@@ -1197,6 +1234,26 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::RetryArrival { station, request } => {
+                if self.state[self.state[request as usize].root as usize].terminal {
+                    return;
+                }
+                let caller = self.state[request as usize].circuit_caller;
+                let index = self.state[request as usize].workload.unwrap();
+                if caller
+                    .is_some_and(|caller| !self.circuit_allows(caller, station, request, index))
+                {
+                    let parent = self.state[request as usize].parent_request.unwrap();
+                    self.reject_request(
+                        station,
+                        parent,
+                        self.bucket_of(self.now.millis()),
+                        RejectionReason::CircuitOpen,
+                    );
+                } else {
+                    self.handle_arrival(station, request);
+                }
+            }
             Scheduled::Deadline { root } => self.expire_journey(root),
             Scheduled::QueueTimeout { station, request } => {
                 if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
@@ -1258,6 +1315,17 @@ impl NetworkEngine {
     fn expire_journey(&mut self, root: u64) {
         if self.state[root as usize].terminal {
             return;
+        }
+        for circuit in self.circuits.values_mut() {
+            if let Some(token) = circuit.probe {
+                if self.state[token as usize].root == root {
+                    circuit.failure(
+                        self.now.millis(),
+                        token,
+                        self.state[token as usize].circuit_epoch.unwrap(),
+                    );
+                }
+            }
         }
         let request = self.state[root as usize].current_visit;
         let Some(station) = self.state[request as usize].station else {
@@ -1407,6 +1475,14 @@ impl NetworkEngine {
         if self.state[root as usize].terminal {
             return;
         }
+        if matches!(
+            reason,
+            RejectionReason::QueueFull
+                | RejectionReason::QueueTimeout
+                | RejectionReason::Unavailable
+        ) {
+            self.circuit_result(station, request, false);
+        }
         let station_rejection = !self.state[request as usize].visit_completed;
         self.state[request as usize].rejection_accounted = station_rejection;
         self.state[request as usize].rejection_reason = Some(reason);
@@ -1420,8 +1496,12 @@ impl NetworkEngine {
         let retry = workload
             .and_then(|index| self.model.run.workloads[index].retry.as_ref())
             .filter(|policy| {
-                reason != RejectionReason::Deadline
-                    && self.state[root as usize].retries < policy.max_retries
+                matches!(
+                    reason,
+                    RejectionReason::QueueFull
+                        | RejectionReason::QueueTimeout
+                        | RejectionReason::Unavailable
+                ) && self.state[root as usize].retries < policy.max_retries
             })
             .cloned();
         if let Some(policy) = retry {
@@ -1440,12 +1520,14 @@ impl NetworkEngine {
                 Some(request),
             );
             self.state[next as usize].workload = workload;
+            self.state[next as usize].circuit_caller = state.circuit_caller;
+            self.state[next as usize].circuit_token = Some(next);
             self.state[request as usize].visit_completed = true;
             self.state[request as usize].retry_plan = Some((due, next));
             self.workload_accounting[workload.unwrap()].retries_scheduled += 1;
             self.schedule(
                 due,
-                Scheduled::Arrival {
+                Scheduled::RetryArrival {
                     station,
                     request: next,
                 },
@@ -1555,6 +1637,7 @@ impl NetworkEngine {
             *bucket = bucket.saturating_add(1);
         }
         self.latency_samples[station].push(station_latency);
+        self.circuit_result(station, request, true);
         self.observe_storage(station, request);
         if let Some(index) = self
             .state
@@ -1707,6 +1790,18 @@ impl NetworkEngine {
                 }
             }
         }
+        if let Some(index) = workload {
+            if !self.circuit_allows(station, successor, request, index) {
+                self.reject_request(
+                    station,
+                    request,
+                    self.bucket_of(self.now.millis()),
+                    RejectionReason::CircuitOpen,
+                );
+                self.dispatch(station);
+                return;
+            }
+        }
         let local = workload.and_then(|index| {
             self.model.run.workloads[index]
                 .link_delays
@@ -1763,6 +1858,8 @@ impl NetworkEngine {
         let next_request =
             self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
         self.state[next_request as usize].workload = workload;
+        self.state[next_request as usize].circuit_caller = Some(station);
+        self.state[next_request as usize].circuit_token = Some(request);
         self.state[request as usize].routed_child = Some(next_request);
         self.schedule(
             due,
@@ -1771,6 +1868,56 @@ impl NetworkEngine {
                 request: next_request,
             },
         );
+    }
+
+    fn circuit_allows(&mut self, caller: usize, target: usize, token: u64, index: usize) -> bool {
+        let Some(policy) = self.model.run.workloads[index]
+            .circuit_breakers
+            .iter()
+            .find(|rule| rule.node_id == self.model.stations[target].id)
+        else {
+            return true;
+        };
+        let circuit = self.circuits.entry((caller, target)).or_insert_with(|| {
+            crate::circuit::Breaker::new(policy.failure_threshold, policy.cooldown_ms)
+        });
+        let allowed = circuit.allows(self.now.millis(), token);
+        if allowed {
+            self.state[token as usize].circuit_epoch = Some(circuit.epoch());
+        }
+        if allowed && circuit.probe == Some(token) {
+            self.state[token as usize].recovery_probe = true;
+        }
+        allowed
+    }
+    fn circuit_result(&mut self, target: usize, request: u64, success: bool) {
+        let state = self.state[request as usize];
+        let Some(index) = state.workload else {
+            return;
+        };
+        if !self.model.run.workloads[index]
+            .circuit_breakers
+            .iter()
+            .any(|rule| rule.node_id == self.model.stations[target].id)
+        {
+            return;
+        }
+        if let Some(circuit) = state
+            .circuit_caller
+            .and_then(|caller| self.circuits.get_mut(&(caller, target)))
+        {
+            if success {
+                let token = state.circuit_token.unwrap_or(request);
+                if let Some(epoch) = self.state[token as usize].circuit_epoch {
+                    circuit.success(token, epoch);
+                }
+            } else {
+                let token = state.circuit_token.unwrap_or(request);
+                if let Some(epoch) = self.state[token as usize].circuit_epoch {
+                    circuit.failure(self.now.millis(), token, epoch);
+                }
+            }
+        }
     }
 
     fn observe_storage(&mut self, station: usize, request: u64) {
@@ -2036,6 +2183,17 @@ impl NetworkEngine {
             network,
             links: self.link_metrics(covered_ms),
             shards: self.shard_metrics(covered_ms),
+            circuits: self
+                .circuits
+                .iter()
+                .map(|(&(caller, dependency), state)| {
+                    state.metrics(
+                        covered_ms,
+                        self.model.stations[caller].id.clone(),
+                        self.model.stations[dependency].id.clone(),
+                    )
+                })
+                .collect(),
             replication: self
                 .replication
                 .iter()

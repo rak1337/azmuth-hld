@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Graph, Workload } from '@azmuth-hld/contracts';
-import { validFailover, workloadHops, withOperation } from './workloadWiring';
+import { validFailover, workloadHops, withOperation,updateSharedBreakers,joinSharedBreakers } from './workloadWiring';
 import { saveWorkloadProfile, readProfiles, applyProfile } from './workloadProfileStorage';
 import { defaultRunSettings } from './runInputs';
 const graph={ nodes:['caller','primary','backup','response'].map(id => ({ id,kind:'service' })),edges:[['caller','primary'],['caller','backup'],['primary','response'],['backup','response']].map(([source,target]) => ({ source,target })) } as Graph;
@@ -21,4 +21,18 @@ it('clears incompatible database failover and its obsolete settings when changin
   expect(next.failover).toEqual([]);
   expect(next.link_delays).toEqual([]);
   expect(next.outages).toEqual([]);
+});
+
+it('synchronizes shared circuit boundaries without changing independent callers or opt-outs', () => {
+  const extended={ ...graph,nodes:[...graph.nodes,{ id:'other',kind:'service' as const }],edges:[...graph.edges,{ source:'other',target:'primary' }] } as Graph;
+  const guarded={ ...workload,circuit_breakers:[{ node_id:'primary',failure_threshold:2,cooldown_ms:10 }] };
+  const same={ ...guarded,id:'Same' };
+  const independent={ ...guarded,id:'Other',path:['other','primary'] };
+  const optout={ ...workload,id:'Optout' };
+  const next=updateSharedBreakers(extended,[guarded,same,independent,optout],guarded.id,[{ node_id:'primary',failure_threshold:5,cooldown_ms:30 }]);
+  expect(next[1]?.circuit_breakers?.[0]?.failure_threshold).toBe(5);
+  expect(next[2]?.circuit_breakers?.[0]?.failure_threshold).toBe(2);
+  expect(next[3]?.circuit_breakers).toBeUndefined();
+  expect(guarded.circuit_breakers[0]?.failure_threshold).toBe(2);
+  expect(joinSharedBreakers(extended,[next[0]!],same).circuit_breakers?.[0]?.failure_threshold).toBe(5);
 });

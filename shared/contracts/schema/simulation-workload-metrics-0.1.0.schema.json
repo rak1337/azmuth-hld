@@ -134,6 +134,13 @@
       "description": "Terminal rejection causes accumulated independently of retained trace.",
       "type": "object",
       "properties": {
+        "circuit_open": {
+          "description": "Calls skipped by open or occupied half-open circuits.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "deadline": {
           "description": "End-to-end deadline failures.",
           "type": "integer",

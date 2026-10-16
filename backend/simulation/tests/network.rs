@@ -1300,6 +1300,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            circuit_breakers: vec![],
             failover: vec![],
             retry: None,
             deadline_ms: None,
@@ -1320,6 +1321,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            circuit_breakers: vec![],
             failover: vec![],
             retry: None,
             deadline_ms: None,
@@ -1428,6 +1430,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            circuit_breakers: vec![],
             failover: vec![],
             retry: None,
             deadline_ms: None,
@@ -1462,6 +1465,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -1549,6 +1553,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            circuit_breakers: vec![],
             failover: vec![],
             retry: None,
             deadline_ms: None,
@@ -1594,6 +1599,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            circuit_breakers: vec![],
             failover: vec![],
             retry: None,
             deadline_ms: None,
@@ -1687,6 +1693,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -1757,6 +1764,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -1861,6 +1869,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -1957,6 +1966,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2018,6 +2028,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2067,6 +2078,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2147,6 +2159,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2286,6 +2299,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2393,6 +2407,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.duration_ms = 25;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: None,
@@ -2500,6 +2515,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     let short = Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: Some(3),
@@ -2564,6 +2580,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: None,
         deadline_ms: Some(5),
@@ -2632,6 +2649,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
     inputs.duration_ms = 40;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![],
         retry: Some(RetryPolicy {
             max_retries: 2,
@@ -2763,6 +2781,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
     inputs.duration_ms = 50;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        circuit_breakers: vec![],
         failover: vec![FailoverRule {
             primary: "primary".into(),
             backup: "backup".into(),
@@ -2851,4 +2870,146 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         .successors
         .retain(|&index| index != backup);
     assert!(NetworkEngine::new(unwired).is_err());
+}
+
+#[test]
+fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
+    use azmuth_hld_simulation::{CircuitBreakerRule, CircuitPhase, DependencyOutage, Workload};
+    let nodes = vec![
+        node("caller", NodeKind::Service, Default::default()),
+        node("dependency", NodeKind::Service, Default::default()),
+    ];
+    let edges = vec![edge("caller", Relationship::Calls, "dependency")];
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 40;
+    inputs.service_ms = vec![(NodeKind::Service, 1)];
+    inputs.workloads = vec![Workload {
+        circuit_breakers: vec![CircuitBreakerRule {
+            node_id: "dependency".into(),
+            failure_threshold: 2,
+            cooldown_ms: 10,
+        }],
+        failover: vec![],
+        retry: None,
+        deadline_ms: None,
+        sharded: false,
+        read_consistency: Default::default(),
+        replication: vec![],
+        partition_key_space: None,
+        partition_key: None,
+        operation: Default::default(),
+        queue_timeout_ms: None,
+        id: "guarded".into(),
+        path: vec!["caller".into(), "dependency".into()],
+        arrival_interval_ms: 2,
+        duration_ms: 20,
+        traffic_windows: vec![],
+        cache_rules: vec![],
+        outages: vec![DependencyOutage {
+            node_id: "dependency".into(),
+            start_ms: 0,
+            end_ms: 10,
+        }],
+        link_delays: vec![],
+    }];
+    let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!((report.network.completed, report.network.rejected), (4, 6));
+    assert!(report.network.conservation_holds());
+    assert_eq!(
+        (
+            report.circuits[0].blocked_calls,
+            report.circuits[0].probe_calls
+        ),
+        (4, 1)
+    );
+    assert_eq!(report.circuits[0].phase, CircuitPhase::Closed);
+    assert_eq!(report.workloads[0].rejection_counts.circuit_open, 4);
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "caller")
+            .unwrap()
+            .rejected,
+        0
+    );
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "dependency")
+            .unwrap()
+            .arrivals,
+        6
+    );
+    assert_eq!(
+        report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::Route && event.circuit_probe == Some(true))
+            .count(),
+        1
+    );
+    let mut probe_inputs = model.run.clone();
+    probe_inputs.duration_ms = 80;
+    probe_inputs.service_ms = vec![(NodeKind::Service, 20)];
+    probe_inputs.workloads[0].circuit_breakers[0].failure_threshold = 1;
+    probe_inputs.workloads[0].circuit_breakers[0].cooldown_ms = 5;
+    probe_inputs.workloads[0].arrival_interval_ms = 10;
+    probe_inputs.workloads[0].duration_ms = 11;
+    probe_inputs.workloads[0].deadline_ms = Some(5);
+    probe_inputs.workloads[0].outages[0].end_ms = 6;
+    let mut long = probe_inputs.workloads[0].clone();
+    long.id = "long".into();
+    long.arrival_interval_ms = 20;
+    long.duration_ms = 21;
+    long.deadline_ms = Some(50);
+    probe_inputs.workloads.push(long);
+    let probe_model = from_graph(
+        graph(
+            vec![
+                node("caller", NodeKind::External, Default::default()),
+                node("dependency", NodeKind::Service, Default::default()),
+            ],
+            vec![edge("caller", Relationship::Calls, "dependency")],
+        ),
+        probe_inputs,
+    )
+    .unwrap();
+    let recovered = NetworkEngine::new(probe_model).unwrap().run();
+    assert_eq!(
+        (recovered.network.completed, recovered.network.rejected),
+        (1, 3)
+    );
+    assert_eq!(recovered.circuits[0].probe_calls, 2);
+    assert!(!recovered.circuits[0].probe_in_flight);
+    assert_eq!(recovered.circuits[0].phase, CircuitPhase::Closed);
+    assert_eq!(
+        recovered
+            .stations
+            .iter()
+            .find(|station| station.station_id == "dependency")
+            .unwrap()
+            .busy_ms,
+        25
+    );
+    let mut pending = model.clone();
+    pending.run.workloads[0].circuit_breakers[0].failure_threshold = 1;
+    pending.run.workloads[0].circuit_breakers[0].cooldown_ms = 5;
+    pending.run.workloads[0].retry = Some(azmuth_hld_simulation::RetryPolicy {
+        max_retries: 1,
+        backoff_ms: 10,
+    });
+    pending.run.workloads[0].duration_ms = 1;
+    pending.run.workloads[0].deadline_ms = Some(8);
+    let pending = NetworkEngine::new(pending).unwrap().run();
+    assert_eq!(pending.circuits[0].probe_calls, 0);
+    assert!(!pending.circuits[0].probe_in_flight);
+    let mut partial = model;
+    partial.run.max_trace_events = 1;
+    assert_eq!(
+        NetworkEngine::new(partial).unwrap().run().circuits,
+        report.circuits
+    );
 }

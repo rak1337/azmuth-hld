@@ -16,8 +16,39 @@ export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'opera
 export function withFailover(workload:Workload,failover:NonNullable<Workload['failover']>):Workload {
   const next={ ...workload,failover };
   const hops=workloadHops(next);
-  return { ...next,link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id)) };
+  return { ...next,circuit_breakers:workload.circuit_breakers?.filter(rule => workload.path.slice(1).includes(rule.node_id) || failover.some(item => item.backup===rule.node_id)),link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id)) };
 }
 export function withOperation(graph:Graph,workload:Workload,operation:'read' | 'write'):Workload {
   return withFailover({ ...workload,operation,retry:operation==='write' ? undefined : workload.retry,read_consistency:operation==='write' ? 'eventual' : workload.read_consistency },(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,operation },rule)));
+}
+function circuitCallers(graph:Graph,workload:Workload,node:string):Set<string> {
+  return new Set(workloadHops(workload).filter(hop => hop.to===node && graph.edges.some(edge => edge.source===hop.from && edge.target===hop.to)).map(hop => hop.from));
+}
+/** Synchronize only connected participating boundaries; opt-out and independent callers stay separate. */
+export function updateSharedBreakers(graph:Graph,workloads:readonly Workload[],id:string,rules:NonNullable<Workload['circuit_breakers']>):Workload[] {
+  let result=workloads.map(workload => workload.id===id ? { ...workload,circuit_breakers:rules } : workload);
+  const selected=result.find(workload => workload.id===id);
+  if (!selected) return result;
+  for (const rule of rules) {
+    const callers=circuitCallers(graph,selected,rule.node_id);
+    let changed=true;
+    while (changed) {
+      changed=false;
+      for (const workload of result) {
+        if (!workload.circuit_breakers?.some(item => item.node_id===rule.node_id)) continue;
+        const other=circuitCallers(graph,workload,rule.node_id);
+        if (![...other].some(caller => callers.has(caller))) continue;
+        for (const caller of other) if (!callers.has(caller)) { callers.add(caller);changed=true; }
+      }
+    }
+    result=result.map(workload => [...circuitCallers(graph,workload,rule.node_id)].some(caller => callers.has(caller)) ? { ...workload,circuit_breakers:workload.circuit_breakers?.map(item => item.node_id===rule.node_id ? { ...item,failure_threshold:rule.failure_threshold,cooldown_ms:rule.cooldown_ms } : item) } : workload);
+  }
+  return result;
+}
+export function joinSharedBreakers(graph:Graph,active:readonly Workload[],incoming:Workload):Workload {
+  return { ...incoming,circuit_breakers:incoming.circuit_breakers?.map(rule => {
+    const callers=circuitCallers(graph,incoming,rule.node_id);
+    const owner=active.find(workload => workload.circuit_breakers?.some(item => item.node_id===rule.node_id) && [...circuitCallers(graph,workload,rule.node_id)].some(caller => callers.has(caller)))?.circuit_breakers?.find(item => item.node_id===rule.node_id);
+    return owner ? { ...rule,failure_threshold:owner.failure_threshold,cooldown_ms:owner.cooldown_ms } : rule;
+  }) };
 }

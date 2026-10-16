@@ -103,6 +103,10 @@ export interface WorkloadMetrics {
  */
 export interface RejectionCounts {
   /**
+   * Calls skipped by open or occupied half-open circuits.
+   */
+  circuit_open?: number;
+  /**
    * End-to-end deadline failures.
    */
   deadline?: number;
@@ -117,6 +121,10 @@ export interface RejectionCounts {
  * via the `definition` "RejectionCounts".
  */
 export interface RejectionCounts1 {
+  /**
+   * Calls skipped by open or occupied half-open circuits.
+   */
+  circuit_open?: number;
   /**
    * End-to-end deadline failures.
    */

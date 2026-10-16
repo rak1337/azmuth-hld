@@ -4,7 +4,7 @@
  * The design asks for what-if by hand rather than by form. There is no Run button here. A drag on the
  * replica count edits the document's own configuration and the run re-simulates under the playhead; a
  * drag on the service time edits the run input and does the same. The previous run's waiting count stays
- * on the canvas as the ghost, so the change is read against its baseline rather than in isolation.
+ * in each component’s queue tooltip for comparison at the same playback instant.
  *
  * The handles are the contract's. `PERMITTED_CONFIG_KEYS` says which numeric configuration a kind
  * accepts, and the capacity response's own `kind_parameters` says whether the kind is scalable at all and
@@ -124,7 +124,7 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
               hint={
                 previousReport === null
                   ? "the document's own declaration; a change re-runs the simulation"
-                  : "the previous run stays on the canvas as the ghost under the chips"
+                  : "hover a component’s queue summary to compare the previous run at the same time"
               }
               testId={`lever-${key}`}
               onChange={(next) => {
@@ -157,10 +157,10 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
       {report === null ? null : (
         <p className="levers__baseline" data-testid="levers-baseline">
           {previousReport === null
-            ? "No run before this one, so there is no ghost to read the change against yet."
-            : `The ghost chips are the run before this one at the same instant; ${nodeId} reported ${formatPermille(
+            ? "Run again after a change to compare with this baseline."
+            : `Queue summaries compare the previous run at the same instant; ${nodeId} reported ${formatPermille(
                 report.stations.find((station) => station.station_id === nodeId)?.utilisation_permille ?? null,
-              )} then against ${formatPermille(
+              )} now against ${formatPermille(
                 previousReport.stations.find((station) => station.station_id === nodeId)?.utilisation_permille ?? null,
               )} before.`}
         </p>

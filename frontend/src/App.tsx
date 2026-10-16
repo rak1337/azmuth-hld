@@ -167,7 +167,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const simulation = useSimulation();
   const {
     frame,
-    ghostFrame,
     state: simulationState,
     selectStation,
     selectRequest,
@@ -698,25 +697,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     simulationState.shortcutsOpen,
   ]);
 
-  const ghostQueue = useMemo(() => {
-    if (ghostFrame === null) {
-      return null;
-    }
-    const queues = new Map<string, number>();
-    for (const station of ghostFrame.stations) {
-      queues.set(station.id, station.queueDepth);
-    }
-    return queues;
-  }, [ghostFrame]);
-
-
-  /**
-   * Pressure is a lens on the whole system, so it clears a station selection.
-   *
-   * A card overlay anchored over the sentence that names the constraint is precisely the clutter this
-   * redesign removes — and the chip stacks are already the station-level reading in that lens. There is
-   * nothing to lose: the selection is one click away in either of the other two lenses.
-   */
   const traffic: CanvasTraffic | null =
     frame === null
       ? null
@@ -726,7 +706,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           reducedMotion: simulation.reducedMotion,
           pressure: lens === "pressure" || lens === "levers" || lens === "flow",
           flowReplay: lens === "flow",
-          ghost: lens === "pressure" || lens === "levers" ? ghostQueue : null,
           pathStationIds: selectedRequest === null ? null : pathStationIds,
           followedRequest: selectedRequest,
           followStationId: following ? (followStop?.stationId ?? null) : null,

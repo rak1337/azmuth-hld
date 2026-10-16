@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CircuitMetrics",
+  "description": "Full-state evidence for one participating caller/dependency boundary.",
+  "type": "object",
+  "properties": {
+    "blocked_calls": {
+      "description": "Calls actually skipped by the guard.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "caller": {
+      "description": "Calling component.",
+      "type": "string"
+    },
+    "consecutive_failures": {
+      "description": "Observed consecutive failures retained by the circuit.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "dependency": {
+      "description": "Guarded dependency.",
+      "type": "string"
+    },
+    "phase": {
+      "description": "State at the observation boundary.",
+      "$ref": "#/$defs/CircuitPhase"
+    },
+    "probe_calls": {
+      "description": "Recovery probes actually admitted.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "probe_in_flight": {
+      "description": "Whether a probe still owns the half-open slot.",
+      "type": "boolean"
+    },
+    "retry_after_ms": {
+      "description": "Remaining cooldown; absent for closed or half-open circuits.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "caller",
+    "dependency",
+    "phase",
+    "consecutive_failures",
+    "blocked_calls",
+    "probe_calls",
+    "probe_in_flight"
+  ],
+  "$defs": {
+    "CircuitPhase": {
+      "description": "Circuit state at the observation boundary.",
+      "oneOf": [
+        {
+          "description": "Calls are admitted normally.",
+          "type": "string",
+          "const": "closed"
+        },
+        {
+          "description": "Calls are skipped until cooldown ends.",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "One recovery probe is allowed or already in flight.",
+          "type": "string",
+          "const": "half_open"
+        }
+      ]
+    }
+  }
+}

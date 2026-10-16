@@ -15,11 +15,7 @@
  * - **The followed request**: while one request is selected every other particle and every edge not on
  *   its path is drawn at 4%, and the followed particle is drawn with a ring, so "what happened to this
  *   one" is answerable at a glance rather than by reading a list.
- * - **Chip stacks** (Pressure): the waiting requests at each station, drawn as a stack of chips that grows.
- *   The chip count is the frame's own `queueDepth` field, which is the trace's `queue_depth`; when more
- *   requests wait than the stack draws, the number beside it states the count the cap left out.
- * - **The ghost** (Levers): the previous run's waiting count at the same instant, drawn as outlined chips
- *   behind the current stack, so a change is read against its baseline rather than in isolation.
+ * - **Queue pressure** is shown in the component cards, within their bounds.
  * - **Edge traffic**: the width and colour of each edge band come from the number of `route` events the
  *   trace reports crossing it up to the position. The figure is printed as a number on the edge too,
  *   because motion and width are never the only cue.
@@ -71,7 +67,6 @@ export const CANVAS_PALETTE_KEYS = Object.keys(PALETTE_TOKENS) as readonly (keyo
 export const FADED_ALPHA = 0.04;
 
 /** Most chips one station's stack draws. The reported count is printed beside it whatever the cap. */
-export const MAX_DRAWN_CHIPS = 14;
 
 /** Keeps the last palette on screen if a token lookup is ever incomplete, rather than crashing a frame. */
 let lastGoodPalette: CanvasPalette | null = null;
@@ -121,10 +116,8 @@ export interface TrafficCanvasProps {
   readonly hostRef: RefObject<HTMLElement | null>;
   readonly reducedMotion: boolean;
   readonly selectedStationId: string | null;
-  /** Whether to draw waiting as chip stacks. */
+  /** Whether cumulative wire traffic receives additional emphasis. */
   readonly pressure: boolean;
-  /** Whether to draw the previous run's waiting behind them. */
-  readonly ghost: ReadonlyMap<string, number> | null;
   /** Stations on the followed request's path, or `null` when nothing is followed. */
   readonly pathStationIds: ReadonlySet<string> | null;
   /** The request being followed, so its own particle is drawn last and ringed. */
@@ -287,7 +280,6 @@ export function TrafficCanvas({
   reducedMotion,
   selectedStationId,
   pressure,
-  ghost,
   pathStationIds,
   followedRequest,
   followStationId,
@@ -415,54 +407,8 @@ export function TrafficCanvas({
         );
       }
 
-      // Chip stacks: the waiting requests each station reports, as a physical jam. Nothing here is
-      // animated: the stack is the frame's own queue depth, and the ghost is the previous run's.
-      if (pressure && ghost !== null) {
-        context.globalAlpha = 0.5;
-        context.strokeStyle = current.borderStrong;
-        context.lineWidth = 1;
-        for (const station of frame.stations) {
-          const place = layout[station.id];
-          const waiting = ghost.get(station.id) ?? 0;
-          if (place === undefined || waiting === 0) {
-            continue;
-          }
-          // Screen coordinates, like every other mark on this surface: the chips sit on the card's own
-          // top-right corner whatever the pan and zoom are.
-          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
-          const drawn = Math.min(waiting, MAX_DRAWN_CHIPS);
-          for (let at = 0; at < drawn; at += 1) {
-            context.strokeRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
-          }
-        }
-      }
-
-      if (pressure) {
-        context.globalAlpha = 1;
-        for (const station of frame.stations) {
-          const place = layout[station.id];
-          if (place === undefined || station.queueDepth === 0) {
-            continue;
-          }
-          const corner = screen({ x: place.x + NODE_WIDTH, y: place.y });
-          const drawn = Math.min(station.queueDepth, MAX_DRAWN_CHIPS);
-          context.fillStyle = station.band === "saturated" ? current.error : current.warn;
-          for (let at = 0; at < drawn; at += 1) {
-            context.fillRect(corner.x - 24, corner.y - 6 - at * 5 - 3, 20, 3);
-          }
-          // The count is always a number, and the ghost is always a comparison rather than the only cue.
-          context.fillStyle = current.text;
-          context.textAlign = "right";
-          context.font = `${String(Math.round(11 * scale))}px ${current.fontFamily}`;
-          const ghostDepth = ghost?.get(station.id) ?? null;
-          const comparison = ghostDepth === null || ghostDepth === station.queueDepth ? "" : ` (was ${String(ghostDepth)})`;
-          context.fillText(
-            `${String(station.queueDepth)} waiting${station.queueDepth > drawn ? ` · ${String(drawn)} drawn` : ""}${comparison}`,
-            corner.x,
-            corner.y - 14 - drawn * 5,
-          );
-        }
-      }
+      // Queue counts and pressure belong inside each card. Unbounded stacks above
+      // a card can cover a different component and misattribute its traffic.
 
       // Particles, in the deterministic order the frame derived them. The followed request is drawn last
       // so it is never buried under the traffic it is being read against.
@@ -575,8 +521,7 @@ export function TrafficCanvas({
     frame,
     followStationId,
     followedRequest,
-    ghost,
-    hopRoutes,
+      hopRoutes,
     hostRef,
     layout,
     maxCrossings,

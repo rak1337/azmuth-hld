@@ -1,3 +1,4 @@
+import { CircuitEvidence } from './CircuitEvidence';
 import { ReplicationEvidence } from './ReplicationEvidence';
 import { ShardEvidence } from './ShardEvidence';
 import { workloadFailures } from './workloadFailures';
@@ -126,7 +127,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
         <span>{report.network.end_to_end_latency.status === "available" ? `${String(report.network.end_to_end_latency.median_ms)} ms median latency` : "Latency unavailable"}</span>
         <details className="sim-run-details"><summary>Run details</summary><div>
           {report.workloads?.length ? <table aria-label="Workload results"><thead><tr><th>Workload</th><th>Entered</th><th>Done</th><th>Rejected</th><th>Active</th><th>p95</th></tr></thead><tbody>{report.workloads.map(workload => <tr key={workload.id}><th scope="row"><details className="sim-workload-facts"><summary>{workload.id}</summary><p>{workloadFailures(workload)}. {workload.retries_scheduled ?? "Unavailable"} retries scheduled; {workload.failovers ?? "Unavailable"} failovers.</p></details></th><td>{workload.ingress_arrivals}</td><td>{workload.completed}</td><td>{workload.rejected}</td><td>{workload.in_system}</td><td>{workload.end_to_end_latency.status === "available" ? `${workload.end_to_end_latency.p95_ms} ms` : "Unavailable"}</td></tr>)}</tbody></table> : null}
-          <ReplicationEvidence report={report} /><ShardEvidence report={report} /><WireRunFacts report={report} previous={previousReport} settings={settings} onSettings={setSettings} stale={state.stale} />
+          <CircuitEvidence report={report} /><ReplicationEvidence report={report} /><ShardEvidence report={report} /><WireRunFacts report={report} previous={previousReport} settings={settings} onSettings={setSettings} stale={state.stale} />
           <p>Run {runCount} · {report.network.rejected} rejected</p>
           <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated || frame.inventoryKnown === false ? "frame inventory unavailable from partial routing trace" : `${frame.inSystem} in system`}</p>
           <p>Bottleneck: {station}</p>
