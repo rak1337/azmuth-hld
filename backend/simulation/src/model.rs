@@ -36,6 +36,14 @@ pub const fn reverses_request_flow(relationship: Relationship) -> bool {
     matches!(relationship, Relationship::ConsumesFrom)
 }
 
+/// Background replication and shard placement are not application-request hops.
+pub const fn is_request_relationship(relationship: Relationship) -> bool {
+    !matches!(
+        relationship,
+        Relationship::ReplicatesTo | Relationship::ShardsTo
+    )
+}
+
 use serde::{Deserialize, Serialize};
 
 /// Declared default service time per node kind, in whole milliseconds.
@@ -639,10 +647,14 @@ impl Network {
                     || rule.lag_ms > 86_400_000
                     || self.stations[primary].kind != "database"
                     || self.stations[replica].kind != "database"
-                    || !self.stations[primary].successors.contains(&replica)
+                    || !self.routes.iter().any(|route| {
+                        route.from == primary
+                            && route.to == replica
+                            && route.relationship == "replicates_to"
+                    })
                 {
                     return Err(
-                        "replication requires two wired databases and lag within one day".into(),
+                        "replication requires a replicates_to wire between two databases and lag within one day".into(),
                     );
                 }
                 if let Some(previous) = replicas.insert(replica, (primary, rule.lag_ms)) {
@@ -1221,12 +1233,12 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         });
     }
 
-    // Deduplicate edges by ordered pair. The first edge in document order declares the route and its
+    // Deduplicate each route class by ordered pair. The first edge declares the route and its
     // behavior is carried; later edges between the same pair are counted as duplicates.
     //
     // Derive traffic direction from relationship semantics; preserve document IDs.
     let mut routes: Vec<Route> = Vec::new();
-    let mut seen_pairs: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut seen_pairs = BTreeSet::new();
     let mut duplicated = 0_usize;
     for edge in &graph.edges {
         let from =
@@ -1248,16 +1260,23 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         } else {
             (from, to)
         };
-        let pair = (stations[from].id.clone(), stations[to].id.clone());
+        let request_route = is_request_relationship(edge.relationship);
+        let pair = (
+            stations[from].id.clone(),
+            stations[to].id.clone(),
+            request_route,
+        );
         if !seen_pairs.insert(pair) {
             duplicated += 1;
             stations[from].deduplicated_edges += 1;
             continue;
         }
-        stations[from].successors.push(to);
-        stations[from].timeout_ms = edge.behavior.timeout_ms;
-        stations[from].retries = edge.behavior.retries;
-        stations[from].backoff_ms = edge.behavior.backoff_ms;
+        if request_route {
+            stations[from].successors.push(to);
+            stations[from].timeout_ms = edge.behavior.timeout_ms;
+            stations[from].retries = edge.behavior.retries;
+            stations[from].backoff_ms = edge.behavior.backoff_ms;
+        }
         routes.push(Route {
             from,
             to,
@@ -1289,7 +1308,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
 
     let ingress_derived = run.ingress.is_empty() && run.workloads.is_empty();
     let ingress: Vec<usize> = if ingress_derived {
-        // Default ingress is the nodes with no incoming traffic route. When every
+        // Default ingress excludes nodes with incoming traffic or infrastructure wires. When every
         // node has an incoming edge that set is empty, and the run is refused rather than guessed at.
         let with_incoming: BTreeSet<usize> = routes.iter().map(|route| route.to).collect();
         (0..stations.len())
@@ -1339,6 +1358,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         format!(
             "multiple edges between the same ordered pair are one route; {duplicated} edge pairing(s) were deduplicated"
         ),
+        "replicates_to and shards_to are infrastructure relationships, not application-request routes; replica visibility requires an explicit workload replication rule".to_owned(),
         "consumes_from delivers messages from the queue to the consuming worker; it does not create independent worker demand".to_owned(),
         "an `external` node is a pass-through demand source: no queueing and no service time"
             .to_owned(),

@@ -23,7 +23,7 @@
  */
 
 import type { Graph, NodeId } from "@azmuth-hld/contracts";
-import { flowEndpoints } from "./flowWiring";
+import { flowEndpoints, isRequestRelationship } from "./flowWiring";
 
 import type {
   Bucket,
@@ -465,7 +465,7 @@ function stationAt(report: SimulationReport, index: number): ModelStation | null
   return report.model.stations[index] ?? null;
 }
 
-/** Nodes with no incoming simulated traffic route, in document order. */
+/** Nodes without incoming flow or infrastructure wires, in document order. */
 export function derivedIngress(document: Graph): readonly NodeId[] {
   const incoming = new Set<NodeId>();
   for (const edge of document.edges) {
@@ -572,6 +572,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   const edges: IndexedEdge[] = [];
   for (const route of report.model.routes) {
+    if (!isRequestRelationship(route.relationship)) continue;
     edges.push({ fromIndex: route.from, toIndex: route.to, relationship: route.relationship });
   }
   for (const [index, station] of report.model.stations.entries()) {

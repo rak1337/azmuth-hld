@@ -3087,3 +3087,88 @@ fn subscription_delivers_published_messages_to_workers_without_synthetic_worker_
         ["producer"]
     );
 }
+
+#[test]
+fn infrastructure_wires_do_not_forward_application_requests_or_create_replica_demand() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+            node("host", NodeKind::VirtualMachine, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::WritesTo, "primary"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+            edge("primary", Relationship::ShardsTo, "host"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 40;
+    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 2)];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{
+        "id":"writes","operation":"write","path":["api","primary"],"arrival_interval_ms":10,"duration_ms":21,
+        "replication":[{"primary":"primary","replica":"replica","lag_ms":5}]
+    }])).unwrap();
+    let model = from_graph(document.clone(), inputs.clone()).unwrap();
+    assert!(
+        model.stations[model.index_of("primary").unwrap()]
+            .successors
+            .is_empty()
+    );
+    let report = NetworkEngine::new(model).unwrap().run();
+    assert_eq!(report.network.ingress_arrivals, 3);
+    assert_eq!(report.network.completed, 3);
+    assert_eq!(report.network.in_system, 0);
+    assert_eq!(
+        report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::JourneyEnd)
+            .map(|event| (event.station_id.as_str(), event.time_ms))
+            .collect::<Vec<_>>(),
+        [("primary", 3), ("primary", 13), ("primary", 23)]
+    );
+    for passive in ["replica", "host"] {
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == passive)
+                .unwrap()
+                .arrivals,
+            0
+        );
+        assert!(!report.trace.iter().any(|event| event.station_id == passive));
+    }
+    assert_eq!(report.replication[0].primary_version, 3);
+    assert_eq!(report.replication[0].replica_version, 3);
+    assert_eq!(report.replication[0].applied_updates, 3);
+    // Request paths cannot use background replication/placement edges as application hops.
+    let mut invalid = inputs.clone();
+    invalid.workloads[0].path.push("replica".into());
+    assert!(from_graph(document.clone(), invalid).is_err());
+    // A generic connection cannot stand in for the declared replication protocol.
+    let mut invalid = document.clone();
+    invalid.edges[1].relationship = Relationship::Calls;
+    assert!(from_graph(invalid, inputs.clone()).is_err());
+    inputs.workloads.clear();
+    let default = from_graph(document, inputs).unwrap();
+    assert_eq!(
+        default
+            .ingress
+            .iter()
+            .map(|&i| default.stations[i].id.as_str())
+            .collect::<Vec<_>>(),
+        ["api"]
+    );
+    let default = NetworkEngine::new(default).unwrap().run();
+    assert!(default.replication.is_empty());
+    assert!(
+        default
+            .stations
+            .iter()
+            .filter(|station| ["replica", "host"].contains(&station.station_id.as_str()))
+            .all(|station| station.arrivals == 0)
+    );
+}

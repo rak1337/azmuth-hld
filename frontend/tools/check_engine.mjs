@@ -17,7 +17,9 @@ const failoverGraph={ ...graph,nodes:[...graph.nodes,{ ...graph.nodes.find(node 
 const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
 const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','worker'].includes(node.id)).map(node => ({ ...node,configuration:{ ...node.configuration,...(node.id==='api' ? { replicas:1 } : node.id==='worker' ? { concurrency:1 } : {}) } })),edges:graph.edges.filter(edge => ['publishes_to','consumes_from'].includes(edge.relationship)) };
+const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const requests = [
+  ["simulate",{ graph:infrastructureGraph,run:{ ...fixture.result.model.run,id:'infrastructure-wires',duration_ms:40,arrival_interval_ms:10,service_ms:[['service',1],['database',2]],workloads:[] } }],
   ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/queue-delivery.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/circuit-breaker.json","utf8")).result.model.run }],
   ["simulate",{ graph:failoverGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/failover.json","utf8")).result.model.run }],
@@ -74,6 +76,12 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === 'infrastructure-wires') {
+    assert.equal(browser.result.network.completed,4,"application writes finish at the primary");
+    assert.equal(browser.result.stations.find(station => station.station_id==='replica').arrivals,0,"replication does not create application visits");
+    assert.ok(!browser.result.trace.some(event => event.station_id==='replica' || event.route_to==='replica'),"no invented replication packets");
+    assert.equal(browser.result.replication,undefined,"background visibility requires an explicit rule");
+  }
   if (request.run?.workloads?.some(workload => workload.id === "queue-delivery")) {
     assert.equal(browser.result.network.ingress_arrivals,3,"consumer does not generate demand");
     assert.deepEqual(browser.result.trace.filter(event => event.kind==='journey_end').map(event => [event.station_id,event.time_ms]),[['worker',13],['worker',23],['worker',33]],"published jobs reach the worker at the measured time");

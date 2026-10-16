@@ -1,25 +1,37 @@
 //! Export the canonical trace schema used to generate browser transport types.
 use std::path::PathBuf;
 fn main() {
-    let reversed: Vec<_> = azmuth_hld_domain::Relationship::ALL
-        .into_iter()
-        .filter(|relationship| azmuth_hld_simulation::model::reverses_request_flow(*relationship))
-        .map(|relationship| relationship.as_str())
-        .collect();
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../shared/contracts/schema/simulation-reversed-flow.json");
-    let contents = format!(
-        "{}\n",
-        serde_json::to_string_pretty(&reversed).expect("flow JSON")
-    );
-    if std::env::args().any(|arg| arg == "--check") {
-        assert_eq!(
-            std::fs::read_to_string(path).expect("committed flow mapping"),
-            contents,
-            "Regenerate flow mapping from Rust"
+    for (filename, reverse) in [
+        ("simulation-reversed-flow.json", true),
+        ("simulation-non-request-relationships.json", false),
+    ] {
+        let relationships: Vec<_> = azmuth_hld_domain::Relationship::ALL
+            .into_iter()
+            .filter(|relationship| {
+                if reverse {
+                    azmuth_hld_simulation::model::reverses_request_flow(*relationship)
+                } else {
+                    !azmuth_hld_simulation::model::is_request_relationship(*relationship)
+                }
+            })
+            .map(|relationship| relationship.as_str())
+            .collect();
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../shared/contracts/schema")
+            .join(filename);
+        let contents = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&relationships).expect("flow JSON")
         );
-    } else {
-        std::fs::write(path, contents).expect("write flow mapping");
+        if std::env::args().any(|arg| arg == "--check") {
+            assert_eq!(
+                std::fs::read_to_string(path).expect("committed flow mapping"),
+                contents,
+                "Regenerate flow mapping from Rust"
+            );
+        } else {
+            std::fs::write(path, contents).expect("write flow mapping");
+        }
     }
 
     for (name, schema) in [

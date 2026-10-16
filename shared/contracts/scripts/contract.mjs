@@ -109,10 +109,11 @@ export async function generateAll() {
     compiled.push({ outputPath: join(sourceDir, artifact.output), contents });
   }
   const reversed = JSON.parse(await readFile(join(schemaDir, "simulation-reversed-flow.json"), "utf8"));
+  const nonRequest = JSON.parse(await readFile(join(schemaDir, "simulation-non-request-relationships.json"), "utf8"));
   const graph = JSON.parse(await readFile(join(schemaDir, "system-graph-0.3.0.schema.json"), "utf8"));
   const relationships = declaredValues(graph, "Relationship");
-  if (!Array.isArray(reversed) || reversed.some(value => !relationships.includes(value))) throw new Error("Invalid Rust flow mapping");
-  compiled.push({ outputPath: join(sourceDir, "simulation-flow.ts"), contents: `/** GENERATED from backend/simulation; run export_trace_schema and pnpm contracts:gen. */\nimport type { Relationship } from "./system-graph";\nexport const REVERSED_FLOW_RELATIONSHIPS = ${JSON.stringify(reversed)} as const satisfies readonly Relationship[];\n` });
+  if ([reversed,nonRequest].some(list => !Array.isArray(list) || list.some(value => !relationships.includes(value)))) throw new Error("Invalid Rust flow mapping");
+  compiled.push({ outputPath: join(sourceDir, "simulation-flow.ts"), contents: `/** GENERATED from backend/simulation; run export_trace_schema and pnpm contracts:gen. */\nimport type { Relationship } from "./system-graph";\nexport const REVERSED_FLOW_RELATIONSHIPS = ${JSON.stringify(reversed)} as const satisfies readonly Relationship[];\nexport const NON_REQUEST_RELATIONSHIPS = ${JSON.stringify(nonRequest)} as const satisfies readonly Relationship[];\n` });
   return compiled;
 }
 

@@ -181,7 +181,7 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       value: mixedIngress ?? (settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress),
       source: explicit
         ? { kind: "assumption", detail: mixedIngress ? "entry components declared by the selected workloads" : "this run names its ingress instead of deriving it" }
-        : { kind: "document", detail: "derived from components with no incoming simulated traffic route" },
+        : { kind: "document", detail: "derived from components without incoming flow or infrastructure wires" },
     },
     ingress_derived: {
       value: !explicit,

@@ -1,4 +1,4 @@
-import { flowEndpoints, flowPolyline } from "../sim/flowWiring";
+import { flowEndpoints, flowPolyline, isRequestRelationship } from "../sim/flowWiring";
 import { FlowReplay } from "../sim/FlowReplay";
 import { CanvasFlow } from "./CanvasFlow";
 import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
@@ -815,6 +815,7 @@ export function Canvas({
   const hopRoutes = useMemo(() => {
     const drawn = new Map<string, readonly { x: number; y: number }[]>();
     for (const edge of edges) {
+      if (!isRequestRelationship(edge.relationship)) continue;
       const from = layout[edge.source];
       const to = layout[edge.target];
       if (from === undefined || to === undefined) {

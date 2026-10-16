@@ -27,3 +27,17 @@ it('replays delivery along the same polyline backwards without changing the draw
   expect(flowPolyline(publish,points)).toBe(points);
   expect(points[0]).toEqual({ x:200,y:10 });
 });
+
+it('excludes replication and placement from request paths while preserving passive infrastructure', () => {
+  const replication={ id:'sync',source:'primary',target:'replica',relationship:'replicates_to' } as Edge;
+  const placement={ id:'host',source:'primary',target:'host',relationship:'shards_to' } as Edge;
+  const read={ id:'read',source:'api',target:'primary',relationship:'reads_from' } as Edge;
+  const graph={ nodes:['api','primary','replica','host'].map(id => ({ id })),edges:[read,replication,placement] } as Graph;
+  expect(derivedIngress(graph)).toEqual(['api']);
+  expect(hasFlowHop(graph,'primary','replica')).toBe(false);
+  expect(hasFlowHop(graph,'primary','host')).toBe(false);
+  expect(flowPath(graph.nodes,graph.edges,'api','replica')).toBeNull();
+  expect(flowPath(graph.nodes,graph.edges,'api','host')).toBeNull();
+  expect(flowPath(graph.nodes,graph.edges,'api','primary')?.nodeIds).toEqual(['api','primary']);
+  expect(graph.edges).toEqual([read,replication,placement]);
+});
