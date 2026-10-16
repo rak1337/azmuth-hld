@@ -145,6 +145,7 @@ describe("one icon library", () => {
   const DATA_DRAWINGS: Record<string, string> = {
     "frontend/src/App.tsx": "the product mark, drawn from the icon set's own stroke rules",
     "frontend/src/components/Canvas.tsx": "the arrowhead marker definition",
+    "frontend/src/sim/FlowReplay.tsx": "the actual wire polyline and engine-reported packet position",
     "frontend/src/sim/ComponentInterior.tsx": "the reported-bucket sparkline",
     "frontend/src/sim/StationDrilldown.tsx": "the drill-down's reported latency shape",
   };

@@ -101,16 +101,16 @@ describe("component palette", () => {
     for (const relationship of RELATIONSHIPS) {
       expect(screen.getByTestId(`palette-relationship-${relationship}`)).toBeInTheDocument();
     }
-    // A cache replicates and shards; it neither calls nor reads from anything. The palette shows the
+    // A cache can call its wired origin/response, replicate and shard. The palette shows the
     // forbidden ones disabled with the reason in the title rather than hiding them.
     const calls = screen.getByTestId("palette-relationship-calls") as HTMLButtonElement;
     const readsFrom = screen.getByTestId("palette-relationship-reads_from") as HTMLButtonElement;
     const replicates = screen.getByTestId("palette-relationship-replicates_to") as HTMLButtonElement;
-    expect(calls.disabled).toBe(true);
+    expect(calls.disabled).toBe(false);
     expect(readsFrom.disabled).toBe(true);
     expect(replicates.disabled).toBe(false);
     expect(replicates.getAttribute("aria-pressed")).toBe("false");
-    expect(calls.getAttribute("title")).toContain("permits no calls from Cache");
+    expect(readsFrom.getAttribute("title")).toContain("does not permit “reads from” for Cache");
   });
 
   it("picks and clears the relationship the next connection uses", () => {

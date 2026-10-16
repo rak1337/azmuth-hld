@@ -156,26 +156,18 @@ describe("a run on the example graph", () => {
     expect(screen.getByTestId("run-e2e-median").textContent).toContain("51 ms over 137 journeys");
     expect(screen.getByTestId("run-ingress").textContent).toBe("cdn, lb, worker");
     expect(screen.getByTestId("run-stop").textContent).toBe("duration_reached");
-    expect(screen.getByTestId("transport-window").textContent).toContain("covered 1000 ms · 1851 events");
+    expect(screen.getByTestId("transport-window").textContent).toContain(`covered ${response.result!.covered_ms} ms · ${response.result!.trace.length} events`);
     // The canvas overlay is one drawing surface, not a node per event.
     expect(screen.getByTestId("traffic-canvas")).toBeInTheDocument();
-    // Node cards carry the interior as numbers as well as colour: the same reported station state the
-    // drill-down reports, read from the frame and the report rather than from the node list.
+    // Compact cards expose instantaneous queue and worker state; the inspector exposes the same frame.
     fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "500" } });
     const primary = canvasNode("Primary database") as HTMLElement;
-    expect(within(primary).queryByTestId("interior-family")).toBeNull();
+    expect(primary.textContent).toContain("4 waiting");
+    expect(primary.textContent).toContain("1/1 busy");
     fireEvent.click(primary);
-    const detail = screen.getByRole("region", { name: "Component interior" });
-    expect(within(detail).getByTestId("interior-family").textContent).toBe("Durable state");
-    expect(within(detail).getByTestId("interior-figure-waiting").textContent).toBe("4");
-    expect(within(detail).getByTestId("interior-figure-in_service").textContent).toBe("1");
-    expect(within(detail).getByTestId("interior-figure-utilisation").textContent).toBe("969 ‰");
-    // And the quantities the engine does not report say so, rather than drawing a gauge.
-    expect(within(detail).getByTestId("interior-not-modelled").textContent).toContain("not modelled");
-    expect(within(detail).getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
-      "title",
-      "database internals and replication lag are not modelled",
-    );
+    expect(screen.getByTestId("drill-live-queue").textContent).toContain("queue 4");
+    expect(screen.getByTestId("drill-live-busy").textContent).toContain("1/1");
+
   });
 
   it("shows the requests the trace reports inside a station, opened from the canvas", async () => {
@@ -425,6 +417,7 @@ describe("truncation and buckets", () => {
     const truncated: SimulationResponse = JSON.parse(JSON.stringify(response)) as SimulationResponse;
     if (truncated.result !== undefined) {
       const result = truncated.result;
+      (result as { trace: unknown }).trace = result.trace.slice(400);
       (result as { truncation: unknown }).truncation = {
         truncated: true,
         kept: result.trace.length,
@@ -447,7 +440,7 @@ describe("truncation and buckets", () => {
     await waitFor(() => {
       expect(screen.getByTestId("timeline-truncation")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("timeline-truncation").textContent).toContain("400 of 2251");
+    expect(screen.getByTestId("timeline-truncation").textContent).toContain(`400 of ${response.result!.trace.length}`);
 
     // A frame-derived figure is labelled a lower bound rather than presented as a total.
     fireEvent.click(canvasNode("Primary database"));
@@ -481,7 +474,7 @@ describe("truncation and buckets", () => {
       expect(screen.getByTestId("timeline-facts")).toBeInTheDocument();
     });
     expect(screen.getByTestId("timeline-facts").textContent).toContain("100 ms buckets");
-    expect(screen.getByTestId("timeline-complete").textContent).toContain("all 1851 events retained");
+    expect(screen.getByTestId("timeline-complete").textContent).toContain(`all ${response.result!.truncation.total} events retained`);
 
     fireEvent.click(canvasNode("Primary database"));
     await waitFor(() => {

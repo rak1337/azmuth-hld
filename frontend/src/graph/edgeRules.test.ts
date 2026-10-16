@@ -29,7 +29,7 @@ describe("edge authoring rules", () => {
     const message = edgeAddRefusal(graph, "cache", "api", "reads_from");
     expect(message).toContain("`reads from` from `Cache` to `Service`");
     expect(message).toContain("not permitted by the relationship matrix");
-    expect(message).toContain("No relationship is permitted");
+    expect(message).toContain("Permitted from Cache to Service: `calls`");
   });
 
   it("refuses a duplicate ordered pair", () => {

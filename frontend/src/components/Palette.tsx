@@ -194,7 +194,7 @@ export function Palette({
                   selectedKind === null
                     ? `${String(permittedPairCount(relationship))} permitted kind pairs in the generated matrix`
                     : disabled
-                      ? `The matrix permits no ${relationshipLabel(relationship)} from ${NODE_KIND_LABELS[selectedKind]}`
+                      ? `The matrix does not permit “${relationshipLabel(relationship)}” for ${NODE_KIND_LABELS[selectedKind]}`
                       : `${String(permitted)} target kinds permitted from ${NODE_KIND_LABELS[selectedKind]}`
                 }
                 onClick={() => {

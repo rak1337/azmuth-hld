@@ -131,7 +131,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
           <p>Run {runCount} · {report.network.rejected} rejected</p>
           <p>{Math.round(frame.position)} ms of {frame.coveredMs} ms model time · {frame.truncated || frame.inventoryKnown === false ? "frame inventory unavailable from partial routing trace" : `${frame.inSystem} in system`}</p>
           <p>Bottleneck: {station}</p>
-          {report.truncation.truncated ? <p>Trace truncated: {report.truncation.kept} retained events. End-of-run active requests: {report.network.in_system}.</p> : null}
+          {report.truncation.truncated ? <p data-testid="overlay-truncated">trace truncated: {report.truncation.kept} retained events. End-of-run active requests: {report.network.in_system}.</p> : null}
         </div></details>
       </div>
     </div>

@@ -3913,23 +3913,23 @@ p {
 .wire-picker__list button:hover, .wire-picker__list button:focus-visible { background: var(--color-surface-hover); outline: 1px solid var(--color-accent); }
 .wire-picker__list small { color: var(--color-text-muted); font-size: var(--text-xs); }
 
-.analytics-choice { position: fixed; left: 16px; bottom: 12px; z-index: 90; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 8px 12px; border: 1px solid #364056; border-radius: 10px; background: #171d2a; color: #bec8dc; font-size: 12px; }
-.analytics-choice button { background: #29354a; color: #eef3ff; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.analytics-choice { position: fixed; left: 16px; bottom: 12px; z-index: 90; display: flex; align-items: center; gap: var(--space-2); max-width: calc(100vw - 32px); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-surface-overlay); color: var(--color-text-muted); font-size: var(--text-sm); }
+.analytics-choice button { background: var(--color-surface-hover); color: var(--color-text); border: 0; padding: var(--space-2); border-radius: 6px; cursor: pointer; white-space: nowrap; }
 @media (max-width: 600px) { .analytics-choice { flex-wrap: wrap; } }
 
-.drill__queue { margin-top: var(--space-3); font-size: 12px; color: var(--color-text-muted); }
+.drill__queue { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
 .drill__queue summary { cursor: pointer; color: var(--color-text); }
-.drill__queue p { margin: 8px 0; line-height: 1.5; }
+.drill__queue p { margin: var(--space-2) 0; line-height: 1.5; }
 
 /* Keep simulation detail beside the map, with editing available on demand. */
-.selection-editor > summary { padding: 12px 0; cursor: pointer; color: var(--color-text-muted); font-size: 12px; }
+.selection-editor > summary { padding: var(--space-3) 0; cursor: pointer; color: var(--color-text-muted); font-size: var(--text-sm); }
 .app[data-view="design"] .selection-editor > summary { display: none; }
 
-.sim-run-details table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
-.sim-run-details th, .sim-run-details td { padding: 6px; text-align: end; }
+.sim-run-details table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.sim-run-details th, .sim-run-details td { padding: var(--space-2); text-align: end; }
 .sim-run-details th:first-child { text-align: start; overflow-wrap: anywhere; }
 
-.workload-burst { flex-basis: 100%; font-size: 12px; }
+.workload-burst { flex-basis: 100%; font-size: var(--text-sm); }
 .workload-burst summary { cursor: pointer; }
-.workload-burst label { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+.workload-burst label { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-2); }
 .workload-burst input[type="number"] { width: 90px; }

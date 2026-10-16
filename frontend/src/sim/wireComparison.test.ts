@@ -26,6 +26,7 @@ describe('actual wire comparisons', () => {
     expect(wireComparison(altered,previous,'cdn','api')).toBeNull();
     expect(wireComparison({ ...current,covered_ms:4 },previous,'cdn','api')).toBeNull();
     expect(wireComparison({ ...current,model:{ ...current.model,model_version:'different' } },previous,'cdn','api')).toBeNull();
+    expect(wireComparison({ ...current,model:{ ...current.model,assumptions:[...current.model.assumptions,'changed topology semantics'] } },previous,'cdn','api')).toBeNull();
   });
 });
 
