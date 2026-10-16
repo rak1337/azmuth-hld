@@ -197,8 +197,10 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     readonly revision: string;
   }>({ phase: "idle", report: null, revision: "" });
   const sweepAbortRef = useRef<AbortController | null>(null);
+  const sweepSequenceRef = useRef(0);
   const reducedMotion = useReducedMotion();
   const inFlightRef = useRef(0);
+  const rerunTimerRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   /** The graph and settings of the last request, so the debounce only fires on a real change. */
   const lastSentRef = useRef<{ graph: Graph; settings: RunSettings } | null>(null);
@@ -230,6 +232,8 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   }, []);
 
   const run = useCallback((next: RunSettings, keepPosition: boolean, graph: Graph, playOnComplete = false) => {
+    if (rerunTimerRef.current !== null) window.clearTimeout(rerunTimerRef.current);
+    rerunTimerRef.current = null;
     const request = buildRunRequest(graph, next);
     const inFlight = inFlightRef.current + 1;
     inFlightRef.current = inFlight;
@@ -239,6 +243,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     const controller = new AbortController();
     abortRef.current = controller;
     void simulate(request, controller.signal).then((attempt) => {
+      if (controller.signal.aborted || inFlight !== inFlightRef.current) return;
       if (attempt.outcome === "unreachable") {
         dispatch({
           type: "run/settled",
@@ -273,22 +278,38 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     if (sent !== null && settingsEqual(sent.settings, settings) && sent.graph === document) {
       return;
     }
-    if (sent === null && document.nodes.length === 0) {
+    if (sent === null && document.nodes.length === 0) return;
+    abortRef.current?.abort();
+    sweepAbortRef.current?.abort();
+    sweepSequenceRef.current += 1;
+    setSweep({ phase:"idle",report:null,revision:"" });
+    if (document.nodes.length === 0) {
+      inFlightRef.current += 1;
+      lastSentRef.current = null;
+      dispatch({ type:"document/changed",inFlight:inFlightRef.current,empty:true });
       return;
     }
     if (sent !== null) {
       // A held report belongs to a document or inputs that no longer exist. Mark it stale now rather
       // than when the answer arrives, so no figure is read as current in the meantime.
-      dispatch({ type: "document/changed" });
+      inFlightRef.current += 1;
+      dispatch({ type: "document/changed", inFlight:inFlightRef.current });
     }
     const delay = sent === null ? 0 : RERUN_DEBOUNCE_MS;
     const handle = window.setTimeout(() => {
+      rerunTimerRef.current = null;
       run(settings, sent !== null, document);
     }, delay);
+    rerunTimerRef.current = handle;
     return () => {
       window.clearTimeout(handle);
     };
   }, [document, run, settings]);
+
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    sweepAbortRef.current?.abort();
+  }, []);
 
   // The playback clock. It reads the wall clock to decide how far to advance and dispatches UI state
   // only; the frame it produces is a pure function of the trace and the position it lands on.
@@ -343,9 +364,13 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     };
   }, [state.playing, state.lens]);
 
+  // Hide incompatible figures during the render preceding effect invalidation as well.
+  const inputsCurrent = useMemo(() => state.request !== null && lastSentRef.current?.graph === document && settingsEqual(lastSentRef.current.settings, settings),[document,settings,state.request]);
+  const visibleState = useMemo(() => inputsCurrent && !state.stale ? state : { ...state,report:null,previousReport:null,failure:null,playing:false,selectedRequest:null,selectedSequence:null,bottleneckStationId:null,stale:state.stale || state.request !== null },[inputsCurrent,state]);
+  const visibleResponse = visibleState.report;
   const frameIndex = useMemo(
-    () => (state.report?.result === undefined ? null : buildFrameIndex(state.report.result)),
-    [state.report],
+    () => (visibleResponse?.result === undefined ? null : buildFrameIndex(visibleResponse.result)),
+    [visibleResponse],
   );
 
   const frame = useMemo(
@@ -357,12 +382,12 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
    * The previous run's frame at the same position.
    *
    * This is the ghost a Levers change is read against: the same instant of the run before the one on
-   * screen, drawn behind the current chip stacks. It is a frame of the previous report and never a
+   * screen, available in the component queue tooltip. It is a frame of the previous report and never a
    * client-side estimate of what the change did.
    */
   const previousIndex = useMemo(
-    () => (state.previousReport?.result === undefined ? null : buildFrameIndex(state.previousReport.result)),
-    [state.previousReport],
+    () => (visibleResponse === null || state.previousReport?.result === undefined ? null : buildFrameIndex(state.previousReport.result)),
+    [state.previousReport, visibleResponse],
   );
   const ghostFrame = useMemo(
     () => (previousIndex === null ? null : buildFrame(previousIndex, state.position)),
@@ -388,8 +413,8 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     return ids;
   }, [selectedJourney]);
 
-  const report = state.report?.result ?? null;
-  const previous = state.previousReport?.result ?? null;
+  const report = visibleResponse?.result ?? null;
+  const previous = visibleResponse === null ? null : state.previousReport?.result ?? null;
   // Report aggregates do not change as the playhead moves. Keep trace-wide work off the frame loop.
   const bottleneck = useMemo(() => report === null ? null : engineBottleneck(report), [report]);
   const previousBottleneck = useMemo(() => previous === null ? null : engineBottleneck(previous), [previous]);
@@ -457,7 +482,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
    * own — and the analysis budgets the sweep ships with. A refusal and an unreachable service are kept
    * apart from a report exactly as the run is.
    */
-  const sweepKey = useMemo(() => JSON.stringify([document.revision, settings]), [document.revision, settings]);
+  const sweepKey = useMemo(() => JSON.stringify([document, settings]), [document, settings]);
   const runSweep = useCallback(() => {
     if (settings.workloads?.length) return;
     const request = {
@@ -467,10 +492,12 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       analysis: analysisOf(DEFAULT_CAPACITY_SETTINGS),
     };
     sweepAbortRef.current?.abort();
+    const sequence = ++sweepSequenceRef.current;
     const controller = new AbortController();
     sweepAbortRef.current = controller;
-    setSweep((current) => ({ ...current, phase: "running" }));
+    setSweep({ phase:"running",report:null,revision:sweepKey });
     void capacity(request, controller.signal).then((attempt) => {
+      if (controller.signal.aborted || sequence !== sweepSequenceRef.current) return;
       if (attempt.outcome === "completed") {
         setSweep({ phase: "completed", report: attempt.report, revision: sweepKey });
         return;
@@ -566,7 +593,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
 
   const value = useMemo<SimulationContextValue>(
     () => ({
-      state,
+      state: visibleState,
       settings,
       frameIndex,
       frame,
@@ -582,7 +609,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       runCount,
       kindCounts,
       reducedMotion,
-      playable: transportAvailable(state),
+      playable: inputsCurrent && transportAvailable(state),
       drawnParticleCap: MAX_DRAWN_PARTICLES,
       setSettings,
       updateSettings,
@@ -625,7 +652,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       setLens: (lens: Lens) => {
         dispatch({ type: "lens/set", lens });
       },
-      selectedRequest: state.selectedRequest,
+      selectedRequest: visibleState.selectedRequest,
       selectedJourney,
       ribbon,
       followPlan,
@@ -643,12 +670,15 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
         dispatch({ type: "shortcuts/set", open });
       },
       ghostFrame,
-      capacity: settings.workloads?.length ? null : sweep.report,
-      capacityPhase: sweep.phase,
+      capacity: !inputsCurrent || state.stale || settings.workloads?.length || sweep.revision !== sweepKey ? null : sweep.report,
+      capacityPhase: !inputsCurrent || state.stale || sweep.revision !== sweepKey ? "idle" : sweep.phase,
       runSweep,
     }),
     [
       state,
+      visibleState,
+      inputsCurrent,
+      sweepKey,
       settings,
       frameIndex,
       kindCounts,

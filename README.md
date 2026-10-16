@@ -178,7 +178,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 
 | Enhancement | Status | Next deliverable |
 | --- | --- | --- |
-| Simulation correctness and visual integrity | Priority 0: engine routing fixes implemented; audit in progress | Verify routing, instantaneous pressure, playback and overlay containment across representative systems; live browser audit remains |
+| Simulation correctness and visual integrity | Priority 0: routing and stale-result isolation implemented; audit in progress | Verify routing, instantaneous pressure, playback and overlay containment across representative systems; live browser audit remains |
 | Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Browser verification and richer mixed-load scaling guidance |
 | Branching and cache behaviour | In progress: CDN/application-cache lookups and explicit wired hit returns | Caller-worker reservation across dependencies and asynchronous handoffs |
 | Network behaviour | In progress: scheduled one-way link delay and truthful in-flight state | Browser verification |
@@ -195,6 +195,8 @@ In Simulate → Settings → Workload path, choose **One wired path**, select it
 Correctness acceptance: count live requests rather than departed station visits; reconcile ingress, terminal completions, rejections and active journeys; distinguish instantaneous worker occupancy/queue depth from whole-run utilisation; verify replay stages against trace events (including truncated/rejected journeys and equal-time handoffs); and keep overlays within their component or the dedicated controls. A frontend count matching an incorrect engine aggregate is not sufficient evidence.
 
 Network `arrivals` counts visits across stations; `ingress_arrivals` counts entering journeys. Live-request conservation is `ingress_arrivals = completed + rejected + in_system`. Routed source visits retire when the destination arrival takes over; they are not additional active requests.
+
+Editing the graph or run inputs immediately pauses playback and hides the old traffic and pressure gauges while the new run is prepared. Superseded run and capacity replies are discarded, including replies arriving during the rerun debounce. Clearing the canvas cancels pending work. Previous-run comparisons require the same system, component identities and wiring; capacity results also require the exact graph, run and sweep inputs. A followed request is cleared on each new run because numeric request IDs are local to that run.
 
 Replay never substitutes zero for missing journey timing: a retained suffix can show a reported completion without claiming its earlier path or total duration is known. Component pressure is instantaneous: occupied workers without a queue are working, while full occupancy with waiting work indicates queued pressure. Whole-run utilisation remains a separate engine metric. Missing station observations are shown as unavailable.
 

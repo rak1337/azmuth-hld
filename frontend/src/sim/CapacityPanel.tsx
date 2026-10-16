@@ -11,7 +11,7 @@
  * report stale.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Graph } from "@azmuth-hld/contracts";
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
@@ -186,19 +186,22 @@ export interface CapacityPanelProps {
 /** The load sweep: ask for one, then read where the system saturates and what to change. */
 export function CapacityPanel({ document, runInputs, settings, onSettings }: CapacityPanelProps) {
   const [state, setState] = useState<CapacityState>({ phase: "idle" });
-  const [asked, setAsked] = useState<Graph | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputsKey = useMemo(() => JSON.stringify({ document,runInputs,settings }),[document,runInputs,settings]);
+  useEffect(() => () => abortRef.current?.abort(),[inputsKey]);
 
   const runSweep = useCallback(() => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setAsked(document);
+    setAsked(inputsKey);
     setState({ phase: "running" });
     void capacity(
       { graph: document, run: runInputs, sweep: sweepOf(settings), analysis: analysisOf(settings) },
       controller.signal,
     ).then((attempt) => {
+      if (controller.signal.aborted || abortRef.current !== controller) return;
       if (attempt.outcome === "unreachable") {
         setState({ phase: "unreachable", message: attempt.message });
         return;
@@ -209,12 +212,12 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
       }
       setState({ phase: "refused", refusal: attempt.refusal, response: attempt.response });
     });
-  }, [document, runInputs, settings]);
+  }, [document, runInputs, settings, inputsKey]);
 
   // A sweep describes a document. A held result belongs to the document that produced it until the
   // user asks again, exactly as the run panel states.
-  const stale = asked !== null && asked !== document;
-  const report = state.phase === "completed" ? state.report : null;
+  const stale = asked !== null && asked !== inputsKey;
+  const report = !stale && state.phase === "completed" ? state.report : null;
 
   const peakByPoint = useMemo(
     () =>
@@ -346,28 +349,28 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
           size="sm"
           icon="play"
           data-testid="capacity-run"
-          disabled={document.nodes.length === 0 || state.phase === "running"}
+          disabled={document.nodes.length === 0 || (!stale && state.phase === "running")}
           onClick={runSweep}
         >
-          {state.phase === "running" ? "Sweeping…" : "Run sweep"}
+          {!stale && state.phase === "running" ? "Sweeping…" : "Run sweep"}
         </Button>
         <span className="capacity__endpoint ui-tabular">Computed by the Rust engine</span>
       </div>
 
       {stale ? (
         <p className="sim-panel__stale" data-testid="capacity-stale">
-          The document changed; the sweep below was run against the document as it was.
+          Inputs changed. Run a new sweep to see results for the current system and workload.
         </p>
       ) : null}
 
-      {state.phase === "unreachable" ? (
+      {!stale && state.phase === "unreachable" ? (
         <p className="inspector__refusal" role="alert" data-testid="capacity-unreachable">
           <Icon name="alert" size={12} />
           {state.message}
         </p>
       ) : null}
 
-      {state.phase === "refused" ? (
+      {!stale && state.phase === "refused" ? (
         <div className="capacity__refusal" role="alert" data-testid="capacity-refusal">
           <p className="capacity__refusal-title">{REFUSAL_TITLES[state.refusal.code]}</p>
           <p className="capacity__refusal-message">{state.refusal.message}</p>

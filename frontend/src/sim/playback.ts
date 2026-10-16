@@ -121,7 +121,7 @@ export type SimulationAction =
         | { readonly kind: "completed"; readonly response: SimulationResponse }
         | { readonly kind: "failed"; readonly failure: RunFailure };
     }
-  | { readonly type: "document/changed" }
+  | { readonly type: "document/changed"; readonly inFlight?: number; readonly empty?: boolean }
   | { readonly type: "transport/toggle" }
   | { readonly type: "transport/play" }
   | { readonly type: "transport/pause" }
@@ -176,7 +176,7 @@ export function advanceFor(speed: PlaybackSpeed, elapsedMs: number): number {
  * offering a dead control.
  */
 export function transportAvailable(state: SimulationState): boolean {
-  return state.phase === "completed" && state.report?.result !== undefined;
+  return !state.stale && state.phase === "completed" && state.report?.result !== undefined;
 }
 
 /** The covered window of the current report, or zero when there is none. */
@@ -198,6 +198,13 @@ function eventTimes(report: SimulationResponse | null): readonly number[] {
   return report?.result?.trace.map((event) => event.time_ms) ?? [];
 }
 
+/** Baselines belong to the same system and wiring, even when capacities change. */
+function sameTopology(first: Graph | undefined, second: Graph): boolean {
+  if (!first || first.graph_id !== second.graph_id) return false;
+  const structure = (graph: Graph) => JSON.stringify({ nodes: graph.nodes.map(node => [node.id,node.kind]).sort(), edges: graph.edges.map(edge => [edge.id,edge.source,edge.target,edge.relationship]).sort() });
+  return structure(first) === structure(second);
+}
+
 /**
  * Reduces the surface state.
  *
@@ -211,25 +218,30 @@ export function simulationReducer(
   action: SimulationAction,
 ): SimulationState {
   switch (action.type) {
-    case "run/start":
+    case "run/start": {
+      const comparable = sameTopology(state.request?.graph, action.request.graph);
       return {
         ...state,
         request: action.request,
         requestRevision: action.request.graph.revision,
         report: null,
-        previousReport: state.report,
+        previousReport: comparable ? state.report ?? state.previousReport : null,
         phase: "running",
         failure: null,
         inFlight: action.inFlight,
         playing: false,
         selectedSequence: null,
         stale: false,
-        position: action.keepPosition ? state.position : 0,
+        position: action.keepPosition && comparable ? state.position : 0,
+        selectedRequest: null,
+        selectedStationId: comparable ? state.selectedStationId : null,
+        bottleneckStationId: null,
       };
+    }
 
     case "run/settled": {
       // A superseded answer is discarded, so a slow first run cannot overwrite a fast second one.
-      if (action.inFlight !== state.inFlight) {
+      if (state.stale || action.inFlight !== state.inFlight) {
         return state;
       }
       if (action.answer.kind === "completed") {
@@ -266,11 +278,12 @@ export function simulationReducer(
       };
     }
 
-    case "document/changed":
-      // Editing the document does not itself run; the debounced re-run in the provider dispatches
-      // `run/start` with the new document. Until it answers, a held report is marked stale so the
-      // surface never presents a figure from a document that no longer exists.
-      return state.report === null ? state : { ...state, stale: true, playing: false };
+    case "document/changed": {
+      const inFlight = action.inFlight ?? state.inFlight + 1;
+      if (action.empty) return { ...INITIAL_SIMULATION_STATE, lens:state.lens, speed:state.speed, inFlight };
+      // Invalidate pending answers before the next debounced run begins.
+      return { ...state, inFlight, stale:true, playing:false, selectedRequest:null, selectedSequence:null, bottleneckStationId:null };
+    }
 
     case "transport/toggle":
       if (!transportAvailable(state)) {
@@ -362,8 +375,7 @@ export function simulationReducer(
       return { ...state, lens: action.lens };
 
     case "request/select":
-      // Selecting a request is view state. It never dispatches a run, and it survives a re-run when the
-      // identity still exists in the new trace — which `run/settled` checks rather than assuming.
+      // Request IDs belong to one run. A new run clears selection even if it reuses the same number.
       return { ...state, selectedRequest: action.request, selectedSequence: null };
 
     case "palette/set":
