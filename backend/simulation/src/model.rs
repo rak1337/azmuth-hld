@@ -14,7 +14,7 @@
 //! - **Servers** come from the document: `configuration.replicas` for a `service`,
 //!   `configuration.concurrency` for a `worker`, and database `shards` only in explicit shard studies; one otherwise. An `external` station has one
 //!   pass-through server and no queue.
-//! - **Routing** is the graph's edges, deduplicated by successor node. Multiple edges between the
+//! - **Routing** follows graph edges, with `consumes_from` reversed for message delivery. Multiple edges between the
 //!   same ordered pair of nodes are one route; the duplication count is reported, not counted twice.
 //! - **Ingress** is derived: the nodes with in-degree zero. An explicit ingress set replaces the
 //!   derived one, and every named node must exist. An ingress that is not `external` and has no
@@ -28,7 +28,14 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use azmuth_hld_domain::{Graph, NodeKind};
+use azmuth_hld_domain::{Graph, NodeKind, Relationship};
+
+/// Message delivery follows the subscription from its queue to its consumer.
+/// The document arrow describes who consumes from whom, not message direction.
+pub const fn reverses_request_flow(relationship: Relationship) -> bool {
+    matches!(relationship, Relationship::ConsumesFrom)
+}
+
 use serde::{Deserialize, Serialize};
 
 /// Declared default service time per node kind, in whole milliseconds.
@@ -1217,9 +1224,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     // Deduplicate edges by ordered pair. The first edge in document order declares the route and its
     // behavior is carried; later edges between the same pair are counted as duplicates.
     //
-    // Every relationship in the closed contract matrix is modellable as a route, so there is no
-    // unmodellable relationship to refuse here: the validator has already rejected anything outside
-    // the matrix, and the matrix has no member that maps to "cannot route".
+    // Derive traffic direction from relationship semantics; preserve document IDs.
     let mut routes: Vec<Route> = Vec::new();
     let mut seen_pairs: BTreeSet<(String, String)> = BTreeSet::new();
     let mut duplicated = 0_usize;
@@ -1238,7 +1243,12 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
                     edge: edge.id.to_string(),
                     endpoint: edge.target.to_string(),
                 })?;
-        let pair = (edge.source.to_string(), edge.target.to_string());
+        let (from, to) = if reverses_request_flow(edge.relationship) {
+            (to, from)
+        } else {
+            (from, to)
+        };
+        let pair = (stations[from].id.clone(), stations[to].id.clone());
         if !seen_pairs.insert(pair) {
             duplicated += 1;
             stations[from].deduplicated_edges += 1;
@@ -1279,7 +1289,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
 
     let ingress_derived = run.ingress.is_empty() && run.workloads.is_empty();
     let ingress: Vec<usize> = if ingress_derived {
-        // ADR-0011 decision 3: the default ingress set is the nodes with in-degree zero. When every
+        // Default ingress is the nodes with no incoming traffic route. When every
         // node has an incoming edge that set is empty, and the run is refused rather than guessed at.
         let with_incoming: BTreeSet<usize> = routes.iter().map(|route| route.to).collect();
         (0..stations.len())
@@ -1329,6 +1339,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         format!(
             "multiple edges between the same ordered pair are one route; {duplicated} edge pairing(s) were deduplicated"
         ),
+        "consumes_from delivers messages from the queue to the consuming worker; it does not create independent worker demand".to_owned(),
         "an `external` node is a pass-through demand source: no queueing and no service time"
             .to_owned(),
         if queue_unbounded {

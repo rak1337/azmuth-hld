@@ -300,7 +300,7 @@ fn the_example_sweep_rises_with_load_and_the_reported_knee_matches_the_first_cro
     );
 
     assert_eq!(report.points.len(), 10);
-    assert_eq!(report.model.ingress_ids, ["cdn", "lb", "worker"]);
+    assert_eq!(report.model.ingress_ids, ["cdn", "lb"]);
     assert_eq!(report.summary.incomplete_points, Vec::<usize>::new());
     for point in &report.points {
         assert!(
@@ -313,10 +313,10 @@ fn the_example_sweep_rises_with_load_and_the_reported_knee_matches_the_first_cro
         );
         // One ingress stream per ingress station: the aggregate rate is the per-stream rate times
         // the ingress count, and it is echoed rather than implied.
-        assert_eq!(point.ingress_count, 3);
+        assert_eq!(point.ingress_count, 2);
         assert_eq!(
             point.aggregate_effective_per_hour,
-            point.conversion.effective_per_hour * 3
+            point.conversion.effective_per_hour * 2
         );
     }
 
@@ -594,7 +594,7 @@ fn headroom_reports_the_highest_load_inside_the_declared_latency_budget() {
         ui_002_example(),
         run_inputs(),
         per_second_sweep(10, 10, 6),
-        analysis(1_000, Some(80), Some(10_000), 50),
+        analysis(1_000, Some(120), Some(10_000), 50),
     );
 
     let Headroom::Found {
@@ -605,14 +605,14 @@ fn headroom_reports_the_highest_load_inside_the_declared_latency_budget() {
     } = report.headroom
     else {
         panic!(
-            "an 80ms p95 budget must bind inside this sweep: {:?}",
+            "a 120ms p95 budget must bind inside this sweep: {:?}",
             report.headroom
         );
     };
     let point = &report.points[point_index];
     assert!(point.complete);
     assert!(point.network.completed > 0);
-    assert!(p95_ms.unwrap_or(u64::MAX) <= 80);
+    assert!(p95_ms.unwrap_or(u64::MAX) <= 120);
     assert!(rejected <= 10_000);
     // Every complete point above the reported headroom is outside the budget.
     for later in report
@@ -620,7 +620,7 @@ fn headroom_reports_the_highest_load_inside_the_declared_latency_budget() {
         .iter()
         .filter(|later| later.complete && later.index > point_index)
     {
-        let over_latency = p95_of(&later.end_to_end_latency).is_none_or(|p95| p95 > 80);
+        let over_latency = p95_of(&later.end_to_end_latency).is_none_or(|p95| p95 > 120);
         assert!(
             over_latency,
             "point {} must be outside the declared budget: {later:?}",

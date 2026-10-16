@@ -261,11 +261,6 @@ enum Scheduled {
         station: usize,
         request: u64,
     },
-    ServiceStart {
-        station: usize,
-        request: u64,
-        server: usize,
-    },
     ServiceEnd {
         station: usize,
         request: u64,
@@ -1299,11 +1294,6 @@ impl NetworkEngine {
             }
             Scheduled::Recovery { station } => self.dispatch(station),
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
-            Scheduled::ServiceStart {
-                station,
-                request,
-                server,
-            } => self.handle_service_start(station, request, server),
             Scheduled::ServiceEnd {
                 station,
                 request,
@@ -2066,14 +2056,10 @@ impl NetworkEngine {
     fn reserve_start(&mut self, station: usize, request: u64, server: usize) {
         self.state[request as usize].reservation = Some((station, server));
         self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
-        self.schedule(
-            self.now.millis(),
-            Scheduled::ServiceStart {
-                station,
-                request,
-                server,
-            },
-        );
+        // Starting a reserved worker is atomic with removing it from the queue.
+        // Otherwise same-time arrivals can expose a vanished queued request before
+        // its service-start event exists, producing inconsistent pressure snapshots.
+        self.handle_service_start(station, request, server);
     }
 
     fn account_queue(&mut self, station: usize) {

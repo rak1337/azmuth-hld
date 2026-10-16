@@ -206,7 +206,7 @@ async fn the_example_document_validates_and_simulates_end_to_end() {
         .iter()
         .map(|index| order[index.as_u64().expect("index") as usize])
         .collect();
-    assert_eq!(ingress, ["cdn", "lb", "worker"]);
+    assert_eq!(ingress, ["cdn", "lb"]);
 
     // Conservation holds network-wide, and the reported bottleneck metric is primary's.
     let network = &result["network"];
@@ -221,13 +221,13 @@ async fn the_example_document_validates_and_simulates_end_to_end() {
         .iter()
         .find(|station| station["station_id"] == "primary")
         .expect("primary station");
-    assert_eq!(primary["utilisation_permille"], 969);
+    assert_eq!(primary["utilisation_permille"], 955);
     let highest = stations
         .iter()
         .filter_map(|station| station["utilisation_permille"].as_u64())
         .max()
         .expect("at least one station has capacity");
-    assert_eq!(highest, 969);
+    assert_eq!(highest, 955);
 
     // The trace and the declared buckets are present, and truncation is reported rather than implied.
     assert!(
@@ -468,7 +468,7 @@ async fn each_transport_bound_is_refused_with_the_limit_named() {
         "observed is the declared bucket count"
     );
 
-    // Scheduled arrivals: three ingress streams at one-millisecond spacing over a day.
+    // Scheduled arrivals: two ingress streams at one-millisecond spacing over a day.
     let mut too_many_arrivals = run_inputs();
     too_many_arrivals["duration_ms"] = json!(MAX_RUN_DURATION_MS);
     too_many_arrivals["max_sim_time_ms"] = json!(MAX_RUN_DURATION_MS);

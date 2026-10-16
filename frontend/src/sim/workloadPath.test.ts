@@ -30,3 +30,11 @@ it('sends concurrent paths through the full shared graph and invalidates changed
   expect(request.run.workloads).toEqual(settings.workloads);
   expect(settingsEqual(settings, { ...settings, workloads: settings.workloads.slice(1) })).toBe(false);
 });
+
+it('follows queue delivery to the consumer while preserving the saved subscription arrow', () => {
+  const queueGraph = { ...graph, nodes: [{ id:'producer',kind:'service' },{ id:'queue',kind:'queue' },{ id:'worker',kind:'worker' }], edges: [{ id:'publish',source:'producer',target:'queue',relationship:'publishes_to' },{ id:'consume',source:'worker',target:'queue',relationship:'consumes_from' }] } as Graph;
+  const request = buildRunRequest(queueGraph, { ...defaultRunSettings(),pathSource:'producer',pathTarget:'worker' });
+  expect(request.graph.nodes.map(node => node.id)).toEqual(['producer','queue','worker']);
+  expect(request.graph.edges).toEqual(queueGraph.edges);
+  expect(workloadGraph(queueGraph,{ ...defaultRunSettings(),pathSource:'worker',pathTarget:'queue' }).nodes).toEqual([]);
+});

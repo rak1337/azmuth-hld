@@ -217,14 +217,13 @@ fn the_example_topology_maps_to_one_station_per_node() {
     assert_eq!(servers["primary"], 1);
     assert_eq!(servers["cdn"], 1);
 
-    // Ingress is derived from in-degree zero: cdn and lb have no incoming edge, and neither does
-    // worker, whose every edge is outgoing (it consumes from the queue and writes to primary/cache).
+    // The worker receives messages from the queue; only cdn/lb create demand.
     let ingress: Vec<&str> = network
         .ingress
         .iter()
         .map(|index| network.stations[*index].id.as_str())
         .collect();
-    assert_eq!(ingress, vec!["cdn", "lb", "worker"]);
+    assert_eq!(ingress, vec!["cdn", "lb"]);
     assert!(network.ingress_derived);
 
     // external is pass-through: no service time, and its role says so.
@@ -274,7 +273,7 @@ fn conservation_holds_on_the_example_topology() {
             .map(|station| station.in_system)
             .sum::<u64>()
     );
-    assert_eq!(report.network.in_system, 13);
+    assert_eq!(report.network.in_system, 8);
     assert!(report.network.arrivals > report.network.ingress_arrivals);
     assert!(report.is_final());
     assert_eq!(report.covered_ms, 1_000);
@@ -287,8 +286,8 @@ fn conservation_holds_on_the_example_topology() {
             station.station_id
         );
     }
-    // 50 ticks at each of the three ingress nodes: 150 ingress arrivals.
-    assert_eq!(report.network.ingress_arrivals, 150);
+    // 50 ticks at each of two demand sources; worker demand comes from queue delivery.
+    assert_eq!(report.network.ingress_arrivals, 100);
     assert!(report.network.completed > 0);
     assert_eq!(report.network.truncated_journeys, 0);
 }
@@ -319,16 +318,14 @@ fn the_shared_primary_database_is_the_reported_bottleneck() {
         "primary={primary}, others={others:?}"
     );
     assert!(primary > 0, "the run must actually load primary");
-    // Hand-computed from the derived model and the run inputs. Three ingress streams (cdn, lb and
-    // worker) each schedule 50 arrivals. cdn passes through to api and lb completes to api, so api
-    // receives 100 arrivals and its three 20ms servers complete 99 of them by the 1000ms cutoff; its
-    // four-way equal split sends 25 of those to primary. worker's four 50ms servers complete 48 of
-    // its 50 arrivals and its three-way split sends 16 to primary. primary therefore receives 41
-    // requests at a 30ms service on one server: the first two are served after short idle gaps
-    // (21-51 and 61-91) and the rest back-to-back from 91ms, so 32 services finish (960ms) and the
-    // service started at 991ms is still running at the boundary, contributing 9ms clipped to it.
-    // 969 of 1000 available server-milliseconds is 969 per-mille.
-    assert_eq!(primary, 969, "hand-computed primary utilisation");
+    // Two ingress streams generate 100 requests. Queue deliveries feed the worker
+    // instead of generating a third independent stream. The primary serves at
+    // 21–51, 61–91, 101–131, then continuously from 135 to the 1000ms cutoff.
+    assert_eq!(
+        primary,
+        3 * 30 + (1000 - 135),
+        "hand-computed primary utilisation"
+    );
 }
 
 #[test]
@@ -361,8 +358,8 @@ fn a_fan_out_station_reaches_every_distinct_successor_and_a_terminal_station_com
         );
     }
     // A request that reaches a station with no successors ends its journey there. The terminal set of
-    // the example is cache, primary, replica and queue, each reachable from api and worker.
-    let terminal = ["cache", "primary", "replica", "queue"];
+    // the example is cache, primary and replica. Queue forwards to its consumer.
+    let terminal = ["cache", "primary", "replica"];
     let completions: u64 = report
         .stations
         .iter()
@@ -3011,5 +3008,82 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     assert_eq!(
         NetworkEngine::new(partial).unwrap().run().circuits,
         report.circuits
+    );
+}
+
+#[test]
+fn subscription_delivers_published_messages_to_workers_without_synthetic_worker_demand() {
+    let document = graph(
+        vec![
+            node("producer", NodeKind::Service, Default::default()),
+            node("jobs", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+        ],
+        vec![
+            edge("producer", Relationship::PublishesTo, "jobs"),
+            edge("worker", Relationship::ConsumesFrom, "jobs"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 40;
+    inputs.arrival_interval_ms = 10;
+    inputs.service_ms = vec![
+        (NodeKind::Service, 1),
+        (NodeKind::Queue, 2),
+        (NodeKind::Worker, 10),
+    ];
+    inputs.workloads = serde_json::from_value(serde_json::json!([{
+        "id":"jobs","path":["producer","jobs","worker"],"arrival_interval_ms":10,"duration_ms":21
+    }]))
+    .unwrap();
+    let model = from_graph(document.clone(), inputs.clone()).expect("queue delivery path is valid");
+    assert_eq!(
+        model
+            .ingress
+            .iter()
+            .map(|&i| model.stations[i].id.as_str())
+            .collect::<Vec<_>>(),
+        ["producer"]
+    );
+    let report = NetworkEngine::new(model).unwrap().run();
+    assert_eq!(report.network.ingress_arrivals, 3);
+    assert_eq!(report.network.completed, 3);
+    assert_eq!(report.network.rejected, 0);
+    assert_eq!(report.network.in_system, 0);
+    let completions = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::JourneyEnd)
+        .map(|event| (event.station_id.as_str(), event.time_ms))
+        .collect::<Vec<_>>();
+    // Each job takes 1ms to publish, 2ms at the queue, then 10ms at the worker.
+    assert_eq!(
+        completions,
+        [("worker", 13), ("worker", 23), ("worker", 33)]
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::Route && event.station_id == "jobs")
+            .all(|event| event.route_to.as_deref() == Some("worker"))
+    );
+    assert!(
+        !report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::Arrival
+                && event.station_id == "worker"
+                && event.parent_request.is_none())
+    );
+    inputs.workloads.clear();
+    let derived = from_graph(document, inputs).unwrap();
+    assert_eq!(
+        derived
+            .ingress
+            .iter()
+            .map(|&i| derived.stations[i].id.as_str())
+            .collect::<Vec<_>>(),
+        ["producer"]
     );
 }

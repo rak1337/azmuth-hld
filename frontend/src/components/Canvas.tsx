@@ -1,3 +1,4 @@
+import { flowEndpoints, flowPolyline } from "../sim/flowWiring";
 import { FlowReplay } from "../sim/FlowReplay";
 import { CanvasFlow } from "./CanvasFlow";
 import { vacantCardPosition, type PlacementAnchor } from "../graph/placement";
@@ -819,14 +820,14 @@ export function Canvas({
       if (from === undefined || to === undefined) {
         continue;
       }
-      drawn.set(
-        `${edge.source}->${edge.target}`,
-        orthogonalPoints(
-          { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
-          { x: to.x, y: to.y + NODE_HEIGHT / 2 },
-          routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
-        ),
+      const { from: trafficFrom, to: trafficTo } = flowEndpoints(edge);
+      if (drawn.has(`${trafficFrom}->${trafficTo}`)) continue;
+      const points = orthogonalPoints(
+        { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
+        { x: to.x, y: to.y + NODE_HEIGHT / 2 },
+        routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
       );
+      drawn.set(`${trafficFrom}->${trafficTo}`, flowPolyline(edge, points));
     }
     return drawn;
   }, [edges, layout, routes]);

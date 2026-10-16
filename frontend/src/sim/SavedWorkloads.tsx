@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Graph, Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from '@azmuth-hld/contracts';
 import { updateSharedLinks, joinSharedWires, joinSharedReplication } from './sharedWireSettings';
 import { routeVia, returnToEntry } from './workloadRoute';
-import { declaredPath } from '../graph/declaredPath';
+import { flowPath as declaredPath, hasFlowHop } from './flowWiring';
 import { useSimulation } from './SimulationProvider';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';
 
@@ -27,8 +27,8 @@ function ProfileList({ graph }: { graph: Graph }) {
   return <div className="workload-profiles">
     <button type="button" onClick={save} disabled={!settings.id.trim() || Boolean(settings.workloads?.length)}>Save workload profile</button>
     {profiles.length > 0 ? <ul aria-label="Saved workload profiles">{profiles.map(profile => {
-      const pathAvailable = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index - 1] && edge.target === id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
-      const available = pathAvailable && (profile.failover ?? []).every(rule => validFailover(graph,{ path:profile.path ?? [],operation:profile.operation },rule)) && (profile.linkDelays ?? []).every(link => graph.edges.some(edge => edge.source===link.from && edge.target===link.to)) && (profile.replication ?? []).every(rule => graph.nodes.some(node => node.id===rule.primary && node.kind==='database') && graph.nodes.some(node => node.id===rule.replica && node.kind==='database') && graph.edges.some(edge => edge.source===rule.primary && edge.target===rule.replica && edge.relationship==='replicates_to')) && (profile.cacheRules ?? []).every(rule => graph.nodes.some(node => node.id === rule.node_id && (node.kind === "cdn" || node.kind === "cache")) && (!rule.hit_return_to || graph.edges.some(edge => edge.source === rule.node_id && edge.target === rule.hit_return_to)));
+      const pathAvailable = profile.path ? profile.path.every((id, index, path) => graph.nodes.some(node => node.id === id) && (index === 0 || hasFlowHop(graph,path[index-1],id))) : !profile.target || declaredPath(graph.nodes, graph.edges, profile.source ?? '', profile.target) !== null;
+      const available = pathAvailable && (profile.failover ?? []).every(rule => validFailover(graph,{ path:profile.path ?? [],operation:profile.operation },rule)) && (profile.linkDelays ?? []).every(link => hasFlowHop(graph,link.from,link.to)) && (profile.replication ?? []).every(rule => graph.nodes.some(node => node.id===rule.primary && node.kind==='database') && graph.nodes.some(node => node.id===rule.replica && node.kind==='database') && graph.edges.some(edge => edge.source===rule.primary && edge.target===rule.replica && edge.relationship==='replicates_to')) && (profile.cacheRules ?? []).every(rule => graph.nodes.some(node => node.id === rule.node_id && (node.kind === "cdn" || node.kind === "cache")) && (!rule.hit_return_to || hasFlowHop(graph,rule.node_id,rule.hit_return_to)));
       const mixed = settings.workloads?.find(workload => workload.id === profile.name);
       return <li key={profile.name}>
         <button type="button" disabled={!available} title={available ? 'Load path and traffic settings' : 'Its path, cache or replica wiring no longer matches this drawing'} onClick={() => { setSettings(applyProfile(settings, profile)); setMessage(`Loaded ${profile.name}.`); }}>{profile.name}</button>
@@ -79,7 +79,7 @@ function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: 
     {candidates.map(node => {
       const rule = rules.find(rule => rule.node_id === node.id);
       const destination = workload.path.at(-1)!;
-      const canReturn = graph.edges.some(edge => edge.source === node.id && edge.target === destination);
+      const canReturn = hasFlowHop(graph,node.id,destination);
       return <div key={node.id}><label><input type="checkbox" aria-label={`Enable cache lookup ${node.label} for ${workload.id}`} checked={rule !== undefined} onChange={event => onChange(event.target.checked ? [...rules, { node_id: node.id, hit_permille: 500 }] : rules.filter(rule => rule.node_id !== node.id))} />{node.label}</label>
         {rule && canReturn ? <label><input type="checkbox" aria-label={`Return cache hits from ${node.label} for ${workload.id}`} checked={Boolean(rule.hit_return_to)} onChange={event => onChange(rules.map(item => item.node_id === node.id ? { ...item,hit_return_to:event.target.checked ? destination : undefined } : item))} />Return hits to {graph.nodes.find(node => node.id === destination)?.label ?? destination}</label> : null}
         {rule ? <><small>{rule.hit_permille / 10}% assumed hits · {100 - rule.hit_permille / 10}% misses</small><label>Hit rate (‰)<input type="number" aria-label={`Cache hit rate for ${node.label} in ${workload.id}`} min={0} max={1000} step={1} value={rule.hit_permille} onChange={event => { const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 0 && value <= 1000) onChange(rules.map(item => item.node_id === node.id ? { ...item, hit_permille: value } : item)); }} /></label></> : null}
@@ -92,7 +92,7 @@ function CacheControls({ graph, workload, onChange }: { graph: Graph; workload: 
 function LinkControls({ graph, workload, workloads, onChange }: { graph: Graph; workload: Workload; workloads: readonly Workload[]; onChange: (links: LinkDelay[]) => void }) {
   const links = workload.link_delays ?? [];
   const shared = workloads.flatMap(item => item.link_delays ?? []);
-  const hops = workloadHops(workload).filter(hop => graph.edges.some(edge => edge.source===hop.from && edge.target===hop.to));
+  const hops = workloadHops(workload).filter(hop => hasFlowHop(graph,hop.from,hop.to));
   const name = (id: string) => graph.nodes.find(node => node.id === id)?.label ?? id;
   return <details className="workload-burst"><summary>Link timing and capacity</summary>
     {hops.map(hop => {

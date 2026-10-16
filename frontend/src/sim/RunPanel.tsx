@@ -14,7 +14,7 @@ import { MixedCapacityPanel } from './MixedCapacityPanel';
  */
 
 import { WorkloadProfiles } from "./SavedWorkloads";
-import { declaredPath } from "../graph/declaredPath";
+import { flowPath as declaredPath } from "./flowWiring";
 import { useMemo, useState } from "react";
 
 import { Badge, Button, Icon } from "@azmuth-hld/ui";

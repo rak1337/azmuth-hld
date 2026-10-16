@@ -50,14 +50,8 @@ describe("exampleGraph", () => {
     }
   });
 
-  it("reports the in-degree-zero nodes, which is what a run would use as ingress", () => {
-    const targets = new Set(graph.edges.map((edge) => edge.target));
-    const ingress = graph.nodes.filter((node) => !targets.has(node.id)).map((node) => node.id).sort();
-    // The packet describes two ingress nodes. The ten edges it specifies actually leave three nodes
-    // without an incoming edge, because the worker consumes the queue rather than being fed by it:
-    // `worker -consumes_from-> queue` points away from the worker. The edge set is used exactly as
-    // specified and this records the difference rather than adjusting it.
-    expect(ingress).toEqual(["cdn", "lb", "worker"]);
+  it("keeps subscription arrows in the drawing without inventing consumer demand", () => {
+    expect(graph.edges.find(edge => edge.relationship === "consumes_from")).toMatchObject({ source:"worker",target:"queue" });
   });
 
   it("returns a fresh document each call so a caller cannot mutate the module", () => {

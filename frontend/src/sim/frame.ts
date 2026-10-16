@@ -23,6 +23,7 @@
  */
 
 import type { Graph, NodeId } from "@azmuth-hld/contracts";
+import { flowEndpoints } from "./flowWiring";
 
 import type {
   Bucket,
@@ -464,11 +465,11 @@ function stationAt(report: SimulationReport, index: number): ModelStation | null
   return report.model.stations[index] ?? null;
 }
 
-/** Station indices of nodes with no incoming edge, in the order the document declares them. */
+/** Nodes with no incoming simulated traffic route, in document order. */
 export function derivedIngress(document: Graph): readonly NodeId[] {
   const incoming = new Set<NodeId>();
   for (const edge of document.edges) {
-    incoming.add(edge.target);
+    incoming.add(flowEndpoints(edge).to);
   }
   return document.nodes.filter((node) => !incoming.has(node.id)).map((node) => node.id);
 }

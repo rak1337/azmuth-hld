@@ -16,7 +16,7 @@
 import type { Graph, NodeKind } from "@azmuth-hld/contracts";
 
 import type { CapacityRunInputs } from "./capacityTypes";
-import { declaredPath } from "../graph/declaredPath";
+import { flowPath as declaredPath } from "./flowWiring";
 import { derivedIngress } from "./frame";
 import type { RunInputs, SimulateRequest } from "./types";
 
@@ -181,7 +181,7 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       value: mixedIngress ?? (settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress),
       source: explicit
         ? { kind: "assumption", detail: mixedIngress ? "entry components declared by the selected workloads" : "this run names its ingress instead of deriving it" }
-        : { kind: "document", detail: "derived from the components no relationship targets" },
+        : { kind: "document", detail: "derived from components with no incoming simulated traffic route" },
     },
     ingress_derived: {
       value: !explicit,

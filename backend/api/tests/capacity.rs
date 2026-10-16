@@ -253,10 +253,7 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
             "api", "cache", "cdn", "lb", "primary", "queue", "replica", "worker"
         ]
     );
-    assert_eq!(
-        result["model"]["ingress_ids"],
-        json!(["cdn", "lb", "worker"])
-    );
+    assert_eq!(result["model"]["ingress_ids"], json!(["cdn", "lb"]));
 
     // Each point echoes the conversion it used and the effective aggregate rate.
     let points = result["points"].as_array().expect("points");
@@ -278,8 +275,8 @@ async fn the_example_document_validates_and_sweeps_end_to_end() {
     assert_eq!(points[0]["conversion"]["interval_ms"], 100);
     assert_eq!(points[0]["conversion"]["unit_ms"], 3_600_000);
     assert_eq!(points[0]["conversion"]["effective_per_hour"], 36_000);
-    assert_eq!(points[0]["ingress_count"], 3);
-    assert_eq!(points[0]["aggregate_effective_per_hour"], 108_000);
+    assert_eq!(points[0]["ingress_count"], 2);
+    assert_eq!(points[0]["aggregate_effective_per_hour"], 72_000);
     assert!(
         points[0]["conversion"]["rounding"]
             .as_str()

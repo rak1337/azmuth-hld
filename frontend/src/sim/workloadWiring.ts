@@ -1,3 +1,4 @@
+import { hasFlowHop } from './flowWiring';
 import type { Graph, Workload, FailoverRule } from '@azmuth-hld/contracts';
 type Wiring=Pick<Workload,'path' | 'cache_rules' | 'failover'>;
 /** Possible branch pairs; only real graph edges may be offered or executed. */
@@ -11,7 +12,7 @@ export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'opera
   const position=workload.path.indexOf(rule.primary);
   const primary=graph.nodes.find(node => node.id===rule.primary);
   const backup=graph.nodes.find(node => node.id===rule.backup);
-  return position>0 && workload.path.filter(id => id===rule.primary).length===1 && !workload.path.includes(rule.backup) && primary!=null && backup?.kind===primary.kind && ['service','worker','database'].includes(primary.kind) && !(primary.kind==='database' && workload.operation==='write') && graph.edges.some(edge => edge.source===workload.path[position-1] && edge.target===rule.backup) && (position===workload.path.length-1 || graph.edges.some(edge => edge.source===rule.backup && edge.target===workload.path[position+1]));
+  return position>0 && workload.path.filter(id => id===rule.primary).length===1 && !workload.path.includes(rule.backup) && primary!=null && backup?.kind===primary.kind && ['service','worker','database'].includes(primary.kind) && !(primary.kind==='database' && workload.operation==='write') && hasFlowHop(graph,workload.path[position-1],rule.backup) && (position===workload.path.length-1 || hasFlowHop(graph,rule.backup,workload.path[position+1]));
 }
 export function withFailover(workload:Workload,failover:NonNullable<Workload['failover']>):Workload {
   const next={ ...workload,failover };
@@ -22,7 +23,7 @@ export function withOperation(graph:Graph,workload:Workload,operation:'read' | '
   return withFailover({ ...workload,operation,retry:operation==='write' ? undefined : workload.retry,read_consistency:operation==='write' ? 'eventual' : workload.read_consistency },(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,operation },rule)));
 }
 function circuitCallers(graph:Graph,workload:Workload,node:string):Set<string> {
-  return new Set(workloadHops(workload).filter(hop => hop.to===node && graph.edges.some(edge => edge.source===hop.from && edge.target===hop.to)).map(hop => hop.from));
+  return new Set(workloadHops(workload).filter(hop => hop.to===node && hasFlowHop(graph,hop.from,hop.to)).map(hop => hop.from));
 }
 /** Synchronize only connected participating boundaries; opt-out and independent callers stay separate. */
 export function updateSharedBreakers(graph:Graph,workloads:readonly Workload[],id:string,rules:NonNullable<Workload['circuit_breakers']>):Workload[] {

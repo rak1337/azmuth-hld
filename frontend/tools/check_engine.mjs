@@ -16,7 +16,9 @@ const returnGraph = { ...graph,edges:[...graph.edges,{ id:"cache-origin",source:
 const failoverGraph={ ...graph,nodes:[...graph.nodes,{ ...graph.nodes.find(node => node.id==='api'),id:'backup',label:'Backup API' }],edges:[...graph.edges,{ id:'cdn-backup',source:'cdn',target:'backup',relationship:'calls' },{ id:'backup-primary',source:'backup',target:'primary',relationship:'reads_from' }] };
 const replicationGraph={ ...graph,edges:[...graph.edges,{ id:"replica-read",source:"api",target:"replica",relationship:"reads_from" },{ id:"replica-sync",source:"primary",target:"replica",relationship:"replicates_to" }] };
 const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary" ? { ...node,configuration:{ ...node.configuration,shards:2 } } : node) };
+const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','worker'].includes(node.id)).map(node => ({ ...node,configuration:{ ...node.configuration,...(node.id==='api' ? { replicas:1 } : node.id==='worker' ? { concurrency:1 } : {}) } })),edges:graph.edges.filter(edge => ['publishes_to','consumes_from'].includes(edge.relationship)) };
 const requests = [
+  ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/queue-delivery.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/circuit-breaker.json","utf8")).result.model.run }],
   ["simulate",{ graph:failoverGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/failover.json","utf8")).result.model.run }],
   ["simulate",{ graph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/read-retry.json","utf8")).result.model.run }],
@@ -72,6 +74,11 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.workloads?.some(workload => workload.id === "queue-delivery")) {
+    assert.equal(browser.result.network.ingress_arrivals,3,"consumer does not generate demand");
+    assert.deepEqual(browser.result.trace.filter(event => event.kind==='journey_end').map(event => [event.station_id,event.time_ms]),[['worker',13],['worker',23],['worker',33]],"published jobs reach the worker at the measured time");
+    assert.ok(browser.result.trace.some(event => event.kind==='route' && event.station_id==='queue' && event.route_to==='worker'));
+  }
   if (request.run?.workloads?.some(workload => workload.id === "read" && workload.traffic_windows?.length)) assert.equal(browser.result.workloads.find(workload => workload.id === "read").ingress_arrivals, 125, "burst schedule reaches the browser engine");
   if (request.run?.workloads?.some(workload => workload.id === "cdn-read" && workload.cache_rules?.length)) {
     assert.equal(browser.result.stations.find(station => station.station_id === "api").arrivals, 0, "cache hits bypass the origin in WASM");

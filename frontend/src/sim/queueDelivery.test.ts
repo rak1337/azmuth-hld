@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import recorded from './fixtures/queue-delivery.json';
+import type { SimulationReport } from './types';
+import { buildFrame, buildFrameIndex, journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+const report=recorded.result as unknown as SimulationReport;
+it('replays the engine-reported queue delivery with distinct visits and exact processing time', () => {
+  const index=buildFrameIndex(report);
+  const first=report.trace.find(event => event.kind==='arrival' && event.parent_request===null)!;
+  const journey=journeyOf(index,first.request)!;
+  expect(journey.visits.map(visit => visit.stationId)).toEqual(['api','queue','worker']);
+  expect(journey.visits.map(visit => visit.servedMs)).toEqual([1,2,10]);
+  expect(journey.reportedEndToEndMs).toBe(13);
+  expect(journey.outcome).toBe('completed');
+  expect(flowSteps(journey).filter(step => step.kind==='transfer').map(step => [step.stationId,step.toStationId])).toEqual([['api','queue'],['queue','worker']]);
+  const at=buildFrame(index,5);
+  expect(at.stations.find(station => station.id==='worker')).toMatchObject({ busyServers:1,queueDepth:0 });
+  expect(at.stations.find(station => station.id==='queue')).toMatchObject({ busyServers:0,queueDepth:0 });
+  expect(buildFrame(index,40).stations.every(station => station.busyServers===0 && station.queueDepth===0)).toBe(true);
+});

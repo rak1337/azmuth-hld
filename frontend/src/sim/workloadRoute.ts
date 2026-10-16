@@ -1,14 +1,14 @@
 import { validFailover, withFailover } from './workloadWiring';
 import type { Graph, Workload } from '@azmuth-hld/contracts';
-import { declaredPath } from '../graph/declaredPath';
+import { flowPath as declaredPath, hasFlowHop } from './flowWiring';
 
 /** Keep the chosen prefix and destination; never introduce a disconnected hop. */
 export function routeVia(graph: Graph, workload: Workload, hop: number, next: string): Workload | null {
   if (!Number.isInteger(hop) || hop < 0 || hop >= workload.path.length - 1) return null;
   const prefix = workload.path.slice(0, hop + 1);
   const destination = workload.path.at(-1)!;
-  if (prefix.includes(next) && next !== destination || !graph.edges.some(edge => edge.source === prefix.at(-1) && edge.target === next)) return null;
-  if (next === workload.path[hop+1] && workload.path.every((id,index,path) => graph.nodes.some(node => node.id === id) && (index === 0 || graph.edges.some(edge => edge.source === path[index-1] && edge.target === id)))) return workload;
+  if (prefix.includes(next) && next !== destination || !hasFlowHop(graph, prefix.at(-1), next)) return null;
+  if (next === workload.path[hop+1] && workload.path.every((id,index,path) => graph.nodes.some(node => node.id === id) && (index === 0 || hasFlowHop(graph, path[index-1], id)))) return workload;
   const suffix = declaredPath(graph.nodes.filter(node => !prefix.includes(node.id) || node.id === destination), graph.edges, next, workload.path.at(-1)!);
   if (!suffix) return null;
   const path = [...prefix, ...suffix.nodeIds];
@@ -20,7 +20,7 @@ export function routeVia(graph: Graph, workload: Workload, hop: number, next: st
 export function returnToEntry(graph: Graph, workload: Workload): Workload | null {
   const entry = workload.path[0];
   const end = workload.path.at(-1);
-  if (!entry || !end || entry === end || workload.path.length >= 64 || !graph.edges.some(edge => edge.source === end && edge.target === entry)) return null;
+  if (!entry || !end || entry === end || workload.path.length >= 64 || !hasFlowHop(graph, end, entry)) return null;
   const path = [...workload.path,entry];
   return pruneRoute(graph,{ ...workload,cache_rules:workload.cache_rules?.map(rule => ({ ...rule,hit_return_to:undefined })) },path);
 }
