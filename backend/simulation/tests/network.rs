@@ -2502,6 +2502,40 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     assert_eq!(outage.replication[0].replica_version, 1);
     assert_eq!(outage.replication[0].applied_updates, 1);
     assert_eq!(outage.replication[0].reads, 0);
+    // Recovery retries must read the version that became visible while the replica was offline.
+    // A journey deadline during backoff must prevent the later retry from creating a read.
+    for deadline in [None, Some(14)] {
+        let mut recovered = model.clone();
+        let read = &mut recovered.run.workloads[1];
+        read.duration_ms = 1;
+        read.arrival_interval_ms = 100;
+        read.retry = Some(azmuth_hld_simulation::RetryPolicy {
+            max_retries: 3,
+            backoff_ms: 5,
+        });
+        read.deadline_ms = deadline;
+        read.read_consistency = azmuth_hld_simulation::ReadConsistency::PrimaryAtArrival;
+        read.outages = vec![azmuth_hld_simulation::DependencyOutage {
+            node_id: "replica".into(),
+            start_ms: 0,
+            end_ms: 12,
+        }];
+        let recovered = NetworkEngine::new(recovered).unwrap().run();
+        assert!(recovered.network.conservation_holds());
+        assert_eq!(recovered.workloads[1].retries_scheduled, 3);
+        assert_eq!(recovered.replication[0].replica_version, 1);
+        assert_eq!(recovered.replication[0].applied_updates, 1);
+        assert_eq!(recovered.replication[0].stale_reads, 0);
+        if deadline.is_none() {
+            assert_eq!(recovered.replication[0].reads, 1);
+            assert_eq!(recovered.workloads[1].completed, 1);
+            assert_eq!(recovered.workloads[1].rejected, 0);
+        } else {
+            assert_eq!(recovered.replication[0].reads, 0);
+            assert_eq!(recovered.workloads[1].completed, 0);
+            assert_eq!(recovered.workloads[1].rejection_counts.deadline, 1);
+        }
+    }
     let mut lagged = model;
     lagged.run.workloads[0].replication[0].lag_ms = 100;
     let lagged = NetworkEngine::new(lagged).unwrap().run();
@@ -3420,5 +3454,86 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                 }
             }
         }
+    }
+}
+
+#[test]
+fn cache_outage_recovery_preserves_hit_routing_and_shared_retry_budget() {
+    use azmuth_hld_simulation::CacheOutcome;
+    let document = graph(
+        vec![
+            node("source", NodeKind::Service, Default::default()),
+            node("cache", NodeKind::Cache, Default::default()),
+            node("origin", NodeKind::Service, Default::default()),
+            node("response", NodeKind::Service, Default::default()),
+        ],
+        vec![
+            edge("source", Relationship::ReadsFrom, "cache"),
+            edge("cache", Relationship::Calls, "origin"),
+            edge("origin", Relationship::Calls, "response"),
+            edge("cache", Relationship::Calls, "response"),
+        ],
+    );
+    for hit in [0, 1000] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.service_ms = vec![(NodeKind::Cache, 1), (NodeKind::Service, 1)];
+        inputs.workloads = serde_json::from_value(serde_json::json!([{
+            "id":"read", "path":["source","cache","origin","response"],
+            "arrival_interval_ms":100,"duration_ms":1,
+            "retry":{"max_retries":2,"backoff_ms":3},
+            "outages":[
+                {"node_id":"cache","start_ms":0,"end_ms":5},
+                {"node_id":"origin","start_ms":0,"end_ms":30}
+            ],
+            "cache_rules":[{"node_id":"cache","hit_permille":hit,"hit_return_to":"response"}]
+        }]))
+        .unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let station = |id: &str| {
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == id)
+                .unwrap()
+        };
+        assert_eq!(report.network.ingress_arrivals, 1);
+        assert_eq!(report.network.in_system, 0);
+        assert!(report.network.conservation_holds());
+        // Two failed cache admissions at 1 and 4 ms; recovery at 5 permits the retry at 7.
+        assert_eq!(station("cache").rejection_counts.unavailable, 2);
+        assert_eq!(report.workloads[0].retries_scheduled, 2);
+        assert_eq!(station("cache").completed, 1);
+        let outcomes: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.station_id == "cache" && event.kind == TraceKind::ServiceEnd)
+            .map(|event| event.cache_outcome)
+            .collect();
+        assert_eq!(
+            outcomes,
+            vec![Some(if hit == 1000 {
+                CacheOutcome::Hit
+            } else {
+                CacheOutcome::Miss
+            })]
+        );
+        if hit == 1000 {
+            assert_eq!((report.network.completed, report.network.rejected), (1, 0));
+            assert_eq!(station("origin").arrivals, 0);
+            assert_eq!(station("response").completed, 1);
+        } else {
+            // The miss reaches the unavailable origin, but cannot get a fresh retry budget.
+            assert_eq!((report.network.completed, report.network.rejected), (0, 1));
+            assert_eq!(station("origin").rejection_counts.unavailable, 1);
+            assert_eq!(station("response").arrivals, 0);
+        }
+        let mut partial = model;
+        partial.run.max_trace_events = 1;
+        let partial = NetworkEngine::new(partial).unwrap().run();
+        assert_eq!(partial.network, report.network);
+        assert_eq!(partial.stations, report.stations);
+        assert_eq!(partial.workloads, report.workloads);
     }
 }
