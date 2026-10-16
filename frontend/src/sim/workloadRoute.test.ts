@@ -33,3 +33,8 @@ it('keeps a deliberately longer suffix when the current branch is selected again
   const route = { ...workload,path:['api','cache','worker','db'] };
   expect(routeVia(graph,route,0,'cache')).toBe(route);
 });
+it('removes reservations for a caller revisited as the final response destination', () => {
+  const response=returnToEntry(graph,{ ...workload,path:['api','cache','worker'],synchronous_callers:['api'] })!;
+  expect(response.path).toEqual(['api','cache','worker','api']);
+  expect(response.synchronous_callers).toEqual([]);
+});

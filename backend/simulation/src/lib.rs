@@ -93,6 +93,8 @@ mod tests {
             TraceKind::ServiceEnd,
             TraceKind::Rejection,
             TraceKind::Retry,
+            TraceKind::CallerWait,
+            TraceKind::CallerRelease,
             TraceKind::Route,
             TraceKind::JourneyEnd,
         ] {

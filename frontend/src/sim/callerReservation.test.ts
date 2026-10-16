@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import fixture from './fixtures/synchronous-caller.json';
+import type { SimulationReport } from './types';
+import { buildFrame, buildFrameIndex } from './frame';
+import validateTraceEvent from '../graph/generated/traceEvent';
+const report=fixture.result as unknown as SimulationReport;
+it('retains caller occupancy while dependencies run without duplicating live journeys', () => {
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  const index=buildFrameIndex(report);
+  const waiting=buildFrame(index,5);
+  const caller=waiting.stations.find(station => station.id==='api')!;
+  expect(caller.busyServers).toBe(1);
+  expect(caller.queueDepth).toBe(1);
+  expect(waiting.inSystem).toBe(2);
+  expect(waiting.particles.filter(particle => particle.stationId==='api' && particle.stage==='serving')).toHaveLength(0);
+  const ended=buildFrame(index,30);
+  expect(ended.inSystem).toBe(0);
+  expect(ended.stations.find(station => station.id==='api')!.busyServers).toBe(0);
+  expect(report.trace.filter(event => event.kind==='caller_release')).toHaveLength(2);
+});

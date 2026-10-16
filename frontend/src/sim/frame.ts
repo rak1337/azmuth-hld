@@ -1264,6 +1264,8 @@ export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, n
     enqueue: 0,
     service_start: 0,
     service_end: 0,
+    caller_wait: 0,
+    caller_release: 0,
     rejection: 0,
     route: 0,
     journey_end: 0,

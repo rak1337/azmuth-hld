@@ -129,6 +129,13 @@
       "type": "boolean",
       "default": false
     },
+    "synchronous_callers": {
+      "description": "Processing stages that retain their worker until this sequential journey terminates.\nEmpty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "traffic_windows": {
       "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
       "type": "array",

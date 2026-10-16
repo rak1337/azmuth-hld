@@ -24,3 +24,11 @@ it('preserves burst validity and extends observation for longer generation', () 
   fireEvent.change(screen.getByLabelText('Traffic duration for Read'),{ target:{ value:'2000' } });
   expect(state.setSettings.mock.calls.at(-1)![0].durationMs).toBe(2000);
 });
+it('configures caller reservation per path without changing peer workloads', () => {
+  const typedGraph={ ...graph,nodes:graph.nodes.map(node => ({ ...node,kind:node.id==='api' ? 'service' : 'database' })) } as Graph;
+  render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getByLabelText('Hold API worker for Read'));
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].synchronous_callers).toEqual(['api']);
+  expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+});

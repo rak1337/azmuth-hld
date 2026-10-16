@@ -257,6 +257,16 @@
           "const": "retry"
         },
         {
+          "description": "A completed processing stage retains its worker for downstream dependency work.",
+          "type": "string",
+          "const": "caller_wait"
+        },
+        {
+          "description": "A retained caller worker is released when its journey completes or fails.",
+          "type": "string",
+          "const": "caller_release"
+        },
+        {
           "description": "A request enters a station.",
           "type": "string",
           "const": "arrival"

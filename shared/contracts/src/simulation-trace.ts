@@ -24,7 +24,16 @@ export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "cir
  * via the `definition` "TraceKind".
  */
 export type TraceKind =
-  "retry" | "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+  | "retry"
+  | "caller_wait"
+  | "caller_release"
+  | "arrival"
+  | "enqueue"
+  | "service_start"
+  | "service_end"
+  | "rejection"
+  | "route"
+  | "journey_end";
 
 /**
  * One entry of the bounded event trace.
@@ -65,7 +74,17 @@ export interface TraceEvent {
   /**
    * What happened.
    */
-  kind: "retry" | "arrival" | "enqueue" | "service_start" | "service_end" | "rejection" | "route" | "journey_end";
+  kind:
+    | "retry"
+    | "caller_wait"
+    | "caller_release"
+    | "arrival"
+    | "enqueue"
+    | "service_start"
+    | "service_end"
+    | "rejection"
+    | "route"
+    | "journey_end";
   /**
    * Previous station visit that created this routed visit; null for ingress.
    */

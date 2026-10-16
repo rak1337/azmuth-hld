@@ -132,6 +132,10 @@ impl TraceEvent {
 pub enum TraceKind {
     /// A failed read attempt scheduled a bounded retry, not a terminal rejection.
     Retry,
+    /// A completed processing stage retains its worker for downstream dependency work.
+    CallerWait,
+    /// A retained caller worker is released when its journey completes or fails.
+    CallerRelease,
     /// A request enters a station.
     Arrival,
     /// A request joins a station's waiting line.
@@ -153,6 +157,8 @@ impl TraceKind {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Retry => "retry",
+            Self::CallerWait => "caller_wait",
+            Self::CallerRelease => "caller_release",
             Self::Arrival => "arrival",
             Self::Enqueue => "enqueue",
             Self::ServiceStart => "service_start",
@@ -636,6 +642,7 @@ pub struct NetworkEngine {
     /// Per station, waiting requests in arrival order.
     waiting: Vec<VecDeque<u64>>,
     state: Vec<RequestState>,
+    held_callers: BTreeMap<u64, Vec<(usize, usize, u64)>>,
     outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
     link_free_at: BTreeMap<(usize, usize), u64>,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
@@ -800,6 +807,7 @@ impl NetworkEngine {
             rejections: vec![0; station_count],
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
+            held_callers: BTreeMap::new(),
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
@@ -1546,6 +1554,7 @@ impl NetworkEngine {
                 .record(reason);
         }
         self.emit(station, request, TraceKind::Rejection, None, None);
+        self.release_callers(root);
     }
 
     /// Crosses one request over a pass-through station.
@@ -1619,14 +1628,32 @@ impl NetworkEngine {
         if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
             slot.4 = true;
         }
-        let started = self.busy_since[station]
-            .get_mut(server)
-            .and_then(Option::take);
-        if started.is_some() {
+        let hold = self.state[request as usize].workload.is_some_and(|index| {
+            let workload = &self.model.run.workloads[index];
+            workload
+                .path
+                .get(self.state[request as usize].hops as usize)
+                .is_some_and(|node| workload.synchronous_callers.contains(node))
+                && (self.state[request as usize].hops as usize + 1) < workload.path.len()
+        });
+        let started = if hold {
+            let root = self.state[request as usize].root;
+            self.held_callers
+                .entry(root)
+                .or_default()
+                .push((station, server, request));
+            self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
+            self.busy_since[station][server]
+        } else {
+            self.busy_since[station]
+                .get_mut(server)
+                .and_then(Option::take)
+        };
+        if started.is_some() && !hold {
             self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
         }
         let station_latency = started.map_or(0, |start| self.now.since(start));
-        if let Some(start) = started {
+        if let Some(start) = started.filter(|_| !hold) {
             self.account_busy(station, start.millis(), self.now.millis());
         }
         self.completions[station] = self.completions[station].saturating_add(1);
@@ -1672,7 +1699,23 @@ impl NetworkEngine {
             Some(station_latency),
             Some(end_to_end),
         );
+        if hold {
+            self.emit(station, request, TraceKind::CallerWait, None, None);
+        }
         self.complete_and_route(station, request, end_to_end);
+    }
+
+    fn release_callers(&mut self, root: u64) {
+        let held = self.held_callers.remove(&root).unwrap_or_default();
+        for (station, server, request) in held {
+            if let Some(start) = self.busy_since[station][server].take() {
+                self.account_busy(station, start.millis(), self.now.millis());
+                self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
+            }
+            self.servers_free_at[station][server] = self.now;
+            self.emit(station, request, TraceKind::CallerRelease, None, None);
+            self.dispatch(station);
+        }
     }
 
     /// Closes one request's stay at a station: route on, or end its journey.
@@ -1753,6 +1796,7 @@ impl NetworkEngine {
             None,
             Some(end_to_end),
         );
+        self.release_callers(root);
     }
 
     /// Routes one completed request to its next station under the equal-split rule.

@@ -132,6 +132,10 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Processing stages that retain their worker until this sequential journey terminates.
+    /// Empty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub synchronous_callers: Vec<String>,
     /// Circuit guards on declared dependency stages; shared by matching caller boundaries.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub circuit_breakers: Vec<CircuitBreakerRule>,
@@ -723,6 +727,22 @@ impl Network {
                     })
             {
                 return Err("shard study requires a database on the workload path".into());
+            }
+            let mut callers = std::collections::BTreeSet::new();
+            for caller in &workload.synchronous_callers {
+                if !callers.insert(caller)
+                    || workload.path.iter().filter(|id| *id == caller).count() != 1
+                    || !workload
+                        .path
+                        .iter()
+                        .take(workload.path.len().saturating_sub(1))
+                        .any(|id| id == caller)
+                    || !self.index_of(caller).is_some_and(|index| {
+                        matches!(self.stations[index].kind, "service" | "worker")
+                    })
+                {
+                    return Err("synchronous callers must be distinct nonterminal service or worker stages on the workload path".into());
+                }
             }
             if workload
                 .partition_key_space
@@ -1390,6 +1410,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared replication is asynchronous visibility of one logical register; updates do not consume replica workers or model physical bandwidth".to_owned());
         assumptions.push("replica staleness is checked against committed primary versions at read service completion; same-time updates and reads follow scheduler insertion order".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| !workload.synchronous_callers.is_empty())
+    {
+        assumptions.push("declared synchronous callers retain a worker through downstream service, retries and transmission until journey completion or terminal failure; occupied time includes dependency waiting, not just CPU processing".to_owned());
+        assumptions.push("caller reservation supports sequential paths with distinct caller visits; explicit return-to-that-caller paths require response unwinding and are refused".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

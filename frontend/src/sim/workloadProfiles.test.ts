@@ -157,3 +157,10 @@ it('persists caller circuit policy and refuses invalid cooldown', () => {
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.circuit_breakers).toEqual(workload.circuit_breakers);
   expect(() => saveWorkloadProfile('g',{ ...workload,circuit_breakers:[{ ...workload.circuit_breakers[0]!,cooldown_ms:0 }] })).toThrow();
 });
+it('round trips declared synchronous callers and refuses duplicate or terminal caller records', () => {
+  const workload={ id:'Sync',path:['api','db'],arrival_interval_ms:10,duration_ms:100,synchronous_callers:['api'] };
+  const saved=saveWorkloadProfile('sync',workload);
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]!.synchronous_callers).toEqual(['api']);
+  expect(() => saveWorkloadProfile('sync',{ ...workload,synchronous_callers:['api','api'] })).toThrow();
+  expect(() => saveWorkloadProfile('sync',{ ...workload,synchronous_callers:['db'] })).toThrow();
+});

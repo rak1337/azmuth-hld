@@ -92,6 +92,11 @@ export interface Workload {
    */
   sharded?: boolean;
   /**
+   * Processing stages that retain their worker until this sequential journey terminates.
+   * Empty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.
+   */
+  synchronous_callers?: string[];
+  /**
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];

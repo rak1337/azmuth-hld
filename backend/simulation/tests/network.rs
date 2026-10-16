@@ -599,6 +599,9 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                     }
                 }
                 TraceKind::Route | TraceKind::JourneyEnd => {}
+                TraceKind::CallerWait | TraceKind::CallerRelease => {
+                    panic!("undeclared synchronous caller")
+                }
             }
             assert_eq!(
                 event.queue_depth, queue,
@@ -1297,6 +1300,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
             retry: None,
@@ -1318,6 +1322,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
             retry: None,
@@ -1427,6 +1432,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
             retry: None,
@@ -1462,6 +1468,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -1550,6 +1557,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
             retry: None,
@@ -1596,6 +1604,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
             retry: None,
@@ -1690,6 +1699,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -1761,6 +1771,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -1866,6 +1877,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -1963,6 +1975,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2025,6 +2038,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2075,6 +2089,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2165,6 +2180,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2305,6 +2321,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2434,6 +2451,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.duration_ms = 25;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2585,6 +2603,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     let short = Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2659,6 +2678,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: None,
@@ -2736,6 +2756,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
     inputs.duration_ms = 40;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
         retry: Some(RetryPolicy {
@@ -2887,6 +2908,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
     inputs.duration_ms = 50;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![FailoverRule {
             primary: "primary".into(),
@@ -2990,6 +3012,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     inputs.duration_ms = 40;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        synchronous_callers: vec![],
         circuit_breakers: vec![CircuitBreakerRule {
             node_id: "dependency".into(),
             failure_threshold: 2,
@@ -3423,6 +3446,9 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                         );
                                     }
                                     TraceKind::Route => {}
+                                    TraceKind::CallerWait | TraceKind::CallerRelease => {
+                                        panic!("undeclared synchronous caller")
+                                    }
                                 }
                                 assert_eq!(
                                     event.queue_depth,
@@ -3566,4 +3592,179 @@ fn cache_outage_recovery_preserves_hit_routing_and_shared_retry_budget() {
         assert_eq!(partial.stations, report.stations);
         assert_eq!(partial.workloads, report.workloads);
     }
+}
+
+#[test]
+fn synchronous_callers_hold_workers_until_dependency_completion_or_terminal_failure() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![edge("api", Relationship::ReadsFrom, "db")],
+    );
+    for (deadline, outage) in [(None, false), (Some(4), false), (None, true)] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 30;
+        inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 10)];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{
+            "id":"sync","path":["api","db"],"arrival_interval_ms":2,"duration_ms":4,
+            "synchronous_callers":["api"],"deadline_ms":deadline,
+            "outages":if outage { serde_json::json!([{"node_id":"db","start_ms":0,"end_ms":20}]) } else { serde_json::json!([]) }
+        }])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert!(report.network.conservation_holds());
+        assert_eq!(report.network.in_system, 0);
+        let api = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "api")
+            .unwrap();
+        let waits: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::CallerWait)
+            .collect();
+        let releases: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::CallerRelease)
+            .collect();
+        assert_eq!(waits.len(), 2);
+        assert_eq!(releases.len(), 2);
+        assert!(waits.iter().all(|event| event.busy_servers == 1));
+        assert!(releases.iter().all(|event| event.busy_servers == 0));
+        if deadline.is_none() && !outage {
+            assert_eq!(report.network.completed, 2);
+            assert_eq!(api.busy_ms, 22);
+            assert_eq!(
+                waits.iter().map(|event| event.time_ms).collect::<Vec<_>>(),
+                vec![1, 12]
+            );
+            assert_eq!(
+                releases
+                    .iter()
+                    .map(|event| event.time_ms)
+                    .collect::<Vec<_>>(),
+                vec![11, 22]
+            );
+        } else if outage {
+            assert_eq!(report.network.rejected, 2);
+            assert_eq!(api.busy_ms, 2);
+        } else {
+            assert_eq!(report.network.rejected, 2);
+            assert_eq!(api.busy_ms, 6);
+        }
+        let mut partial = model;
+        partial.run.max_trace_events = 1;
+        let partial = NetworkEngine::new(partial).unwrap().run();
+        assert_eq!(partial.network, report.network);
+        assert_eq!(partial.stations, report.stations);
+    }
+}
+
+#[test]
+fn nested_callers_stay_reserved_through_dependency_retry_backoff() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("worker", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::Calls, "worker"),
+            edge("worker", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 30;
+    inputs.service_ms = vec![
+        (NodeKind::Service, 1),
+        (NodeKind::Worker, 1),
+        (NodeKind::Database, 5),
+    ];
+    inputs.workloads = serde_json::from_value(serde_json::json!([{
+        "id":"nested","path":["api","worker","db"],"arrival_interval_ms":100,"duration_ms":1,
+        "synchronous_callers":["api","worker"],"retry":{"max_retries":1,"backoff_ms":5},
+        "outages":[{"node_id":"db","start_ms":0,"end_ms":4}]
+    }]))
+    .unwrap();
+    let model = from_graph(document.clone(), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(report.network.completed, 1);
+    assert_eq!(report.network.rejected, 0);
+    assert_eq!(report.workloads[0].retries_scheduled, 1);
+    let api = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "api")
+        .unwrap();
+    let worker = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "worker")
+        .unwrap();
+    assert_eq!((api.busy_ms, worker.busy_ms), (12, 11));
+    let released: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::CallerRelease)
+        .collect();
+    assert_eq!(released.len(), 2);
+    assert!(
+        released
+            .iter()
+            .all(|event| event.time_ms == 12 && event.busy_servers == 0)
+    );
+    assert!(report.network.conservation_holds());
+    for invalid in [vec!["db"], vec!["api", "api"], vec!["missing"]] {
+        let mut invalid_model = model.clone();
+        invalid_model.run.workloads[0].synchronous_callers =
+            invalid.iter().map(|id| id.to_string()).collect();
+        assert!(NetworkEngine::new(invalid_model).is_err());
+    }
+}
+
+#[test]
+fn failover_replacement_inherits_the_declared_caller_reservation() {
+    let document = graph(
+        vec![
+            node("source", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Service, Default::default()),
+            node("backup", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("source", Relationship::Calls, "primary"),
+            edge("source", Relationship::Calls, "backup"),
+            edge("primary", Relationship::ReadsFrom, "db"),
+            edge("backup", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 30;
+    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 10)];
+    inputs.workloads = serde_json::from_value(serde_json::json!([{
+        "id":"fallback","path":["source","primary","db"],"arrival_interval_ms":100,"duration_ms":1,
+        "synchronous_callers":["primary"],"failover":[{"primary":"primary","backup":"backup"}],
+        "outages":[{"node_id":"primary","start_ms":0,"end_ms":20}]
+    }]))
+    .unwrap();
+    let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(report.network.completed, 1);
+    let backup = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "backup")
+        .unwrap();
+    assert_eq!(backup.busy_ms, 11);
+    assert!(report.trace.iter().any(|event| event.station_id == "backup"
+        && event.kind == TraceKind::CallerWait
+        && event.time_ms == 2));
+    assert!(report.trace.iter().any(|event| event.station_id == "backup"
+        && event.kind == TraceKind::CallerRelease
+        && event.time_ms == 12));
 }
