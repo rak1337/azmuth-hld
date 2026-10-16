@@ -344,6 +344,12 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly cacheOutcome?: TraceEvent["cache_outcome"];
+  readonly routeCircuitProbe?: boolean;
+  readonly arrivalCircuitProbe?: boolean;
+  readonly failoverFrom?: string;
+  readonly rejectionReason?: TraceEvent["rejection_reason"];
+  readonly requiredReplicaVersion?: number;
   readonly retryAtMs?:number;
   readonly retryDueMs?:number;
   readonly routeMovementStartMs?: number;
@@ -612,6 +618,11 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
     put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
+    if (event.kind === "service_end" && event.cache_outcome != null) put(event.request,{ cacheOutcome:event.cache_outcome });
+    if (event.kind === "route") put(event.request,{ routeCircuitProbe:event.circuit_probe === true,failoverFrom:event.failover_from ?? undefined });
+    if (event.kind === "arrival") put(event.request,{ arrivalCircuitProbe:event.circuit_probe === true });
+    if (event.kind === "rejection") put(event.request,{ rejectionReason:event.rejection_reason });
+    if (event.required_replica_version != null) put(event.request,{ requiredReplicaVersion:event.required_replica_version });
     if (event.kind === "retry") put(event.request,{ retryAtMs:event.time_ms,retryDueMs:event.retry_due_ms ?? undefined });
     if (event.kind === "route") put(event.request,{ routeMovementStartMs:event.transmission_start_ms ?? event.time_ms,routeTo:event.route_to ?? undefined,routeDueMs:event.arrival_due_ms ?? undefined,routeStartMs:event.time_ms });
     if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });

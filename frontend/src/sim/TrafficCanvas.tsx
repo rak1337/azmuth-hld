@@ -126,26 +126,9 @@ export interface TrafficCanvasProps {
   readonly followStationId: string | null;
 }
 
-/** The polyline a hop is drawn along, or a straight line when the route is unknown. */
-function hopPoints(
-  hopRoutes: ReadonlyMap<string, readonly Point[]>,
-  layout: Readonly<Record<NodeId, Point>>,
-  fromId: string,
-  toId: string,
-): readonly Point[] {
-  const routed = hopRoutes.get(`${fromId}->${toId}`);
-  if (routed !== undefined) {
-    return routed;
-  }
-  const from = layout[fromId];
-  const to = layout[toId];
-  if (from === undefined || to === undefined) {
-    return [];
-  }
-  return [
-    { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
-    { x: to.x, y: to.y + NODE_HEIGHT / 2 },
-  ];
+/** Only draw a handoff on geometry belonging to an actual wire. */
+function hopPoints(hopRoutes: ReadonlyMap<string, readonly Point[]>, fromId: string, toId: string): readonly Point[] {
+  return hopRoutes.get(`${fromId}->${toId}`) ?? [];
 }
 
 /** Where a request sits while it is at a station: on the card's outgoing side, in the gap. */
@@ -173,10 +156,8 @@ export function particlePoint(
   if (!particle.onEdge || particle.toStationId === null) {
     return stationAnchor(layout, particle.stationId);
   }
-  const points = hopPoints(hopRoutes, layout, particle.stationId, particle.toStationId);
-  if (points.length === 0) {
-    return stationAnchor(layout, particle.stationId);
-  }
+  const points = hopPoints(hopRoutes, particle.stationId, particle.toStationId);
+  if (points.length < 2) return null;
   return pointAlongRoute(points, reducedMotion ? 0.5 : (particle.progress ?? 0));
 }
 
@@ -368,7 +349,7 @@ export function TrafficCanvas({
       // Edge bands: width and colour by the traffic the trace reports crossing them, drawn along the
       // same orthogonal route the relationship edge uses.
       for (const edge of frame.edges) {
-        const points = hopPoints(hopRoutes, layout, edge.fromStationId, edge.toStationId);
+        const points = hopPoints(hopRoutes, edge.fromStationId, edge.toStationId);
         if (points.length < 2) {
           continue;
         }
@@ -416,11 +397,13 @@ export function TrafficCanvas({
       const ordered = followedRequest === null
         ? drawn
         : [...drawn.filter((particle) => particle.request !== followedRequest), ...drawn.filter((particle) => particle.request === followedRequest)];
+      let drawnParticles = 0;
       for (const particle of ordered) {
         const point = particlePoint(particle, layout, hopRoutes, reducedMotion);
         if (point === null) {
           continue;
         }
+        drawnParticles += 1;
         const followed = followedRequest !== null && particle.request === followedRequest;
         const at = screen(point);
         const radius = particle.onEdge ? 4.2 : 3;
@@ -506,7 +489,7 @@ export function TrafficCanvas({
         __dshUi003CanvasProbe?: { particles: number; drawn: number; atMs: number };
       }).__dshUi003CanvasProbe = {
         particles: frame.particles.length,
-        drawn: drawn.length,
+        drawn: drawnParticles,
         atMs: frame.position,
       };
     });

@@ -45,3 +45,10 @@ describe('trace coverage and pressure truth', () => {
     expect(liveBand({ ...station, busyServers: station.servers, queueDepth: 2, lowerBound: false })).toBe('saturated');
   });
 });
+
+it('retains the actual first observation time when a truncated visit carries outcome metadata', () => {
+  const source=report.trace.find(event => event.kind==='service_end')!;
+  const event:TraceEvent={ ...source,time_ms:100,kind:'service_end',cache_outcome:'hit' };
+  const index=tail([event]);
+  expect(index.visitEvents.get(event.request)).toMatchObject({ firstObservedMs:100,lastObservedMs:100,cacheOutcome:'hit' });
+});

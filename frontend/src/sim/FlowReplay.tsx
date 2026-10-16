@@ -69,21 +69,18 @@ function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { 
   if (!step || !journey || stale) return null;
   const name = (id: string) => nodes.find(node => node.id === id)?.label ?? id;
   const at = layout[step.stationId];
-  const target = step.toStationId === null ? null : layout[step.toStationId];
-  const route = step.toStationId === null ? [] : hopRoutes.get(`${step.stationId}->${step.toStationId}`) ?? (at && target ? [{ x: at.x + NODE_WIDTH, y: at.y + NODE_HEIGHT / 2 }, { x: target.x, y: target.y + NODE_HEIGHT / 2 }] : []);
+  const drawnRoute = step.toStationId === null ? [] : hopRoutes.get(`${step.stationId}->${step.toStationId}`) ?? [];
+  const route = drawnRoute.length >= 2 ? drawnRoute : [];
   const dot = route.length > 0 ? pointAlongRoute(route, (step.kind === 'reject' ? 1 : reducedMotion ? 0.5 : progress) * (step.endProgress ?? 1)) : null;
 
   const gauge = frame.stations.find(station => station.id === step.stationId);
-  const completedVisit = journey.visits.find(visit => visit.stationId === step.stationId && visit.serviceEndMs === step.timeMs);
-  const cacheOutcome = completedVisit ? index.trace.find(event => event.request === completedVisit.request && event.kind === "service_end")?.cache_outcome : undefined;
-  const transferVisit = journey.visits.find(visit => visit.stationId===step.stationId && visit.serviceEndMs===step.timeMs);
-  const recoveryProbe = transferVisit ? index.trace.find(event => event.request===transferVisit.request && event.kind==='route')?.circuit_probe : undefined;
-  const failedOver = transferVisit ? index.trace.find(event => event.request===transferVisit.request && event.kind==='route')?.failover_from : undefined;
-  const rejectedVisit = journey.visits.at(-1);
-  const rejectionReason = rejectedVisit ? index.trace.find(event => event.request === rejectedVisit.request && event.kind === "rejection")?.rejection_reason : undefined;
-  const waitingVisit = journey.visits.find(visit => visit.stationId === step.stationId && visit.arrivalMs === step.timeMs);
-  const requiredVersion = waitingVisit ? index.trace.find(event => event.request === waitingVisit.request && event.required_replica_version != null)?.required_replica_version : undefined;
-  const description = (recoveryProbe && step.kind==='transfer' ? 'Circuit recovery probe. ' : '') + (failedOver && step.kind==='transfer' ? `Failover from ${name(failedOver)}. ` : '') + (cacheOutcome && (step.kind === "finish" || step.kind === "transfer") ? `Cache ${cacheOutcome}. ` : "") + (step.kind === 'retry' ? 'Read attempt failed; backing off before retry' : step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'reject' ? rejectionReason === 'circuit_open' ? 'Circuit open; dependency call skipped' : rejectionReason === 'deadline' ? 'End-to-end deadline expired; request cancelled' : rejectionReason === 'unavailable' ? 'Dependency unavailable; request rejected' : rejectionReason === 'queue_timeout' ? 'Waiting deadline exceeded; request rejected' : rejectionReason === 'queue_full' ? 'Waiting line full; request rejected' : 'Request rejected at this component' : step.kind === 'unknown' ? 'Visit timing unavailable in observed trace' : step.kind === 'wait' ? requiredVersion ? `Waiting for replica readiness and a worker (required version ${requiredVersion})` : 'Waiting for an available worker' : step.kind === 'finish' ? journey.outcome === 'completed' ? journey.complete ? 'Request completed' : 'Request completed; earlier steps unavailable' : journey.complete ? 'Request completed' : 'End of observed trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request');
+  const visit = index.visitEvents.get(step.request);
+  const cacheOutcome = visit?.cacheOutcome;
+  const recoveryProbe = step.kind === 'transfer' ? visit?.routeCircuitProbe : step.kind === 'process' ? visit?.arrivalCircuitProbe : false;
+  const failedOver = visit?.failoverFrom;
+  const rejectionReason = visit?.rejectionReason;
+  const requiredVersion = visit?.requiredReplicaVersion;
+  const description = (recoveryProbe ? 'Circuit recovery probe. ' : '') + (failedOver && step.kind==='transfer' ? `Failover from ${name(failedOver)}. ` : '') + (cacheOutcome && (step.kind === "finish" || step.kind === "transfer") ? `Cache ${cacheOutcome}. ` : "") + (step.kind === 'retry' ? 'Read attempt failed; backing off before retry' : step.kind === 'transfer' ? `Sending to ${name(step.toStationId!)}` : step.kind === 'reject' ? rejectionReason === 'circuit_open' ? 'Circuit open; dependency call skipped' : rejectionReason === 'deadline' ? 'End-to-end deadline expired; request cancelled' : rejectionReason === 'unavailable' ? 'Dependency unavailable; request rejected' : rejectionReason === 'queue_timeout' ? 'Waiting deadline exceeded; request rejected' : rejectionReason === 'queue_full' ? 'Waiting line full; request rejected' : 'Request rejected at this component' : step.kind === 'unknown' ? 'Visit timing unavailable in observed trace' : step.kind === 'wait' ? requiredVersion != null ? `Queued; required replica version ${requiredVersion}` : 'Waiting in the component queue' : step.kind === 'finish' ? journey.outcome === 'completed' ? journey.complete ? 'Request completed' : 'Request completed; earlier steps unavailable' : journey.complete ? 'Request completed' : 'End of observed trace' : step.measuredMs === 0 ? 'Passing the request onward' : 'Processing the request');
   const jump = (next: number) => {
     pause();
     elapsedRef.current = steps.slice(0, Math.max(0, next)).reduce((sum, item) => sum + item.durationMs, 0);
@@ -111,7 +108,7 @@ function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { 
         <button onClick={() => jump(stepIndex + 1)} disabled={stepIndex === steps.length - 1} aria-label="Next">›</button>
         <select aria-label="Flow replay pace" value={pace} onChange={event => setPace(Number(event.target.value))}><option value={0.5}>Slow</option><option value={1}>Normal</option><option value={2}>Fast</option></select>
         <details className="flow-replay__details"><summary>Details</summary><div>
-          <p>{step.kind === 'transfer' ? step.measuredMs === null ? 'Arrival timing unavailable; illustrative handoff' : `${step.measuredMs} ms measured in transit; paced for readability` : step.measuredMs === null ? "Timing unavailable" : `${step.measuredMs} ms measured`} · {gauge?.lowerBound ? "unknown" : gauge?.queueDepth ?? 0} waiting · {gauge?.lowerBound ? "unknown" : gauge?.busyServers ?? 0} working</p>
+          <p>{step.kind === 'transfer' ? step.measuredMs === null ? 'Arrival timing unavailable; illustrative handoff' : `${step.measuredMs} ms measured in transit; paced for readability` : step.measuredMs === null ? "Timing unavailable" : `${step.measuredMs} ms measured`} · {!gauge || gauge.lowerBound ? "unknown" : gauge.queueDepth} waiting · {!gauge || gauge.lowerBound ? "unknown" : gauge.busyServers} working</p>
           {bottleneck ? <p>Bottleneck: {name(bottleneck.station_id)}</p> : null}
           <small>One reported request, paced for readability. Handoff motion is illustrative; measured times stay unchanged.</small>
         </div></details>
