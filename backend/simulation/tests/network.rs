@@ -2345,6 +2345,27 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     assert_eq!(first.network.ingress_arrivals, 20);
     assert!(first.shards.iter().all(|lane| lane.busy_ms > 0));
     assert!(first.network.conservation_holds());
+    let mut fixed_key = model.clone();
+    fixed_key.run.duration_ms = 200;
+    fixed_key.run.workloads[0].duration_ms = 100;
+    let fixed_key = NetworkEngine::new(fixed_key).unwrap().run();
+    assert_eq!(fixed_key.covered_ms, first.covered_ms);
+    assert_eq!(
+        fixed_key.network.ingress_arrivals,
+        first.network.ingress_arrivals
+    );
+    assert!(first.network.completed > fixed_key.network.completed);
+    assert!(first.network.in_system < fixed_key.network.in_system);
+    assert_eq!(first.network.rejected, fixed_key.network.rejected);
+    // A distribution trial cannot be interpreted as splitting the original single hot key.
+    assert_eq!(
+        fixed_key
+            .shards
+            .iter()
+            .filter(|lane| lane.busy_ms > 0)
+            .count(),
+        1
+    );
     distributed.run.workloads[0].partition_key = Some("conflict".into());
     assert!(NetworkEngine::new(distributed).is_err());
     let hot = NetworkEngine::new(model.clone()).unwrap().run();
