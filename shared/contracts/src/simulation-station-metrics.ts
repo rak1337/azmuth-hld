@@ -1,0 +1,159 @@
+/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
+
+/**
+ * Latency statistics over completed requests.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "LatencyStats".
+ */
+export type LatencyStats =
+  | {
+      status: "unavailable";
+    }
+  | {
+      /**
+       * Number of samples.
+       */
+      count: number;
+      /**
+       * Largest observed latency.
+       */
+      max_ms: number;
+      /**
+       * Nearest-rank median.
+       */
+      median_ms: number;
+      /**
+       * Smallest observed latency.
+       */
+      min_ms: number;
+      /**
+       * Nearest-rank 95th percentile.
+       */
+      p95_ms: number;
+      status: "available";
+    };
+
+/**
+ * Per-station metrics. Every value derives from events the engine processed.
+ */
+export interface StationMetrics {
+  /**
+   * Requests that arrived at this station.
+   */
+  arrivals: number;
+  /**
+   * Server time occupied, including service in progress at the boundary, clipped to it.
+   */
+  busy_ms: number;
+  /**
+   * Server time available: `servers * covered_ms`.
+   */
+  capacity_ms: number;
+  /**
+   * Requests that completed service here.
+   */
+  completed: number;
+  /**
+   * Requests arrived, not completed and not rejected, when the run stopped.
+   */
+  in_system: number;
+  /**
+   * Node kind as its stable wire name.
+   */
+  kind: string;
+  /**
+   * Per-request latency through this station, over every completion it processed.
+   */
+  latency:
+    | {
+        status: "unavailable";
+      }
+    | {
+        /**
+         * Number of samples.
+         */
+        count: number;
+        /**
+         * Largest observed latency.
+         */
+        max_ms: number;
+        /**
+         * Nearest-rank median.
+         */
+        median_ms: number;
+        /**
+         * Smallest observed latency.
+         */
+        min_ms: number;
+        /**
+         * Nearest-rank 95th percentile.
+         */
+        p95_ms: number;
+        status: "available";
+      };
+  /**
+   * Whether the station is a pass-through and therefore has no capacity.
+   */
+  pass_through: boolean;
+  /**
+   * Attempts refused or cancelled during this component visit; retries may recover the journey.
+   */
+  rejected: number;
+  rejection_counts?: RejectionCounts;
+  /**
+   * Additional attempts scheduled after failures at this component.
+   */
+  retries_scheduled?: number;
+  /**
+   * Server count the model derived.
+   */
+  servers: number;
+  /**
+   * Station index.
+   */
+  station: number;
+  /**
+   * Node identifier.
+   */
+  station_id: string;
+  /**
+   * Busy time over capacity in whole per-mille, or `None` when capacity is zero.
+   */
+  utilisation_permille: number | null;
+}
+/**
+ * Component-visit rejection causes, independent of retained trace and terminal journey totals.
+ */
+export interface RejectionCounts {
+  /**
+   * Calls skipped by open or occupied half-open circuits.
+   */
+  circuit_open?: number;
+  /**
+   * End-to-end deadline failures.
+   */
+  deadline?: number;
+  queue_full: number;
+  queue_timeout: number;
+  unavailable: number;
+}
+/**
+ * Rejection causes accumulated independently of retained trace. Scope is the containing metric.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "RejectionCounts".
+ */
+export interface RejectionCounts1 {
+  /**
+   * Calls skipped by open or occupied half-open circuits.
+   */
+  circuit_open?: number;
+  /**
+   * End-to-end deadline failures.
+   */
+  deadline?: number;
+  queue_full: number;
+  queue_timeout: number;
+  unavailable: number;
+}

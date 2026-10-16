@@ -1,0 +1,222 @@
+{
+  "$defs": {
+    "LatencyStats": {
+      "description": "Latency statistics over completed requests.",
+      "oneOf": [
+        {
+          "description": "No request completed inside the covered window, so no sample exists.",
+          "properties": {
+            "status": {
+              "const": "unavailable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Nearest-rank statistics over the completed requests.",
+          "properties": {
+            "count": {
+              "description": "Number of samples.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "max_ms": {
+              "description": "Largest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "median_ms": {
+              "description": "Nearest-rank median.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "min_ms": {
+              "description": "Smallest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p95_ms": {
+              "description": "Nearest-rank 95th percentile.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "available",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "count",
+            "min_ms",
+            "median_ms",
+            "p95_ms",
+            "max_ms"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RejectionCounts": {
+      "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
+      "properties": {
+        "circuit_open": {
+          "default": 0,
+          "description": "Calls skipped by open or occupied half-open circuits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deadline": {
+          "default": 0,
+          "description": "End-to-end deadline failures.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_full": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_timeout": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unavailable": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "queue_full",
+        "queue_timeout",
+        "unavailable"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Per-station metrics. Every value derives from events the engine processed.",
+  "properties": {
+    "arrivals": {
+      "description": "Requests that arrived at this station.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "busy_ms": {
+      "description": "Server time occupied, including service in progress at the boundary, clipped to it.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "capacity_ms": {
+      "description": "Server time available: `servers * covered_ms`.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "completed": {
+      "description": "Requests that completed service here.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "in_system": {
+      "description": "Requests arrived, not completed and not rejected, when the run stopped.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "kind": {
+      "description": "Node kind as its stable wire name.",
+      "type": "string"
+    },
+    "latency": {
+      "$ref": "#/$defs/LatencyStats",
+      "description": "Per-request latency through this station, over every completion it processed."
+    },
+    "pass_through": {
+      "description": "Whether the station is a pass-through and therefore has no capacity.",
+      "type": "boolean"
+    },
+    "rejected": {
+      "description": "Attempts refused or cancelled during this component visit; retries may recover the journey.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "rejection_counts": {
+      "$ref": "#/$defs/RejectionCounts",
+      "default": {
+        "circuit_open": 0,
+        "deadline": 0,
+        "queue_full": 0,
+        "queue_timeout": 0,
+        "unavailable": 0
+      },
+      "description": "Component-visit rejection causes, independent of retained trace and terminal journey totals."
+    },
+    "retries_scheduled": {
+      "default": 0,
+      "description": "Additional attempts scheduled after failures at this component.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "servers": {
+      "description": "Server count the model derived.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "station": {
+      "description": "Station index.",
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "station_id": {
+      "description": "Node identifier.",
+      "type": "string"
+    },
+    "utilisation_permille": {
+      "description": "Busy time over capacity in whole per-mille, or `None` when capacity is zero.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "station",
+    "station_id",
+    "kind",
+    "servers",
+    "pass_through",
+    "arrivals",
+    "completed",
+    "rejected",
+    "in_system",
+    "busy_ms",
+    "capacity_ms",
+    "latency",
+    "utilisation_permille"
+  ],
+  "title": "StationMetrics",
+  "type": "object"
+}

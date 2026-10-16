@@ -325,7 +325,7 @@ pub struct Truncation {
 }
 
 /// Per-station metrics. Every value derives from events the engine processed.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct StationMetrics {
     /// Station index.
     pub station: usize,
@@ -341,8 +341,14 @@ pub struct StationMetrics {
     pub arrivals: u64,
     /// Requests that completed service here.
     pub completed: u64,
-    /// Requests refused here because the queue was full.
+    /// Attempts refused or cancelled during this component visit; retries may recover the journey.
     pub rejected: u64,
+    /// Component-visit rejection causes, independent of retained trace and terminal journey totals.
+    #[serde(default)]
+    pub rejection_counts: RejectionCounts,
+    /// Additional attempts scheduled after failures at this component.
+    #[serde(default)]
+    pub retries_scheduled: u64,
     /// Requests arrived, not completed and not rejected, when the run stopped.
     pub in_system: u64,
     /// Server time occupied, including service in progress at the boundary, clipped to it.
@@ -405,7 +411,7 @@ impl NetworkMetrics {
     }
 }
 
-/// Terminal rejection causes accumulated independently of retained trace.
+/// Rejection causes accumulated independently of retained trace. Scope is the containing metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
     /// Calls skipped by open or occupied half-open circuits.
@@ -636,6 +642,8 @@ pub struct NetworkEngine {
     arrivals: Vec<u64>,
     completions: Vec<u64>,
     rejections: Vec<u64>,
+    station_rejection_counts: Vec<RejectionCounts>,
+    station_retries_scheduled: Vec<u64>,
     busy_servers: Vec<u32>,
     /// Per station and bucket: arrivals.
     bucket_arrivals: Vec<Vec<u64>>,
@@ -790,6 +798,8 @@ impl NetworkEngine {
             arrivals: vec![0; station_count],
             completions: vec![0; station_count],
             rejections: vec![0; station_count],
+            station_rejection_counts: vec![RejectionCounts::default(); station_count],
+            station_retries_scheduled: vec![0; station_count],
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
@@ -1478,6 +1488,7 @@ impl NetworkEngine {
         self.state[request as usize].rejection_reason = Some(reason);
         if station_rejection {
             self.rejections[station] += 1;
+            self.station_rejection_counts[station].record(reason);
             if let Some(slot) = self.bucket_rejections[station].get_mut(bucket) {
                 *slot += 1;
             }
@@ -1515,6 +1526,7 @@ impl NetworkEngine {
             self.state[request as usize].visit_completed = true;
             self.state[request as usize].retry_plan = Some((due, next));
             self.workload_accounting[workload.unwrap()].retries_scheduled += 1;
+            self.station_retries_scheduled[station] += 1;
             self.schedule(
                 due,
                 Scheduled::RetryArrival {
@@ -2128,6 +2140,8 @@ impl NetworkEngine {
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],
                 rejected: self.rejections[index],
+                rejection_counts: self.station_rejection_counts[index].clone(),
+                retries_scheduled: self.station_retries_scheduled[index],
                 in_system,
                 busy_ms,
                 capacity_ms,

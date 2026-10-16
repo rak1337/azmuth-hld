@@ -16,3 +16,5 @@ export * from "./simulation-replication-metrics";
 export * from "./simulation-circuit-metrics";
 
 export * from "./simulation-flow";
+
+export type { StationMetrics } from "./simulation-station-metrics";

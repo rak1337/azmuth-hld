@@ -2123,6 +2123,15 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         );
     }
     assert_eq!(report.workloads[0].rejection_counts.queue_timeout, 2);
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .map(|station| station.rejection_counts.queue_timeout)
+            .sum::<u64>(),
+        2
+    );
+
     assert_eq!(report.workloads[0].rejection_counts.queue_full, 0);
     let mut truncated = model.clone();
     truncated.run.max_trace_events = 1;
@@ -2564,6 +2573,15 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         && event.station_id == "source"
         && event.kind == TraceKind::ServiceEnd));
     assert_eq!(report.workloads[0].rejection_counts.deadline, 1);
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .map(|station| station.rejection_counts.deadline)
+            .sum::<u64>(),
+        1,
+        "only the cancelled component visit receives the deadline count"
+    );
 }
 
 #[test]
@@ -2617,6 +2635,14 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     );
     assert!(report.network.conservation_holds());
     assert!(report.stations.iter().all(|station| station.rejected == 0));
+    assert!(
+        report
+            .stations
+            .iter()
+            .all(|station| station.rejection_counts.deadline == 0),
+        "a transit deadline must not be blamed on a completed component visit"
+    );
+
     assert_eq!(
         report
             .stations
@@ -2684,6 +2710,25 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         (1, 1, 0)
     );
     assert_eq!(report.workloads[0].retries_scheduled, 2);
+    let dependency = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "svc")
+        .unwrap();
+    assert_eq!(dependency.rejection_counts.unavailable, 2);
+    assert_eq!(dependency.retries_scheduled, 2);
+    assert_eq!(
+        report.workloads[0].rejection_counts.unavailable, 0,
+        "recovered attempts are not terminal failures"
+    );
+    let mut capped = model.clone();
+    capped.run.max_trace_events = 1;
+    assert_eq!(
+        NetworkEngine::new(capped).unwrap().run().stations,
+        report.stations,
+        "station failure evidence must survive trace truncation"
+    );
+
     assert_eq!(
         report
             .stations
@@ -2922,6 +2967,13 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     );
     assert_eq!(report.circuits[0].phase, CircuitPhase::Closed);
     assert_eq!(report.workloads[0].rejection_counts.circuit_open, 4);
+    assert!(
+        report
+            .stations
+            .iter()
+            .all(|station| station.rejection_counts.circuit_open == 0),
+        "skipped wires do not reject a completed caller visit or create a dependency arrival"
+    );
     assert_eq!(
         report
             .stations

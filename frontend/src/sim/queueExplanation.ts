@@ -1,19 +1,30 @@
 import type { FrameStation } from './frame';
 import type { SimulationReport } from './types';
 
-/** Explanations of observed queue behaviour, without claiming unmodelled upstream blocking. */
+/** Separate live occupancy, full-run failed attempts and terminal journey outcomes. */
 export function queueExplanation(report: SimulationReport, station: FrameStation): readonly string[] {
   const metrics = report.stations.find(item => item.station_id === station.id);
   if (!metrics) return ['This run has no metrics for this component.'];
-  if (metrics.pass_through) return ['Traffic passes through immediately; this component has no waiting line or worker capacity.'];
   const facts: string[] = [];
-  if (station.lowerBound) facts.push('Live queue and worker occupancy are unavailable: no station observation is retained at this time.');
-  else if (station.queueDepth > 0) facts.push(`${station.queueDepth} waiting; ${station.busyServers} of ${station.servers} workers occupied at this model time.`);
-  else facts.push(`No waiting work at this model time; ${station.busyServers} of ${station.servers} workers occupied.`);
-  const limit = report.model.run.queue_capacity;
-  facts.push(limit === null ? 'The waiting line is unbounded in this model; overload accumulates as backlog.' : `The waiting line accepts up to ${limit} requests; an arrival to a full line is rejected, ending that journey.`);
-  const throughput = report.covered_ms > 0 ? (metrics.completed * 1000 / report.covered_ms).toFixed(1) : null;
-  facts.push(`${metrics.arrivals} station arrivals, ${metrics.completed} completions and ${metrics.rejected} rejections over ${report.covered_ms} ms${throughput === null ? '.' : ` (${throughput} completions/s).`}`);
-  facts.push('This model rejects or queues work locally. It does not block upstream producers, retry rejected work, or propagate backpressure.');
+  if (metrics.pass_through) facts.push('Traffic passes through when available; this component has no waiting line or worker capacity.');
+  else {
+    if (station.lowerBound) facts.push('Live queue and worker occupancy are unavailable: no station observation is retained at this time.');
+    else if (station.queueDepth > 0) facts.push(`${station.queueDepth} waiting; ${station.busyServers} of ${station.servers} workers occupied at this model time.`);
+    else facts.push(`No waiting work at this model time; ${station.busyServers} of ${station.servers} workers occupied.`);
+    const limit = report.model.run.queue_capacity;
+    facts.push(limit === null ? 'The waiting line is unbounded in this model; overload accumulates as backlog.' : `The waiting line accepts up to ${limit} requests. An arrival that needs to wait is rejected when it is full; a configured read retry may schedule another attempt.`);
+  }
+  const throughput = !metrics.pass_through && report.covered_ms > 0 ? (metrics.completed * 1000 / report.covered_ms).toFixed(1) : null;
+  facts.push(`${metrics.arrivals} component attempts, ${metrics.completed} service completions and ${metrics.rejected} failed or cancelled visits over ${report.covered_ms} ms${throughput === null ? '.' : ` (${throughput} completions/s).`} These are visits, not terminal journey totals.`);
+  const counts=metrics.rejection_counts;
+  if (counts) {
+    if (counts.queue_full) facts.push(`${counts.queue_full} ${counts.queue_full === 1 ? "attempt" : "attempts"} refused by queue capacity. A larger waiting line stores more backlog; it does not add workers or increase their processing capacity.`);
+    if (counts.queue_timeout) facts.push(`${counts.queue_timeout} waiting attempts expired before a worker was reserved. A longer waiting deadline changes abandonment, not processing capacity.`);
+    if (counts.unavailable) facts.push(`${counts.unavailable} attempts refused during declared outages. More workers do not remove the outage admission window.`);
+    if (counts.deadline) facts.push(`${counts.deadline} component visits cancelled by end-to-end deadlines.`);
+  } else if (metrics.rejected > 0) facts.push('Failure breakdown unavailable in this report; causes are not reconstructed from the replay trace.');
+  if (metrics.retries_scheduled !== undefined && metrics.retries_scheduled > 0) facts.push(`${metrics.retries_scheduled} retry attempts scheduled after failures at this component; they may still be pending at the observation boundary.`);
+  else if (metrics.retries_scheduled === undefined && report.model.run.workloads?.some(workload => workload.retry && (workload.path.includes(station.id) || workload.failover?.some(rule => rule.backup === station.id)))) facts.push('Component retry count unavailable in this report.');
+  facts.push('This model queues or rejects locally. Bounded read retries can recover failed attempts; terminal outcomes are reported per journey. It does not block upstream producers or propagate backpressure.');
   return facts;
 }

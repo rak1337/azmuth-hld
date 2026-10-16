@@ -1,4 +1,4 @@
-/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation Rust TraceEvent. Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
+/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
  * Latency statistics over completed requests.
@@ -115,7 +115,7 @@ export interface RejectionCounts {
   unavailable: number;
 }
 /**
- * Terminal rejection causes accumulated independently of retained trace.
+ * Rejection causes accumulated independently of retained trace. Scope is the containing metric.
  *
  * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
  * via the `definition` "RejectionCounts".

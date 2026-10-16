@@ -27,3 +27,27 @@ describe('queue explanations from engine evidence', () => {
     expect(facts).not.toContain('completions/s');
   });
 });
+
+it('separates failed attempts, read retries and terminal outcomes without inventing causes', () => {
+  const observed={ ...report,stations:report.stations.map(item => item.station_id===station.id ? { ...item,rejected:2,rejection_counts:{ queue_full:0,queue_timeout:0,unavailable:2,deadline:0,circuit_open:0 },retries_scheduled:2 } : item) };
+  const facts=queueExplanation(observed,station).join(' ');
+  expect(facts).toContain('2 failed or cancelled visits');
+  expect(facts).toContain('2 attempts refused during declared outages');
+  expect(facts).toContain('2 retry attempts scheduled');
+  expect(facts).toContain('not terminal journey totals');
+  expect(facts).not.toContain('does not block upstream producers, retry');
+  expect(facts).not.toContain('ending that journey');
+});
+it('leaves legacy failure causes unavailable instead of reconstructing them from a trace', () => {
+  const observed={ ...report,stations:report.stations.map(item => item.station_id===station.id ? { ...item,rejected:2,rejection_counts:undefined } : item) };
+  const facts=queueExplanation(observed,station).join(' ');
+  expect(facts).toContain('Failure breakdown unavailable');
+  expect(facts).not.toContain('attempts refused during declared outages');
+});
+it('explains waiting limits separately from processing capacity', () => {
+  const observed={ ...report,stations:report.stations.map(item => item.station_id===station.id ? { ...item,rejected:3,rejection_counts:{ queue_full:1,queue_timeout:2,unavailable:0 } } : item) };
+  const facts=queueExplanation(observed,station).join(' ');
+  expect(facts).toContain('1 attempt refused by queue capacity');
+  expect(facts).toContain('does not add workers');
+  expect(facts).toContain('2 waiting attempts expired');
+});

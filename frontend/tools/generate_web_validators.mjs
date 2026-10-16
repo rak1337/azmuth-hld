@@ -14,6 +14,7 @@ if (process.argv.slice(2).some((arg) => arg !== "--check")) throw new Error("Onl
 const output = resolve(root, "frontend/src/graph/generated");
 const artifacts = new Map();
 for (const [name, filename, type, allErrors] of [
+  ["stationMetrics", "simulation-station-metrics-0.1.0.schema.json", "StationMetrics", false],
   ["circuitMetrics", "simulation-circuit-metrics-0.1.0.schema.json", "CircuitMetrics", false],
   ["replicationMetrics", "simulation-replication-metrics-0.1.0.schema.json", "ReplicationMetrics", false],
   ["shardMetrics", "simulation-shard-metrics-0.1.0.schema.json", "ShardMetrics", false],

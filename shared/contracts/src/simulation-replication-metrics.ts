@@ -1,10 +1,4 @@
-/**
- * GENERATED FILE - DO NOT EDIT BY HAND.
- *
- * Source of truth: backend/domain (Rust). Regenerate with:
- *   cargo run -p azmuth-hld-domain --example export_schema
- *   pnpm --filter @azmuth-hld/contracts gen
- */
+/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
  * Visibility and read observations for one declared logical replica.

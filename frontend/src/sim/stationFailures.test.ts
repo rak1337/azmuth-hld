@@ -1,0 +1,31 @@
+import { expect, it } from 'vitest';
+import fixture from './fixtures/read-retry.json';
+import validateStation from '../graph/generated/stationMetrics';
+import type { SimulationReport } from './types';
+import { buildFrame, buildFrameIndex } from './frame';
+import { queueExplanation } from './queueExplanation';
+const report=fixture.result as unknown as SimulationReport;
+it('reports recovered component failures independently from terminal journey failures', () => {
+  const metrics=report.stations.find(station => station.station_id==='primary')!;
+  expect(validateStation(metrics)).toBe(true);
+  expect(metrics.rejection_counts?.unavailable).toBe(2);
+  expect(metrics.retries_scheduled).toBe(2);
+  expect(metrics.rejected).toBe(2);
+  expect(report.network.rejected).toBe(0);
+  expect(report.workloads![0]!.rejected).toBe(0);
+  expect(report.workloads![0]!.rejection_counts).toBeUndefined();
+  const frame=buildFrame(buildFrameIndex(report),report.covered_ms);
+  const facts=queueExplanation(report,frame.stations.find(station => station.id==='primary')!).join(' ');
+  expect(facts).toContain('2 attempts refused during declared outages');
+  expect(facts).toContain('2 retry attempts scheduled');
+  expect(facts).not.toContain('ending that journey');
+});
+it('validates nullable pass-through utilisation and rejects malformed failure evidence', () => {
+  const pass=report.stations.find(station => station.pass_through)!;
+  expect(validateStation(pass)).toBe(true);
+  expect(pass.utilisation_permille).toBeNull();
+  const metrics=report.stations[0]!;
+  expect(validateStation({ ...metrics,retries_scheduled:-1 })).toBe(false);
+  expect(validateStation({ ...metrics,rejection_counts:{ ...metrics.rejection_counts,unavailable:-1 } })).toBe(false);
+  expect(validateStation({ ...metrics,rejection_counts:undefined,retries_scheduled:undefined })).toBe(true);
+});

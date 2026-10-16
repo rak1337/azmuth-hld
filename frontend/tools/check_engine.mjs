@@ -76,6 +76,14 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (operation === "simulate" && browser.result?.stations) {
+    for (const station of browser.result.stations) {
+      assert.equal(Object.values(station.rejection_counts).reduce((sum,count) => sum+count,0),station.rejected,"station failure causes account for actual rejected visits");
+      assert.ok(station.retries_scheduled <= station.rejected,"component retries follow actual failed attempts");
+    }
+    assert.equal(browser.result.stations.reduce((sum,station) => sum+station.retries_scheduled,0),(browser.result.workloads ?? []).reduce((sum,workload) => sum+workload.retries_scheduled,0),"component and workload retry accounting agree");
+  }
+
   if (request.run?.id === 'infrastructure-wires') {
     assert.equal(browser.result.network.completed,4,"application writes finish at the primary");
     assert.equal(browser.result.stations.find(station => station.station_id==='replica').arrivals,0,"replication does not create application visits");

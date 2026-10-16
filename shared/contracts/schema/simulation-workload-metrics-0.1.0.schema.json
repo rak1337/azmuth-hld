@@ -131,7 +131,7 @@
       ]
     },
     "RejectionCounts": {
-      "description": "Terminal rejection causes accumulated independently of retained trace.",
+      "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
       "type": "object",
       "properties": {
         "circuit_open": {

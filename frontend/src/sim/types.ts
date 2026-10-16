@@ -172,22 +172,7 @@ export type StopReason =
   | "bounded";
 
 /** Per-station metrics. Every value derives from events the engine processed. */
-export interface StationMetrics {
-  readonly station: number;
-  readonly station_id: string;
-  readonly kind: string;
-  readonly servers: number;
-  readonly pass_through: boolean;
-  readonly arrivals: number;
-  readonly completed: number;
-  readonly rejected: number;
-  readonly in_system: number;
-  readonly busy_ms: number;
-  readonly capacity_ms: number;
-  /** `null` when capacity is zero, which is the case for a pass-through station. */
-  readonly utilisation_permille: number | null;
-  readonly latency: LatencyStats;
-}
+export type StationMetrics = Readonly<import("@azmuth-hld/contracts").StationMetrics>;
 
 /** Network totals and end-to-end metrics. */
 export interface NetworkMetrics {

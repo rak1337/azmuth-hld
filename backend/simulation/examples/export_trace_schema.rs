@@ -36,6 +36,10 @@ fn main() {
 
     for (name, schema) in [
         (
+            "simulation-station-metrics-0.1.0.schema.json",
+            schemars::schema_for!(azmuth_hld_simulation::StationMetrics),
+        ),
+        (
             "simulation-circuit-metrics-0.1.0.schema.json",
             schemars::schema_for!(azmuth_hld_simulation::CircuitMetrics),
         ),
@@ -64,13 +68,26 @@ fn main() {
             schemars::schema_for!(azmuth_hld_simulation::LinkMetrics),
         ),
     ] {
+        let contents = if name == "simulation-station-metrics-0.1.0.schema.json" {
+            // Rust always emits this Option, including explicit null for pass-through stations.
+            let mut value = serde_json::to_value(schema).expect("station schema value");
+            value["required"]
+                .as_array_mut()
+                .expect("station required fields")
+                .push(serde_json::json!("utilisation_permille"));
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&value).expect("station schema JSON")
+            )
+        } else {
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&schema).expect("schema JSON")
+            )
+        };
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../shared/contracts/schema")
             .join(name);
-        let contents = format!(
-            "{}\n",
-            serde_json::to_string_pretty(&schema).expect("schema JSON")
-        );
         if std::env::args().any(|arg| arg == "--check") {
             assert_eq!(
                 std::fs::read_to_string(path).expect("committed schema"),
