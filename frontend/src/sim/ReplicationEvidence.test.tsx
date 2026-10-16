@@ -1,5 +1,6 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { defaultRunSettings } from './runInputs';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import fixture from './fixtures/replication-lag.json';
 import type { SimulationReport } from './types';
 import { ReplicationEvidence } from './ReplicationEvidence';
@@ -18,4 +19,14 @@ it('shows real native visibility and stale-read counts with explicit model limit
 it('does not fabricate replication evidence for reports without declared rules', () => {
   render(<ReplicationEvidence report={{ ...report,replication:undefined }} />);
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+it('runs the lag trial through settings and disables it while results are stale', () => {
+  const settings={ ...defaultRunSettings(),workloads:[...report.model.run.workloads!] };
+  const update=vi.fn();
+  const view=render(<ReplicationEvidence report={report} settings={settings} onSettings={update} />);
+  fireEvent.click(screen.getByRole('button',{ name:'Try half lag: primary → replica' }));
+  expect(update.mock.calls[0]![0].workloads.find((workload:{ replication?:unknown[] }) => workload.replication?.length).replication[0].lag_ms).toBe(5);
+  view.rerender(<ReplicationEvidence report={report} settings={settings} onSettings={update} stale />);
+  expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true);
 });

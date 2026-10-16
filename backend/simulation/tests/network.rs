@@ -2458,6 +2458,15 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     );
     assert_eq!((metric.reads, metric.stale_reads), (4, 2));
     assert!(report.network.conservation_holds());
+    // A controlled lag trial changes only visibility delay, not traffic or service.
+    let mut shorter_lag = model.clone();
+    shorter_lag.run.workloads[0].replication[0].lag_ms = 5;
+    let shorter_lag = NetworkEngine::new(shorter_lag).unwrap().run();
+    assert_eq!(shorter_lag.replication[0].reads, 4);
+    assert_eq!(shorter_lag.replication[0].stale_reads, 1);
+    assert_eq!(shorter_lag.network.completed, report.network.completed);
+    assert_eq!(shorter_lag.network.rejected, report.network.rejected);
+    assert_eq!(shorter_lag.covered_ms, report.covered_ms);
     let mut partial = model.clone();
     partial.run.max_trace_events = 1;
     assert_eq!(
