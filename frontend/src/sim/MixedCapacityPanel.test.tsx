@@ -6,7 +6,7 @@ import { defaultRunSettings } from './runInputs';
 import fixture from './fixtures/wire-trial-before.json';
 import type { SimulationReport, SimulationResponse } from './types';
 const mock = vi.hoisted(() => ({ run:vi.fn() }));
-vi.mock('./mixedSweep',() => ({ runMixedSweep:mock.run }));
+vi.mock('./mixedSweep',async importOriginal => ({ ...await importOriginal<typeof import('./mixedSweep')>(),runMixedSweep:mock.run }));
 const graph = { graph_id:'g',nodes:[{ id:'cdn',label:'CDN' },{ id:'api',label:'API' }] } as Graph;
 const settings = defaultRunSettings();
 const points = [{ factor:1,attempt:{ outcome:'completed',report:fixture.result as unknown as SimulationReport,response:fixture as unknown as SimulationResponse } }];
@@ -34,4 +34,19 @@ it('aborts cancellation and discards late answers', async () => {
   resolve(points);
   await waitFor(() => expect(screen.getByText('Run mixed-load sweep')).toBeTruthy());
   expect(screen.queryByRole('table')).toBeNull();
+});
+it('shows per-workload comparison inside existing evidence and warns about survivor latency', async () => {
+  const report={ ...(structuredClone(fixture.result) as unknown as SimulationReport),stop:'duration_reached' as const };
+  const increased=structuredClone(report);
+  increased.workloads![0]!.rejected+=1;
+  mock.run.mockResolvedValue([
+    { ...points[0],factor:1,attempt:{ ...points[0]!.attempt,report } },
+    { ...points[0],factor:2,attempt:{ ...points[0]!.attempt,report:increased } },
+  ]);
+  render(<MixedCapacityPanel graph={graph} settings={settings} />);
+  fireEvent.click(screen.getByText('Run mixed-load sweep'));
+  const comparison=await screen.findByRole('list',{ name:'Changes versus 1× at 2×' });
+  expect(comparison.textContent).toContain('wire-read');
+  expect(comparison.textContent).toContain('active at cutoff');
+  expect(screen.getByText(/Latency excludes unfinished and rejected journeys/)).toBeTruthy();
 });

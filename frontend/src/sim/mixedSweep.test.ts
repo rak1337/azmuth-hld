@@ -32,3 +32,26 @@ it('stops immediately after refusal or cancellation rather than showing fabricat
   expect(await runMixedSweep({} as Graph,settings,controller.signal,execute)).toEqual([]);
   expect(execute).toHaveBeenCalledTimes(1);
 });
+
+it('compares workload rates with equal coverage and preserves unavailable latency', async () => {
+  const { compareMixedWorkloads } = await import('./mixedSweep');
+  const base={ ...(structuredClone(fixture.result) as unknown as SimulationReport),stop:'duration_reached' as SimulationReport['stop'] };
+  const before=base.workloads![0]!;
+  before.ingress_arrivals=10; before.rejected=1; before.in_system=2;
+  before.end_to_end_latency={ status:"unavailable" };
+  const after={ ...structuredClone(base) };
+  after.workloads![0]!.ingress_arrivals=20;
+  after.workloads![0]!.rejected=4; after.workloads![0]!.in_system=8;
+  const attempt=(report:SimulationReport):SimulationAttempt => ({ outcome:'completed',report,response:fixture as unknown as SimulationResponse });
+  const result=compareMixedWorkloads(attempt(base),attempt(after));
+  expect(result[0]).toMatchObject({ id:before.id,baseline:{ rejected:0.1,active:0.2 },current:{ rejected:0.2,active:0.4,p95Ms:null } });
+  after.covered_ms+=1;
+  expect(compareMixedWorkloads(attempt(base),attempt(after))).toEqual([]);
+  after.covered_ms=base.covered_ms; after.stop='time_budget_exhausted';
+  expect(compareMixedWorkloads(attempt(base),attempt(after))).toEqual([]);
+  after.stop='duration_reached'; after.workloads![0]!.ingress_arrivals=0;
+  expect(compareMixedWorkloads(attempt(base),attempt(after))).toEqual([]);
+  after.workloads![0]!.ingress_arrivals=20; after.workloads![0]!.id='different';
+  expect(compareMixedWorkloads(attempt(base),attempt(after))).toEqual([]);
+  expect(compareMixedWorkloads(undefined,attempt(base))).toEqual([]);
+});
