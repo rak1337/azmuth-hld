@@ -275,7 +275,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   // the length of a debounce.
   useEffect(() => {
     const sent = lastSentRef.current;
-    if (sent !== null && settingsEqual(sent.settings, settings) && sent.graph === document) {
+    if (sent !== null && settingsEqual(sent.settings, settings) && sent.graph === document && !abortRef.current?.signal.aborted) {
       return;
     }
     if (sent === null && document.nodes.length === 0) return;

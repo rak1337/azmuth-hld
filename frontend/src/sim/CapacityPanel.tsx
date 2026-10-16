@@ -217,6 +217,7 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
   // A sweep describes a document. A held result belongs to the document that produced it until the
   // user asks again, exactly as the run panel states.
   const stale = asked !== null && asked !== inputsKey;
+  const busy = !stale && state.phase === "running" && abortRef.current?.signal.aborted !== true;
   const report = !stale && state.phase === "completed" ? state.report : null;
 
   const peakByPoint = useMemo(
@@ -349,10 +350,10 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
           size="sm"
           icon="play"
           data-testid="capacity-run"
-          disabled={document.nodes.length === 0 || (!stale && state.phase === "running")}
+          disabled={document.nodes.length === 0 || busy}
           onClick={runSweep}
         >
-          {!stale && state.phase === "running" ? "Sweeping…" : "Run sweep"}
+          {busy ? "Sweeping…" : "Run sweep"}
         </Button>
         <span className="capacity__endpoint ui-tabular">Computed by the Rust engine</span>
       </div>

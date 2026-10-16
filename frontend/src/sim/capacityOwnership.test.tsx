@@ -38,3 +38,14 @@ it('allows a new sweep after editing pending inputs and ignores the cancelled an
   expect(screen.getByTestId('capacity-result')).toBeInTheDocument();
   expect(screen.queryByTestId('capacity-unreachable')).toBeNull();
 });
+
+it('re-enables a cancelled sweep after its input values are restored', async () => {
+  const view=render(panel());fireEvent.click(screen.getByTestId('capacity-run'));
+  view.rerender(panel({ ...run,seed:run.seed+1 }));
+  view.rerender(panel());
+  expect(pending[0]!.signal?.aborted).toBe(true);
+  expect(screen.getByTestId('capacity-run')).toBeEnabled();
+  fireEvent.click(screen.getByTestId('capacity-run'));
+  await act(async () => pending[1]!.resolve(completed()));
+  expect(screen.getByTestId('capacity-result')).toBeInTheDocument();
+});

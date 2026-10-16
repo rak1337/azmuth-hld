@@ -4,6 +4,7 @@ import { SimulationProvider, useSimulation, RERUN_DEBOUNCE_MS } from './Simulati
 import { simulate, type SimulationAttempt } from './client';
 import { capacity, type CapacityAttempt } from './capacityClient';
 import { exampleGraph } from '../graph/example';
+import { defaultRunSettings } from './runInputs';
 import recorded from './fixtures/ui-002-example-simulate.json';
 import capacityRecorded from './fixtures/ui-004-example-capacity.json';
 import type { SimulationResponse } from './types';
@@ -18,6 +19,7 @@ function Probe() {
   return <><output data-testid="state">{JSON.stringify({ report:simulation.report?.model.graph_id ?? null,frame:simulation.frame?.stations.length ?? null,previous:simulation.previousReport?.model.graph_id ?? null,count:simulation.runCount,playable:simulation.playable,selected:simulation.selectedRequest,capacity:simulation.capacity?.run.id ?? null })}</output>
     <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:7 })}>Change demand</button>
     <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:simulation.settings.arrivalIntervalMs })}>Same demand</button>
+    <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:defaultRunSettings().arrivalIntervalMs })}>Restore demand</button>
     <button onClick={() => simulation.setLens('pressure')}>Pressure</button>
     <button onClick={simulation.runSweep}>Sweep</button>
     <button onClick={() => simulation.selectRequest(0)}>Follow first</button>
@@ -109,4 +111,15 @@ it('does not transfer a followed numeric request ID or baseline to another syste
   await advance(RERUN_DEBOUNCE_MS);
   await act(async () => runs[1]!.resolve(response('second')));
   expect(state()).toMatchObject({ report:'second',selected:null,previous:null });
+});
+
+it('reruns restored inputs instead of getting stuck on their cancelled request', async () => {
+  render(<SimulationProvider document={first}><Probe /></SimulationProvider>);await advance();
+  fireEvent.click(screen.getByText('Change demand'));
+  fireEvent.click(screen.getByText('Restore demand'));
+  expect(runs[0]!.signal?.aborted).toBe(true);
+  await advance(RERUN_DEBOUNCE_MS);expect(runs).toHaveLength(2);
+  await act(async () => runs[1]!.resolve(response('restored')));
+  await act(async () => runs[0]!.resolve(response('cancelled')));
+  expect(state()).toMatchObject({ report:'restored',count:1,playable:true });
 });
