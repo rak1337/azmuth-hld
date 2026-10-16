@@ -3768,3 +3768,107 @@ fn failover_replacement_inherits_the_declared_caller_reservation() {
         && event.kind == TraceKind::CallerRelease
         && event.time_ms == 12));
 }
+
+#[test]
+fn returning_response_resumes_its_retained_caller_without_queueing_behind_itself() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Cache, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::ReadsFrom, "db"),
+            edge("db", Relationship::Calls, "api"),
+        ],
+    );
+    for (deadline, outage) in [
+        (None, false),
+        (Some(7), false),
+        (Some(9), false),
+        (Some(10), false),
+        (None, true),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 30;
+        inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 5)];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{
+            "id":"response","path":["api","db","api"],"arrival_interval_ms":100,"duration_ms":1,
+            "synchronous_callers":["api"],"deadline_ms":deadline,
+            "link_delays":[{"from":"db","to":"api","latency_ms":3}],
+            "outages":if outage { serde_json::json!([{"node_id":"api","start_ms":2,"end_ms":15}]) } else { serde_json::json!([]) }
+        }])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert!(report.network.conservation_holds());
+        let api = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "api")
+            .unwrap();
+        if deadline.is_none() {
+            assert_eq!((report.network.completed, report.network.rejected), (1, 0));
+            assert_eq!(api.busy_ms, 10);
+            assert_eq!(api.arrivals, 2);
+            assert_eq!(api.completed, 2);
+            assert!(
+                report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::CallerRelease && event.time_ms == 9)
+            );
+            assert!(
+                report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::ServiceStart
+                        && event.station_id == "api"
+                        && event.time_ms == 9)
+            );
+            assert!(
+                !report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::Enqueue)
+            );
+        } else {
+            assert_eq!((report.network.completed, report.network.rejected), (0, 1));
+            assert_eq!(api.busy_ms, deadline.unwrap());
+            assert_eq!(api.arrivals, if deadline.unwrap() > 9 { 2 } else { 1 });
+            assert!(
+                report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::CallerRelease
+                        && event.time_ms == deadline.unwrap().min(9))
+            );
+        }
+        if deadline.is_none() && !outage {
+            let mut peers = model.clone();
+            peers.run.workloads[0].arrival_interval_ms = 2;
+            peers.run.workloads[0].duration_ms = 4;
+            let peers = NetworkEngine::new(peers).unwrap().run();
+            assert_eq!(peers.network.completed, 2);
+            let starts: Vec<_> = peers
+                .trace
+                .iter()
+                .filter(|event| event.station_id == "api" && event.kind == TraceKind::ServiceStart)
+                .map(|event| event.time_ms)
+                .collect();
+            assert_eq!(starts, vec![0, 9, 10, 19]);
+            assert_eq!(
+                peers
+                    .stations
+                    .iter()
+                    .find(|station| station.station_id == "api")
+                    .unwrap()
+                    .busy_ms,
+                20
+            );
+        }
+        let mut partial = model;
+        partial.run.max_trace_events = 1;
+        let partial = NetworkEngine::new(partial).unwrap().run();
+        assert_eq!(partial.network, report.network);
+        assert_eq!(partial.stations, report.stations);
+    }
+}

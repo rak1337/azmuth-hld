@@ -31,7 +31,7 @@ const whole = (value: unknown): value is number => typeof value === 'number' && 
 function valid(value: unknown): value is WorkloadProfile {
   if (!value || typeof value !== 'object') return false;
   const p = value as Partial<WorkloadProfile>;
-  if (p.synchronousCallers !== undefined && (!Array.isArray(p.synchronousCallers) || !p.path || p.synchronousCallers.some(id => typeof id !== "string" || !p.path!.slice(0,-1).includes(id) || p.path!.filter(candidate => candidate === id).length !== 1) || new Set(p.synchronousCallers).size !== p.synchronousCallers.length)) return false;
+  if (p.synchronousCallers !== undefined && (!Array.isArray(p.synchronousCallers) || !p.path || p.synchronousCallers.some(id => typeof id !== "string" || !p.path!.slice(0,-1).includes(id) || !(p.path!.filter(candidate => candidate === id).length === 1 || p.path![0] === id && p.path!.at(-1) === id && p.path!.filter(candidate => candidate === id).length === 2)) || new Set(p.synchronousCallers).size !== p.synchronousCallers.length)) return false;
   if (p.retry != null && (!Number.isInteger(p.retry.max_retries) || p.retry.max_retries<1 || p.retry.max_retries>8 || !whole(p.retry.backoff_ms) || p.retry.backoff_ms>86400000 || p.operation==='write')) return false;
   if (p.deadlineMs !== undefined && (!whole(p.deadlineMs) || p.deadlineMs>86400000)) return false;
   if (p.sharded !== undefined && typeof p.sharded !== "boolean") return false;

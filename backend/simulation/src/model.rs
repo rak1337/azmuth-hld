@@ -731,7 +731,10 @@ impl Network {
             let mut callers = std::collections::BTreeSet::new();
             for caller in &workload.synchronous_callers {
                 if !callers.insert(caller)
-                    || workload.path.iter().filter(|id| *id == caller).count() != 1
+                    || !(workload.path.iter().filter(|id| *id == caller).count() == 1
+                        || (workload.path.first() == Some(caller)
+                            && workload.path.last() == Some(caller)
+                            && workload.path.iter().filter(|id| *id == caller).count() == 2))
                     || !workload
                         .path
                         .iter()
@@ -1417,7 +1420,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .any(|workload| !workload.synchronous_callers.is_empty())
     {
         assumptions.push("declared synchronous callers retain a worker through downstream service, retries and transmission until journey completion or terminal failure; occupied time includes dependency waiting, not just CPU processing".to_owned());
-        assumptions.push("caller reservation supports sequential paths with distinct caller visits; explicit return-to-that-caller paths require response unwinding and are refused".to_owned());
+        assumptions.push("an explicit final return to a retained entry caller resumes its reserved worker through the actual return wire; the response visit does not compete for a new worker or constitute a new admission".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

@@ -19,6 +19,7 @@ const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary
 const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','worker'].includes(node.id)).map(node => ({ ...node,configuration:{ ...node.configuration,...(node.id==='api' ? { replicas:1 } : node.id==='worker' ? { concurrency:1 } : {}) } })),edges:graph.edges.filter(edge => ['publishes_to','consumes_from'].includes(edge.relationship)) };
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const requests = [
+  ["simulate",{ graph:{ ...returnGraph,nodes:outageGraph.nodes },run:JSON.parse(readFileSync("frontend/src/sim/fixtures/retained-return.json","utf8")).result.model.run }],
   ["simulate",{ graph:outageGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/synchronous-caller.json","utf8")).result.model.run }],
   ["simulate",{ graph:infrastructureGraph,run:{ ...fixture.result.model.run,id:'infrastructure-wires',duration_ms:40,arrival_interval_ms:10,service_ms:[['service',1],['database',2]],workloads:[] } }],
   ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/queue-delivery.json","utf8")).result.model.run }],

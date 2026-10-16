@@ -134,7 +134,7 @@ pub enum TraceKind {
     Retry,
     /// A completed processing stage retains its worker for downstream dependency work.
     CallerWait,
-    /// A retained caller worker is released when its journey completes or fails.
+    /// A retained caller reservation ends at journey termination or response-worker resumption.
     CallerRelease,
     /// A request enters a station.
     Arrival,
@@ -1423,6 +1423,19 @@ impl NetworkEngine {
             return;
         }
 
+        // An explicit response visit resumes an already admitted caller, rather than
+        // competing with unrelated queued requests for its own retained worker.
+        let returning = state.and_then(|state| state.workload).is_some_and(|index| {
+            self.state[request as usize].hops as usize + 1
+                == self.model.run.workloads[index].path.len()
+        });
+        if returning {
+            if let Some(server) = self.resume_caller(root, station) {
+                self.reserve_start(station, request, server);
+                return;
+            }
+        }
+
         if self.unavailable(station) {
             self.reject_request(station, request, index, RejectionReason::Unavailable);
             return;
@@ -1705,15 +1718,30 @@ impl NetworkEngine {
         self.complete_and_route(station, request, end_to_end);
     }
 
+    fn release_caller_slot(&mut self, station: usize, server: usize, request: u64) {
+        if let Some(start) = self.busy_since[station][server].take() {
+            self.account_busy(station, start.millis(), self.now.millis());
+            self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
+        }
+        self.servers_free_at[station][server] = self.now;
+        self.emit(station, request, TraceKind::CallerRelease, None, None);
+    }
+
+    fn resume_caller(&mut self, root: u64, station: usize) -> Option<usize> {
+        let held = self.held_callers.get_mut(&root)?;
+        let position = held.iter().position(|&(owner, _, _)| owner == station)?;
+        let (_, server, request) = held.remove(position);
+        if held.is_empty() {
+            self.held_callers.remove(&root);
+        }
+        self.release_caller_slot(station, server, request);
+        Some(server)
+    }
+
     fn release_callers(&mut self, root: u64) {
         let held = self.held_callers.remove(&root).unwrap_or_default();
         for (station, server, request) in held {
-            if let Some(start) = self.busy_since[station][server].take() {
-                self.account_busy(station, start.millis(), self.now.millis());
-                self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
-            }
-            self.servers_free_at[station][server] = self.now;
-            self.emit(station, request, TraceKind::CallerRelease, None, None);
+            self.release_caller_slot(station, server, request);
             self.dispatch(station);
         }
     }

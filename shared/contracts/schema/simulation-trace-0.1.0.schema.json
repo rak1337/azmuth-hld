@@ -262,7 +262,7 @@
           "const": "caller_wait"
         },
         {
-          "description": "A retained caller worker is released when its journey completes or fails.",
+          "description": "A retained caller reservation ends at journey termination or response-worker resumption.",
           "type": "string",
           "const": "caller_release"
         },

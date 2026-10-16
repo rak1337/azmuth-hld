@@ -164,3 +164,8 @@ it('round trips declared synchronous callers and refuses duplicate or terminal c
   expect(() => saveWorkloadProfile('sync',{ ...workload,synchronous_callers:['api','api'] })).toThrow();
   expect(() => saveWorkloadProfile('sync',{ ...workload,synchronous_callers:['db'] })).toThrow();
 });
+it('keeps caller reservation when a saved route ends with a response to that entry', () => {
+  const workload={ id:'Return',path:['api','cache','api'],arrival_interval_ms:10,duration_ms:100,synchronous_callers:['api'] };
+  const saved=saveWorkloadProfile('return',workload);
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]!.synchronous_callers).toEqual(['api']);
+});

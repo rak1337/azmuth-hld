@@ -32,3 +32,16 @@ it('counts retained callers only from observed transitions and resets uncertaint
   expect(buildFrame(partial,11).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(0);
   expect(buildFrame(partial,12).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(1);
 });
+it('moves an explicit returning response from dependency wait into processing without duplicate requests', async () => {
+  const returned=await import('./fixtures/retained-return.json');
+  const report=returned.default.result as unknown as SimulationReport;
+  const index=buildFrameIndex(report);
+  const waiting=buildFrame(index,5);
+  expect(waiting.stations.find(station => station.id==='api')).toMatchObject({ busyServers:1,dependencyWaiters:1,queueDepth:1 });
+  const resumed=buildFrame(index,9);
+  expect(resumed.stations.find(station => station.id==='api')).toMatchObject({ busyServers:1,dependencyWaiters:0,queueDepth:1 });
+  expect(resumed.inSystem).toBe(2);
+  expect(resumed.particles.filter(particle => particle.stationId==='api' && particle.stage==='serving')).toHaveLength(1);
+  expect(buildFrame(index,10).inSystem).toBe(1);
+  expect(buildFrame(index,20).inSystem).toBe(0);
+});
