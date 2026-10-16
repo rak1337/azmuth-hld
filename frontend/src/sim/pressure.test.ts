@@ -1,15 +1,4 @@
-/**
- * Pressure, against the capacity response and the trace the engine actually produced.
- *
- * Criterion 4 of UI-005 is here: **the named constraint equals the station the capacity response names as
- * binding, and the "does not help" line names a station the response shows below the threshold**. Both
- * sides of that comparison are read from the engine's own bytes: the recorded `POST /graphs/capacity`
- * response and the recorded `POST /graphs/simulate` trace.
- *
- * The other lines are checked the same way: the queue growth is recomputed from the trace's own
- * `queue_depth` events, the projection is compared with the candidate the response re-simulated, and every
- * line that is a projection says so.
- */
+/** Verify current pressure separately from whole-run metrics and re-simulated trials. */
 
 import { describe, expect, it } from "vitest";
 
@@ -17,7 +6,7 @@ import capacityRecorded from "./fixtures/ui-004-example-capacity.json";
 import recorded from "./fixtures/ui-002-example-simulate.json";
 import type { CapacityResponse } from "./capacityTypes";
 import { buildFrameIndex } from "./frame";
-import { doesNotHelp, pressureConstraint, queueGrowthAt, waitingFrom } from "./pressure";
+import { lowerPriorityScaleTarget, pressureConstraint, queueGrowthAt } from "./pressure";
 import type { SimulationResponse } from "./types";
 
 const response = recorded as unknown as SimulationResponse;
@@ -46,8 +35,8 @@ describe("the binding constraint", () => {
     expect(constraint?.observedPermille).toBe(capacity.saturation.status === "reached" ? capacity.saturation.observed_permille : null);
   });
 
-  it("names the station the response shows below the threshold in the 'does not help' line", () => {
-    const pick = doesNotHelp(capacity);
+  it("reports a below-threshold comparison without claiming a tested scaling outcome", () => {
+    const pick = lowerPriorityScaleTarget(capacity);
     expect(pick).not.toBeNull();
     // The pick is the response's own next-most-utilised station below the threshold.
     const threshold = capacity.saturation.status === "reached" ? capacity.saturation.threshold_permille : 0;
@@ -66,9 +55,9 @@ describe("the binding constraint", () => {
     expect(line?.text).toContain(`${String(pick?.permille ?? 0)} ‰`);
     expect(line?.text).toContain(`${String(threshold)} ‰ threshold`);
     // And it is labelled what it is.
-    expect(line?.projection).toBe(true);
-    expect(line?.source).toBe("projection");
-    expect(line?.text).toContain("projection");
+    expect(line?.projection).toBe(false);
+    expect(line?.source).toBe("reported");
+    expect(line?.text).toContain("effect has not been re-simulated");
   });
 
   it("states the queue's growth from the trace's own queue_depth events", () => {
@@ -82,7 +71,7 @@ describe("the binding constraint", () => {
     expect(line?.text).toContain(`${String(growth?.fromMs ?? 0)} ms`);
     expect(line?.text).toContain(`${String(growth?.toMs ?? 0)} ms`);
     // The growth is recomputed here from the raw trace, not read back from the module's own output.
-    const depths = report.trace.filter((event) => event.station_id === "primary").map((event) => event.queue_depth);
+    const depths = report.trace.filter((event) => event.station_id === "primary" && event.time_ms <= POSITION).map((event) => event.queue_depth);
     expect(growth?.maxDepth).toBe(Math.max(...depths));
     expect(growth?.minDepth).toBe(Math.min(...depths));
   });
@@ -95,9 +84,11 @@ describe("the binding constraint", () => {
     if (guidance.status !== "derived") {
       throw new Error("the fixture must derive guidance");
     }
-    const candidate = guidance.candidates.find((entry) => entry.projection !== null);
+    const candidate = (guidance.recommended === null ? undefined : guidance.candidates[guidance.recommended]) ?? guidance.candidates.find((entry) => entry.projection !== null);
     expect(candidate?.projection?.observed_utilisation_permille).toBeGreaterThan(0);
     expect(line?.text).toContain(`${String(candidate?.projection?.observed_utilisation_permille ?? 0)} ‰`);
+    expect(line?.text).toContain(`engine verdict: ${candidate?.projection?.verdict}`);
+    expect(line?.text).not.toContain("would drain");
     expect(line?.text).toContain("not a promise");
   });
 
@@ -109,19 +100,9 @@ describe("the binding constraint", () => {
     }
   });
 
-  it("names the station whose requests are waiting on the binding one, from route events", () => {
-    expect(constraint?.waitingFrom).toBe(waitingFrom(index, "primary"));
-    // The trace reports hops into primary, and the busiest source is the one named.
-    const sources = new Map<string, number>();
-    for (const hop of index.hops) {
-      if (hop.toStationId !== "primary") {
-        continue;
-      }
-      sources.set(hop.fromStationId, (sources.get(hop.fromStationId) ?? 0) + 1);
-    }
-    const most = [...sources.entries()].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))[0];
-    expect(constraint?.waitingFrom).toBe(most?.[0]);
-    expect(constraint?.headline).toContain(`${String(most?.[0])} is waiting on primary`);
+  it("does not infer blocked upstream workers from incoming traffic", () => {
+    expect(constraint?.headline).not.toContain("is waiting on");
+    expect(constraint?.headline).toContain("workers busy");
   });
 });
 
@@ -140,13 +121,12 @@ describe("with no capacity response", () => {
     for (const entry of constraint?.evidence ?? []) {
       expect(entry.projection).toBe(false);
     }
-    // The queue's own history is still the trace's, and the two lines that need the capacity response say
-    // they are not modelled rather than borrowing the badge of a reported figure.
+    // Missing capacity evidence stays unavailable rather than borrowing a reported badge.
     const byId = new Map((constraint?.evidence ?? []).map((entry) => [entry.id, entry]));
     expect(byId.get("queue-growth")?.source).toBe("reported");
-    expect(byId.get("projection")?.source).toBe("not_modelled");
-    expect(byId.get("does-not-help")?.source).toBe("not_modelled");
-    expect(constraint?.evidence.find((entry) => entry.id === "does-not-help")?.text).toContain("not modelled");
+    expect(byId.get("projection")?.source).toBe("unavailable");
+    expect(byId.get("does-not-help")?.source).toBe("unavailable");
+    expect(constraint?.evidence.find((entry) => entry.id === "does-not-help")?.text).toContain("No capacity comparison");
   });
 });
 

@@ -1,22 +1,7 @@
-/**
- * Pressure: why the system is slow right now, and what would not help.
- *
- * The canvas shows waiting as chip stacks; this module is the sentence above it. Everything in it is
- * either a field of the capacity response or a timestamp/count the trace carried, and the two kinds are
- * kept apart on the surface: a fact is stated, and a projection is labelled as a projection.
- *
- * The one line nobody builds is the third one. The design asks for **what would not help**, and the
- * capacity response already derives it: at the load where the binding station crosses the threshold, the
- * next-most-utilised station below that threshold is where a change cannot fix the constraint. This
- * module names it, with the response's own per-mille figure, and calls it what it is — a projection from
- * a re-simulated model, not a promise about production.
- *
- * No figure is invented. Where the response does not answer — no sweep has been run, the sweep found no
- * saturation, a station's kind declares no capacity field — the sentence says exactly that.
- */
+/** Pressure at the playhead, kept separate from run averages and capacity trials. */
 
 import type { CapacityReport, LoadRate } from "./capacityTypes";
-import { engineBottleneck, type FrameIndex, type StationRecord } from "./frame";
+import { engineBottleneck, type FrameIndex } from "./frame";
 import type { SimulationReport } from "./types";
 import { formatPermille } from "./runInputs";
 
@@ -30,10 +15,9 @@ export interface PressureEvidence {
    * What the line is, in one word, for the badge beside it.
    *
    * `reported` is a trace or response figure, `projection` is a re-simulated model result, and
-   * `not_modelled` is the absence of an answer — which is a different thing from either and says so
-   * rather than borrowing the badge of a fact.
+   * Missing observations and absent trials are unavailable, rather than reported zeroes.
    */
-  readonly source: "reported" | "projection" | "not_modelled";
+  readonly source: "reported" | "projection" | "unavailable";
 }
 
 /** The binding constraint, named, with the evidence under it. */
@@ -41,11 +25,6 @@ export interface PressureConstraint {
   readonly stationId: string;
   /** Whether the name came from the capacity response or, with none, from the run's own aggregates. */
   readonly source: "capacity" | "run";
-  /**
-   * The station whose requests make up the binding station's queue, from the trace's own route events,
-   * or `null` when the trace shows no relationship delivering into it.
-   */
-  readonly waitingFrom: string | null;
   /** The one sentence, in the largest type on screen. */
   readonly headline: string;
   /** Exactly three one-line pieces of evidence. */
@@ -61,97 +40,45 @@ export interface QueueGrowth {
   readonly stationId: string;
   readonly minDepth: number;
   readonly maxDepth: number;
-  /** First millisecond at which the maximum was reported. */
+  /** Last preceding minimum before the retained peak. */
   readonly fromMs: number;
   /** Millisecond the maximum was reached. */
   readonly toMs: number;
   /** Queue depth at the playhead, from the same records. */
+  readonly busyServersAtPosition: number;
   readonly atPositionMs: number;
   readonly depthAtPosition: number;
 }
 
-/** The station's reported queue over the window, from the trace's own `queue_depth` fields. */
+type QueuePrefix = { minimum:Float64Array; maximum:Float64Array; from:Float64Array; to:Float64Array };
+const queuePrefixes = new WeakMap<FrameIndex, Map<number,QueuePrefix>>();
+
+/** Index once per report/station, then seek without scanning the trace on animation frames. */
 export function queueGrowthAt(index: FrameIndex, stationId: string, position: number): QueueGrowth | null {
   const stationIndex = index.stationIndexById.get(stationId);
-  if (stationIndex === undefined) {
-    return null;
-  }
-  const records: readonly StationRecord[] = index.stationRecords[stationIndex] ?? [];
-  if (records.length === 0) {
-    return null;
-  }
-  let minDepth = Number.POSITIVE_INFINITY;
-  let maxDepth = 0;
-  for (const record of records) {
-    minDepth = Math.min(minDepth, record.queueDepth);
-    maxDepth = Math.max(maxDepth, record.queueDepth);
-  }
-  const firstMax = records.find((record) => record.queueDepth === maxDepth) ?? records[0];
-  const beforeMax = records.filter(
-    (record) => record.timeMs <= (firstMax?.timeMs ?? 0) && record.queueDepth === minDepth,
-  );
-  const lastMin = beforeMax[beforeMax.length - 1] ?? records[0];
-  let depthAtPosition = 0;
-  for (const record of records) {
-    if (record.timeMs > position) {
-      break;
+  if (stationIndex === undefined) return null;
+  const records=index.stationRecords[stationIndex] ?? [];
+  const atPosition=Math.max(0,Math.min(index.report.covered_ms,Number.isFinite(position) ? position : 0));
+  let low=0, high=records.length;
+  while (low < high) { const mid=(low+high)>>>1; if (records[mid]!.timeMs <= atPosition) low=mid+1; else high=mid; }
+  const at=low-1;
+  if (at < 0) return index.truncated ? null : { stationId,minDepth:0,maxDepth:0,fromMs:0,toMs:0,atPositionMs:atPosition,depthAtPosition:0,busyServersAtPosition:0 };
+  let cached=queuePrefixes.get(index);
+  if (!cached) { cached=new Map();queuePrefixes.set(index,cached); }
+  let prefix=cached.get(stationIndex);
+  if (!prefix) {
+    prefix={ minimum:new Float64Array(records.length),maximum:new Float64Array(records.length),from:new Float64Array(records.length),to:new Float64Array(records.length) };
+    let minimum=index.truncated ? Number.POSITIVE_INFINITY : 0, maximum=index.truncated ? -1 : 0;
+    let minimumAt=0, beforePeak=0, peakFrom=0, peakAt=0;
+    for (let i=0; i<records.length; i+=1) {
+      const record=records[i]!;
+      if (record.queueDepth <= minimum) { minimum=record.queueDepth;minimumAt=record.timeMs; }
+      if (record.queueDepth > maximum) { maximum=record.queueDepth;beforePeak=minimum;peakFrom=minimumAt;peakAt=record.timeMs; }
+      prefix.minimum[i]=beforePeak;prefix.maximum[i]=maximum;prefix.from[i]=peakFrom;prefix.to[i]=peakAt;
     }
-    depthAtPosition = record.queueDepth;
+    cached.set(stationIndex,prefix);
   }
-  return {
-    stationId,
-    minDepth: Number.isFinite(minDepth) ? minDepth : 0,
-    maxDepth,
-    fromMs: lastMin?.timeMs ?? 0,
-    toMs: firstMax?.timeMs ?? 0,
-    atPositionMs: position,
-    depthAtPosition,
-  };
-}
-
-/**
- * The station that delivered most of the binding station's work, from the trace's own route events.
- *
- * This is what makes "api is waiting on primary" a derivation rather than a phrase: the hop the trace
- * reports most often into the binding station came from this one.
- */
-export function waitingFrom(index: FrameIndex, stationId: string): string | null {
-  const counts = new Map<string, number>();
-  for (const hop of index.hops) {
-    if (hop.toStationId !== stationId) {
-      continue;
-    }
-    counts.set(hop.fromStationId, (counts.get(hop.fromStationId) ?? 0) + 1);
-  }
-  let best: { id: string; count: number } | null = null;
-  for (const [id, count] of counts) {
-    if (best === null || count > best.count || (count === best.count && id < best.id)) {
-      best = { id, count };
-    }
-  }
-  return best?.id ?? null;
-}
-
-/** The longest wait the trace reports at one station, and how many waits it reports there. */
-export function longestWaitAt(
-  index: FrameIndex,
-  stationId: string,
-): { readonly longestMs: number; readonly waits: number } | null {
-  let longest = 0;
-  let waits = 0;
-  for (const life of index.lives) {
-    for (const segment of life.segments) {
-      if (segment.stationId !== stationId || segment.endMs === null) {
-        continue;
-      }
-      if (segment.stage !== "queued" && segment.stage !== "arrived") {
-        continue;
-      }
-      waits += 1;
-      longest = Math.max(longest, segment.endMs - segment.startMs);
-    }
-  }
-  return waits === 0 ? null : { longestMs: longest, waits };
+  return { stationId,minDepth:prefix.minimum[at]!,maxDepth:prefix.maximum[at]!,fromMs:prefix.from[at]!,toMs:prefix.to[at]!,atPositionMs:atPosition,depthAtPosition:records[at]!.queueDepth,busyServersAtPosition:records[at]!.busyServers };
 }
 
 /** A load, as the capacity response echoes it. */
@@ -192,16 +119,8 @@ export function capacityBinding(capacity: CapacityReport | null): {
   return null;
 }
 
-/**
- * The station the response shows as the one that would not help: the most-utilised station at the
- * binding load that is still below the declared threshold.
- *
- * A station below the threshold cannot be what is binding, so changing it cannot remove the constraint.
- * A station whose kind declares a capacity field is preferred, because "adding a replica to it does not
- * help" is the sentence a reader can act on; where none is below the threshold the most-utilised station
- * that is below it is named instead, and the line says its kind declares no capacity field.
- */
-export function doesNotHelp(
+/** A below-threshold station is an observed comparison, not a tested scaling verdict. */
+export function lowerPriorityScaleTarget(
   capacity: CapacityReport | null,
 ): { readonly stationId: string; readonly permille: number | null; readonly scalable: boolean; readonly change: string } | null {
   if (capacity === null) {
@@ -250,14 +169,7 @@ export function doesNotHelp(
   };
 }
 
-/**
- * The one sentence, and the three lines under it.
- *
- * The headline names the binding station the capacity response reports — the criterion the packet sets —
- * or, when no sweep has answered, the run's own most-utilised station, saying which of the two it is. Its
- * evidence is always three lines: what the queue did (a trace fact), what the response projects would
- * help (a projection), and what the response shows would not help (also a projection).
- */
+/** Keep instantaneous state, aggregate utilisation and scaling trials explicitly separate. */
 export function pressureConstraint(args: {
   readonly report: SimulationReport | null;
   readonly index: FrameIndex | null;
@@ -274,37 +186,24 @@ export function pressureConstraint(args: {
   const source: PressureConstraint["source"] = binding === null ? "run" : "capacity";
   const observedPermille = binding?.observedPermille ?? fallback?.utilisation_permille ?? null;
   const thresholdPermille = binding?.thresholdPermille ?? null;
-  const from = index === null ? null : waitingFrom(index, stationId);
   const growth = index === null ? null : queueGrowthAt(index, stationId, position);
-  const wait = index === null ? null : longestWaitAt(index, stationId);
-
-  const queueClause =
-    growth === null
-      ? "the trace reports no queue for it"
-      : `${String(growth.depthAtPosition)} queued at ${String(Math.round(position))} ms`;
-  const waitClause =
-    wait === null
-      ? "no wait reported at it"
-      : `${String(wait.longestMs)} ms longest of ${String(wait.waits)} reported wait${wait.waits === 1 ? "" : "s"}`;
-  const capacityClause =
-    source === "capacity" && binding !== null
-      ? `${stationId} at ${formatPermille(observedPermille)} of capacity for the swept load ${formatLoad(binding.load)}, against the ${String(binding.thresholdPermille)} ‰ threshold`
-      : `${stationId} at ${formatPermille(observedPermille)} of capacity in this run; no capacity sweep has answered, so no threshold is declared`;
-
-  const headline =
-    from === null
-      ? `${stationId} is the binding constraint — ${queueClause}, ${waitClause}; ${capacityClause}`
-      : `${from} is waiting on ${stationId} — ${queueClause}, ${waitClause}; ${capacityClause}`;
+  const servers = report?.model.stations.find(station => station.id === stationId)?.servers;
+  const queueClause = growth === null
+    ? `state unavailable at ${Math.round(position)} ms`
+    : `${growth.depthAtPosition} queued, ${growth.busyServersAtPosition}/${servers ?? "?"} workers busy at ${Math.round(growth.atPositionMs)} ms`;
+  const capacityClause = source === "capacity" && binding !== null
+    ? `sweep utilisation ${formatPermille(observedPermille)} at ${formatLoad(binding.load)} (threshold ${binding.thresholdPermille} ‰)`
+    : `whole-run utilisation ${formatPermille(observedPermille)}; no capacity sweep has answered`;
+  const headline = `${stationId}: ${queueClause}. ${capacityClause}.`;
 
   return {
     stationId,
     source,
-    waitingFrom: from,
     headline,
     evidence: [
       queueEvidence(growth),
       projectionEvidence(capacity, stationId),
-      doesNotHelpEvidence(capacity, thresholdPermille),
+      otherCapacityEvidence(capacity, thresholdPermille),
     ],
     thresholdPermille,
     observedPermille,
@@ -314,27 +213,12 @@ export function pressureConstraint(args: {
 /** The trace's own queue history at the binding station. */
 function queueEvidence(growth: QueueGrowth | null): PressureEvidence {
   if (growth === null) {
-    return {
-      id: "queue-growth",
-      text: "the trace retains no queue_depth event for this station, so its queue is not modelled here",
-      projection: false,
-      source: "not_modelled",
-    };
+    return { id:"queue-growth",text:"No station state is retained at this playhead position; queue pressure is unavailable.",projection:false,source:"unavailable" };
   }
-  if (growth.maxDepth === growth.minDepth) {
-    return {
-      id: "queue-growth",
-      text: `queue held at ${String(growth.maxDepth)} across the ${String(growth.atPositionMs)} ms observed, from the trace's queue_depth`,
-      projection: false,
-      source: "reported",
-    };
-  }
-  return {
-    id: "queue-growth",
-    text: `queue grew ${String(growth.minDepth)} → ${String(growth.maxDepth)} between ${String(growth.fromMs)} ms and ${String(growth.toMs)} ms, from the trace's queue_depth`,
-    projection: false,
-    source: "reported",
-  };
+  const history = growth.maxDepth > growth.minDepth
+    ? `queue rose ${growth.minDepth} → ${growth.maxDepth} between ${growth.fromMs} ms and ${growth.toMs} ms`
+    : `retained queue peak ${growth.maxDepth} at ${growth.toMs} ms`;
+  return { id:"queue-growth",text:`${history}; ${growth.depthAtPosition} queued at ${growth.atPositionMs} ms.`,projection:false,source:"reported" };
 }
 
 /** What the capacity response's own re-simulation says would help. */
@@ -342,9 +226,9 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
   if (capacity === null) {
     return {
       id: "projection",
-      text: "no capacity response yet: press the sweep in Levers, or P, and the engine will project what would help",
+      text: "Run a capacity sweep for a scaling trial; no result is available yet.",
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
   if (capacity.guidance.status !== "derived") {
@@ -352,17 +236,17 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
       id: "projection",
       text: `the capacity response derives no change: ${capacity.guidance.reason}`,
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
-  const candidate =
-    capacity.guidance.candidates.find((entry) => entry.projection !== null) ?? capacity.guidance.candidates[0];
+  const recommended = capacity.guidance.recommended;
+  const candidate = (recommended === null ? undefined : capacity.guidance.candidates[recommended]) ?? capacity.guidance.candidates.find(entry => entry.projection !== null) ?? capacity.guidance.candidates[0];
   if (candidate === undefined) {
     return {
       id: "projection",
       text: "the capacity response derived no candidate change for this constraint",
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
   const change =
@@ -374,10 +258,10 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
   const projected =
     candidate.projection === null
       ? `predicted ${formatPermille(candidate.predicted_utilisation_permille)}`
-      : `would drain it to ${formatPermille(candidate.projection.observed_utilisation_permille)}`;
+      : `trial utilisation ${formatPermille(candidate.projection.observed_utilisation_permille)}, ${candidate.projection.observed_completed} completed, ${candidate.projection.observed_rejected} rejected; engine verdict: ${candidate.projection.verdict}`;
   const expressible = candidate.expressible_in_contract
     ? ""
-    : "; contract v0 has no field for it on this kind, so the run's service time is the lever";
+    : "; this capacity change has no editable graph field for this component";
   return {
     id: "projection",
     text: `${change} ${projected} — projection, not a promise${expressible}`,
@@ -386,31 +270,31 @@ function projectionEvidence(capacity: CapacityReport | null, stationId: string):
   };
 }
 
-/** What the capacity response shows would not help, and why. */
-function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille: number | null): PressureEvidence {
+/** Observed below-threshold utilisation does not establish a scaling counterfactual. */
+function otherCapacityEvidence(capacity: CapacityReport | null, thresholdPermille: number | null): PressureEvidence {
   if (capacity === null) {
     return {
       id: "does-not-help",
-      text: "what would not help is not modelled until a capacity sweep answers, because it names a station below the sweep's threshold",
+      text: "No capacity comparison is available until a sweep answers.",
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
   if (thresholdPermille === null) {
     return {
       id: "does-not-help",
-      text: "the sweep reached no threshold, so the response names no station that would not help",
+      text: "The sweep reached no threshold; it does not establish a capacity constraint.",
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
-  const pick = doesNotHelp(capacity);
+  const pick = lowerPriorityScaleTarget(capacity);
   if (pick === null) {
     return {
       id: "does-not-help",
-      text: `every station the sweep reported is at or above the ${String(thresholdPermille)} ‰ threshold, so the response names none that would not help`,
+      text: `The sweep identifies no known station below the ${String(thresholdPermille)} ‰ threshold for comparison.`,
       projection: false,
-      source: "not_modelled",
+      source: "unavailable",
     };
   }
   const lever = pick.scalable
@@ -421,8 +305,8 @@ function doesNotHelpEvidence(capacity: CapacityReport | null, thresholdPermille:
     : `${pick.stationId} is at ${formatPermille(pick.permille)}, below the ${String(thresholdPermille)} ‰ threshold, and its kind declares no capacity field`;
   return {
     id: "does-not-help",
-    text: `${lever} does not help — ${because}, so the constraint is not there — projection`,
-    projection: true,
-    source: "projection",
+    text: `${lever} is a lower-priority capacity trial: ${because}. Its effect has not been re-simulated, so improvement is unknown.`,
+    projection: false,
+    source: "reported",
   };
 }

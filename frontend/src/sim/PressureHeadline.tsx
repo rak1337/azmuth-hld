@@ -1,14 +1,4 @@
-/**
- * The Pressure headline.
- *
- * One sentence in the largest type on the screen names the single binding constraint, and three one-line
- * pieces of evidence sit under it. Nothing is a table, nothing is a panel, and the third line — what would
- * not help — is the one the user asked for and no other tool here answers.
- *
- * Everything is derived by `sim/pressure.ts` from the capacity response and the trace; this component only
- * decides how it reads. A projection is labelled a projection in the words, not by a colour, so the
- * distinction survives a greyscale screenshot.
- */
+/** Show playhead state separately from aggregate utilisation and capacity trials. */
 
 import { Badge, Icon } from "@azmuth-hld/ui";
 
@@ -51,7 +41,7 @@ export function PressureHeadline() {
             ) : entry.source === "reported" ? (
               <Badge tone="ok">reported</Badge>
             ) : (
-              <Badge tone="neutral">not modelled</Badge>
+              <Badge tone="neutral">unavailable</Badge>
             )}
           </li>
         ))}

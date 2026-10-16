@@ -51,6 +51,7 @@ import {
 } from "./frame";
 import {
   deltaOf,
+  nextSaturationMs as queuedPressureAfter,
   INITIAL_SIMULATION_STATE,
   simulationReducer,
   transportAvailable,
@@ -442,24 +443,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     return trace.find((event) => event.kind === "rejection" && event.time_ms > state.position)?.time_ms ?? null;
   }, [report, state.position]);
 
-  const nextSaturationMs = useMemo(() => {
-    if (report === null) {
-      return null;
-    }
-    for (const event of report.trace) {
-      if (event.time_ms <= state.position) {
-        continue;
-      }
-      const station = report.model.stations[event.station];
-      if (station === undefined || station.role === "pass_through" || station.servers === 0) {
-        continue;
-      }
-      if (event.busy_servers >= station.servers) {
-        return event.time_ms;
-      }
-    }
-    return null;
-  }, [report, state.position]);
+  const nextSaturationMs = useMemo(() => queuedPressureAfter(visibleResponse,state.position),[visibleResponse,state.position]);
 
   const bottleneckDelta = deltaOf(
     previousBottleneck?.utilisation_permille ?? null,

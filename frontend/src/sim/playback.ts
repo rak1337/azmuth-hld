@@ -15,7 +15,7 @@
 
 import type { Graph } from "@azmuth-hld/contracts";
 
-import type { Refusal, SimulationResponse, RunInputs } from "./types";
+import type { Refusal, SimulationResponse, SimulationReport, TraceEvent, RunInputs } from "./types";
 
 /**
  * Playback speeds the transport offers, in the order the control lists them.
@@ -36,7 +36,7 @@ export type RunPhase = "empty" | "running" | "completed" | "refused" | "unreacha
  * Which lens the surface is showing.
  *
  * The object is a request; the lenses are three ways of looking at the same run. `trace` follows one
- * request, `pressure` shows waiting as chip stacks and names the binding constraint, and `levers` puts a
+ * request, `pressure` shows instantaneous queue/worker state beside capacity evidence, and `levers` puts a
  * drag handle on the selected station's capacity. The lens is view state: it never reaches the engine.
  */
 export type Lens = "flow" | "trace" | "pressure" | "levers";
@@ -45,7 +45,7 @@ export type Lens = "flow" | "trace" | "pressure" | "levers";
 export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
   { id: "flow", label: "Data flow", hint: "Replay a reported request with readable processing and handoffs" },
   { id: "trace", label: "Full run", hint: "Replay all traffic in measured simulation time; scrub to inspect queues and busy servers" },
-  { id: "levers", label: "Levers", hint: "Drag a station's capacity and watch the jam drain" },
+  { id: "levers", label: "Levers", hint: "Change capacity assumptions and compare the engine’s results" },
 ];
 
 /** A refusal the surface can render, from the engine or from the transport. */
@@ -434,19 +434,35 @@ export function nextEventWhere(
   return null;
 }
 
-/** Millisecond of the first trace event after a position where a station reports every server busy. */
+const queuedPressureTimes = new WeakMap<SimulationReport, readonly number[]>();
+
+/** Next timestamp whose final station snapshot has both full workers and waiting work. */
 export function nextSaturationMs(report: SimulationResponse | null, position: number): number | null {
   const result = report?.result;
-  if (result === undefined) {
-    return null;
-  }
-  return nextEventWhere(report, position, (event) => {
-    const station = result.model.stations[event.station];
-    if (station === undefined || station.role === "pass_through" || station.servers === 0) {
-      return false;
+  if (result === undefined) return null;
+  let times = queuedPressureTimes.get(result);
+  if (times === undefined) {
+    const found: number[] = [];
+    const lastByStation = new Map<number, TraceEvent>();
+    let timestamp: number | null = null;
+    const flush = () => {
+      if (timestamp !== null && [...lastByStation.values()].some(event => {
+        const station=result.model.stations[event.station];
+        return station !== undefined && station.role !== "pass_through" && station.servers > 0 && event.busy_servers >= station.servers && event.queue_depth > 0;
+      })) found.push(timestamp);
+      lastByStation.clear();
+    };
+    for (const event of result.trace) {
+      if (timestamp !== event.time_ms) { flush(); timestamp=event.time_ms; }
+      lastByStation.set(event.station,event);
     }
-    return event.busy_servers >= station.servers;
-  });
+    flush();
+    times=found;
+    queuedPressureTimes.set(result,times);
+  }
+  let low=0, high=times.length;
+  while (low < high) { const mid=(low+high)>>>1; if (times[mid]! <= position) low=mid+1; else high=mid; }
+  return times[low] ?? null;
 }
 
 /** A delta of one figure between two reports, or `null` when either side does not report it. */

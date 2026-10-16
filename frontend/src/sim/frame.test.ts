@@ -277,15 +277,7 @@ describe("the transport's own lookups never invent an event", () => {
     if (at === null) {
       return;
     }
-    const event = report.trace.find(
-      (candidate) => candidate.time_ms === at && candidate.kind === "service_start",
-    );
-    expect(event).toBeDefined();
-    if (event !== undefined) {
-      const station = report.model.stations[event.station];
-      expect(station).toBeDefined();
-      expect(event.busy_servers).toBeGreaterThanOrEqual(station?.servers ?? 0);
-    }
+    expect(buildFrame(index,at).stations.some(station => !station.passThrough && station.servers > 0 && station.busyServers >= station.servers && station.queueDepth > 0)).toBe(true);
   });
 });
 
