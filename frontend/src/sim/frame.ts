@@ -82,6 +82,8 @@ export interface FrameParticle {
 export interface FrameStation {
   /** Declared admission-outage window, independent of retained occupancy observations. */
   readonly outageDeclared?: boolean;
+  /** Retained caller workers, or null until a missing trace prefix is resolved by zero occupancy. */
+  readonly dependencyWaiters?: number | null;
   readonly passThrough?: boolean;
   readonly id: string;
   /** Station index in the derived model. */
@@ -270,6 +272,7 @@ export interface FrameIndex {
 
 /** One reported state of one station, as a trace event carried it. */
 export interface StationRecord {
+  readonly dependencyWaiters?: number | null;
   readonly stationRejection?:boolean;
   readonly timeMs: number;
   readonly sequence: number;
@@ -666,6 +669,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   // search rather than a walk of the trace.
   const stationRecords: StationRecord[][] = report.model.stations.map(() => []);
   const rejectionTotals = new Map<number, number>();
+  const callerCounts = new Map<number, number | null>();
   for (const event of trace) {
     const bucket = stationRecords[event.station];
     if (bucket === undefined) {
@@ -674,7 +678,16 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     const rejections =
       (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "rejection" || event.kind === "retry") && event.counts_as_station_rejection !== false ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
+    let dependencyWaiters=callerCounts.has(event.station) ? callerCounts.get(event.station)! : report.truncation.dropped === 0 ? 0 : null;
+    if (dependencyWaiters !== null) {
+      if (event.kind === 'caller_wait') dependencyWaiters+=1;
+      if (event.kind === 'caller_release') dependencyWaiters=Math.max(0,dependencyWaiters-1);
+    }
+    // No worker can be retained if the engine reports zero occupied workers.
+    if (event.busy_servers === 0) dependencyWaiters=0;
+    callerCounts.set(event.station,dependencyWaiters);
     bucket.push({
+      dependencyWaiters,
       timeMs: event.time_ms,
       sequence: event.sequence,
       queueDepth: event.queue_depth,
@@ -1043,6 +1056,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       passThrough: station.role === "pass_through",
       outageDeclared:(index.outageWindows.get(station.id) ?? []).some(window => window.startMs <= position && position < window.endMs),
       index: index_,
+      dependencyWaiters: last ? last.dependencyWaiters ?? null : report.truncation.dropped === 0 ? 0 : null,
       queueDepth: last?.queueDepth ?? 0,
       busyServers: last?.busyServers ?? 0,
       servers: station.servers,

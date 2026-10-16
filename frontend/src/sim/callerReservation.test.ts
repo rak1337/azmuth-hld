@@ -18,3 +18,17 @@ it('retains caller occupancy while dependencies run without duplicating live jou
   expect(ended.stations.find(station => station.id==='api')!.busyServers).toBe(0);
   expect(report.trace.filter(event => event.kind==='caller_release')).toHaveLength(2);
 });
+it('counts retained callers only from observed transitions and resets uncertainty at zero occupancy', () => {
+  const index=buildFrameIndex(report);
+  expect(buildFrame(index,0).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(0);
+  expect(buildFrame(index,1).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(1);
+  expect(buildFrame(index,11).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(0);
+  expect(buildFrame(index,12).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(1);
+  expect(buildFrame(index,22).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(0);
+  const first=report.trace.findIndex(event => event.station_id==='api' && event.kind==='caller_wait');
+  const trace=report.trace.slice(first);
+  const partial=buildFrameIndex({ ...report,trace,truncation:{ ...report.truncation,truncated:true,kept:trace.length,dropped:first,first_retained_sequence:trace[0]!.sequence } });
+  expect(buildFrame(partial,5).stations.find(station => station.id==='api')!.dependencyWaiters).toBeNull();
+  expect(buildFrame(partial,11).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(0);
+  expect(buildFrame(partial,12).stations.find(station => station.id==='api')!.dependencyWaiters).toBe(1);
+});

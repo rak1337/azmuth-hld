@@ -31,6 +31,7 @@ function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
 /** Live component figures supplied by the current simulation frame. */
 export interface NodeStateSummary {
   readonly outageDeclared?: boolean;
+  readonly dependencyWaiters?: number | null;
   readonly passThrough?: boolean;
   /** Queue depth at the playback position. */
   readonly queueDepth: number;
@@ -93,6 +94,7 @@ export function GraphNode(props: NodeProps<CanvasFlowNode>) {
   const previousStation = ghostFrame?.stations.find(candidate => candidate.id === props.id);
   const previousQueueDepth = previousStation?.lowerBound ? undefined : previousStation?.queueDepth;
   const outageDeclared = station?.outageDeclared;
+  const dependencyWaiters = station?.dependencyWaiters;
   const busyServers = station?.busyServers;
   const passThrough = station?.passThrough;
   const servers = station?.servers;
@@ -101,8 +103,8 @@ export function GraphNode(props: NodeProps<CanvasFlowNode>) {
   // A moving request need not redraw a card whose visible station figures did not change.
   const live = useMemo<NodeStateSummary | undefined>(() =>
     queueDepth === undefined || busyServers === undefined || servers === undefined || band === undefined || lowerBound === undefined
-      ? undefined : { queueDepth, previousQueueDepth, outageDeclared, busyServers, servers, band, lowerBound, passThrough },
-  [queueDepth, previousQueueDepth, outageDeclared, busyServers, servers, band, lowerBound, passThrough]);
+      ? undefined : { queueDepth, previousQueueDepth, outageDeclared, dependencyWaiters, busyServers, servers, band, lowerBound, passThrough },
+  [queueDepth, previousQueueDepth, outageDeclared, dependencyWaiters, busyServers, servers, band, lowerBound, passThrough]);
   return <GraphNodeCard {...props} live={live} bottleneck={state.bottleneckStationId === props.id} />;
 }
 
@@ -138,9 +140,12 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
   const outage = live?.outageDeclared === true;
   const outageNotice = "Declared outage: arriving attempts are refused and queued dispatch pauses; active service may finish.";
   const queueText = live === undefined ? data.badge ?? "" : live.band === "unknown" ? "Queue unknown" : live.passThrough ? data.badge ?? "" : `${live.lowerBound ? "≥ " : ""}${live.queueDepth} waiting`;
-  const summaryText = outage ? `Outage${live.band === "unknown" ? " · queue unknown" : !live.passThrough && live.queueDepth > 0 ? ` · ${live.queueDepth} waiting` : ""}` : queueText;
-  const summaryTitle = outage ? outageNotice : live?.previousQueueDepth === undefined ? data.badge ?? undefined : `Queue now: ${live.lowerBound ? "at least " : ""}${live.queueDepth}; previous run at this time: ${live.previousQueueDepth}`;
-  const activityTitle = outage ? outageNotice : live?.passThrough ? "Traffic passes through without queueing or occupying a worker" : live?.band === "unknown" ? "No station observation is retained at this time" : bottleneck ? "Most utilised station in this run; worker occupancy is instantaneous" : "Busy servers at the playhead; queued work determines pressure";
+  const held=live?.dependencyWaiters ?? 0;
+  const waiting=live?.queueDepth ?? 0;
+  const dependencyNotice=held > 0 ? `${held} occupied worker${held === 1 ? "" : "s"} retained awaiting downstream journey completion; this is dependency waiting, not local processing.` : null;
+  const summaryText = outage ? `Outage${live.band === "unknown" ? " · queue unknown" : !live.passThrough && live.queueDepth > 0 ? ` · ${live.queueDepth} waiting` : ""}` : held > 0 ? waiting > 0 ? `${waiting} queued · ${held} held` : "Dependency wait" : queueText;
+  const summaryTitle = outage ? outageNotice : dependencyNotice ?? (live?.previousQueueDepth === undefined ? data.badge ?? undefined : `Queue now: ${live.lowerBound ? "at least " : ""}${live.queueDepth}; previous run at this time: ${live.previousQueueDepth}`);
+  const activityTitle = outage ? outageNotice : dependencyNotice ?? (live?.passThrough ? "Traffic passes through without queueing or occupying a worker" : live?.band === "unknown" ? "No station observation is retained at this time" : bottleneck ? "Most utilised station in this run; worker occupancy is instantaneous" : "Busy servers at the playhead; queued work determines pressure");
 
   return (
     <div
