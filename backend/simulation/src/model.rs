@@ -132,6 +132,10 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Queue whose completed acceptance releases producer caller reservations before background work.
+    /// The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub async_handoff: Option<String>,
     /// Copies (primary included) that must expose this write before its journey can continue.
     /// This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -677,6 +681,18 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if let Some(queue) = &workload.async_handoff {
+                if workload.path.iter().filter(|node| *node == queue).count() != 1
+                    || !workload.path.iter().enumerate().any(|(position, node)| {
+                        node == queue && position > 0 && position + 1 < workload.path.len()
+                    })
+                    || !self
+                        .index_of(queue)
+                        .is_some_and(|station| self.stations[station].kind == "queue")
+                {
+                    return Err("async handoff must name one nonterminal queue after the producer on the wired workload path".into());
+                }
+            }
             if let Some(required) = workload.write_ack_copies {
                 let targets: Vec<_> = workload
                     .path
@@ -1452,6 +1468,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("write copy acknowledgement waits for the committed key’s sequence on the declared number of copies, primary included; local database processing is already complete and does not retain a worker".to_owned());
         assumptions.push("copy visibility is a logical acknowledgement without physical ACK traffic, durability, elections or consensus; the original journey deadline can expire after local commit without rolling back that write".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.async_handoff.is_some())
+    {
+        assumptions.push("declared asynchronous handoff acknowledges the producer after queue acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
+        assumptions.push("producer acceptance is not background completion or durable broker acknowledgement; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; redelivery and consumer-pull acknowledgements are not modelled".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

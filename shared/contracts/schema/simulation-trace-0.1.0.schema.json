@@ -286,6 +286,11 @@
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [
         {
+          "description": "Queue acceptance acknowledged the producer; the background lifecycle continues.",
+          "type": "string",
+          "const": "async_handoff"
+        },
+        {
           "description": "Local commit is complete; the journey is waiting for its declared visible-copy threshold.",
           "type": "string",
           "const": "write_ack_wait"

@@ -142,6 +142,8 @@ impl TraceEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
+    /// Queue acceptance acknowledged the producer; the background lifecycle continues.
+    AsyncHandoff,
     /// Local commit is complete; the journey is waiting for its declared visible-copy threshold.
     WriteAckWait,
     /// The committed write has reached its declared visible-copy threshold.
@@ -172,6 +174,7 @@ impl TraceKind {
     /// Stable wire name, used by every serialized form of the trace.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::AsyncHandoff => "async_handoff",
             Self::WriteAckWait => "write_ack_wait",
             Self::WriteAck => "write_ack",
             Self::Retry => "retry",
@@ -191,6 +194,7 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    async_accepted: bool,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
     circuit_epoch: Option<u64>,
@@ -533,6 +537,9 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Producer acceptance and subsequent background outcomes, when async handoff was declared.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub async_handoff: Option<AsyncHandoffMetrics>,
     /// Locally committed writes whose copy threshold is still pending.
     #[serde(default)]
     pub write_acks_pending: u64,
@@ -565,8 +572,26 @@ pub struct WorkloadMetrics {
     pub end_to_end_latency: LatencyStats,
 }
 
+/// Background work is a phase of the original lifecycle, not a duplicate ingress request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AsyncHandoffMetrics {
+    /// Queue acceptances that acknowledged the producer.
+    pub accepted: u64,
+    /// Accepted work that completed its final background stage.
+    pub completed: u64,
+    /// Accepted work that subsequently failed, including workflow deadlines.
+    pub rejected: u64,
+    /// Accepted work whose background stage remains active.
+    pub in_system: u64,
+    /// Ingress-to-acceptance latency; excludes later background processing.
+    pub producer_ack_latency: LatencyStats,
+}
+
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    producer_ack_samples: Vec<u64>,
+    async_completed: u64,
+    async_rejected: u64,
     write_acks_pending: u64,
     write_acks_satisfied: u64,
     write_acks_expired: u64,
@@ -941,6 +966,7 @@ impl NetworkEngine {
             visit_completed: false,
             reservation: None,
             rejection_accounted: true,
+            async_accepted: false,
             write_ack: None,
             freshness_target: None,
             service_slot: None,
@@ -1658,6 +1684,9 @@ impl NetworkEngine {
         self.rejected += 1;
         if let Some(index) = workload {
             self.workload_accounting[index].rejected += 1;
+            if self.state[root as usize].async_accepted {
+                self.workload_accounting[index].async_rejected += 1;
+            }
             self.workload_accounting[index]
                 .rejection_counts
                 .record(reason);
@@ -1810,6 +1839,26 @@ impl NetworkEngine {
         );
         if hold {
             self.emit(station, request, TraceKind::CallerWait, None, None);
+        }
+        let root = self.state[request as usize].root;
+        if self.state[request as usize].workload.is_some_and(|index| {
+            self.model.run.workloads[index].async_handoff.as_ref()
+                == Some(&self.model.stations[station].id)
+        }) && !self.state[root as usize].async_accepted
+        {
+            self.state[root as usize].async_accepted = true;
+            let workload = self.state[request as usize].workload.unwrap();
+            self.workload_accounting[workload]
+                .producer_ack_samples
+                .push(end_to_end);
+            self.emit(
+                station,
+                request,
+                TraceKind::AsyncHandoff,
+                None,
+                Some(end_to_end),
+            );
+            self.release_callers(root);
         }
         if self.wait_for_write_copies(station, request) {
             self.dispatch(station);
@@ -2024,6 +2073,9 @@ impl NetworkEngine {
             .and_then(|state| state.workload)
         {
             self.workload_accounting[index].completed += 1;
+            if self.state[root as usize].async_accepted {
+                self.workload_accounting[index].async_completed += 1;
+            }
             self.workload_accounting[index].latencies.push(end_to_end);
         }
         self.end_to_end_samples.push(end_to_end);
@@ -2594,6 +2646,19 @@ impl NetworkEngine {
                 .iter()
                 .enumerate()
                 .map(|(index, totals)| WorkloadMetrics {
+                    async_handoff: self.model.run.workloads[index].async_handoff.as_ref().map(
+                        |_| AsyncHandoffMetrics {
+                            accepted: totals.producer_ack_samples.len() as u64,
+                            completed: totals.async_completed,
+                            rejected: totals.async_rejected,
+                            in_system: (totals.producer_ack_samples.len() as u64)
+                                .saturating_sub(totals.async_completed)
+                                .saturating_sub(totals.async_rejected),
+                            producer_ack_latency: LatencyStats::from_samples(
+                                totals.producer_ack_samples.clone(),
+                            ),
+                        },
+                    ),
                     write_acks_pending: totals.write_acks_pending,
                     write_acks_satisfied: totals.write_acks_satisfied,
                     write_acks_expired: totals.write_acks_expired,

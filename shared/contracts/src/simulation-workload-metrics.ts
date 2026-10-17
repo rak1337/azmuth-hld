@@ -39,6 +39,10 @@ export type LatencyStats =
  */
 export interface WorkloadMetrics {
   /**
+   * Producer acceptance and subsequent background outcomes, when async handoff was declared.
+   */
+  async_handoff?: AsyncHandoffMetrics | null;
+  /**
    * Journeys completed at their path destination.
    */
   completed: number;
@@ -109,6 +113,60 @@ export interface WorkloadMetrics {
    * Locally committed writes that reached the declared threshold, independently of later journey outcome.
    */
   write_acks_satisfied?: number;
+}
+/**
+ * Background work is a phase of the original lifecycle, not a duplicate ingress request.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "AsyncHandoffMetrics".
+ */
+export interface AsyncHandoffMetrics {
+  /**
+   * Queue acceptances that acknowledged the producer.
+   */
+  accepted: number;
+  /**
+   * Accepted work that completed its final background stage.
+   */
+  completed: number;
+  /**
+   * Accepted work whose background stage remains active.
+   */
+  in_system: number;
+  /**
+   * Ingress-to-acceptance latency; excludes later background processing.
+   */
+  producer_ack_latency:
+    | {
+        status: "unavailable";
+      }
+    | {
+        /**
+         * Number of samples.
+         */
+        count: number;
+        /**
+         * Largest observed latency.
+         */
+        max_ms: number;
+        /**
+         * Nearest-rank median.
+         */
+        median_ms: number;
+        /**
+         * Smallest observed latency.
+         */
+        min_ms: number;
+        /**
+         * Nearest-rank 95th percentile.
+         */
+        p95_ms: number;
+        status: "available";
+      };
+  /**
+   * Accepted work that subsequently failed, including workflow deadlines.
+   */
+  rejected: number;
 }
 /**
  * Terminal failures by reported cause; omitted when all counts are zero.

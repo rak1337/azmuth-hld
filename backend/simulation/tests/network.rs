@@ -598,7 +598,7 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                         busy_ms += event.time_ms.min(report.covered_ms).saturating_sub(started);
                     }
                 }
-                TraceKind::Route | TraceKind::JourneyEnd => {}
+                TraceKind::Route | TraceKind::JourneyEnd | TraceKind::AsyncHandoff => {}
                 TraceKind::WriteAckWait
                 | TraceKind::WriteAck
                 | TraceKind::CallerWait
@@ -1303,6 +1303,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     ];
     inputs.workloads = vec![
         Workload {
+            async_handoff: None,
             write_ack_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
@@ -1326,6 +1327,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             duration_ms: 100,
         },
         Workload {
+            async_handoff: None,
             write_ack_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
@@ -1437,6 +1439,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            async_handoff: None,
             write_ack_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
@@ -1474,6 +1477,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -1564,6 +1568,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
     ] {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
+            async_handoff: None,
             write_ack_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
@@ -1612,6 +1617,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             (NodeKind::Database, 1),
         ];
         inputs.workloads = vec![Workload {
+            async_handoff: None,
             write_ack_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
@@ -1708,6 +1714,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -1781,6 +1788,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -1888,6 +1896,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -1987,6 +1996,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2051,6 +2061,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.bucket_ms = MAX_SCHEDULABLE_MS;
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2103,6 +2114,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2195,6 +2207,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2337,6 +2350,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.duration_ms = 30;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2498,6 +2512,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.duration_ms = 25;
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2651,6 +2666,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
     inputs.duration_ms = 100;
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     let short = Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2727,6 +2743,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     let mut inputs = run_inputs();
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2806,6 +2823,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
     inputs.duration_ms = 40;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -2959,6 +2977,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
     inputs.duration_ms = 50;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
@@ -3064,6 +3083,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     inputs.duration_ms = 40;
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
+        async_handoff: None,
         write_ack_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![CircuitBreakerRule {
@@ -3498,7 +3518,7 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                             "{label}: duplicate journey completion"
                                         );
                                     }
-                                    TraceKind::Route => {}
+                                    TraceKind::Route | TraceKind::AsyncHandoff => {}
                                     TraceKind::WriteAckWait
                                     | TraceKind::WriteAck
                                     | TraceKind::CallerWait
@@ -4405,6 +4425,64 @@ fn acknowledgement_deadlines_preserve_commit_boundaries_and_reused_workers() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn asynchronous_acceptance_releases_producer_without_hiding_background_failures() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+        ],
+    );
+    for deadline in [None, Some(1), Some(3)] {
+        for trace_limit in [2, 1000] {
+            let mut inputs = run_inputs();
+            inputs.duration_ms = 30;
+            inputs.max_trace_events = trace_limit;
+            inputs.service_ms = vec![
+                (NodeKind::Service, 1),
+                (NodeKind::Queue, 1),
+                (NodeKind::Worker, 10),
+            ];
+            inputs.workloads = serde_json::from_value(serde_json::json!([{
+                "id":"jobs", "path":["api","queue","worker"],
+                "arrival_interval_ms":3, "duration_ms":6,
+                "synchronous_callers":["api"], "async_handoff":"queue",
+                "deadline_ms":deadline
+            }]))
+            .unwrap();
+            let report = NetworkEngine::new(from_graph(document.clone(), inputs).unwrap())
+                .unwrap()
+                .run();
+            assert!(report.network.conservation_holds());
+            let metrics = report.workloads[0].async_handoff.as_ref().unwrap();
+            let accepted = if deadline == Some(1) { 0 } else { 2 };
+            assert_eq!(metrics.accepted, accepted);
+            assert_eq!(metrics.completed, if deadline.is_none() { 2 } else { 0 });
+            assert_eq!(metrics.rejected, if deadline == Some(3) { 2 } else { 0 });
+            assert_eq!(metrics.in_system, 0);
+            assert_eq!(
+                report.network.completed,
+                if deadline.is_none() { 2 } else { 0 }
+            );
+            if trace_limit == 1000 {
+                assert_eq!(
+                    report
+                        .trace
+                        .iter()
+                        .filter(|event| event.kind == TraceKind::AsyncHandoff)
+                        .count() as u64,
+                    accepted
+                );
             }
         }
     }

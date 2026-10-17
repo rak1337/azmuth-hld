@@ -25,3 +25,12 @@ describe('readable flow replay', () => {
     expect(flowSteps({ ...journey, visits: journey.visits.slice(0, 1), complete: false }).map(step => step.kind)).toEqual(['process', 'finish']);
   });
 });
+
+it('shows only observed producer acceptance without inventing response latency', () => {
+  const accepted={ ...journey,visits:journey.visits.map((visit,index) => index===0 ? { ...visit,asyncAcceptedMs:10 } : visit) };
+  const steps=flowSteps(accepted);
+  expect(steps.map(step => step.kind)).toEqual(['process','handoff','transfer','wait','process','finish']);
+  expect(steps[1]).toMatchObject({ measuredMs:0,timeMs:10,stationId:'api' });
+  expect(steps.at(-1)?.measuredMs).toBe(50);
+  expect(flowSteps(journey).some(step => step.kind==='handoff')).toBe(false);
+});

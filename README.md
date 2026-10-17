@@ -180,13 +180,15 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | --- | --- | --- |
 | Simulation correctness and visual integrity | Priority 0: routing and stale-result isolation implemented; audit in progress | Verify routing, instantaneous pressure, playback and overlay containment across representative systems; live browser audit remains |
 | Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Browser verification and richer mixed-load scaling guidance |
-| Branching and cache behaviour | In progress: cache lookups, wired hit returns and reserved caller responses | Asynchronous handoffs |
+| Branching and cache behaviour | In progress: cache lookups, wired hit returns and reserved caller responses | Async push acceptance implemented; consumer acknowledgements/redelivery and browser audit remain |
 | Network behaviour | In progress: scheduled one-way link delay and truthful in-flight state | Browser verification |
 | Failure scenarios | In progress: outages, deadlines, retries, failover, circuits and acknowledgement/reservation audits | Async/read-quorum interactions and browser verification |
 | Traffic patterns | In progress: per-path demand and explicit burst windows | Browser verification of key studies |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | In progress: shard contention, keyed visibility and write-copy thresholds | Read-quorum policies |
 | Evidence-based design feedback | In progress: component failure causes, wire constraints and bandwidth, replica-lag and key-distribution trials | Richer mixed-load scaling guidance and browser verification |
+
+Async queue handoff records producer acceptance independently of background job outcomes, and saved workload controls preserve the selected queue. Paced playback marks the engine’s actual acceptance event without inventing response traffic. Native/WASM parity covers the handoff; live browser verification remains. Acceptance releases upstream caller workers; the original workflow deadline still spans background work. This models push delivery, not durable broker acknowledgement, consumer-pull acknowledgement or redelivery.
 
 Implementation order: fix simulation/data-flow/pressure correctness and overlapping overlays first; then request paths, branching/cache behaviour, network behaviour, then failures. Existing queue and capacity controls remain available; their presence does not imply the richer behaviour above is implemented.
 

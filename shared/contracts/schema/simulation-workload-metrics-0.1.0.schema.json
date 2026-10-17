@@ -4,6 +4,17 @@
   "description": "Journey totals for one named workload, independent of retained trace coverage.",
   "type": "object",
   "properties": {
+    "async_handoff": {
+      "description": "Producer acceptance and subsequent background outcomes, when async handoff was declared.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AsyncHandoffMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "completed": {
       "description": "Journeys completed at their path destination.",
       "type": "integer",
@@ -85,6 +96,47 @@
     "end_to_end_latency"
   ],
   "$defs": {
+    "AsyncHandoffMetrics": {
+      "description": "Background work is a phase of the original lifecycle, not a duplicate ingress request.",
+      "type": "object",
+      "properties": {
+        "accepted": {
+          "description": "Queue acceptances that acknowledged the producer.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "completed": {
+          "description": "Accepted work that completed its final background stage.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "in_system": {
+          "description": "Accepted work whose background stage remains active.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "producer_ack_latency": {
+          "description": "Ingress-to-acceptance latency; excludes later background processing.",
+          "$ref": "#/$defs/LatencyStats"
+        },
+        "rejected": {
+          "description": "Accepted work that subsequently failed, including workflow deadlines.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "accepted",
+        "completed",
+        "rejected",
+        "in_system",
+        "producer_ack_latency"
+      ]
+    },
     "LatencyStats": {
       "description": "Latency statistics over completed requests.",
       "oneOf": [

@@ -24,6 +24,11 @@ export interface Workload {
    */
   arrival_interval_ms: number;
   /**
+   * Queue whose completed acceptance releases producer caller reservations before background work.
+   * The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
+   */
+  async_handoff?: string | null;
+  /**
    * Explicit CDN cache lookups along this workload path.
    */
   cache_rules?: CacheRule[];

@@ -10,6 +10,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "async_handoff": {
+      "description": "Queue whose completed acceptance releases producer caller reservations before background work.\nThe complete work lifecycle remains one journey; acceptance and background outcomes are separate.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "cache_rules": {
       "description": "Explicit CDN cache lookups along this workload path.",
       "type": "array",

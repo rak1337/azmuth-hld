@@ -175,3 +175,9 @@ it('preserves copy thresholds and off-path replica outages in a saved write patt
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]).toMatchObject({ write_ack_copies:2,outages:workload.outages });
   expect(() => saveWorkloadProfile('write-ack',{ ...workload,operation:'read' })).toThrow();
 });
+
+it('preserves asynchronous queue acceptance in saved patterns', () => {
+  const workload={ id:'Jobs',path:['api','queue','worker'],async_handoff:'queue',arrival_interval_ms:10,duration_ms:100 };
+  const saved=saveWorkloadProfile('async-save',workload);
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.async_handoff).toBe('queue');
+});
