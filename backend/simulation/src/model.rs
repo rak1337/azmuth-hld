@@ -140,6 +140,10 @@ pub struct Workload {
     /// This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub write_ack_copies: Option<u32>,
+    /// Available copies exposing the primary version captured at replica arrival.
+    /// Logical visibility barrier; no physical quorum query traffic is modelled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_quorum_copies: Option<u32>,
     /// Processing stages that retain their worker until this sequential journey terminates.
     /// Empty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -710,6 +714,27 @@ impl Network {
                             .count()
                 {
                     return Err("write acknowledgement requires a write visiting one declared primary and a copy count within its primary-plus-replica group".into());
+                }
+            }
+            if let Some(required) = workload.read_quorum_copies {
+                let groups: Vec<_> = workload
+                    .path
+                    .iter()
+                    .filter_map(|id| self.index_of(id))
+                    .filter_map(|station| replicas.get(&station).map(|(primary, _)| *primary))
+                    .collect();
+                if workload.operation != RequestOperation::Read
+                    || groups.is_empty()
+                    || required == 0
+                    || groups.iter().any(|primary| {
+                        required as usize
+                            > 1 + replicas
+                                .values()
+                                .filter(|(owner, _)| owner == primary)
+                                .count()
+                    })
+                {
+                    return Err("read quorum requires a read visiting declared replicas and a copy count within every visited primary-plus-replica group".into());
                 }
             }
             if workload.read_consistency != ReadConsistency::Eventual
@@ -1460,6 +1485,13 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared synchronous callers retain a worker through downstream service, retries and transmission until journey completion or terminal failure; occupied time includes dependency waiting, not just CPU processing".to_owned());
         assumptions.push("an explicit final return to a retained entry caller resumes its reserved worker through the actual return wire; the response visit does not compete for a new worker or constitute a new admission".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.read_quorum_copies.is_some())
+    {
+        assumptions.push("logical read quorum waits for the arrival-captured key version on the selected replica and the declared number of available copies, primary included; later writes do not move the target; physical query fan-out, response latency, repair and consensus are not modelled".to_owned());
     }
     if run
         .workloads

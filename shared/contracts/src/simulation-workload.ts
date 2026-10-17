@@ -85,6 +85,11 @@ export interface Workload {
    */
   read_consistency?: "eventual" | "primary_at_arrival";
   /**
+   * Available copies exposing the primary version captured at replica arrival.
+   * Logical visibility barrier; no physical quorum query traffic is modelled.
+   */
+  read_quorum_copies?: number | null;
+  /**
    * Explicit asynchronous visibility delays between wired databases.
    */
   replication?: ReplicationRule[];

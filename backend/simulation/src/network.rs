@@ -1425,9 +1425,13 @@ impl NetworkEngine {
                     *self.replica_applied.entry(replica).or_default() += 1;
                     self.resolve_write_copies(primary, self.storage_key(source_request));
                     self.dispatch(replica);
+                    self.dispatch_read_quorums();
                 }
             }
-            Scheduled::Recovery { station } => self.dispatch(station),
+            Scheduled::Recovery { station } => {
+                self.dispatch(station);
+                self.dispatch_read_quorums();
+            }
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
             Scheduled::ServiceEnd {
                 station,
@@ -1500,8 +1504,9 @@ impl NetworkEngine {
         }
         if self.state[request as usize].workload.is_some_and(|index| {
             self.model.run.workloads[index].operation == crate::RequestOperation::Read
-                && self.model.run.workloads[index].read_consistency
+                && (self.model.run.workloads[index].read_consistency
                     == crate::ReadConsistency::PrimaryAtArrival
+                    || self.model.run.workloads[index].read_quorum_copies.is_some())
         }) {
             if let Some(&(primary, _)) = self
                 .replication
@@ -2408,16 +2413,68 @@ impl NetworkEngine {
         Some((hash % self.model.stations[station].servers as u64) as usize)
     }
 
+    fn dispatch_read_quorums(&mut self) {
+        let stations: BTreeSet<_> = self
+            .model
+            .run
+            .workloads
+            .iter()
+            .filter(|workload| workload.read_quorum_copies.is_some())
+            .flat_map(|workload| workload.path.iter())
+            .filter_map(|id| self.model.index_of(id))
+            .collect();
+        for station in stations {
+            self.dispatch(station);
+        }
+    }
+
     fn freshness_ready(&self, station: usize, request: u64) -> bool {
-        self.state[request as usize]
-            .freshness_target
-            .is_none_or(|target| {
-                target
-                    <= *self
-                        .keyed_replica_versions
-                        .get(&(station, self.storage_key(request)))
-                        .unwrap_or(&0)
-            })
+        let Some(target) = self.state[request as usize].freshness_target else {
+            return true;
+        };
+        let key = self.storage_key(request);
+        if target
+            > *self
+                .keyed_replica_versions
+                .get(&(station, key.clone()))
+                .unwrap_or(&0)
+        {
+            return false;
+        }
+        let Some(required) = self.state[request as usize]
+            .workload
+            .and_then(|index| self.model.run.workloads[index].read_quorum_copies)
+        else {
+            return true;
+        };
+        let Some(&(primary, _)) = self
+            .replication
+            .keys()
+            .find(|(_, replica)| *replica == station)
+        else {
+            return true;
+        };
+        let mut visible = u32::from(
+            !self.unavailable(primary)
+                && *self
+                    .keyed_versions
+                    .get(&(primary, key.clone()))
+                    .unwrap_or(&0)
+                    >= target,
+        );
+        for &(owner, replica) in self.replication.keys() {
+            if owner == primary
+                && !self.unavailable(replica)
+                && *self
+                    .keyed_replica_versions
+                    .get(&(replica, key.clone()))
+                    .unwrap_or(&0)
+                    >= target
+            {
+                visible += 1;
+            }
+        }
+        visible >= required
     }
 
     fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {

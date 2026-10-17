@@ -185,8 +185,10 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Failure scenarios | In progress: outages, deadlines, retries, failover, circuits and acknowledgement/reservation audits | Async/read-quorum interactions and browser verification |
 | Traffic patterns | In progress: per-path demand and explicit burst windows | Browser verification of key studies |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
-| Storage trade-offs | In progress: shard contention, keyed visibility and write-copy thresholds | Read-quorum policies |
+| Storage trade-offs | In progress: shard contention, keyed visibility and write-copy thresholds | Logical read-copy visibility barrier implemented; physical quorum-query semantics and browser verification remain |
 | Evidence-based design feedback | In progress: component failure causes, wire constraints and bandwidth, replica-lag and key-distribution trials | Richer mixed-load scaling guidance and browser verification |
+
+A logical read-copy barrier is available: choose an available-copy threshold for a read visiting declared replicas. It waits for the selected replica and the chosen number of available copies to expose the primary key version captured at replica arrival. Later commits do not move that target. Queue timeout and the original workflow deadline still apply. This does not model physical read-query fan-out, repair, elections or consensus. Native/WASM parity covers the barrier; live UI verification remains pending.
 
 Async queue handoff records producer acceptance independently of background job outcomes, and saved workload controls preserve the selected queue. Paced playback marks the engine’s actual acceptance event without inventing response traffic. Native/WASM parity covers the handoff; live browser verification remains. Acceptance releases upstream caller workers; the original workflow deadline still spans background work. This models push delivery, not durable broker acknowledgement, consumer-pull acknowledgement or redelivery.
 

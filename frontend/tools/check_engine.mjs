@@ -57,6 +57,12 @@ const barrier=JSON.parse(JSON.stringify(requests.find(([,request]) => request.ru
 barrier.run.workloads[0].id="barrier-write";
 barrier.run.workloads[1].read_consistency="primary_at_arrival";
 requests.push(["simulate",barrier]);
+const readQuorum=JSON.parse(JSON.stringify(barrier));
+readQuorum.run.workloads[0].id='quorum-write';
+readQuorum.run.workloads[1].id='quorum-read';
+readQuorum.run.workloads[1].read_quorum_copies=2;
+requests.push(["simulate",readQuorum]);
+
 const pooled=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "partitioned")[1]));
 pooled.run.workloads[0].id="pooled";
 delete pooled.run.workloads[0].partition_key;

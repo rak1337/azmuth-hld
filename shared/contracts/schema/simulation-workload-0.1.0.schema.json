@@ -113,6 +113,15 @@
       "$ref": "#/$defs/ReadConsistency",
       "default": "eventual"
     },
+    "read_quorum_copies": {
+      "description": "Available copies exposing the primary version captured at replica arrival.\nLogical visibility barrier; no physical quorum query traffic is modelled.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
     "replication": {
       "description": "Explicit asynchronous visibility delays between wired databases.",
       "type": "array",

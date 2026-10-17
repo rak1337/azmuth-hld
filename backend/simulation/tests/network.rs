@@ -1305,6 +1305,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
         Workload {
             async_handoff: None,
             write_ack_copies: None,
+            read_quorum_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
@@ -1329,6 +1330,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
         Workload {
             async_handoff: None,
             write_ack_copies: None,
+            read_quorum_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
@@ -1441,6 +1443,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
         inputs.workloads = vec![Workload {
             async_handoff: None,
             write_ack_copies: None,
+            read_quorum_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
@@ -1479,6 +1482,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -1570,6 +1574,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
         inputs.workloads = vec![Workload {
             async_handoff: None,
             write_ack_copies: None,
+            read_quorum_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
@@ -1619,6 +1624,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
         inputs.workloads = vec![Workload {
             async_handoff: None,
             write_ack_copies: None,
+            read_quorum_copies: None,
             synchronous_callers: vec![],
             circuit_breakers: vec![],
             failover: vec![],
@@ -1716,6 +1722,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -1790,6 +1797,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     let workload = |name: &str| Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -1898,6 +1906,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -1998,6 +2007,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2063,6 +2073,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2116,6 +2127,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2209,6 +2221,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2352,6 +2365,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     let base = Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2514,6 +2528,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     let write = Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2668,6 +2683,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
     let short = Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2745,6 +2761,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2825,6 +2842,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![],
@@ -2979,6 +2997,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![],
         failover: vec![FailoverRule {
@@ -3085,6 +3104,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     inputs.workloads = vec![Workload {
         async_handoff: None,
         write_ack_copies: None,
+        read_quorum_copies: None,
         synchronous_callers: vec![],
         circuit_breakers: vec![CircuitBreakerRule {
             node_id: "dependency".into(),
@@ -4568,5 +4588,83 @@ fn async_outages_distinguish_failed_admission_from_failed_accepted_jobs() {
         assert_eq!(partial.workloads, report.workloads);
         assert_eq!(partial.network, report.network);
         assert_eq!(partial.stations, report.stations);
+    }
+}
+
+#[test]
+fn logical_read_quorum_waits_for_same_key_visibility_and_available_copies() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("fast", NodeKind::Database, Default::default()),
+            node("slow", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::WritesTo, "primary"),
+            edge("api", Relationship::ReadsFrom, "fast"),
+            edge("primary", Relationship::ReplicatesTo, "fast"),
+            edge("primary", Relationship::ReplicatesTo, "slow"),
+        ],
+    );
+    for copies in [1, 2, 3] {
+        for outage in [false, true] {
+            let mut inputs = run_inputs();
+            inputs.duration_ms = 30;
+            inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
+            inputs.workloads=serde_json::from_value(serde_json::json!([
+                {"id":"write","path":["api","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"fast","lag_ms":5},{"primary":"primary","replica":"slow","lag_ms":10}],"outages":if outage {serde_json::json!([{"node_id":"slow","start_ms":0,"end_ms":15}])} else {serde_json::json!([])}},
+                {"id":"read","path":["api","fast"],"operation":"read","partition_key":"A","read_quorum_copies":copies,"arrival_interval_ms":100,"duration_ms":1,"link_delays":[{"from":"api","to":"fast","latency_ms":2}]}
+            ])).unwrap();
+            let model = from_graph(document.clone(), inputs).unwrap();
+            let report = NetworkEngine::new(model.clone()).unwrap().run();
+            let start = report
+                .trace
+                .iter()
+                .find(|event| {
+                    event.workload_id.as_deref() == Some("read")
+                        && event.station_id == "fast"
+                        && event.kind == TraceKind::ServiceStart
+                })
+                .unwrap();
+            assert_eq!(
+                start.time_ms,
+                if copies < 3 {
+                    6
+                } else if outage {
+                    15
+                } else {
+                    11
+                }
+            );
+            assert_eq!(start.required_replica_version, Some(1));
+            assert_eq!(report.network.completed, 2);
+            assert!(report.network.conservation_holds());
+            let mut partial = model.clone();
+            partial.run.max_trace_events = 2;
+            assert_eq!(
+                NetworkEngine::new(partial).unwrap().run().workloads,
+                report.workloads
+            );
+            let mut expired = model.clone();
+            expired.run.workloads[1].deadline_ms = Some(3);
+            let expired = NetworkEngine::new(expired).unwrap().run();
+            assert_eq!(expired.network.completed, 1);
+            assert_eq!(expired.network.rejected, 1);
+            assert_eq!(expired.workloads[1].rejection_counts.deadline, 1);
+            assert!(
+                !expired
+                    .trace
+                    .iter()
+                    .any(|event| event.workload_id.as_deref() == Some("read")
+                        && event.kind == TraceKind::ServiceStart
+                        && event.station_id == "fast")
+            );
+            for invalid in [0, 4] {
+                let mut invalid_model = model.clone();
+                invalid_model.run.workloads[1].read_quorum_copies = Some(invalid);
+                assert!(NetworkEngine::new(invalid_model).is_err());
+            }
+        }
     }
 }

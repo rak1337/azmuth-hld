@@ -5,7 +5,7 @@ import pending from './fixtures/write-ack-pending.json';
 import type { SimulationReport } from './types';
 import { buildFrame, buildFrameIndex, journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
-import { writeCopyCount } from './writeAcknowledgements';
+import { readCopyCount, writeCopyCount } from './writeAcknowledgements';
 import { writeAckSummary } from './writeAckSummary';
 import validateTraceEvent from '../graph/generated/traceEvent';
 const report=success.result as unknown as SimulationReport;
@@ -45,4 +45,12 @@ it('counts physical copies across profiles without duplicating declarations', ()
   const write=report.model.run.workloads![0]!;
   expect(writeCopyCount([write,{ ...write,id:'peer' }],write)).toBe(3);
   expect(writeCopyCount([],{ ...write,replication:[] })).toBe(0);
+});
+
+it('bounds read thresholds by every visited replica group without double-counting declarations', () => {
+  const read={ id:'reads',path:['api','replica','other'],arrival_interval_ms:10,duration_ms:100 };
+  const declarations={ ...read,replication:[{ primary:'primary',replica:'replica',lag_ms:5 },{ primary:'primary',replica:'extra',lag_ms:10 },{ primary:'secondary',replica:'other',lag_ms:2 }] };
+  expect(readCopyCount([declarations,declarations],read)).toBe(2);
+  expect(readCopyCount([declarations],{ ...read,path:['api','replica'] })).toBe(3);
+  expect(readCopyCount([declarations],{ ...read,path:['api'] })).toBe(0);
 });
