@@ -55,3 +55,23 @@ it('compares workload rates with equal coverage and preserves unavailable latenc
   expect(compareMixedWorkloads(attempt(base),attempt(after))).toEqual([]);
   expect(compareMixedWorkloads(undefined,attempt(base))).toEqual([]);
 });
+it('identifies an observed throughput plateau without treating demand factors or survivor latency as proof', async () => {
+  const { compareMixedWorkloads }=await import('./mixedSweep');
+  const base={ ...(structuredClone(fixture.result) as unknown as SimulationReport),covered_ms:1000,stop:'duration_reached' as const };
+  Object.assign(base.workloads![0]!,{ ingress_arrivals:10,completed:8,rejected:1,in_system:1 });
+  const after=structuredClone(base);
+  Object.assign(after.workloads![0]!,{ ingress_arrivals:20,completed:8,rejected:4,in_system:8 });
+  const attempt=(report:SimulationReport):SimulationAttempt => ({ outcome:'completed',report,response:fixture as unknown as SimulationResponse });
+  let comparison=compareMixedWorkloads(attempt(base),attempt(after))[0]!;
+  expect(comparison.throughputLimited).toBe(true);
+  expect(comparison.baseline.completedPerSecond).toBe(8);
+  expect(comparison.current.enteredPerSecond).toBe(20);
+  Object.assign(after.workloads![0]!,{ completed:16,rejected:2,in_system:2 });
+  comparison=compareMixedWorkloads(attempt(base),attempt(after))[0]!;
+  expect(comparison.throughputLimited).toBe(false);
+  Object.assign(after.workloads![0]!,{ ingress_arrivals:10,completed:8,rejected:1,in_system:1 });
+  expect(compareMixedWorkloads(attempt(base),attempt(after))[0]!.throughputLimited).toBe(false);
+  expect(compareMixedWorkloads(attempt({ ...base,covered_ms:0 }),attempt({ ...after,covered_ms:0 }))).toEqual([]);
+  const changed={ ...after,model:{ ...after.model,run:{ ...after.model.run,seed:after.model.run.seed+1 } } };
+  expect(compareMixedWorkloads(attempt(base),attempt(changed))).toEqual([]);
+});

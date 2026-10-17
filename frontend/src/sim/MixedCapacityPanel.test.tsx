@@ -50,3 +50,19 @@ it('shows per-workload comparison inside existing evidence and warns about survi
   expect(comparison.textContent).toContain('active at cutoff');
   expect(screen.getByText(/Latency excludes unfinished and rejected journeys/)).toBeTruthy();
 });
+it('shows the measured throughput limitation inside existing workload evidence', async () => {
+  const report={ ...(structuredClone(fixture.result) as unknown as SimulationReport),stop:'duration_reached' as const,covered_ms:1000 };
+  Object.assign(report.workloads![0]!,{ ingress_arrivals:10,completed:8,rejected:1,in_system:1 });
+  const increased=structuredClone(report);
+  Object.assign(increased.workloads![0]!,{ ingress_arrivals:20,completed:8,rejected:4,in_system:8 });
+  mock.run.mockResolvedValue([
+    { ...points[0],factor:1,attempt:{ ...points[0]!.attempt,report } },
+    { ...points[0],factor:2,attempt:{ ...points[0]!.attempt,report:increased } },
+  ]);
+  render(<MixedCapacityPanel graph={graph} settings={settings} />);
+  fireEvent.click(screen.getByText('Run mixed-load sweep'));
+  const comparison=await screen.findByRole('list',{ name:'Changes versus 1× at 2×' });
+  expect(comparison.textContent).toContain('completed throughput 8.0 → 8.0 journeys/s');
+  expect(comparison.textContent).toContain('More entered traffic produced no completion-throughput gain');
+  expect(comparison.textContent).toContain('before choosing a change');
+});

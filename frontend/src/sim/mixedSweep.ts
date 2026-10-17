@@ -25,18 +25,23 @@ export async function runMixedSweep(graph: Graph, settings: RunSettings, signal:
 
 export interface MixedWorkloadComparison {
   id:string;
-  baseline:{ rejected:number; active:number; p95Ms:number | null };
-  current:{ rejected:number; active:number; p95Ms:number | null };
+  throughputLimited:boolean;
+  baseline:{ rejected:number; active:number; p95Ms:number | null; enteredPerSecond:number; completedPerSecond:number };
+  current:{ rejected:number; active:number; p95Ms:number | null; enteredPerSecond:number; completedPerSecond:number };
 }
 /** Compare rates, not raw counts: offered demand differs between sweep points. */
 export function compareMixedWorkloads(baseline:SimulationAttempt | undefined, current:SimulationAttempt): MixedWorkloadComparison[] {
   if (baseline?.outcome !== 'completed' || current.outcome !== 'completed') return [];
   const before=baseline.report, after=current.report;
   const complete=(report:typeof before) => report.stop === 'duration_reached' || report.stop === 'drained';
-  if (!complete(before) || !complete(after) || before.covered_ms !== after.covered_ms) return [];
+  if (!complete(before) || !complete(after) || before.covered_ms !== after.covered_ms || before.covered_ms <= 0) return [];
+  const signature=(report:typeof before) => JSON.stringify({ ...report.model,run:{ ...report.model.run,workloads:report.model.run.workloads?.map(workload => ({ ...workload,arrival_interval_ms:null,traffic_windows:workload.traffic_windows?.map(window => ({ ...window,arrival_interval_ms:null })) })) } });
+  if (signature(before) !== signature(after)) return [];
   const beforeWorkloads=before.workloads ?? [], afterWorkloads=after.workloads ?? [];
   if (beforeWorkloads.length !== afterWorkloads.length || new Set(beforeWorkloads.map(workload => workload.id)).size !== beforeWorkloads.length || new Set(afterWorkloads.map(workload => workload.id)).size !== afterWorkloads.length) return [];
   const metrics=(workload:typeof beforeWorkloads[number]) => ({
+    enteredPerSecond:workload.ingress_arrivals*1000/before.covered_ms,
+    completedPerSecond:workload.completed*1000/before.covered_ms,
     rejected:workload.rejected/workload.ingress_arrivals,
     active:workload.in_system/workload.ingress_arrivals,
     p95Ms:workload.end_to_end_latency.status === 'available' ? workload.end_to_end_latency.p95_ms : null,
@@ -45,7 +50,11 @@ export function compareMixedWorkloads(baseline:SimulationAttempt | undefined, cu
   for (const workload of afterWorkloads) {
     const previous=beforeWorkloads.find(candidate => candidate.id === workload.id);
     if (!previous || workload.ingress_arrivals === 0 || previous.ingress_arrivals === 0) return [];
-    comparisons.push({ id:workload.id,baseline:metrics(previous),current:metrics(workload) });
+    const baselineMetrics=metrics(previous), currentMetrics=metrics(workload);
+    const throughputLimited=workload.ingress_arrivals > previous.ingress_arrivals
+      && workload.completed <= previous.completed
+      && (workload.rejected+workload.in_system)*previous.ingress_arrivals > (previous.rejected+previous.in_system)*workload.ingress_arrivals;
+    comparisons.push({ id:workload.id,throughputLimited,baseline:baselineMetrics,current:currentMetrics });
   }
   return comparisons;
 }
