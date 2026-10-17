@@ -4638,6 +4638,22 @@ fn logical_read_quorum_waits_for_same_key_visibility_and_available_copies() {
                 }
             );
             assert_eq!(start.required_replica_version, Some(1));
+            assert_eq!(start.required_read_copies, Some(copies));
+            assert_eq!(
+                start.visible_read_copies,
+                Some(if copies < 3 { 2 } else { 3 })
+            );
+            let arrival = report
+                .trace
+                .iter()
+                .find(|event| {
+                    event.workload_id.as_deref() == Some("read")
+                        && event.station_id == "fast"
+                        && event.kind == TraceKind::Arrival
+                })
+                .unwrap();
+            assert_eq!(arrival.visible_read_copies, Some(1));
+
             assert_eq!(report.network.completed, 2);
             assert!(report.network.conservation_holds());
             let mut partial = model.clone();

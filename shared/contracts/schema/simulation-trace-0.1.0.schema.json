@@ -96,6 +96,15 @@
       "format": "uint64",
       "minimum": 0
     },
+    "required_read_copies": {
+      "description": "Available copies required by the logical read visibility barrier.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
     "required_replica_version": {
       "description": "Primary version captured at this replica arrival, when a freshness barrier was requested.",
       "type": [
@@ -193,6 +202,15 @@
         "null"
       ],
       "format": "uint64",
+      "minimum": 0
+    },
+    "visible_read_copies": {
+      "description": "Available copies exposing the captured key version at this event, not a future count.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
       "minimum": 0
     },
     "visible_write_copies": {

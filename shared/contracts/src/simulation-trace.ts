@@ -108,6 +108,10 @@ export interface TraceEvent {
    */
   request: number;
   /**
+   * Available copies required by the logical read visibility barrier.
+   */
+  required_read_copies?: number | null;
+  /**
    * Primary version captured at this replica arrival, when a freshness barrier was requested.
    */
   required_replica_version?: number | null;
@@ -159,6 +163,10 @@ export interface TraceEvent {
    * Scheduled serialization start after waiting for shared wire capacity.
    */
   transmission_start_ms?: number | null;
+  /**
+   * Available copies exposing the captured key version at this event, not a future count.
+   */
+  visible_read_copies?: number | null;
   /**
    * Copies observed at or beyond this key's committed write sequence.
    */

@@ -148,6 +148,12 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "distributed")) {
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"seeded key space uses both shards");
   }
+  if (request.run?.workloads?.some(workload => workload.id === "quorum-read")) {
+    const starts=browser.result.trace.filter(event => event.kind==='service_start' && event.required_read_copies!=null);
+    assert.ok(starts.length>0);
+    assert.ok(starts.every(event => event.required_read_copies===2 && event.visible_read_copies>=2));
+    assert.ok(browser.result.trace.some(event => event.kind==='enqueue' && event.required_read_copies===2 && event.visible_read_copies===1));
+  }
   if (request.run?.workloads?.some(workload => workload.id === "async-jobs")) {
     assert.deepEqual([browser.result.workloads[0].async_handoff.accepted,browser.result.workloads[0].async_handoff.completed,browser.result.workloads[0].async_handoff.rejected],[2,2,0]);
     assert.equal(browser.result.trace.filter(event => event.kind==='async_handoff').length,2);

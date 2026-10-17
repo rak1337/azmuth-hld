@@ -364,6 +364,8 @@ export interface VisitEvents {
   readonly arrivalCircuitProbe?: boolean;
   readonly failoverFrom?: string;
   readonly rejectionReason?: TraceEvent["rejection_reason"];
+  readonly requiredReadCopies?:number;
+  readonly visibleReadCopiesAtArrival?:number;
   readonly requiredReplicaVersion?: number;
   readonly retryAtMs?:number;
   readonly retryDueMs?:number;
@@ -637,6 +639,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.kind === "route") put(event.request,{ routeCircuitProbe:event.circuit_probe === true,failoverFrom:event.failover_from ?? undefined });
     if (event.kind === "arrival") put(event.request,{ arrivalCircuitProbe:event.circuit_probe === true });
     if (event.kind === "rejection") put(event.request,{ rejectionReason:event.rejection_reason });
+    if (event.kind === "arrival") put(event.request,{ requiredReadCopies:event.required_read_copies ?? undefined,visibleReadCopiesAtArrival:event.visible_read_copies ?? undefined });
     if (event.required_replica_version != null) put(event.request,{ requiredReplicaVersion:event.required_replica_version });
     if (event.kind === 'async_handoff') put(event.request,{ asyncAcceptedMs:event.time_ms });
     if (event.kind === 'write_ack_wait') put(event.request,{ writeAckStartMs:event.time_ms,writeAckCopies:event.required_write_copies ?? undefined,writeVersion:event.write_version ?? undefined });

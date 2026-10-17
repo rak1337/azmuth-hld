@@ -83,6 +83,12 @@ pub struct TraceEvent {
     /// Primary version captured at this replica arrival, when a freshness barrier was requested.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_replica_version: Option<u64>,
+    /// Available copies required by the logical read visibility barrier.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub required_read_copies: Option<u32>,
+    /// Available copies exposing the captured key version at this event, not a future count.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visible_read_copies: Option<u32>,
     /// Global event sequence, in processing order.
     pub sequence: u64,
     /// Simulated time in whole milliseconds.
@@ -1240,6 +1246,12 @@ impl NetworkEngine {
             } else {
                 None
             },
+            required_read_copies: self
+                .read_copy_visibility(station, request)
+                .map(|(required, _)| required),
+            visible_read_copies: self
+                .read_copy_visibility(station, request)
+                .map(|(_, visible)| visible),
             required_replica_version: self
                 .state
                 .get(request as usize)
@@ -2441,19 +2453,20 @@ impl NetworkEngine {
         {
             return false;
         }
-        let Some(required) = self.state[request as usize]
+        self.read_copy_visibility(station, request)
+            .is_none_or(|(required, visible)| visible >= required)
+    }
+
+    fn read_copy_visibility(&self, station: usize, request: u64) -> Option<(u32, u32)> {
+        let target = self.state[request as usize].freshness_target?;
+        let key = self.storage_key(request);
+        let required = self.state[request as usize]
             .workload
-            .and_then(|index| self.model.run.workloads[index].read_quorum_copies)
-        else {
-            return true;
-        };
-        let Some(&(primary, _)) = self
+            .and_then(|index| self.model.run.workloads[index].read_quorum_copies)?;
+        let &(primary, _) = self
             .replication
             .keys()
-            .find(|(_, replica)| *replica == station)
-        else {
-            return true;
-        };
+            .find(|(_, replica)| *replica == station)?;
         let mut visible = u32::from(
             !self.unavailable(primary)
                 && *self
@@ -2474,7 +2487,7 @@ impl NetworkEngine {
                 visible += 1;
             }
         }
-        visible >= required
+        Some((required, visible))
     }
 
     fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
