@@ -1,3 +1,4 @@
+import { MixedScalingTrial } from './MixedScalingTrial';
 import { asyncHandoffSummary } from './asyncHandoffSummary';
 import { writeAckSummary } from './writeAckSummary';
 import { CircuitEvidence } from './CircuitEvidence';
@@ -37,6 +38,7 @@ export function MixedCapacityPanel({ graph, settings }: { graph: Graph; settings
       const complete = report.stop === 'duration_reached' || report.stop === 'drained';
       return <tr key={factor}><th>{factor}×<small>{report.model.run.workloads?.map(workload => `${workload.id}: ${workload.arrival_interval_ms} ms`).join('; ')}</small></th><td>{report.network.ingress_arrivals}</td><td>{report.network.completed}</td><td>{report.network.rejected}</td><td>{report.network.in_system}</td><td>{report.network.end_to_end_latency.status === 'available' ? `${report.network.end_to_end_latency.p95_ms} ms` : 'Unavailable'}</td><td>{complete ? 'Complete' : 'Incomplete'} · {report.covered_ms} ms<SweepEvidence report={report} graph={graph} factor={factor} baseline={points.find(point => point.factor === 1)?.attempt} attempt={attempt} /></td></tr>;
     })}</tbody></table> : null}
+    <MixedScalingTrial graph={graph} settings={settings} />
     <small>Counts and latency come from the Rust engine. Incomplete runs have different observation coverage and must not be treated as comparable capacity evidence. This sweep does not claim a safe capacity limit or recommend scaling.</small>
   </details>;
 }
