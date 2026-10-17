@@ -4487,3 +4487,86 @@ fn asynchronous_acceptance_releases_producer_without_hiding_background_failures(
         }
     }
 }
+
+#[test]
+fn async_outages_distinguish_failed_admission_from_failed_accepted_jobs() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+        ],
+    );
+    for unavailable in ["queue", "worker"] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 30;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 1),
+            (NodeKind::Queue, 1),
+            (NodeKind::Worker, 10),
+        ];
+        inputs.workloads = serde_json::from_value(serde_json::json!([{
+            "id":"jobs", "path":["api","queue","worker"], "async_handoff":"queue",
+            "synchronous_callers":["api"], "arrival_interval_ms":3, "duration_ms":6,
+            "outages":[{"node_id":unavailable,"start_ms":0,"end_ms":15}]
+        }]))
+        .unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let metrics = report.workloads[0].async_handoff.as_ref().unwrap();
+        let accepted = if unavailable == "worker" { 2 } else { 0 };
+        assert_eq!(
+            (
+                metrics.accepted,
+                metrics.completed,
+                metrics.rejected,
+                metrics.in_system
+            ),
+            (accepted, 0, accepted, 0)
+        );
+        assert_eq!(report.network.rejected, 2);
+        assert!(report.network.conservation_holds());
+        assert!(
+            report
+                .stations
+                .iter()
+                .all(|station| station.busy_ms <= station.capacity_ms)
+        );
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        let mut saw_pending = false;
+        while stepping.step().is_some() {
+            let current = stepping.report();
+            let jobs = current.workloads[0].async_handoff.as_ref().unwrap();
+            assert_eq!(
+                jobs.accepted,
+                jobs.completed + jobs.rejected + jobs.in_system
+            );
+            assert_eq!(
+                jobs.accepted,
+                stepping
+                    .trace()
+                    .iter()
+                    .filter(|event| event.kind == TraceKind::AsyncHandoff)
+                    .count() as u64
+            );
+            if jobs.in_system > 0 && !saw_pending {
+                saw_pending = true;
+                let restored = stepping.snapshot().restore().run();
+                assert_eq!(restored.network, report.network);
+                assert_eq!(restored.workloads, report.workloads);
+                assert_eq!(restored.stations, report.stations);
+            }
+        }
+        assert_eq!(saw_pending, unavailable == "worker");
+        let mut partial = model;
+        partial.run.max_trace_events = 2;
+        let partial = NetworkEngine::new(partial).unwrap().run();
+        assert_eq!(partial.workloads, report.workloads);
+        assert_eq!(partial.network, report.network);
+        assert_eq!(partial.stations, report.stations);
+    }
+}
