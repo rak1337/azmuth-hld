@@ -4256,3 +4256,156 @@ fn independent_ack_thresholds_for_one_key_do_not_block_each_other() {
     invalid.run.workloads[0].operation = azmuth_hld_simulation::RequestOperation::Read;
     assert!(NetworkEngine::new(invalid).is_err());
 }
+
+#[test]
+fn acknowledgement_deadlines_preserve_commit_boundaries_and_reused_workers() {
+    use std::collections::BTreeSet;
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("fast", NodeKind::Database, Default::default()),
+            node("slow", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::WritesTo, "primary"),
+            edge("primary", Relationship::ReplicatesTo, "fast"),
+            edge("primary", Relationship::ReplicatesTo, "slow"),
+        ],
+    );
+    for interval in [1, 2, 5] {
+        for reserve in [false, true] {
+            for deadline in [None, Some(1), Some(3), Some(8)] {
+                for capacity in [None, Some(1)] {
+                    for copies in [2, 3] {
+                        for outage in [false, true] {
+                            let label = format!(
+                                "interval={interval},reserve={reserve},deadline={deadline:?},capacity={capacity:?},copies={copies},outage={outage}"
+                            );
+                            let mut inputs = run_inputs();
+                            inputs.duration_ms = 50;
+                            inputs.queue_capacity = capacity;
+                            inputs.service_ms =
+                                vec![(NodeKind::Service, 0), (NodeKind::Database, 2)];
+                            inputs.workloads=serde_json::from_value(serde_json::json!([{
+                                "id":"writes","path":["api","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":interval,"duration_ms":20,
+                                "write_ack_copies":copies,"deadline_ms":deadline,"synchronous_callers":if reserve {vec!["api"]}else{vec![]},
+                                "replication":[{"primary":"primary","replica":"fast","lag_ms":5},{"primary":"primary","replica":"slow","lag_ms":10}],
+                                "outages":if outage {serde_json::json!([{"node_id":"fast","start_ms":4,"end_ms":25}])}else{serde_json::json!([])}
+                            }])).unwrap();
+                            let model = from_graph(document.clone(), inputs).unwrap();
+                            let report = NetworkEngine::new(model.clone()).unwrap().run();
+                            assert!(!report.truncation.truncated, "{label}");
+                            let mut roots = BTreeMap::new();
+                            let mut live = BTreeSet::new();
+                            let mut owners: Vec<BTreeSet<u64>> =
+                                vec![BTreeSet::new(); report.stations.len()];
+                            let mut commits = 0;
+                            let mut expired = 0;
+                            for event in &report.trace {
+                                let root = event
+                                    .parent_request
+                                    .map_or(event.request, |parent| *roots.get(&parent).unwrap());
+                                roots.insert(event.request, root);
+                                match event.kind {
+                                    TraceKind::Arrival if event.parent_request.is_none() => {
+                                        assert!(live.insert(root), "{label}");
+                                    }
+                                    TraceKind::ServiceStart => {
+                                        assert!(
+                                            owners[event.station].insert(event.request),
+                                            "{label}"
+                                        );
+                                    }
+                                    TraceKind::ServiceEnd => {
+                                        if event.station_id == "primary" {
+                                            commits += 1;
+                                        }
+                                        if !(reserve && event.station_id == "api") {
+                                            assert!(
+                                                owners[event.station].remove(&event.request),
+                                                "{label}"
+                                            );
+                                        }
+                                    }
+                                    TraceKind::CallerWait => assert!(
+                                        owners[event.station].contains(&event.request),
+                                        "{label}"
+                                    ),
+                                    TraceKind::CallerRelease => assert!(
+                                        owners[event.station].remove(&event.request),
+                                        "{label}"
+                                    ),
+                                    TraceKind::Rejection => {
+                                        assert!(live.remove(&root), "{label}");
+                                        owners[event.station].remove(&event.request);
+                                        if event.required_write_copies.is_some() {
+                                            expired += 1;
+                                            assert_eq!(
+                                                event.counts_as_station_rejection,
+                                                Some(false),
+                                                "a committed write must not become a failed processing visit: {label}"
+                                            );
+                                        }
+                                    }
+                                    TraceKind::JourneyEnd => assert!(live.remove(&root), "{label}"),
+                                    _ => {}
+                                }
+                                assert_eq!(
+                                    event.busy_servers,
+                                    owners[event.station].len() as u32,
+                                    "worker ownership at sequence {}: {label}",
+                                    event.sequence
+                                );
+                                assert!(
+                                    event.busy_servers <= report.stations[event.station].servers,
+                                    "{label}"
+                                );
+                            }
+                            assert_eq!(live.len() as u64, report.network.in_system, "{label}");
+                            let totals = &report.workloads[0];
+                            assert_eq!(
+                                totals.write_acks_satisfied
+                                    + totals.write_acks_pending
+                                    + totals.write_acks_expired,
+                                commits,
+                                "{label}"
+                            );
+                            assert_eq!(totals.write_acks_expired, expired, "{label}");
+                            assert_eq!(totals.write_acks_satisfied, totals.completed, "{label}");
+                            assert!(report.network.conservation_holds(), "{label}");
+                            assert!(
+                                report
+                                    .stations
+                                    .iter()
+                                    .all(|station| station.busy_ms <= station.capacity_ms),
+                                "{label}"
+                            );
+                            if deadline == Some(1) {
+                                assert_eq!(
+                                    commits, 0,
+                                    "deadline before processing completion cannot commit: {label}"
+                                );
+                                assert!(
+                                    report
+                                        .replication
+                                        .iter()
+                                        .all(|replica| replica.primary_version == 0
+                                            && replica.applied_updates == 0),
+                                    "{label}"
+                                );
+                            }
+                            let mut partial = model;
+                            partial.run.max_trace_events = 2;
+                            let partial = NetworkEngine::new(partial).unwrap().run();
+                            assert_eq!(partial.network, report.network, "{label}");
+                            assert_eq!(partial.workloads, report.workloads, "{label}");
+                            assert_eq!(partial.stations, report.stations, "{label}");
+                            assert_eq!(partial.replication, report.replication, "{label}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -182,7 +182,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Browser verification and richer mixed-load scaling guidance |
 | Branching and cache behaviour | In progress: cache lookups, wired hit returns and reserved caller responses | Asynchronous handoffs |
 | Network behaviour | In progress: scheduled one-way link delay and truthful in-flight state | Browser verification |
-| Failure scenarios | In progress: outages, deadlines, read retries, failover and circuits | Reservation interaction audits and browser verification |
+| Failure scenarios | In progress: outages, deadlines, retries, failover, circuits and acknowledgement/reservation audits | Async/read-quorum interactions and browser verification |
 | Traffic patterns | In progress: per-path demand and explicit burst windows | Browser verification of key studies |
 | Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Model upstream backpressure and consumer handoff semantics |
 | Storage trade-offs | In progress: shard contention, keyed visibility and write-copy thresholds | Read-quorum policies |
