@@ -32,3 +32,13 @@ it('configures caller reservation per path without changing peer workloads', () 
   expect(next.workloads[0].synchronous_callers).toEqual(['api']);
   expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
 });
+it('selects acknowledgement copies from active replica declarations and clears the policy for reads', () => {
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => workload.id==='Write' ? { ...workload,operation:'write',write_ack_copies:2,replication:[{ primary:'db',replica:'one',lag_ms:5 },{ primary:'db',replica:'two',lag_ms:10 }] } : workload) };
+  const typedGraph={ ...graph,nodes:[...graph.nodes,{ id:'one',label:'One' },{ id:'two',label:'Two' }] } as Graph;
+  render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Write acknowledgement for Write'),{ target:{ value:'3' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[1].write_ack_copies).toBe(3);
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0]).toEqual(state.settings.workloads![0]);
+  fireEvent.change(screen.getByLabelText('Operation for Write'),{ target:{ value:'read' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[1].write_ack_copies).toBeUndefined();
+});

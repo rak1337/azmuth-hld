@@ -45,3 +45,11 @@ it('captures shared shard mode without inventing a key for an unkeyed profile', 
   const saved=saveWorkloadProfile('pooled-snapshot',snapshot)[0]!;
   expect(applyProfile(defaultRunSettings(),saved).workloads?.[0]?.sharded).toBe(true);
 });
+it('captures every physical copy and replica outage needed by a standalone acknowledgement policy', () => {
+  const write:Workload={ id:'write',operation:'write',write_ack_copies:3,path:['api','primary'],arrival_interval_ms:10,duration_ms:100,replication:[{ primary:'primary',replica:'one',lag_ms:5 }] };
+  const peer:Workload={ id:'peer',path:['api','two'],arrival_interval_ms:20,duration_ms:100,replication:[{ primary:'primary',replica:'two',lag_ms:10 }],outages:[{ node_id:'two',start_ms:10,end_ms:30 }] };
+  const pattern=materializePattern([write,peer],write);
+  expect(pattern.write_ack_copies).toBe(3);
+  expect(pattern.replication).toHaveLength(2);
+  expect(pattern.outages).toEqual(peer.outages);
+});

@@ -24,6 +24,8 @@ export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "cir
  * via the `definition` "TraceKind".
  */
 export type TraceKind =
+  | "write_ack_wait"
+  | "write_ack"
   | "retry"
   | "caller_wait"
   | "caller_release"
@@ -75,6 +77,8 @@ export interface TraceEvent {
    * What happened.
    */
   kind:
+    | "write_ack_wait"
+    | "write_ack"
     | "retry"
     | "caller_wait"
     | "caller_release"
@@ -105,6 +109,10 @@ export interface TraceEvent {
    * Primary version captured at this replica arrival, when a freshness barrier was requested.
    */
   required_replica_version?: number | null;
+  /**
+   * Logical copy requirement for a locally committed write, including its primary.
+   */
+  required_write_copies?: number | null;
   /**
    * Retry arrival time scheduled after backoff.
    */
@@ -150,7 +158,15 @@ export interface TraceEvent {
    */
   transmission_start_ms?: number | null;
   /**
+   * Copies observed at or beyond this key's committed write sequence.
+   */
+  visible_write_copies?: number | null;
+  /**
    * Named workload responsible for this visit, when running a concurrent mix.
    */
   workload_id?: string | null;
+  /**
+   * Primary commit sequence whose visibility this write is awaiting.
+   */
+  write_version?: number | null;
 }

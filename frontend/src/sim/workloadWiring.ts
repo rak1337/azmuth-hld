@@ -17,10 +17,10 @@ export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'opera
 export function withFailover(workload:Workload,failover:NonNullable<Workload['failover']>):Workload {
   const next={ ...workload,failover };
   const hops=workloadHops(next);
-  return { ...next,circuit_breakers:workload.circuit_breakers?.filter(rule => workload.path.slice(1).includes(rule.node_id) || failover.some(item => item.backup===rule.node_id)),link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id)) };
+  return { ...next,circuit_breakers:workload.circuit_breakers?.filter(rule => workload.path.slice(1).includes(rule.node_id) || failover.some(item => item.backup===rule.node_id)),link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id) || workload.replication?.some(rule => rule.primary===outage.node_id || rule.replica===outage.node_id)) };
 }
 export function withOperation(graph:Graph,workload:Workload,operation:'read' | 'write'):Workload {
-  return withFailover({ ...workload,operation,retry:operation==='write' ? undefined : workload.retry,read_consistency:operation==='write' ? 'eventual' : workload.read_consistency },(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,operation },rule)));
+  return withFailover({ ...workload,operation,write_ack_copies:operation==='write' ? workload.write_ack_copies : undefined,retry:operation==='write' ? undefined : workload.retry,read_consistency:operation==='write' ? 'eventual' : workload.read_consistency },(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,operation },rule)));
 }
 function circuitCallers(graph:Graph,workload:Workload,node:string):Set<string> {
   return new Set(workloadHops(workload).filter(hop => hop.to===node && hasFlowHop(graph,hop.from,hop.to)).map(hop => hop.from));

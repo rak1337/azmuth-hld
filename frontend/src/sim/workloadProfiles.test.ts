@@ -169,3 +169,9 @@ it('keeps caller reservation when a saved route ends with a response to that ent
   const saved=saveWorkloadProfile('return',workload);
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]!.synchronous_callers).toEqual(['api']);
 });
+it('preserves copy thresholds and off-path replica outages in a saved write pattern', () => {
+  const workload={ id:'WriteAck',path:['api','primary'],operation:'write' as const,write_ack_copies:2,arrival_interval_ms:10,duration_ms:100,replication:[{ primary:'primary',replica:'replica',lag_ms:5 }],outages:[{ node_id:'replica',start_ms:10,end_ms:20 }] };
+  const saved=saveWorkloadProfile('write-ack',workload);
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]).toMatchObject({ write_ack_copies:2,outages:workload.outages });
+  expect(() => saveWorkloadProfile('write-ack',{ ...workload,operation:'read' })).toThrow();
+});

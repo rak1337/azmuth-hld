@@ -100,6 +100,11 @@ export interface Workload {
    * Ordered, non-overlapping rate overrides; omitted means steady traffic.
    */
   traffic_windows?: TrafficWindow[];
+  /**
+   * Copies (primary included) that must expose this write before its journey can continue.
+   * This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
+   */
+  write_ack_copies?: number | null;
 }
 /**
  * Declared CDN hit probability; hits finish locally, misses follow the wired origin path.

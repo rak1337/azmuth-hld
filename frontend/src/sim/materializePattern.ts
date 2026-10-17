@@ -24,7 +24,7 @@ export function materializePattern(active: readonly Workload[], selected: Worklo
   }
   const replication=declaredReplicas.filter((rule,index,rules) => rules.findIndex(item => item.primary===rule.primary && item.replica===rule.replica)===index).map(rule => ({ ...rule }));
   const outages:DependencyOutage[]=[];
-  for (const node_id of new Set([...selected.path,...(selected.failover ?? []).map(rule => rule.backup)])) {
+  for (const node_id of new Set([...selected.path,...(selected.failover ?? []).map(rule => rule.backup),...replication.flatMap(rule => [rule.primary,rule.replica])])) {
     const windows=all.flatMap(workload => workload.outages ?? []).filter(outage => outage.node_id===node_id).sort((a,b) => a.start_ms-b.start_ms);
     for (const window of windows) {
       const last=outages.at(-1);

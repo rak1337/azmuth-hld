@@ -229,6 +229,7 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
   switch (particle.stage) {
     case "serving":
       return palette.accent;
+    case "awaiting_ack":
     case "backoff":
     case "queued":
     case "arrived":

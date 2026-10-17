@@ -132,6 +132,10 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Copies (primary included) that must expose this write before its journey can continue.
+    /// This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub write_ack_copies: Option<u32>,
     /// Processing stages that retain their worker until this sequential journey terminates.
     /// Empty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -673,6 +677,25 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if let Some(required) = workload.write_ack_copies {
+                let targets: Vec<_> = workload
+                    .path
+                    .iter()
+                    .filter_map(|id| self.index_of(id))
+                    .filter(|station| primaries.contains(station))
+                    .collect();
+                if workload.operation != RequestOperation::Write
+                    || targets.len() != 1
+                    || required == 0
+                    || required as usize
+                        > 1 + replicas
+                            .values()
+                            .filter(|(primary, _)| *primary == targets[0])
+                            .count()
+                {
+                    return Err("write acknowledgement requires a write visiting one declared primary and a copy count within its primary-plus-replica group".into());
+                }
+            }
             if workload.read_consistency != ReadConsistency::Eventual
                 && (workload.operation != RequestOperation::Read
                     || !workload
@@ -914,6 +937,9 @@ impl Network {
             }
             for outage in &workload.outages {
                 if !(workload.path.contains(&outage.node_id)
+                    || workload.replication.iter().any(|rule| {
+                        rule.primary == outage.node_id || rule.replica == outage.node_id
+                    })
                     || workload
                         .failover
                         .iter()
@@ -922,7 +948,7 @@ impl Network {
                     || outage.end_ms > self.run.duration_ms
                 {
                     return Err(
-                        "dependency outage must name a path node and lie within the run".into(),
+                        "dependency outage must name a path dependency or declared replica and lie within the run".into(),
                     );
                 }
             }
@@ -1418,6 +1444,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared synchronous callers retain a worker through downstream service, retries and transmission until journey completion or terminal failure; occupied time includes dependency waiting, not just CPU processing".to_owned());
         assumptions.push("an explicit final return to a retained entry caller resumes its reserved worker through the actual return wire; the response visit does not compete for a new worker or constitute a new admission".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.write_ack_copies.is_some())
+    {
+        assumptions.push("write copy acknowledgement waits for the committed key’s sequence on the declared number of copies, primary included; local database processing is already complete and does not retain a worker".to_owned());
+        assumptions.push("copy visibility is a logical acknowledgement without physical ACK traffic, durability, elections or consensus; the original journey deadline can expire after local commit without rolling back that write".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

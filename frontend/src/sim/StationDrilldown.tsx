@@ -202,7 +202,7 @@ function InsideList({
                 {particle.request}
               </button>
             </th>
-            <td>{particle.stage}</td>
+            <td>{particle.stage === "awaiting_ack" ? "waiting for visible copies" : particle.stage}</td>
             <td>{particle.onEdge ? `→ ${particle.toStationId ?? ""}` : particle.stationId}</td>
             <td className="ui-tabular">
               {particle.onEdge && particle.untilMs !== null

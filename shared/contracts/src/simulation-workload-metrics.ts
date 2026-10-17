@@ -97,6 +97,18 @@ export interface WorkloadMetrics {
    * Additional read attempts actually scheduled, independent of retained trace.
    */
   retries_scheduled?: number;
+  /**
+   * Pending copy thresholds cancelled by the original journey deadline.
+   */
+  write_acks_expired?: number;
+  /**
+   * Locally committed writes whose copy threshold is still pending.
+   */
+  write_acks_pending?: number;
+  /**
+   * Locally committed writes that reached the declared threshold, independently of later journey outcome.
+   */
+  write_acks_satisfied?: number;
 }
 /**
  * Terminal failures by reported cause; omitted when all counts are zero.

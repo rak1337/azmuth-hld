@@ -105,6 +105,15 @@
       "format": "uint64",
       "minimum": 0
     },
+    "required_write_copies": {
+      "description": "Logical copy requirement for a locally committed write, including its primary.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
     "retry_due_ms": {
       "description": "Retry arrival time scheduled after backoff.",
       "type": [
@@ -186,12 +195,30 @@
       "format": "uint64",
       "minimum": 0
     },
+    "visible_write_copies": {
+      "description": "Copies observed at or beyond this key's committed write sequence.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
     "workload_id": {
       "description": "Named workload responsible for this visit, when running a concurrent mix.",
       "type": [
         "string",
         "null"
       ]
+    },
+    "write_version": {
+      "description": "Primary commit sequence whose visibility this write is awaiting.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
     }
   },
   "required": [
@@ -258,6 +285,16 @@
     "TraceKind": {
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [
+        {
+          "description": "Local commit is complete; the journey is waiting for its declared visible-copy threshold.",
+          "type": "string",
+          "const": "write_ack_wait"
+        },
+        {
+          "description": "The committed write has reached its declared visible-copy threshold.",
+          "type": "string",
+          "const": "write_ack"
+        },
         {
           "description": "A failed read attempt scheduled a bounded retry, not a terminal rejection.",
           "type": "string",

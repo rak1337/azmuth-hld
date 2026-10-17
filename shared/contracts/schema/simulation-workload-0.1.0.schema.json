@@ -142,6 +142,15 @@
       "items": {
         "$ref": "#/$defs/TrafficWindow"
       }
+    },
+    "write_ack_copies": {
+      "description": "Copies (primary included) that must expose this write before its journey can continue.\nThis is logical visibility acknowledgement, not durable consensus or physical ACK traffic.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
     }
   },
   "additionalProperties": false,

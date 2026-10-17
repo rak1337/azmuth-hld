@@ -44,6 +44,7 @@ export type ParticleProgress = number | null;
 
 /** Where a request is, as the trace last reported it. */
 export type RequestStage =
+  | "awaiting_ack"
   | "backoff"
   | "arrived"
   | "queued"
@@ -198,6 +199,7 @@ export interface JourneyVisit {
   readonly serviceStartMs: number | null;
   /** When its service ended: the route out, or the journey end at the last station. */
   readonly serviceEndMs: number;
+  readonly writeAckPhase?: { startMs:number;endMs:number | null;requiredCopies:number | null;version:number | null };
   /** Time spent waiting before service, or `null` when the trace reports no service start. */
   readonly waitedMs: number | null;
   /** Time in service, or `null` when the trace reports no service start. */
@@ -351,6 +353,10 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly writeAckStartMs?:number;
+  readonly writeAckEndMs?:number;
+  readonly writeAckCopies?:number;
+  readonly writeVersion?:number;
   readonly cacheOutcome?: TraceEvent["cache_outcome"];
   readonly routeCircuitProbe?: boolean;
   readonly arrivalCircuitProbe?: boolean;
@@ -630,6 +636,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.kind === "arrival") put(event.request,{ arrivalCircuitProbe:event.circuit_probe === true });
     if (event.kind === "rejection") put(event.request,{ rejectionReason:event.rejection_reason });
     if (event.required_replica_version != null) put(event.request,{ requiredReplicaVersion:event.required_replica_version });
+    if (event.kind === 'write_ack_wait') put(event.request,{ writeAckStartMs:event.time_ms,writeAckCopies:event.required_write_copies ?? undefined,writeVersion:event.write_version ?? undefined });
+    if (event.kind === 'write_ack') put(event.request,{ writeAckEndMs:event.time_ms });
     if (event.kind === "retry") put(event.request,{ retryAtMs:event.time_ms,retryDueMs:event.retry_due_ms ?? undefined });
     if (event.kind === "route") put(event.request,{ routeMovementStartMs:event.transmission_start_ms ?? event.time_ms,routeTo:event.route_to ?? undefined,routeDueMs:event.arrival_due_ms ?? undefined,routeStartMs:event.time_ms });
     if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });
@@ -837,6 +845,10 @@ function foldLife(
       case "service_start":
         begin({ stage: "serving", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
         break;
+      case "write_ack_wait":
+        begin({ stage:"awaiting_ack",...at(event),...place(),startMs:event.time_ms,endMs:null,terminal:null });
+        break;
+      case "write_ack":
       case "service_end":
         begin({ stage: "completed", ...at(event), ...place(), startMs: event.time_ms, endMs: null, terminal: null });
         break;
@@ -979,16 +991,17 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? events?.stationId ?? "";
     const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
     const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
-    const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.serviceEndMs ?? events?.journeyEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
+    const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.journeyEndMs ?? events?.writeAckEndMs ?? (events?.writeAckStartMs != null ? index.coveredMs : undefined) ?? events?.serviceEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs ?? null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
       attemptFailed:events?.retryAtMs != null,
       retryPhase:events?.retryAtMs != null ? { startMs:events.retryAtMs,endMs:events.rejectionMs ?? retry?.arrivalMs ?? Math.min(index.coveredMs,events.retryDueMs ?? index.coveredMs) } : undefined,
       cancelledTransfer:events?.rejectionMs != null && cancelledRoute ? { toStationId:cancelledRoute.to,startMs:cancelledRoute.start,endMs:events.rejectionMs,progress:Math.max(0,Math.min(1,(events.rejectionMs-(events.routeMovementStartMs ?? cancelledRoute.start))/Math.max(1,cancelledRoute.due-(events.routeMovementStartMs ?? cancelledRoute.start)))) } : undefined,
+      writeAckPhase:events?.writeAckStartMs != null ? { startMs:events.writeAckStartMs,endMs:events.writeAckEndMs ?? events.rejectionMs ?? null,requiredCopies:events.writeAckCopies ?? null,version:events.writeVersion ?? null } : undefined,
       request: current,
       arrivalKnown: events?.arrivalMs !== null && events?.arrivalMs !== undefined || incoming !== undefined,
-      completionKnown: events?.retryAtMs != null || outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
+      completionKnown: events?.writeAckStartMs != null && events.writeAckEndMs == null && events.rejectionMs == null ? false : events?.retryAtMs != null || outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
       rejected: events?.rejectionMs != null,
       stationId,
       stationIndex,
@@ -1273,6 +1286,8 @@ export function nextSaturation(index: FrameIndex, position: number): TimelineIte
 /** Counts of trace events by kind, for the diagnostics drawer and the evidence record. */
 export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, number>> {
   const counts: Record<TraceKind, number> = {
+    write_ack_wait:0,
+    write_ack:0,
     retry:0,
     arrival: 0,
     enqueue: 0,

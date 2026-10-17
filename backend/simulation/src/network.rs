@@ -31,7 +31,7 @@
 //! - **The buckets are a declared reduction** of the same events by the same width: exact counts and
 //!   exact busy time, with queue depth as a declared time-weighted reduction over bucket boundaries.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -53,6 +53,15 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Logical copy requirement for a locally committed write, including its primary.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub required_write_copies: Option<u32>,
+    /// Copies observed at or beyond this key's committed write sequence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visible_write_copies: Option<u32>,
+    /// Primary commit sequence whose visibility this write is awaiting.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub write_version: Option<u64>,
     /// Actual database register key for this visit; absent denotes the default unkeyed register.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub storage_key: Option<String>,
@@ -133,6 +142,10 @@ impl TraceEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
+    /// Local commit is complete; the journey is waiting for its declared visible-copy threshold.
+    WriteAckWait,
+    /// The committed write has reached its declared visible-copy threshold.
+    WriteAck,
     /// A failed read attempt scheduled a bounded retry, not a terminal rejection.
     Retry,
     /// A completed processing stage retains its worker for downstream dependency work.
@@ -159,6 +172,8 @@ impl TraceKind {
     /// Stable wire name, used by every serialized form of the trace.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::WriteAckWait => "write_ack_wait",
+            Self::WriteAck => "write_ack",
             Self::Retry => "retry",
             Self::CallerWait => "caller_wait",
             Self::CallerRelease => "caller_release",
@@ -176,6 +191,7 @@ impl TraceKind {
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
     circuit_epoch: Option<u64>,
     circuit_token: Option<u64>,
@@ -517,6 +533,15 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Locally committed writes whose copy threshold is still pending.
+    #[serde(default)]
+    pub write_acks_pending: u64,
+    /// Locally committed writes that reached the declared threshold, independently of later journey outcome.
+    #[serde(default)]
+    pub write_acks_satisfied: u64,
+    /// Pending copy thresholds cancelled by the original journey deadline.
+    #[serde(default)]
+    pub write_acks_expired: u64,
     /// Route decisions that selected a healthy wired backup.
     #[serde(default)]
     pub failovers: u64,
@@ -542,6 +567,9 @@ pub struct WorkloadMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    write_acks_pending: u64,
+    write_acks_satisfied: u64,
+    write_acks_expired: u64,
     failovers: u64,
     retries_scheduled: u64,
     rejection_counts: RejectionCounts,
@@ -652,6 +680,8 @@ impl NetworkSnapshot {
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
+    // Group by copy threshold so resolving one committed key never scans unrelated requests.
+    pending_write_acks: BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64)>>,
     circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,
     replication: BTreeMap<(usize, usize), u64>,
     versions: BTreeMap<usize, u64>,
@@ -819,6 +849,7 @@ impl NetworkEngine {
             circuits: BTreeMap::new(),
             replication,
             versions: BTreeMap::new(),
+            pending_write_acks: BTreeMap::new(),
             keyed_versions: BTreeMap::new(),
             keyed_replica_versions: BTreeMap::new(),
             keyed_replica_reads: BTreeMap::new(),
@@ -910,6 +941,7 @@ impl NetworkEngine {
             visit_completed: false,
             reservation: None,
             rejection_accounted: true,
+            write_ack: None,
             freshness_target: None,
             service_slot: None,
             created_ms,
@@ -1166,6 +1198,17 @@ impl NetworkEngine {
             } else {
                 None
             },
+            required_write_copies: self.state[request as usize]
+                .write_ack
+                .map(|(_, _, required)| required),
+            write_version: self.state[request as usize]
+                .write_ack
+                .map(|(_, version, _)| version),
+            visible_write_copies: self.state[request as usize].write_ack.map(
+                |(primary, version, _)| {
+                    self.visible_write_copies(primary, &self.storage_key(request), version)
+                },
+            ),
             storage_key: if self.model.stations[station].kind == "database" {
                 self.storage_key(request)
             } else {
@@ -1354,6 +1397,7 @@ impl NetworkEngine {
                     let current = self.replica_versions.entry(replica).or_default();
                     *current = (*current).max(version);
                     *self.replica_applied.entry(replica).or_default() += 1;
+                    self.resolve_write_copies(primary, self.storage_key(source_request));
                     self.dispatch(replica);
                 }
             }
@@ -1609,6 +1653,7 @@ impl NetworkEngine {
             self.emit(station, request, TraceKind::Retry, None, None);
             return;
         }
+        self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
         self.rejected += 1;
         if let Some(index) = workload {
@@ -1766,7 +1811,121 @@ impl NetworkEngine {
         if hold {
             self.emit(station, request, TraceKind::CallerWait, None, None);
         }
+        if self.wait_for_write_copies(station, request) {
+            self.dispatch(station);
+            return;
+        }
         self.complete_and_route(station, request, end_to_end);
+    }
+
+    fn visible_write_copies(&self, primary: usize, key: &Option<String>, version: u64) -> u32 {
+        1 + self
+            .replication
+            .range((primary, 0)..=(primary, usize::MAX))
+            .filter(|((_, replica), _)| {
+                self.keyed_replica_versions
+                    .get(&(*replica, key.clone()))
+                    .copied()
+                    .unwrap_or(0)
+                    >= version
+            })
+            .count() as u32
+    }
+
+    fn wait_for_write_copies(&mut self, station: usize, request: u64) -> bool {
+        let Some((primary, version, required)) = self.state[request as usize].write_ack else {
+            return false;
+        };
+        if primary != station {
+            return false;
+        }
+        let workload = self.state[request as usize].workload.unwrap();
+        let key = self.storage_key(request);
+        if self.visible_write_copies(primary, &key, version) >= required {
+            self.workload_accounting[workload].write_acks_satisfied += 1;
+            self.emit(station, request, TraceKind::WriteAck, None, None);
+            return false;
+        }
+        self.pending_write_acks
+            .entry((primary, key, required))
+            .or_default()
+            .insert((version, request));
+        self.workload_accounting[workload].write_acks_pending += 1;
+        self.emit(station, request, TraceKind::WriteAckWait, None, None);
+        true
+    }
+
+    fn resolve_write_copies(&mut self, primary: usize, key: Option<String>) {
+        let groups: Vec<_> = self
+            .pending_write_acks
+            .range((primary, key.clone(), 0)..=(primary, key.clone(), u32::MAX))
+            .map(|(group, _)| group.clone())
+            .collect();
+        if groups.is_empty() {
+            return;
+        }
+        let mut copies: Vec<_> = self
+            .replication
+            .range((primary, 0)..=(primary, usize::MAX))
+            .map(|((_, replica), _)| {
+                self.keyed_replica_versions
+                    .get(&(*replica, key.clone()))
+                    .copied()
+                    .unwrap_or(0)
+            })
+            .collect();
+        copies.sort_unstable_by(|left, right| right.cmp(left));
+        for group in groups {
+            let visible_through = copies
+                .get(group.2.saturating_sub(2) as usize)
+                .copied()
+                .unwrap_or(0);
+            while let Some(&(version, request)) = self
+                .pending_write_acks
+                .get(&group)
+                .and_then(|pending| pending.first())
+            {
+                if version > visible_through {
+                    break;
+                }
+                self.pending_write_acks.get_mut(&group).unwrap().pop_first();
+                let workload = self.state[request as usize].workload.unwrap();
+                self.workload_accounting[workload].write_acks_pending -= 1;
+                self.workload_accounting[workload].write_acks_satisfied += 1;
+                self.emit(primary, request, TraceKind::WriteAck, None, None);
+                let end_to_end = self.end_to_end_for(request);
+                self.complete_and_route(primary, request, end_to_end);
+            }
+            if self
+                .pending_write_acks
+                .get(&group)
+                .is_some_and(|pending| pending.is_empty())
+            {
+                self.pending_write_acks.remove(&group);
+            }
+        }
+    }
+
+    fn cancel_write_ack(&mut self, request: u64) {
+        if let Some((primary, version, required)) = self.state[request as usize].write_ack {
+            let group = (primary, self.storage_key(request), required);
+            if self
+                .pending_write_acks
+                .get_mut(&group)
+                .is_some_and(|pending| pending.remove(&(version, request)))
+            {
+                let workload = self.state[request as usize].workload.unwrap();
+                self.workload_accounting[workload].write_acks_pending -= 1;
+                self.workload_accounting[workload].write_acks_expired += 1;
+            }
+            if self
+                .pending_write_acks
+                .get(&group)
+                .is_some_and(|pending| pending.is_empty())
+            {
+                self.pending_write_acks.remove(&group);
+            }
+        }
     }
 
     fn release_caller_slot(&mut self, station: usize, server: usize, request: u64) {
@@ -2062,6 +2221,9 @@ impl NetworkEngine {
             let version = self.versions.entry(station).or_default();
             *version += 1;
             let version = *version;
+            if let Some(required) = self.model.run.workloads[index].write_ack_copies {
+                self.state[request as usize].write_ack = Some((station, version, required));
+            }
             self.keyed_versions
                 .insert((station, self.storage_key(request)), version);
             for (primary, replica, lag) in targets {
@@ -2432,6 +2594,9 @@ impl NetworkEngine {
                 .iter()
                 .enumerate()
                 .map(|(index, totals)| WorkloadMetrics {
+                    write_acks_pending: totals.write_acks_pending,
+                    write_acks_satisfied: totals.write_acks_satisfied,
+                    write_acks_expired: totals.write_acks_expired,
                     id: self.model.run.workloads[index].id.clone(),
                     retries_scheduled: totals.retries_scheduled,
                     failovers: totals.failovers,

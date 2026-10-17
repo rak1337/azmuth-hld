@@ -92,6 +92,8 @@ mod tests {
             TraceKind::ServiceStart,
             TraceKind::ServiceEnd,
             TraceKind::Rejection,
+            TraceKind::WriteAckWait,
+            TraceKind::WriteAck,
             TraceKind::Retry,
             TraceKind::CallerWait,
             TraceKind::CallerRelease,

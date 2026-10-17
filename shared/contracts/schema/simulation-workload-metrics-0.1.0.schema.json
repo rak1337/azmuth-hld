@@ -53,6 +53,27 @@
       "format": "uint64",
       "default": 0,
       "minimum": 0
+    },
+    "write_acks_expired": {
+      "description": "Pending copy thresholds cancelled by the original journey deadline.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
+    "write_acks_pending": {
+      "description": "Locally committed writes whose copy threshold is still pending.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
+    "write_acks_satisfied": {
+      "description": "Locally committed writes that reached the declared threshold, independently of later journey outcome.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
     }
   },
   "required": [
