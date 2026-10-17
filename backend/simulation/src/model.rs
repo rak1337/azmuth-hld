@@ -79,7 +79,7 @@ pub const NOT_MODELLED: &[&str] = &[
     "declared edge timeout_ms is carried into the model but not executed",
     "declared edge retries and backoff_ms are carried into the model but not executed",
     "cache key/value contents, eviction and fills are not modelled",
-    "database internals, quorum protocols and physical replication throughput are not modelled; declared single-register visibility lag is supported",
+    "database internals, quorum protocols and physical replication throughput are not modelled; declared keyed-register visibility lag is supported",
     "network round-trip time between stations is not modelled",
     "autoscaling is not modelled",
     "payload size has no effect on service time",
@@ -157,10 +157,10 @@ pub struct Workload {
     /// Explicit asynchronous visibility delays between wired databases.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replication: Vec<ReplicationRule>,
-    /// Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.
+    /// Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key_space: Option<u32>,
-    /// Optional stable key binding database work to one shard lane.
+    /// Optional stable database key selecting shard affinity and the logical replicated register.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key: Option<String>,
     /// Reads may hit caches; writes always follow their declared origin path.
@@ -228,7 +228,7 @@ impl Workload {
     }
 }
 
-/// Logical asynchronous replication of one versioned register between databases.
+/// Logical asynchronous replication of keyed registers between databases.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReplicationRule {
@@ -272,7 +272,7 @@ pub struct RetryPolicy {
     pub backoff_ms: u64,
 }
 
-/// Replica-read freshness requirement in the single-register model.
+/// Replica-read freshness requirement for the request’s logical key.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
@@ -699,9 +699,6 @@ impl Network {
                     })
             {
                 return Err("writes must target the primary, not a replica".into());
-            }
-            if !replicas.is_empty() && (workload.uses_shards()) {
-                return Err("replication currently models one logical register; shard studies cannot be combined with replication".into());
             }
         }
         for workload in &self.run.workloads {
@@ -1411,8 +1408,8 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| !workload.replication.is_empty())
     {
-        assumptions.push("declared replication is asynchronous visibility of one logical register; updates do not consume replica workers or model physical bandwidth".to_owned());
-        assumptions.push("replica staleness is checked against committed primary versions at read service completion; same-time updates and reads follow scheduler insertion order".to_owned());
+        assumptions.push("declared replication is asynchronous visibility of keyed registers; unkeyed workloads share a default register; updates do not consume replica workers or model physical bandwidth".to_owned());
+        assumptions.push("replica staleness is checked against the same key’s committed primary sequence at read service completion; freshness barriers capture only that key’s sequence; same-time updates and reads follow scheduler insertion order".to_owned());
     }
     if run
         .workloads

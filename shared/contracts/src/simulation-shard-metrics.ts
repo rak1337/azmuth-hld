@@ -9,6 +9,10 @@ export interface ShardMetrics {
    */
   busy_ms: number;
   /**
+   * Key-bound requests ready for service but held by an occupied lane, outside an outage.
+   */
+  capacity_waiting?: number;
+  /**
    * Service-end events processed on this lane.
    */
   completed: number;

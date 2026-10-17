@@ -53,6 +53,9 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Actual database register key for this visit; absent denotes the default unkeyed register.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storage_key: Option<String>,
     /// True when this reported call was admitted as the circuit recovery probe.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub circuit_probe: Option<bool>,
@@ -252,6 +255,7 @@ enum Scheduled {
         root: u64,
     },
     Replicate {
+        source_request: u64,
         primary: usize,
         replica: usize,
         version: u64,
@@ -451,15 +455,21 @@ impl RejectionCounts {
 /// Visibility and read observations for one declared logical replica.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ReplicationMetrics {
+    /// Distinct keys with committed versions or sampled replica reads, when keyed studies participate.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keys_total: Option<u64>,
+    /// At most twenty keys in lexical order. Whole-replica read totals cover all keys.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<KeyVisibility>,
     /// Primary component.
     pub primary: String,
     /// Replica component.
     pub replica: String,
     /// Declared fixed visibility delay.
     pub lag_ms: u64,
-    /// Latest committed version at the observation boundary.
+    /// Latest primary commit sequence across all keys; not a per-key freshness proof.
     pub primary_version: u64,
-    /// Latest applied replica version at the observation boundary.
+    /// Highest applied commit sequence across keys; other keys may still lag.
     pub replica_version: u64,
     /// Update events actually applied, including superseded versions.
     pub applied_updates: u64,
@@ -469,9 +479,27 @@ pub struct ReplicationMetrics {
     pub stale_reads: u64,
 }
 
+/// Visibility and sampled reads for one logical database key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct KeyVisibility {
+    /// Null denotes the default register used by workloads without a database key.
+    pub key: Option<String>,
+    /// Commit sequence of the latest write to this key.
+    pub primary_version: u64,
+    /// Latest commit sequence applied for this key.
+    pub replica_version: u64,
+    /// Completed replica reads of this key.
+    pub reads: u64,
+    /// Reads of this key behind its primary at service completion.
+    pub stale_reads: u64,
+}
+
 /// Full-state evidence for one database processing lane.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ShardMetrics {
+    /// Key-bound requests ready for service but held by an occupied lane, outside an outage.
+    #[serde(default)]
+    pub capacity_waiting: u64,
     /// Owning database component.
     pub station_id: String,
     /// Zero-based configured lane index.
@@ -627,6 +655,9 @@ pub struct NetworkEngine {
     circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,
     replication: BTreeMap<(usize, usize), u64>,
     versions: BTreeMap<usize, u64>,
+    keyed_versions: BTreeMap<(usize, Option<String>), u64>,
+    keyed_replica_versions: BTreeMap<(usize, Option<String>), u64>,
+    keyed_replica_reads: BTreeMap<(usize, Option<String>), (u64, u64)>,
     replica_versions: BTreeMap<usize, u64>,
     replica_reads: BTreeMap<usize, (u64, u64)>,
     replica_applied: BTreeMap<usize, u64>,
@@ -788,6 +819,9 @@ impl NetworkEngine {
             circuits: BTreeMap::new(),
             replication,
             versions: BTreeMap::new(),
+            keyed_versions: BTreeMap::new(),
+            keyed_replica_versions: BTreeMap::new(),
+            keyed_replica_reads: BTreeMap::new(),
             replica_versions: BTreeMap::new(),
             replica_reads: BTreeMap::new(),
             replica_applied: BTreeMap::new(),
@@ -1132,6 +1166,11 @@ impl NetworkEngine {
             } else {
                 None
             },
+            storage_key: if self.model.stations[station].kind == "database" {
+                self.storage_key(request)
+            } else {
+                None
+            },
             required_replica_version: self
                 .state
                 .get(request as usize)
@@ -1282,6 +1321,7 @@ impl NetworkEngine {
                 }
             }
             Scheduled::Replicate {
+                source_request,
                 primary,
                 replica,
                 version,
@@ -1298,12 +1338,19 @@ impl NetworkEngine {
                     self.schedule(
                         recovery,
                         Scheduled::Replicate {
+                            source_request,
                             primary,
                             replica,
                             version,
                         },
                     );
                 } else {
+                    let key = self.storage_key(source_request);
+                    let keyed = self
+                        .keyed_replica_versions
+                        .entry((replica, key))
+                        .or_default();
+                    *keyed = (*keyed).max(version);
                     let current = self.replica_versions.entry(replica).or_default();
                     *current = (*current).max(version);
                     *self.replica_applied.entry(replica).or_default() += 1;
@@ -1391,8 +1438,12 @@ impl NetworkEngine {
                 .keys()
                 .find(|(_, replica)| *replica == station)
             {
-                self.state[request as usize].freshness_target =
-                    Some(*self.versions.get(&primary).unwrap_or(&0));
+                self.state[request as usize].freshness_target = Some(
+                    *self
+                        .keyed_versions
+                        .get(&(primary, self.storage_key(request)))
+                        .unwrap_or(&0),
+                );
             }
         }
         self.arrivals[station] = self.arrivals[station].saturating_add(1);
@@ -2011,10 +2062,13 @@ impl NetworkEngine {
             let version = self.versions.entry(station).or_default();
             *version += 1;
             let version = *version;
+            self.keyed_versions
+                .insert((station, self.storage_key(request)), version);
             for (primary, replica, lag) in targets {
                 self.schedule(
                     self.now.millis().saturating_add(lag),
                     Scheduled::Replicate {
+                        source_request: request,
                         primary,
                         replica,
                         version,
@@ -2026,8 +2080,18 @@ impl NetworkEngine {
             .keys()
             .find(|(_, replica)| *replica == station)
         {
-            let latest = *self.versions.get(&primary).unwrap_or(&0);
-            let observed = *self.replica_versions.get(&station).unwrap_or(&0);
+            let key = self.storage_key(request);
+            let latest = *self
+                .keyed_versions
+                .get(&(primary, key.clone()))
+                .unwrap_or(&0);
+            let observed = *self
+                .keyed_replica_versions
+                .get(&(station, key.clone()))
+                .unwrap_or(&0);
+            let keyed = self.keyed_replica_reads.entry((station, key)).or_default();
+            keyed.0 += 1;
+            keyed.1 += u64::from(observed < latest);
             let counts = self.replica_reads.entry(station).or_default();
             counts.0 += 1;
             counts.1 += u64::from(observed < latest);
@@ -2060,6 +2124,7 @@ impl NetworkEngine {
                         shard: lane as u32,
                         busy_ms: 0,
                         completed: 0,
+                        capacity_waiting: 0,
                         keyed_waiting: 0,
                         utilisation_permille: None,
                     },
@@ -2068,6 +2133,17 @@ impl NetworkEngine {
             for &request in &self.waiting[station] {
                 if let Some(lane) = self.partition_for(station, request) {
                     lanes.get_mut(&(station, lane)).unwrap().keyed_waiting += 1;
+                    let outage = self.outage_windows.get(&station).is_some_and(|windows| {
+                        windows
+                            .iter()
+                            .any(|&(start, end)| start <= covered && covered < end)
+                    });
+                    if !outage
+                        && self.freshness_ready(station, request)
+                        && self.busy_since[station][lane].is_some()
+                    {
+                        lanes.get_mut(&(station, lane)).unwrap().capacity_waiting += 1;
+                    }
                 }
             }
         }
@@ -2088,41 +2164,50 @@ impl NetworkEngine {
             .collect()
     }
 
+    fn storage_key(&self, request: u64) -> Option<String> {
+        let state = &self.state[request as usize];
+        let workload = &self.model.run.workloads[state.workload?];
+        if let Some(key) = &workload.partition_key {
+            return Some(key.clone());
+        }
+        let size = workload.partition_key_space?;
+        let mut value = workload
+            .id
+            .bytes()
+            .fold(self.model.run.seed ^ state.created_ms, |hash, byte| {
+                (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
+            });
+        value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
+        value ^= value >> 31;
+        Some(format!("key-{}", value % u64::from(size)))
+    }
+
     fn partition_for(&self, station: usize, request: u64) -> Option<usize> {
         if self.model.stations[station].kind != "database" {
             return None;
         }
-        let state = &self.state[request as usize];
-        let workload = &self.model.run.workloads[state.workload?];
-        let synthetic;
-        let key = if let Some(key) = workload.partition_key.as_deref() {
-            key
-        } else if let Some(size) = workload.partition_key_space {
-            let mut value = workload
-                .id
-                .bytes()
-                .fold(self.model.run.seed ^ state.created_ms, |hash, byte| {
-                    (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
-                });
-            value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-            value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
-            value ^= value >> 31;
-            synthetic = format!("key-{}", value % u64::from(size));
-            &synthetic
-        } else {
-            return None;
-        };
+        let key = self.storage_key(request)?;
         let hash = key.bytes().fold(14695981039346656037u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(1099511628211)
         });
         Some((hash % self.model.stations[station].servers as u64) as usize)
     }
 
-    fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
-        if self.state[request as usize]
+    fn freshness_ready(&self, station: usize, request: u64) -> bool {
+        self.state[request as usize]
             .freshness_target
-            .is_some_and(|target| target > *self.replica_versions.get(&station).unwrap_or(&0))
-        {
+            .is_none_or(|target| {
+                target
+                    <= *self
+                        .keyed_replica_versions
+                        .get(&(station, self.storage_key(request)))
+                        .unwrap_or(&0)
+            })
+    }
+
+    fn free_server_for(&self, station: usize, request: u64) -> Option<usize> {
+        if !self.freshness_ready(station, request) {
             return None;
         }
         let affinity = self.partition_for(station, request);
@@ -2277,7 +2362,60 @@ impl NetworkEngine {
                         .get(&replica)
                         .copied()
                         .unwrap_or_default();
+                    let keyed = self.model.run.workloads.iter().any(|workload| {
+                        (workload.partition_key.is_some() || workload.partition_key_space.is_some())
+                            && workload
+                                .path
+                                .iter()
+                                .chain(workload.failover.iter().map(|rule| &rule.backup))
+                                .any(|node| {
+                                    *node == self.model.stations[primary].id
+                                        || *node == self.model.stations[replica].id
+                                })
+                    });
+                    let known_keys: std::collections::BTreeSet<_> = self
+                        .keyed_versions
+                        .keys()
+                        .filter(|(station, _)| *station == primary)
+                        .map(|(_, key)| key)
+                        .chain(
+                            self.keyed_replica_reads
+                                .keys()
+                                .filter(|(station, _)| *station == replica)
+                                .map(|(_, key)| key),
+                        )
+                        .collect();
+                    let keys = if keyed {
+                        known_keys
+                            .iter()
+                            .take(20)
+                            .map(|key| {
+                                let (reads, stale_reads) = self
+                                    .keyed_replica_reads
+                                    .get(&(replica, (*key).clone()))
+                                    .copied()
+                                    .unwrap_or_default();
+                                KeyVisibility {
+                                    key: (*key).clone(),
+                                    primary_version: *self
+                                        .keyed_versions
+                                        .get(&(primary, (*key).clone()))
+                                        .unwrap_or(&0),
+                                    replica_version: *self
+                                        .keyed_replica_versions
+                                        .get(&(replica, (*key).clone()))
+                                        .unwrap_or(&0),
+                                    reads,
+                                    stale_reads,
+                                }
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
                     ReplicationMetrics {
+                        keys_total: keyed.then_some(known_keys.len() as u64),
+                        keys,
                         primary: self.model.stations[primary].id.clone(),
                         replica: self.model.stations[replica].id.clone(),
                         lag_ms,

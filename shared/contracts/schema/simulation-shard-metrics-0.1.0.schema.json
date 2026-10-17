@@ -10,6 +10,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "capacity_waiting": {
+      "description": "Key-bound requests ready for service but held by an occupied lane, outside an outage.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
     "completed": {
       "description": "Service-end events processed on this lane.",
       "type": "integer",

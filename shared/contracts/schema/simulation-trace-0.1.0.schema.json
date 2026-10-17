@@ -155,6 +155,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "storage_key": {
+      "description": "Actual database register key for this visit; absent denotes the default unkeyed register.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "time_ms": {
       "description": "Simulated time in whole milliseconds.",
       "type": "integer",

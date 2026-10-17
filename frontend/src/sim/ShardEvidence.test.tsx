@@ -27,7 +27,7 @@ it('bounds the evidence table and does not fabricate lanes for older reports', (
 });
 
 it('offers an explicit key-distribution trial only for fixed-key demand on a contended database', () => {
-  const shards=[{ station_id:'db',shard:0,busy_ms:15,completed:1,keyed_waiting:3,utilisation_permille:1000 },{ station_id:'db',shard:1,busy_ms:0,completed:0,keyed_waiting:0,utilisation_permille:0 }];
+  const shards=[{ station_id:'db',shard:0,busy_ms:15,completed:1,keyed_waiting:3,capacity_waiting:3,utilisation_permille:1000 },{ station_id:'db',shard:1,busy_ms:0,completed:0,keyed_waiting:0,capacity_waiting:0,utilisation_permille:0 }];
   const settings={ ...defaultRunSettings(),workloads:[{ id:'hot',path:['api','db'],partition_key:'one',arrival_interval_ms:5,duration_ms:10 }] };
   const update=vi.fn();
   const view=render(<ShardEvidence report={{ ...base,shards }} settings={settings} onSettings={update} />);

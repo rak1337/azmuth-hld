@@ -70,14 +70,14 @@
       }
     },
     "partition_key": {
-      "description": "Optional stable key binding database work to one shard lane.",
+      "description": "Optional stable database key selecting shard affinity and the logical replicated register.",
       "type": [
         "string",
         "null"
       ]
     },
     "partition_key_space": {
-      "description": "Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.",
+      "description": "Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.",
       "type": [
         "integer",
         "null"
@@ -305,7 +305,7 @@
       ]
     },
     "ReadConsistency": {
-      "description": "Replica-read freshness requirement in the single-register model.",
+      "description": "Replica-read freshness requirement for the request’s logical key.",
       "oneOf": [
         {
           "description": "Read the currently applied replica version without a freshness barrier.",
@@ -320,7 +320,7 @@
       ]
     },
     "ReplicationRule": {
-      "description": "Logical asynchronous replication of one versioned register between databases.",
+      "description": "Logical asynchronous replication of keyed registers between databases.",
       "type": "object",
       "properties": {
         "lag_ms": {

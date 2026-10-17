@@ -10,6 +10,22 @@
       "format": "uint64",
       "minimum": 0
     },
+    "keys": {
+      "description": "At most twenty keys in lexical order. Whole-replica read totals cover all keys.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/KeyVisibility"
+      }
+    },
+    "keys_total": {
+      "description": "Distinct keys with committed versions or sampled replica reads, when keyed studies participate.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "lag_ms": {
       "description": "Declared fixed visibility delay.",
       "type": "integer",
@@ -21,7 +37,7 @@
       "type": "string"
     },
     "primary_version": {
-      "description": "Latest committed version at the observation boundary.",
+      "description": "Latest primary commit sequence across all keys; not a per-key freshness proof.",
       "type": "integer",
       "format": "uint64",
       "minimum": 0
@@ -37,7 +53,7 @@
       "type": "string"
     },
     "replica_version": {
-      "description": "Latest applied replica version at the observation boundary.",
+      "description": "Highest applied commit sequence across keys; other keys may still lag.",
       "type": "integer",
       "format": "uint64",
       "minimum": 0
@@ -58,5 +74,50 @@
     "applied_updates",
     "reads",
     "stale_reads"
-  ]
+  ],
+  "$defs": {
+    "KeyVisibility": {
+      "description": "Visibility and sampled reads for one logical database key.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "Null denotes the default register used by workloads without a database key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "primary_version": {
+          "description": "Commit sequence of the latest write to this key.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "reads": {
+          "description": "Completed replica reads of this key.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "replica_version": {
+          "description": "Latest commit sequence applied for this key.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "stale_reads": {
+          "description": "Reads of this key behind its primary at service completion.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "primary_version",
+        "replica_version",
+        "reads",
+        "stale_reads"
+      ]
+    }
+  }
 }

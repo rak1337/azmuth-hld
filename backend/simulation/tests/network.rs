@@ -2344,6 +2344,36 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     };
     inputs.workloads = vec![base.clone()];
     let model = from_graph(graph(nodes, edges), inputs).unwrap();
+    for outage in [false, true] {
+        let mut observed = model.clone();
+        observed.run.max_sim_time_ms = 15;
+        if outage {
+            observed.run.workloads[0]
+                .outages
+                .push(azmuth_hld_simulation::DependencyOutage {
+                    node_id: "db".into(),
+                    start_ms: 10,
+                    end_ms: 20,
+                });
+        }
+        let observed = NetworkEngine::new(observed).unwrap().run();
+        assert_eq!(
+            observed
+                .shards
+                .iter()
+                .map(|lane| lane.keyed_waiting)
+                .sum::<u64>(),
+            1
+        );
+        assert_eq!(
+            observed
+                .shards
+                .iter()
+                .map(|lane| lane.capacity_waiting)
+                .sum::<u64>(),
+            if outage { 0 } else { 1 }
+        );
+    }
     let mut pooled = model.clone();
     pooled.run.workloads[0].partition_key = None;
     pooled.run.workloads[0].sharded = true;
@@ -3871,4 +3901,177 @@ fn returning_response_resumes_its_retained_caller_without_queueing_behind_itself
         assert_eq!(partial.network, report.network);
         assert_eq!(partial.stations, report.stations);
     }
+}
+
+#[test]
+fn replica_freshness_barriers_and_staleness_are_scoped_to_the_actual_key() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::WritesTo, "primary"),
+            edge("api", Relationship::ReadsFrom, "replica"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 25;
+    inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
+    inputs.workloads=serde_json::from_value(serde_json::json!([
+        {"id":"write-A","path":["api","primary"],"partition_key":"A","operation":"write","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"replica","lag_ms":10}]},
+        {"id":"read-A","path":["api","replica"],"partition_key":"A","read_consistency":"primary_at_arrival","arrival_interval_ms":5,"duration_ms":20},
+        {"id":"read-B","path":["api","replica"],"partition_key":"B","read_consistency":"primary_at_arrival","arrival_interval_ms":5,"duration_ms":20}
+    ])).unwrap();
+    let model = from_graph(document.clone(), inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert!(report.network.conservation_holds());
+    let metric = &report.replication[0];
+    assert_eq!(metric.keys_total, Some(2));
+    let a = metric
+        .keys
+        .iter()
+        .find(|item| item.key.as_deref() == Some("A"))
+        .unwrap();
+    let b = metric
+        .keys
+        .iter()
+        .find(|item| item.key.as_deref() == Some("B"))
+        .unwrap();
+    assert_eq!(
+        (a.primary_version, a.replica_version, a.reads, a.stale_reads),
+        (1, 1, 4, 1)
+    );
+    assert_eq!(
+        (b.primary_version, b.replica_version, b.reads, b.stale_reads),
+        (0, 0, 4, 0)
+    );
+    assert_eq!(metric.stale_reads, 1);
+    let b_arrivals: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| {
+            event.station_id == "replica"
+                && event.kind == TraceKind::Arrival
+                && event.workload_id.as_deref() == Some("read-B")
+        })
+        .collect();
+    assert_eq!(b_arrivals.len(), 4);
+    assert!(
+        b_arrivals
+            .iter()
+            .all(|event| event.storage_key.as_deref() == Some("B")
+                && event.required_replica_version == Some(0))
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.storage_key.as_deref() == Some("A")
+                && event.kind == TraceKind::Enqueue
+                && event.required_replica_version == Some(1))
+    );
+    // Physical shard layouts may differ; logical key visibility must not be lane-indexed.
+    let mut sharded = document.clone();
+    for node in &mut sharded.nodes {
+        if node.id.to_string() == "primary" {
+            node.configuration.shards = Some(2);
+        }
+        if node.id.to_string() == "replica" {
+            node.configuration.shards = Some(3);
+        }
+    }
+    let sharded = NetworkEngine::new(from_graph(sharded, model.run.clone()).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(sharded.shards.len(), 5);
+    assert_eq!(sharded.replication[0].reads, 8);
+    assert_eq!(
+        sharded.replication[0]
+            .keys
+            .iter()
+            .find(|item| item.key.as_deref() == Some("B"))
+            .unwrap()
+            .stale_reads,
+        0
+    );
+    assert!(sharded.network.conservation_holds());
+    let mut early = model.clone();
+    early.run.duration_ms = 6;
+    early.run.workloads[1].duration_ms = 6;
+    early.run.workloads[2].duration_ms = 6;
+    let early = NetworkEngine::new(early).unwrap().run();
+    assert!(
+        early
+            .shards
+            .iter()
+            .map(|lane| lane.keyed_waiting)
+            .sum::<u64>()
+            > 0
+    );
+    assert_eq!(
+        early
+            .shards
+            .iter()
+            .map(|lane| lane.capacity_waiting)
+            .sum::<u64>(),
+        0
+    );
+    let mut offline = model.clone();
+    offline.run.duration_ms = 40;
+    offline.run.workloads[1].duration_ms = 25;
+    offline.run.workloads[2].duration_ms = 25;
+    offline.run.workloads[1].outages = vec![azmuth_hld_simulation::DependencyOutage {
+        node_id: "replica".into(),
+        start_ms: 0,
+        end_ms: 20,
+    }];
+    let offline = NetworkEngine::new(offline).unwrap().run();
+    assert_eq!(offline.replication[0].applied_updates, 1);
+    assert_eq!(offline.replication[0].reads, 2);
+    assert_eq!(offline.replication[0].stale_reads, 0);
+    assert!(offline.replication[0].keys.iter().all(|key| key.reads == 1));
+    assert!(offline.network.conservation_holds());
+    let mut paused = model.clone();
+    paused.run.duration_ms = 6;
+    paused.run.workloads[1].duration_ms = 6;
+    paused.run.workloads[2].duration_ms = 6;
+    paused.run.workloads[1].outages = vec![azmuth_hld_simulation::DependencyOutage {
+        node_id: "replica".into(),
+        start_ms: 4,
+        end_ms: 6,
+    }];
+    let paused = NetworkEngine::new(paused).unwrap().run();
+    assert_eq!(
+        paused
+            .shards
+            .iter()
+            .map(|lane| lane.capacity_waiting)
+            .sum::<u64>(),
+        0
+    );
+    let mut partial = model.clone();
+    partial.run.max_trace_events = 1;
+    let partial = NetworkEngine::new(partial).unwrap().run();
+    assert_eq!(partial.replication, report.replication);
+    assert_eq!(partial.network, report.network);
+    // Report evidence is bounded without dropping aggregate visibility/read accounting.
+    let mut many = model;
+    let write = many.run.workloads[0].clone();
+    many.run.workloads = (0..25)
+        .map(|index| {
+            let mut workload = write.clone();
+            workload.id = format!("write-{index}");
+            workload.partition_key = Some(format!("key-{index:02}"));
+            workload
+        })
+        .collect();
+    many.run.duration_ms = 100;
+    let many = NetworkEngine::new(many).unwrap().run();
+    assert_eq!(many.replication[0].keys_total, Some(25));
+    assert_eq!(many.replication[0].keys.len(), 20);
+    assert_eq!(many.replication[0].primary_version, 25);
+    assert_eq!(many.replication[0].applied_updates, 25);
 }

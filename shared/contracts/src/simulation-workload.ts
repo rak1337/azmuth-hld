@@ -1,7 +1,7 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
- * Replica-read freshness requirement in the single-register model.
+ * Replica-read freshness requirement for the request’s logical key.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
  * via the `definition` "ReadConsistency".
@@ -60,11 +60,11 @@ export interface Workload {
    */
   outages?: DependencyOutage[];
   /**
-   * Optional stable key binding database work to one shard lane.
+   * Optional stable database key selecting shard affinity and the logical replicated register.
    */
   partition_key?: string | null;
   /**
-   * Deterministic uniformly selected synthetic keys, mutually exclusive with a fixed key.
+   * Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.
    */
   partition_key_space?: number | null;
   /**
@@ -210,7 +210,7 @@ export interface DependencyOutage {
   start_ms: number;
 }
 /**
- * Logical asynchronous replication of one versioned register between databases.
+ * Logical asynchronous replication of keyed registers between databases.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
  * via the `definition` "ReplicationRule".

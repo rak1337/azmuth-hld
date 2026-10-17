@@ -134,6 +134,10 @@ export interface TraceEvent {
    */
   station_latency_ms?: number | null;
   /**
+   * Actual database register key for this visit; absent denotes the default unkeyed register.
+   */
+  storage_key?: string | null;
+  /**
    * Simulated time in whole milliseconds.
    */
   time_ms: number;

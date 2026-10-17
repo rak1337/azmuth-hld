@@ -30,3 +30,16 @@ it('runs the lag trial through settings and disables it while results are stale'
   view.rerender(<ReplicationEvidence report={report} settings={settings} onSettings={update} stale />);
   expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true);
 });
+it('shows bounded native key visibility instead of treating unrelated keys as one register', async () => {
+  const fixture=await import('./fixtures/keyed-replication.json');
+  const keyed=fixture.default.result as unknown as SimulationReport;
+  expect(validateReplicationMetrics(keyed.replication![0])).toBe(true);
+  render(<ReplicationEvidence report={keyed} />);
+  const table=screen.getByRole('table',{ name:'Key visibility primary to replica' });
+  const rows=within(table).getAllByRole('row');
+  expect(rows).toHaveLength(3);
+  expect(rows[1]!.textContent).toContain('“A”');
+  expect(rows[2]!.textContent).toContain('“B”');
+  expect(screen.getByText(/showing 2 of 2 observed keys/)).toBeTruthy();
+  expect(keyed.replication![0]!.keys!.find(item => item.key==='B')).toMatchObject({ primary_version:0,replica_version:0,reads:4,stale_reads:0 });
+});
