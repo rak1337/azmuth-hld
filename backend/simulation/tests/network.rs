@@ -1678,6 +1678,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             link_delays: Vec::new(),
             cache_rules: vec![CacheRule {
                 capacity_entries: None,
+                ttl_ms: None,
                 hit_return_to: None,
                 node_id: "cdn".into(),
                 hit_permille: probability,
@@ -2328,6 +2329,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         }],
         cache_rules: vec![CacheRule {
             capacity_entries: None,
+            ttl_ms: None,
             node_id: "cache".into(),
             hit_permille: 1000,
             hit_return_to: Some("response".into()),
@@ -5776,4 +5778,81 @@ fn content_cache_request_keys_do_not_require_a_database_origin() {
     synthetic.run.workloads[0].partition_key = None;
     synthetic.run.workloads[0].partition_key_space = Some(64);
     assert!(NetworkEngine::new(synthetic).is_ok());
+}
+
+#[test]
+fn cache_ttl_controls_origin_load_and_expires_at_an_idle_observation_boundary() {
+    let mut document = graph(
+        vec![
+            node("cdn", NodeKind::Cdn, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+        ],
+        vec![edge("cdn", Relationship::ServesFrom, "api")],
+    );
+    document.schema_version = "0.3.0".into();
+    for (ttl, hits, misses, entries, expired) in [
+        (None, 3, 1, 1, 0),
+        (Some(5), 0, 4, 0, 4),
+        (Some(10), 2, 2, 0, 2),
+        (Some(100), 3, 1, 1, 0),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 30;
+        inputs.service_ms = vec![(NodeKind::Cdn, 1), (NodeKind::Service, 0)];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","partition_key":"page-A","path":["cdn","api"],"arrival_interval_ms":5,"duration_ms":20,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":2,"ttl_ms":ttl}]}])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let cache = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "cdn")
+            .unwrap()
+            .cache
+            .as_ref()
+            .unwrap();
+        assert_eq!(
+            (cache.hits, cache.misses, cache.entries, cache.expired),
+            (hits, misses, entries, expired)
+        );
+        assert_eq!(cache.fills, misses);
+        assert_eq!(cache.evictions, 0);
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == "api")
+                .unwrap()
+                .arrivals,
+            misses
+        );
+        assert!(report.network.conservation_holds());
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        assert_eq!(
+            NetworkEngine::new(clipped).unwrap().run().stations,
+            report.stations
+        );
+        let mut engine = NetworkEngine::new(model.clone()).unwrap();
+        while engine.step().is_some() {
+            if engine.now().millis() >= 6 {
+                break;
+            }
+        }
+        assert_eq!(engine.snapshot().restore().run(), report);
+        for invalid in [0, 86400001] {
+            let mut invalid_model = model.clone();
+            invalid_model.run.workloads[0].cache_rules[0].ttl_ms = Some(invalid);
+            assert!(NetworkEngine::new(invalid_model).is_err());
+        }
+        let mut conflict = model.clone();
+        let mut peer = conflict.run.workloads[0].clone();
+        peer.id = "peer".into();
+        peer.cache_rules[0].ttl_ms = if ttl == Some(10) { Some(5) } else { Some(10) };
+        conflict.run.workloads.push(peer);
+        assert!(NetworkEngine::new(conflict).unwrap_err().contains("TTL"));
+        let mut probability = model;
+        probability.run.workloads[0].cache_rules[0].capacity_entries = None;
+        probability.run.workloads[0].cache_rules[0].ttl_ms = Some(10);
+        assert!(NetworkEngine::new(probability).is_err());
+    }
 }

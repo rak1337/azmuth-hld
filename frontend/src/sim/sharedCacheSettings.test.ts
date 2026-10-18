@@ -17,3 +17,12 @@ it('keeps probability-only hit rates independent and adopts active contents when
   expect(b.cache_rules![0]!.capacity_entries).toBeUndefined();
   expect(updateSharedCaches([pattern('a',true),pattern('b',true)],'a',[])[1]!.cache_rules![0]!.capacity_entries).toBe(2);
 });
+
+it('shares TTL with participating peers and adopts it when joining a saved pattern', () => {
+  const a=pattern('a',true),b=pattern('b',true);a.cache_rules![0]!.ttl_ms=10;
+  const result=updateSharedCaches([a,b],'a',a.cache_rules!);
+  expect(result[1]!.cache_rules![0]!.ttl_ms).toBe(10);
+  expect(b.cache_rules![0]!.ttl_ms).toBeUndefined();
+  expect(joinSharedCaches([a],b).cache_rules![0]!.ttl_ms).toBe(10);
+  expect(updateSharedCaches(result,'a',pattern('a').cache_rules!)[1]!.cache_rules![0]!.ttl_ms).toBeUndefined();
+});

@@ -119,11 +119,14 @@ it('switches participating patterns to shared contents and edits their physical 
 
 it('exposes request keys for a content cache without a database and clears them when contents are disabled', () => {
   const drawing={ graph_id:graph.graph_id,nodes:[{ id:'cdn',label:'CDN',kind:'cdn',configuration:{} },{ id:'api',label:'API',kind:'service',configuration:{} }],edges:[{ id:'origin',source:'cdn',target:'api',relationship:'calls' }] } as Graph;
-  state.settings={ ...defaultRunSettings(),workloads:[{ id:'Read',path:['cdn','api'],partition_key:'page-A',arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0 }] }] };
+  state.settings={ ...defaultRunSettings(),workloads:[{ id:'Read',path:['cdn','api'],partition_key:'page-A',arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0,ttl_ms:10 }] }] };
   saveWorkloadProfile(graph.graph_id,state.settings.workloads![0]!);
   render(<WorkloadProfiles graph={drawing} />);
   expect(screen.getByLabelText('Partition key for Read')).toBeTruthy();
   expect(screen.queryByLabelText('Enable shard study for Read')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Cache TTL for CDN in Read'),{ target:{ value:'0' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].cache_rules[0].ttl_ms).toBeUndefined();
   fireEvent.change(screen.getByLabelText('Cache model for CDN in Read'),{ target:{ value:'probability' } });
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].partition_key).toBeUndefined();
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].cache_rules[0].ttl_ms).toBeUndefined();
 });

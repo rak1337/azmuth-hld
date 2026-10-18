@@ -224,3 +224,11 @@ it('preserves logical content-cache rules and rejects invalid capacities or mixe
   for (const capacity of [0,10001,1.5]) expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:capacity }] })).toThrow();
   expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,hit_permille:500 }] })).toThrow();
 });
+
+it('round trips cache TTL and refuses expiration outside content mode', () => {
+  const workload={ id:'Expiring cache',path:['cdn','api'],arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0,ttl_ms:10 }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules?.[0]?.ttl_ms).toBe(10);
+  for (const ttl of [0,-1,86400001,1.5]) expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,ttl_ms:ttl }] })).toThrow();
+  expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:undefined }] })).toThrow();
+});

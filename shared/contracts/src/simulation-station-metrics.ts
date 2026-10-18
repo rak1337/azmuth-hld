@@ -162,6 +162,10 @@ export interface CacheMetrics {
    */
   evictions: number;
   /**
+   * Keys whose fixed fill lifetime ended by the observation boundary.
+   */
+  expired?: number;
+  /**
    * Successful downstream journeys that installed or refreshed a key.
    */
   fills: number;
@@ -181,6 +185,10 @@ export interface CacheMetrics {
    * Misses whose journey has not ended successfully or failed at the observation boundary.
    */
   pending_fills: number;
+  /**
+   * Fixed lifetime from successful fill; absent means no expiration.
+   */
+  ttl_ms?: number | null;
   /**
    * Participating write lookups, including writes to a key not currently cached.
    */

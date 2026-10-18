@@ -253,6 +253,15 @@
         "node_id": {
           "description": "CDN or application cache on the workload path before its destination.",
           "type": "string"
+        },
+        "ttl_ms": {
+          "description": "Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
         }
       },
       "additionalProperties": false,

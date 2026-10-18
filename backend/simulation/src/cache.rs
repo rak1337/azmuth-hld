@@ -10,6 +10,12 @@ type Key = Option<String>;
 pub struct CacheMetrics {
     /// Maximum resident logical keys.
     pub capacity_entries: u32,
+    /// Fixed lifetime from successful fill; absent means no expiration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ttl_ms: Option<u64>,
+    /// Keys whose fixed fill lifetime ended by the observation boundary.
+    #[serde(default)]
+    pub expired: u64,
     /// Resident keys at the observation boundary.
     pub entries: u32,
     /// Read lookups served from resident contents.
@@ -33,37 +39,69 @@ pub struct CacheMetrics {
 }
 
 #[derive(Debug, Clone)]
+struct Entry {
+    used: u64,
+    expires: Option<u64>,
+}
+
+#[derive(Debug, Clone)]
 pub(crate) struct Contents {
     metrics: CacheMetrics,
     clock: u64,
-    entries: BTreeMap<Key, u64>,
+    entries: BTreeMap<Key, Entry>,
     lru: BTreeSet<(u64, Key)>,
+    expiry: BTreeSet<(u64, Key)>,
     generations: BTreeMap<Key, u64>,
 }
 impl Contents {
-    pub fn new(capacity: u32) -> Self {
+    pub fn new(capacity: u32, ttl: Option<u64>) -> Self {
         Self {
             metrics: CacheMetrics {
                 capacity_entries: capacity,
+                ttl_ms: ttl,
                 ..Default::default()
             },
             clock: 0,
             entries: BTreeMap::new(),
             lru: BTreeSet::new(),
+            expiry: BTreeSet::new(),
             generations: BTreeMap::new(),
         }
     }
     pub fn generation(&self, key: &Key) -> u64 {
         self.generations.get(key).copied().unwrap_or(0)
     }
+    fn remove(&mut self, key: &Key) -> bool {
+        let Some(entry) = self.entries.remove(key) else {
+            return false;
+        };
+        self.lru.remove(&(entry.used, key.clone()));
+        if let Some(expiry) = entry.expires {
+            self.expiry.remove(&(expiry, key.clone()));
+        }
+        true
+    }
+    fn expire(&mut self, now: u64) {
+        while let Some((deadline, key)) = self.expiry.first().cloned() {
+            if deadline > now {
+                break;
+            }
+            self.remove(&key);
+            self.metrics.expired += 1;
+        }
+    }
     fn touch(&mut self, key: Key) {
         self.clock += 1;
-        if let Some(previous) = self.entries.insert(key.clone(), self.clock) {
-            self.lru.remove(&(previous, key.clone()));
-        }
+        let entry = self.entries.entry(key.clone()).or_insert(Entry {
+            used: 0,
+            expires: None,
+        });
+        self.lru.remove(&(entry.used, key.clone()));
+        entry.used = self.clock;
         self.lru.insert((self.clock, key));
     }
-    pub fn lookup(&mut self, key: &Key) -> bool {
+    pub fn lookup(&mut self, key: &Key, now: u64) -> bool {
+        self.expire(now);
         if self.entries.contains_key(key) {
             self.metrics.hits += 1;
             self.touch(key.clone());
@@ -73,15 +111,16 @@ impl Contents {
             false
         }
     }
-    pub fn invalidate(&mut self, key: &Key) {
+    pub fn invalidate(&mut self, key: &Key, now: u64) {
+        self.expire(now);
         self.metrics.writes += 1;
         *self.generations.entry(key.clone()).or_default() += 1;
-        if let Some(previous) = self.entries.remove(key) {
-            self.lru.remove(&(previous, key.clone()));
+        if self.remove(key) {
             self.metrics.invalidations += 1;
         }
     }
-    pub fn fill(&mut self, key: Key, generation: u64, available: bool) {
+    pub fn fill(&mut self, key: Key, generation: u64, available: bool, now: u64) {
+        self.expire(now);
         if !available || generation != self.generation(&key) {
             self.metrics.discarded_fills += 1;
             return;
@@ -89,22 +128,45 @@ impl Contents {
         if !self.entries.contains_key(&key)
             && self.entries.len() >= self.metrics.capacity_entries as usize
         {
-            let (_, old) = self
+            let old = self
                 .lru
-                .pop_first()
-                .expect("full bounded cache has an LRU entry");
-            self.entries.remove(&old);
+                .first()
+                .expect("full bounded cache has an LRU entry")
+                .1
+                .clone();
+            self.remove(&old);
             self.metrics.evictions += 1;
         }
-        self.touch(key);
+        self.touch(key.clone());
+        if let Some(ttl) = self.metrics.ttl_ms {
+            let deadline = now.saturating_add(ttl);
+            if let Some(previous) = self
+                .entries
+                .get_mut(&key)
+                .unwrap()
+                .expires
+                .replace(deadline)
+            {
+                self.expiry.remove(&(previous, key.clone()));
+            }
+            self.expiry.insert((deadline, key));
+        }
         self.metrics.fills += 1;
     }
     pub fn abandon(&mut self) {
         self.metrics.abandoned_fills += 1;
     }
-    pub fn report(&self, pending: u64) -> CacheMetrics {
+    pub fn report(&self, pending: u64, now: u64) -> CacheMetrics {
+        // Materialize expiration at the exact observation boundary even when no lookup followed it.
+        // Read-only reports do not mutate snapshots or enqueue artificial traffic events.
+        let expired = self
+            .expiry
+            .iter()
+            .take_while(|(deadline, _)| *deadline <= now)
+            .count() as u32;
         CacheMetrics {
-            entries: self.entries.len() as u32,
+            entries: self.entries.len() as u32 - expired,
+            expired: self.metrics.expired + u64::from(expired),
             pending_fills: pending,
             ..self.metrics.clone()
         }
@@ -116,28 +178,81 @@ mod tests {
     use super::Contents;
     #[test]
     fn a_hit_refreshes_recency_and_only_the_least_recent_key_is_evicted() {
-        let mut cache = Contents::new(2);
+        let mut cache = Contents::new(2, None);
         let a = Some("A".into());
         let b = Some("B".into());
         let c = Some("C".into());
-        cache.fill(a.clone(), 0, true);
-        cache.fill(b.clone(), 0, true);
-        assert!(cache.lookup(&a));
-        cache.fill(c.clone(), 0, true);
-        assert!(cache.lookup(&a));
-        assert!(cache.lookup(&c));
-        assert!(!cache.lookup(&b));
-        assert_eq!((cache.report(0).entries, cache.report(0).evictions), (2, 1));
+        cache.fill(a.clone(), 0, true, 0);
+        cache.fill(b.clone(), 0, true, 0);
+        assert!(cache.lookup(&a, 0));
+        cache.fill(c.clone(), 0, true, 0);
+        assert!(cache.lookup(&a, 0));
+        assert!(cache.lookup(&c, 0));
+        assert!(!cache.lookup(&b, 0));
+        assert_eq!(
+            (cache.report(0, 0).entries, cache.report(0, 0).evictions),
+            (2, 1)
+        );
     }
     #[test]
     fn the_default_key_is_distinct_from_every_explicit_key() {
-        let mut cache = Contents::new(2);
-        cache.fill(None, 0, true);
-        cache.fill(Some("default".into()), 0, true);
-        cache.invalidate(&None);
-        assert!(!cache.lookup(&None));
-        assert!(cache.lookup(&Some("default".into())));
-        cache.fill(None, 0, true);
-        assert_eq!(cache.report(0).discarded_fills, 1);
+        let mut cache = Contents::new(2, None);
+        cache.fill(None, 0, true, 0);
+        cache.fill(Some("default".into()), 0, true, 0);
+        cache.invalidate(&None, 0);
+        assert!(!cache.lookup(&None, 0));
+        assert!(cache.lookup(&Some("default".into()), 0));
+        cache.fill(None, 0, true, 0);
+        assert_eq!(cache.report(0, 0).discarded_fills, 1);
+    }
+    #[test]
+    fn ttl_expires_at_the_fill_deadline_without_sliding_on_hits_or_mutating_reports() {
+        let mut cache = Contents::new(1, Some(10));
+        let a = Some("A".into());
+        cache.fill(a.clone(), 0, true, 5);
+        assert!(cache.lookup(&a, 14));
+        assert_eq!(
+            (cache.report(0, 15).entries, cache.report(0, 15).expired),
+            (0, 1)
+        );
+        assert_eq!(cache.report(0, 14).entries, 1);
+        assert!(!cache.lookup(&a, 15));
+        assert_eq!(cache.report(0, 15).expired, 1);
+        cache.fill(Some("B".into()), 0, true, 15);
+        assert_eq!(cache.report(0, 15).evictions, 0);
+    }
+    #[test]
+    fn refreshed_fills_replace_old_expiry_and_removals_leave_no_expiry_ghosts() {
+        let mut cache = Contents::new(1, Some(10));
+        let a = Some("A".into());
+        let b = Some("B".into());
+        cache.fill(a.clone(), 0, true, 0);
+        cache.fill(a.clone(), 0, true, 8);
+        assert!(cache.lookup(&a, 10));
+        cache.fill(b.clone(), 0, true, 11);
+        cache.invalidate(&b, 12);
+        assert_eq!(
+            (
+                cache.report(0, 30).entries,
+                cache.report(0, 30).expired,
+                cache.report(0, 30).evictions,
+                cache.report(0, 30).invalidations
+            ),
+            (0, 0, 1, 1)
+        );
+    }
+    #[test]
+    fn expiry_continues_when_fills_are_unavailable() {
+        let mut cache = Contents::new(2, Some(5));
+        cache.fill(Some("A".into()), 0, true, 0);
+        cache.fill(Some("B".into()), 0, false, 6);
+        assert_eq!(
+            (
+                cache.report(0, 6).expired,
+                cache.report(0, 6).entries,
+                cache.report(0, 6).discarded_fills
+            ),
+            (1, 0, 1)
+        );
     }
 }

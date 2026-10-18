@@ -989,7 +989,7 @@ impl NetworkEngine {
                     rule.capacity_entries.map(|capacity| {
                         (
                             model.index_of(&rule.node_id).unwrap(),
-                            crate::cache::Contents::new(capacity),
+                            crate::cache::Contents::new(capacity, rule.ttl_ms),
                         )
                     })
                 })
@@ -2087,10 +2087,10 @@ impl NetworkEngine {
                 let key = self.storage_key(request);
                 let cache = self.cache_contents.get_mut(&station).unwrap();
                 if write {
-                    cache.invalidate(&key);
+                    cache.invalidate(&key, self.now.millis());
                     false
                 } else {
-                    let hit = cache.lookup(&key);
+                    let hit = cache.lookup(&key, self.now.millis());
                     if !hit {
                         let generation = cache.generation(&key);
                         let root = self.state[request as usize].root;
@@ -2457,10 +2457,12 @@ impl NetworkEngine {
         } else {
             for (cache, key, generation) in fills {
                 let available = !self.unavailable(cache);
-                self.cache_contents
-                    .get_mut(&cache)
-                    .unwrap()
-                    .fill(key, generation, available);
+                self.cache_contents.get_mut(&cache).unwrap().fill(
+                    key,
+                    generation,
+                    available,
+                    self.now.millis(),
+                );
             }
         }
         self.completed = self.completed.saturating_add(1);
@@ -3031,7 +3033,7 @@ impl NetworkEngine {
                 cache: self
                     .cache_contents
                     .get(&index)
-                    .map(|cache| cache.report(pending_cache_counts[index])),
+                    .map(|cache| cache.report(pending_cache_counts[index], covered_ms)),
                 hop_limited: self.hop_limited_visits[index],
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],

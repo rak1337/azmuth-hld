@@ -78,7 +78,7 @@ pub const MAX_INGRESS: usize = 64;
 pub const NOT_MODELLED: &[&str] = &[
     "declared edge timeout_ms is carried into the model but not executed",
     "declared edge retries and backoff_ms are carried into the model but not executed",
-    "cache values, TTL expiry, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents are supported",
+    "cache values, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents and fixed TTL are supported",
     "database internals, quorum protocols and physical replication throughput are not modelled; declared keyed-register visibility lag is supported",
     "network round-trip time between stations is not modelled",
     "autoscaling is not modelled",
@@ -389,6 +389,9 @@ pub struct CacheRule {
     /// Optional initially empty read-through LRU contents; zero assumed hit probability is required.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity_entries: Option<u32>,
+    /// Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ttl_ms: Option<u64>,
     /// Optional wired hit return to the final response component.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hit_return_to: Option<String>,
@@ -1131,6 +1134,13 @@ impl Network {
                     .position(|id| id == &rule.node_id)
                     .ok_or("cache lookup is outside the workload path")?;
                 let station = self.index_of(&rule.node_id).ok_or("unknown cache node")?;
+                if rule.ttl_ms.is_some_and(|ttl| {
+                    ttl == 0 || ttl > 86400000 || rule.capacity_entries.is_none()
+                }) {
+                    return Err(
+                        "cache TTL requires content mode and 1..86400000 milliseconds".into(),
+                    );
+                }
                 if rule.capacity_entries.is_some_and(|capacity| {
                     capacity == 0 || capacity > 10000 || rule.hit_permille != 0
                 }) {
@@ -1172,13 +1182,18 @@ impl Network {
                     .iter()
                     .position(|id| id == &rule.node_id)
                     .unwrap();
-                let owner = (rule.capacity_entries, workload.path[position + 1].clone());
+                let owner = (
+                    rule.capacity_entries,
+                    rule.ttl_ms,
+                    workload.path[position + 1].clone(),
+                );
                 if let Some(previous) = cache_owners.insert(rule.node_id.clone(), owner.clone())
                     && (owner.0.is_some() || previous.0.is_some())
                     && previous != owner
                 {
                     return Err(
-                        "shared content-cache rules must agree on capacity and wired origin".into(),
+                        "shared content-cache rules must agree on capacity, TTL and wired origin"
+                            .into(),
                     );
                 }
             }
@@ -1585,6 +1600,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             .any(|rule| rule.capacity_entries.is_some())
     }) {
         assumptions.push("declared content caches start empty, share bounded LRU key contents across participating workloads, and fill logically only after successful downstream journey completion; no fill packets or stored values are modelled".to_owned());
+        assumptions.push("optional cache TTL starts at each successful logical fill, expires at fill time plus TTL even during outages, and is not extended by hits; expiry is materialized at lookup and observation time without physical traffic".to_owned());
         assumptions.push("participating writes invalidate their key at cache processing completion before following the origin; intervening writes prevent older reads from filling, and fills during cache outages are discarded; failed, unfinished or hop-limited journeys do not fill; writes bypassing the cache do not invalidate it".to_owned());
     }
     if run.workloads.iter().any(|workload| workload.uses_shards()) {

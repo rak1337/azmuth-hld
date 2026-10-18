@@ -160,6 +160,10 @@ export interface CacheRule {
    * CDN or application cache on the workload path before its destination.
    */
   node_id: string;
+  /**
+   * Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.
+   */
+  ttl_ms?: number | null;
 }
 /**
  * Consecutive-failure circuit guard at a caller/dependency boundary.

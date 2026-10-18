@@ -1,5 +1,6 @@
 import { expect,it } from 'vitest';
 import fixture from './fixtures/content-cache-warm.json';
+import ttlFixture from './fixtures/content-cache-ttl.json';
 import type { SimulationReport } from './types';
 import { buildFrame,buildFrameIndex,journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
@@ -23,4 +24,15 @@ it('explains full-state cache inventory independently of retained replay', () =>
   expect(facts).toContain('not reported network packets or stored values');
   const legacy={ ...report,stations:report.stations.map(item => ({ ...item,cache:undefined })) };
   expect(queueExplanation(legacy,station).join(' ')).toContain('cache-content evidence is unavailable');
+});
+
+it('replays the native expired lookup as another miss and preserves boundary expiry without trace evidence', () => {
+  const expiring=ttlFixture.result as unknown as SimulationReport;
+  const index=buildFrameIndex(expiring);
+  const paths=expiring.trace.filter(event => event.kind==='journey_end').map(event => journeyOf(index,event.request)!.visits.map(visit => visit.stationId));
+  expect(paths).toEqual([['cdn','api','primary'],['cdn'],['cdn','api','primary'],['cdn']]);
+  const station=buildFrame(index,expiring.covered_ms).stations.find(item => item.id==='cdn')!;
+  expect(queueExplanation({ ...expiring,trace:[] },station).join(' ')).toContain('expirations 2');
+  expect(queueExplanation({ ...expiring,trace:[] },station).join(' ')).toContain('0 of 2 keys are resident');
+  expect(queueExplanation(report,station).join(' ')).toContain('expirations unavailable');
 });

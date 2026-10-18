@@ -33,6 +33,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "expired": {
+          "default": 0,
+          "description": "Keys whose fixed fill lifetime ended by the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "fills": {
           "description": "Successful downstream journeys that installed or refreshed a key.",
           "format": "uint64",
@@ -62,6 +69,15 @@
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "ttl_ms": {
+          "description": "Fixed lifetime from successful fill; absent means no expiration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "writes": {
           "description": "Participating write lookups, including writes to a key not currently cached.",
