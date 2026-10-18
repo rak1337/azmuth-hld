@@ -93,6 +93,7 @@ mod tests {
             TraceKind::ServiceEnd,
             TraceKind::Rejection,
             TraceKind::AsyncHandoff,
+            TraceKind::AdmissionWait,
             TraceKind::WriteAckWait,
             TraceKind::WriteAck,
             TraceKind::Retry,

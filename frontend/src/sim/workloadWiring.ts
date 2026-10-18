@@ -17,7 +17,7 @@ export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'opera
 export function withFailover(workload:Workload,failover:NonNullable<Workload['failover']>):Workload {
   const next={ ...workload,failover };
   const hops=workloadHops(next);
-  return { ...next,async_handoff:workload.async_handoff && workload.path.slice(1,-1).includes(workload.async_handoff) && workload.path.filter(id => id===workload.async_handoff).length===1 ? workload.async_handoff : undefined,circuit_breakers:workload.circuit_breakers?.filter(rule => workload.path.slice(1).includes(rule.node_id) || failover.some(item => item.backup===rule.node_id)),link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id) || workload.replication?.some(rule => rule.primary===outage.node_id || rule.replica===outage.node_id)) };
+  return { ...next,backpressure:workload.backpressure?.filter(target => workload.path.slice(1).includes(target) && workload.path.filter(id => id===target).length===1),async_handoff:workload.async_handoff && workload.path.slice(1,-1).includes(workload.async_handoff) && workload.path.filter(id => id===workload.async_handoff).length===1 ? workload.async_handoff : undefined,circuit_breakers:workload.circuit_breakers?.filter(rule => workload.path.slice(1).includes(rule.node_id) || failover.some(item => item.backup===rule.node_id)),link_delays:workload.link_delays?.filter(link => hops.some(hop => hop.from===link.from && hop.to===link.to)),outages:workload.outages?.filter(outage => workload.path.includes(outage.node_id) || failover.some(rule => rule.backup===outage.node_id) || workload.replication?.some(rule => rule.primary===outage.node_id || rule.replica===outage.node_id)) };
 }
 export function withOperation(graph:Graph,workload:Workload,operation:'read' | 'write'):Workload {
   return withFailover({ ...workload,operation,read_quorum_copies:operation==='read' ? workload.read_quorum_copies : undefined,write_ack_copies:operation==='write' ? workload.write_ack_copies : undefined,retry:operation==='write' ? undefined : workload.retry,read_consistency:operation==='write' ? 'eventual' : workload.read_consistency },(workload.failover ?? []).filter(rule => validFailover(graph,{ ...workload,operation },rule)));
@@ -52,4 +52,10 @@ export function joinSharedBreakers(graph:Graph,active:readonly Workload[],incomi
     const owner=active.find(workload => workload.circuit_breakers?.some(item => item.node_id===rule.node_id) && [...circuitCallers(graph,workload,rule.node_id)].some(caller => callers.has(caller)))?.circuit_breakers?.find(item => item.node_id===rule.node_id);
     return owner ? { ...rule,failure_threshold:owner.failure_threshold,cooldown_ms:owner.cooldown_ms } : rule;
   }) };
+}
+
+/** Admission waits require a unique destination visit and a worker-owning sender. */
+export function validAdmissionTarget(graph:Graph,workload:Pick<Workload,'path'>,target:string):boolean {
+  const position=workload.path.indexOf(target);
+  return position>0 && workload.path.filter(id => id===target).length===1 && graph.nodes.some(node => node.id===workload.path[position-1] && (node.kind==='service' || node.kind==='worker'));
 }

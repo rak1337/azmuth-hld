@@ -6,13 +6,16 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   const metrics = report.stations.find(item => item.station_id === station.id);
   if (!metrics) return ['This run has no metrics for this component.'];
   const facts: string[] = [];
+  const backpressure=report.model.run.workloads?.some(workload => workload.backpressure?.length) ?? false;
+  const target=report.model.run.workloads?.some(workload => workload.backpressure?.includes(station.id) || workload.failover?.some(rule => rule.backup===station.id && workload.backpressure?.includes(rule.primary))) ?? false;
   if (metrics.pass_through) facts.push('Traffic passes through when available; this component has no waiting line or worker capacity.');
   else {
     if (station.lowerBound) facts.push('Live queue and worker occupancy are unavailable: no station observation is retained at this time.');
     else if (station.queueDepth > 0) facts.push(`${station.queueDepth} waiting; ${station.busyServers} of ${station.servers} workers occupied at this model time.`);
     else facts.push(`No waiting work at this model time; ${station.busyServers} of ${station.servers} workers occupied.`);
     const limit = report.model.run.queue_capacity;
-    facts.push(limit === null ? 'The waiting line is unbounded in this model; overload accumulates as backlog.' : `The waiting line accepts up to ${limit} requests. An arrival that needs to wait is rejected when it is full; a configured read retry may schedule another attempt.`);
+    if (target && limit!==null) facts.push(`The waiting line accepts up to ${limit} requests. Selected admission-backpressure workloads wait outside a full queue while retaining the sender worker; other arrivals that need to wait are rejected.`);
+    else facts.push(limit === null ? 'The waiting line is unbounded in this model; overload accumulates as backlog.' : `The waiting line accepts up to ${limit} requests. An arrival that needs to wait is rejected when it is full; a configured read retry may schedule another attempt.`);
   }
   const throughput = !metrics.pass_through && report.covered_ms > 0 ? (metrics.completed * 1000 / report.covered_ms).toFixed(1) : null;
   facts.push(`${metrics.arrivals} component attempts, ${metrics.completed} service completions and ${metrics.rejected} failed or cancelled visits over ${report.covered_ms} ms${throughput === null ? '.' : ` (${throughput} completions/s).`} These are visits, not terminal journey totals.`);
@@ -25,6 +28,6 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   } else if (metrics.rejected > 0) facts.push('Failure breakdown unavailable in this report; causes are not reconstructed from the replay trace.');
   if (metrics.retries_scheduled !== undefined && metrics.retries_scheduled > 0) facts.push(`${metrics.retries_scheduled} retry attempts scheduled after failures at this component; they may still be pending at the observation boundary.`);
   else if (metrics.retries_scheduled === undefined && report.model.run.workloads?.some(workload => workload.retry && (workload.path.includes(station.id) || workload.failover?.some(rule => rule.backup === station.id)))) facts.push('Component retry count unavailable in this report.');
-  facts.push('This model queues or rejects locally. Bounded read retries can recover failed attempts; terminal outcomes are reported per journey. It does not block upstream producers or propagate backpressure.');
+  facts.push(backpressure ? 'Selected stop-and-wait admission paths retain sender workers until the next component accepts the request. Transfers outside full queues are separate from local waiting depth; queue timeouts and workflow deadlines still apply. Acceptance feedback is instantaneous.' : 'This run does not block upstream producers: admission backpressure is not enabled. Bounded read retries can recover failed attempts; terminal outcomes are reported per journey.');
   return facts;
 }

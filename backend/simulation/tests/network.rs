@@ -598,7 +598,10 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                         busy_ms += event.time_ms.min(report.covered_ms).saturating_sub(started);
                     }
                 }
-                TraceKind::Route | TraceKind::JourneyEnd | TraceKind::AsyncHandoff => {}
+                TraceKind::Route
+                | TraceKind::JourneyEnd
+                | TraceKind::AsyncHandoff
+                | TraceKind::AdmissionWait => {}
                 TraceKind::WriteAckWait
                 | TraceKind::WriteAck
                 | TraceKind::CallerWait
@@ -1304,6 +1307,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
     inputs.workloads = vec![
         Workload {
             async_handoff: None,
+            backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
             synchronous_callers: vec![],
@@ -1329,6 +1333,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
         },
         Workload {
             async_handoff: None,
+            backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
             synchronous_callers: vec![],
@@ -1442,6 +1447,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
             async_handoff: None,
+            backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
             synchronous_callers: vec![],
@@ -1481,6 +1487,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -1573,6 +1580,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
         let mut inputs = run_inputs();
         inputs.workloads = vec![Workload {
             async_handoff: None,
+            backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
             synchronous_callers: vec![],
@@ -1623,6 +1631,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
         ];
         inputs.workloads = vec![Workload {
             async_handoff: None,
+            backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
             synchronous_callers: vec![],
@@ -1721,6 +1730,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -1796,6 +1806,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     let workload = |name: &str| Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -1905,6 +1916,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2006,6 +2018,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2072,6 +2085,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
     inputs.service_ms = vec![(NodeKind::Service, 10)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2126,6 +2140,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2220,6 +2235,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
     inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Cache, 1)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2364,6 +2380,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 20)];
     let base = Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2527,6 +2544,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
     inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
     let write = Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2682,6 +2700,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
     inputs.service_ms = vec![(NodeKind::Service, 20)];
     let short = Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2760,6 +2779,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
     inputs.duration_ms = 100;
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2841,6 +2861,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -2996,6 +3017,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -3103,6 +3125,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
     inputs.service_ms = vec![(NodeKind::Service, 1)];
     inputs.workloads = vec![Workload {
         async_handoff: None,
+        backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
         synchronous_callers: vec![],
@@ -3538,7 +3561,9 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                             "{label}: duplicate journey completion"
                                         );
                                     }
-                                    TraceKind::Route | TraceKind::AsyncHandoff => {}
+                                    TraceKind::Route
+                                    | TraceKind::AsyncHandoff
+                                    | TraceKind::AdmissionWait => {}
                                     TraceKind::WriteAckWait
                                     | TraceKind::WriteAck
                                     | TraceKind::CallerWait
@@ -4683,4 +4708,154 @@ fn logical_read_quorum_waits_for_same_key_visibility_and_available_copies() {
             }
         }
     }
+}
+
+#[test]
+fn stop_and_wait_backpressure_preserves_queue_limit_and_holds_sender_until_admission() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![edge("api", Relationship::ReadsFrom, "db")],
+    );
+    for enabled in [false, true] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.queue_capacity = Some(1);
+        inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 10)];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","path":["api","db"],"arrival_interval_ms":3,"duration_ms":9,"backpressure":if enabled {serde_json::json!(["db"])} else {serde_json::json!([])}}])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert!(report.network.conservation_holds());
+        assert_eq!(report.network.completed, if enabled { 3 } else { 2 });
+        assert_eq!(report.network.rejected, if enabled { 0 } else { 1 });
+        assert!(report.trace.iter().all(|event| event.queue_depth <= 1));
+        let api = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "api")
+            .unwrap();
+        assert_eq!(api.busy_ms, if enabled { 7 } else { 3 });
+        let blocked: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.kind == TraceKind::AdmissionWait)
+            .collect();
+        assert_eq!(blocked.len(), usize::from(enabled));
+        if enabled {
+            assert_eq!(blocked[0].time_ms, 7);
+            assert_eq!(blocked[0].queue_depth, 1);
+            assert!(
+                report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::CallerRelease && event.time_ms == 11)
+            );
+        }
+        let mut partial = model;
+        partial.run.max_trace_events = 2;
+        let partial = NetworkEngine::new(partial).unwrap().run();
+        assert_eq!(partial.workloads, report.workloads);
+        assert_eq!(partial.stations, report.stations);
+    }
+}
+
+#[test]
+fn admission_backpressure_keeps_timeout_wire_and_snapshot_accounting_bounded() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![edge("api", Relationship::ReadsFrom, "db")],
+    );
+    for wire in [0, 2, 5] {
+        for timeout in [None, Some(2), Some(5)] {
+            for deadline in [None, Some(4), Some(15)] {
+                for synchronous in [false, true] {
+                    let mut inputs = run_inputs();
+                    inputs.duration_ms = 40;
+                    inputs.queue_capacity = Some(1);
+                    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 10)];
+                    inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","path":["api","db"],"arrival_interval_ms":3,"duration_ms":15,"backpressure":["db"],"deadline_ms":deadline,"queue_timeout_ms":timeout,"synchronous_callers":if synchronous {serde_json::json!(["api"])} else {serde_json::json!([])},"link_delays":[{"from":"api","to":"db","latency_ms":wire}]}])).unwrap();
+                    let model = from_graph(document.clone(), inputs).unwrap();
+                    let report = NetworkEngine::new(model.clone()).unwrap().run();
+                    assert!(report.network.conservation_holds());
+                    assert!(
+                        report
+                            .trace
+                            .iter()
+                            .all(|event| event.queue_depth <= 1 && event.busy_servers <= 1)
+                    );
+                    assert!(
+                        report
+                            .stations
+                            .iter()
+                            .all(|station| station.busy_ms <= station.capacity_ms)
+                    );
+                    let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+                    while stepping.step().is_some() {
+                        let partial = stepping.report();
+                        if partial
+                            .stations
+                            .iter()
+                            .any(|station| station.admission_waiting.unwrap_or(0) > 0)
+                        {
+                            let restored = stepping.snapshot().restore().run();
+                            assert_eq!(restored.network, report.network);
+                            assert_eq!(restored.stations, report.stations);
+                            assert_eq!(restored.workloads, report.workloads);
+                            break;
+                        }
+                    }
+                    let mut capped = model;
+                    capped.run.max_trace_events = 2;
+                    let capped = NetworkEngine::new(capped).unwrap().run();
+                    assert_eq!(capped.network, report.network);
+                    assert_eq!(capped.stations, report.stations);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn admission_to_pass_through_releases_sender_before_later_processing() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("edge", NodeKind::External, Default::default()),
+            node("sink", NodeKind::Service, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::Calls, "edge"),
+            edge("edge", Relationship::Calls, "sink"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 10;
+    inputs.service_ms = vec![(NodeKind::Service, 1)];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","path":["api","edge","sink"],"arrival_interval_ms":100,"duration_ms":1,"backpressure":["edge"],"link_delays":[{"from":"api","to":"edge","latency_ms":2}]}])).unwrap();
+    let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!(report.network.completed, 1);
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "api")
+            .unwrap()
+            .busy_ms,
+        3
+    );
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::CallerRelease
+                && event.station_id == "api"
+                && event.time_ms == 3)
+    );
 }

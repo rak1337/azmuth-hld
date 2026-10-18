@@ -17,6 +17,13 @@
         "null"
       ]
     },
+    "backpressure": {
+      "description": "Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "cache_rules": {
       "description": "Explicit CDN cache lookups along this workload path.",
       "type": "array",

@@ -25,6 +25,7 @@ export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "cir
  */
 export type TraceKind =
   | "async_handoff"
+  | "admission_wait"
   | "write_ack_wait"
   | "write_ack"
   | "retry"
@@ -79,6 +80,7 @@ export interface TraceEvent {
    */
   kind:
     | "async_handoff"
+    | "admission_wait"
     | "write_ack_wait"
     | "write_ack"
     | "retry"

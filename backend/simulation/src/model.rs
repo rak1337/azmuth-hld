@@ -136,6 +136,9 @@ pub struct Workload {
     /// The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub async_handoff: Option<String>,
+    /// Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub backpressure: Vec<String>,
     /// Copies (primary included) that must expose this write before its journey can continue.
     /// This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -685,6 +688,23 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            let mut unique_backpressure = std::collections::BTreeSet::new();
+            for target in &workload.backpressure {
+                let position = workload.path.iter().position(|node| node == target);
+                if !unique_backpressure.insert(target)
+                    || position.is_none_or(|position| {
+                        position == 0
+                            || workload.path.iter().filter(|node| *node == target).count() != 1
+                            || !self
+                                .index_of(&workload.path[position - 1])
+                                .is_some_and(|station| {
+                                    matches!(self.stations[station].kind, "service" | "worker")
+                                })
+                    })
+                {
+                    return Err("backpressure targets must be unique path visits directly after a service or worker".into());
+                }
+            }
             if let Some(queue) = &workload.async_handoff {
                 if workload.path.iter().filter(|node| *node == queue).count() != 1
                     || !workload.path.iter().enumerate().any(|(position, node)| {
@@ -1477,6 +1497,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared replication is asynchronous visibility of keyed registers; unkeyed workloads share a default register; updates do not consume replica workers or model physical bandwidth".to_owned());
         assumptions.push("replica staleness is checked against the same key’s committed primary sequence at read service completion; freshness barriers capture only that key’s sequence; same-time updates and reads follow scheduler insertion order".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| !workload.backpressure.is_empty())
+    {
+        assumptions.push("stop-and-wait admission retains the sending worker through physical forward transmission until the next component accepts into a worker or queue; full-queue arrivals wait outside the bounded local queue; acceptance feedback is instantaneous, not physical ACK traffic".to_owned());
+        assumptions.push("admission waiting counts against the original queue timeout and workflow deadline; configured outages still reject new arrivals, while already blocked transfers resume at recovery; bounded senders can propagate blocking upstream and cyclic mixes can remain blocked at the observation cutoff".to_owned());
     }
     if run
         .workloads

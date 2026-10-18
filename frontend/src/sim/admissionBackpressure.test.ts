@@ -1,0 +1,22 @@
+import { expect,it } from 'vitest';
+import native from './fixtures/admission-backpressure.json';
+import { buildFrame,buildFrameIndex,journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import type { SimulationReport } from './types';
+import validateTraceEvent from '../graph/generated/traceEvent';
+it('separates admission backpressure from local queue occupancy and processing', () => {
+  const report=native.result as unknown as SimulationReport;
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  const index=buildFrameIndex(report);
+  const blocked=report.trace.find(event => event.kind==='admission_wait')!;
+  expect(blocked.time_ms).toBe(7);
+  const frame=buildFrame(index,8);
+  expect(frame.inSystem).toBe(3);
+  expect(frame.stations.find(station => station.id==='primary')!.queueDepth).toBe(1);
+  expect(frame.stations.find(station => station.id==='api')!.busyServers).toBe(1);
+  expect(frame.particles.some(particle => particle.request===blocked.request && particle.stage==='admission_wait')).toBe(true);
+  const steps=flowSteps(journeyOf(index,blocked.request)!);
+  expect(steps.find(step => step.kind==='admission')).toMatchObject({ timeMs:7,measuredMs:4 });
+  expect(steps.find(step => step.kind==='wait')).toMatchObject({ timeMs:11,measuredMs:10 });
+  expect(buildFrame(index,31).inSystem).toBe(0);
+});

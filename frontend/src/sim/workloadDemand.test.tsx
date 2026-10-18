@@ -42,3 +42,13 @@ it('selects acknowledgement copies from active replica declarations and clears t
   fireEvent.change(screen.getByLabelText('Operation for Write'),{ target:{ value:'read' } });
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[1].write_ack_copies).toBeUndefined();
 });
+
+it('enables admission backpressure for one workload without changing peer demand', () => {
+  const typedGraph={ ...graph,nodes:graph.nodes.map(node => ({ ...node,kind:node.id==='api' ? 'service' : 'database',configuration:{} })) } as Graph;
+  render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getByLabelText('Wait for db admission for Read'));
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].backpressure).toEqual(['db']);
+  expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+  expect(next.workloads[0].arrival_interval_ms).toBe(20);
+});

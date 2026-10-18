@@ -202,7 +202,7 @@ function InsideList({
                 {particle.request}
               </button>
             </th>
-            <td>{particle.stage === "awaiting_ack" ? "waiting for visible copies" : particle.stage}</td>
+            <td>{particle.stage === "admission_wait" ? "waiting outside queue; sender blocked" : particle.stage === "awaiting_ack" ? "waiting for visible copies" : particle.stage}</td>
             <td>{particle.onEdge ? `→ ${particle.toStationId ?? ""}` : particle.stationId}</td>
             <td className="ui-tabular">
               {particle.onEdge && particle.untilMs !== null
@@ -337,6 +337,7 @@ export function StationDrilldown() {
       ) : null}
 
       <details className="drill__queue"><summary>Queue behaviour</summary>
+        {metrics?.admission_waiting != null ? <p>{metrics.admission_waiting} arrived transfers waiting outside the local queue at the observation boundary. These retain sender workers and are separate from the waiting-queue limit.</p> : null}
         {queueExplanation(report, selectedStation).map(fact => <p key={fact}>{fact}</p>)}
       </details>
 

@@ -4,7 +4,7 @@ export interface FlowStep {
   request: number;
   stationId: string;
   toStationId: string | null;
-  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff';
+  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff' | 'admission';
   measuredMs: number | null;
   timeMs: number;
   durationMs: number;
@@ -16,7 +16,9 @@ export function flowSteps(journey: RequestJourney): FlowStep[] {
   const steps: FlowStep[] = [];
   for (const [i, visit] of journey.visits.entries()) {
     const base = { request:visit.request,stationId: visit.stationId, toStationId: null };
-    if ((visit.waitedMs ?? 0) > 0) steps.push({ ...base, kind: 'wait', measuredMs: visit.waitedMs!, timeMs: visit.arrivalMs, durationMs: 1300 });
+    if (visit.admissionPhase) steps.push({ ...base,kind:'admission',measuredMs:visit.admissionPhase.endMs===null ? null : visit.admissionPhase.endMs-visit.admissionPhase.startMs,timeMs:visit.admissionPhase.startMs,durationMs:1300 });
+    const admittedWait=visit.waitedMs==null ? null : visit.waitedMs-(visit.admissionPhase?.endMs!=null ? visit.admissionPhase.endMs-visit.admissionPhase.startMs : 0);
+    if ((admittedWait ?? 0)>0) steps.push({ ...base,kind:'wait',measuredMs:admittedWait,timeMs:visit.admissionPhase?.endMs ?? visit.arrivalMs,durationMs:1300 });
     if ((!visit.rejected && !visit.attemptFailed) || visit.serviceStartMs !== null) steps.push({ ...base, kind: visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
     if (visit.asyncAcceptedMs != null) steps.push({ ...base,kind:'handoff',measuredMs:0,timeMs:visit.asyncAcceptedMs,durationMs:1100 });
     if (visit.writeAckPhase) steps.push({ ...base,kind:'ack',measuredMs:visit.writeAckPhase.endMs === null ? null : visit.writeAckPhase.endMs-visit.writeAckPhase.startMs,timeMs:visit.writeAckPhase.startMs,durationMs:1300 });

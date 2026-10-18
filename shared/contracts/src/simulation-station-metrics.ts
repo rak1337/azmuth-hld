@@ -39,6 +39,10 @@ export type LatencyStats =
  */
 export interface StationMetrics {
   /**
+   * Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
+   */
+  admission_waiting?: number | null;
+  /**
    * Requests that arrived at this station.
    */
   arrivals: number;

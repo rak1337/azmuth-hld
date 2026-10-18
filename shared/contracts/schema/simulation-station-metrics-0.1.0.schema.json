@@ -110,6 +110,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Per-station metrics. Every value derives from events the engine processed.",
   "properties": {
+    "admission_waiting": {
+      "description": "Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
     "arrivals": {
       "description": "Requests that arrived at this station.",
       "format": "uint64",

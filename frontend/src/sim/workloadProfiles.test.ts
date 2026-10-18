@@ -186,3 +186,8 @@ it('preserves logical read quorum in saved patterns', () => {
   const saved=saveWorkloadProfile('quorum-save',{ id:'ReadQuorum',path:['api','replica'],read_quorum_copies:3,arrival_interval_ms:10,duration_ms:100 });
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.read_quorum_copies).toBe(3);
 });
+
+it('preserves explicit admission backpressure in saved patterns', () => {
+  const saved=saveWorkloadProfile('admission-save',{ id:'Admission',path:['api','db'],backpressure:['db'],arrival_interval_ms:3,duration_ms:9 });
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.backpressure).toEqual(['db']);
+});

@@ -29,6 +29,10 @@ export interface Workload {
    */
   async_handoff?: string | null;
   /**
+   * Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
+   */
+  backpressure?: string[];
+  /**
    * Explicit CDN cache lookups along this workload path.
    */
   cache_rules?: CacheRule[];

@@ -150,6 +150,8 @@ impl TraceEvent {
 pub enum TraceKind {
     /// Queue acceptance acknowledged the producer; the background lifecycle continues.
     AsyncHandoff,
+    /// Arrived transfer waiting outside a full destination queue; sender retains its worker.
+    AdmissionWait,
     /// Local commit is complete; the journey is waiting for its declared visible-copy threshold.
     WriteAckWait,
     /// The committed write has reached its declared visible-copy threshold.
@@ -181,6 +183,7 @@ impl TraceKind {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AsyncHandoff => "async_handoff",
+            Self::AdmissionWait => "admission_wait",
             Self::WriteAckWait => "write_ack_wait",
             Self::WriteAck => "write_ack",
             Self::Retry => "retry",
@@ -373,6 +376,9 @@ pub struct StationMetrics {
     pub servers: u32,
     /// Whether the station is a pass-through and therefore has no capacity.
     pub pass_through: bool,
+    /// Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub admission_waiting: Option<u64>,
     /// Requests that arrived at this station.
     pub arrivals: u64,
     /// Requests that completed service here.
@@ -735,6 +741,8 @@ pub struct NetworkEngine {
     waiting: Vec<VecDeque<u64>>,
     state: Vec<RequestState>,
     held_callers: BTreeMap<u64, Vec<(usize, usize, u64)>>,
+    admission_holds: BTreeSet<u64>,
+    blocked_admissions: BTreeMap<usize, VecDeque<u64>>,
     outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
     link_free_at: BTreeMap<(usize, usize), u64>,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
@@ -904,6 +912,8 @@ impl NetworkEngine {
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
             held_callers: BTreeMap::new(),
+            admission_holds: BTreeSet::new(),
+            blocked_admissions: BTreeMap::new(),
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
@@ -1389,6 +1399,19 @@ impl NetworkEngine {
             }
             Scheduled::Deadline { root } => self.expire_journey(root),
             Scheduled::QueueTimeout { station, request } => {
+                if let Some(blocked) = self.blocked_admissions.get_mut(&station) {
+                    if let Some(position) = blocked.iter().position(|&id| id == request) {
+                        blocked.remove(position);
+                        self.reject_request(
+                            station,
+                            request,
+                            self.bucket_of(self.now.millis()),
+                            RejectionReason::QueueTimeout,
+                        );
+                        self.dispatch(station);
+                        return;
+                    }
+                }
                 if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
                     self.account_queue(station);
                     self.waiting[station].remove(position);
@@ -1475,6 +1498,9 @@ impl NetworkEngine {
         if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
             self.account_queue(station);
             self.waiting[station].remove(position);
+        }
+        if let Some(blocked) = self.blocked_admissions.get_mut(&station) {
+            blocked.retain(|&id| id != request);
         }
         if let Some((owner, server)) = self.state[request as usize].reservation.take() {
             if let Some(start) = self.busy_since[owner][server].take() {
@@ -1581,6 +1607,7 @@ impl NetworkEngine {
 
         // An `external` station is a pass-through demand source: no queue, no server, no service time.
         if self.model.stations[station].is_pass_through() {
+            self.release_admission(request);
             self.pass_through_cross(station, request);
             return;
         }
@@ -1589,6 +1616,7 @@ impl NetworkEngine {
         self.dispatch(station);
         if let Some(server) = self.free_server_for(station, request) {
             self.reserve_start(station, request, server);
+            self.release_admission(request);
             return;
         }
 
@@ -1596,6 +1624,31 @@ impl NetworkEngine {
             Some(capacity) => (self.waiting[station].len() as u32) >= capacity,
             None => false,
         };
+        if full
+            && self.state[request as usize].workload.is_some_and(|index| {
+                let workload = &self.model.run.workloads[index];
+                workload
+                    .path
+                    .get(self.state[request as usize].hops as usize)
+                    .is_some_and(|target| workload.backpressure.contains(target))
+            })
+        {
+            self.blocked_admissions
+                .entry(station)
+                .or_default()
+                .push_back(request);
+            if let Some(timeout) = state
+                .and_then(|state| state.workload)
+                .and_then(|index| self.model.run.workloads[index].queue_timeout_ms)
+            {
+                self.schedule(
+                    self.now.millis().saturating_add(timeout),
+                    Scheduled::QueueTimeout { station, request },
+                );
+            }
+            self.emit(station, request, TraceKind::AdmissionWait, None, None);
+            return;
+        }
         if full {
             self.reject_request(station, request, index, RejectionReason::QueueFull);
             return;
@@ -1612,6 +1665,7 @@ impl NetworkEngine {
             );
         }
         self.emit(station, request, TraceKind::Enqueue, None, None);
+        self.release_admission(request);
         self.dispatch(station);
     }
 
@@ -1791,6 +1845,18 @@ impl NetworkEngine {
                 .is_some_and(|node| workload.synchronous_callers.contains(node))
                 && (self.state[request as usize].hops as usize + 1) < workload.path.len()
         });
+        let admission_hold = !hold
+            && self.state[request as usize].workload.is_some_and(|index| {
+                let workload = &self.model.run.workloads[index];
+                workload
+                    .path
+                    .get(self.state[request as usize].hops as usize + 1)
+                    .is_some_and(|target| workload.backpressure.contains(target))
+            });
+        if admission_hold {
+            self.admission_holds.insert(request);
+        }
+        let hold = hold || admission_hold;
         let started = if hold {
             let root = self.state[request as usize].root;
             self.held_callers
@@ -1995,12 +2061,32 @@ impl NetworkEngine {
     }
 
     fn release_caller_slot(&mut self, station: usize, server: usize, request: u64) {
+        self.admission_holds.remove(&request);
         if let Some(start) = self.busy_since[station][server].take() {
             self.account_busy(station, start.millis(), self.now.millis());
             self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
         }
         self.servers_free_at[station][server] = self.now;
         self.emit(station, request, TraceKind::CallerRelease, None, None);
+    }
+
+    fn release_admission(&mut self, request: u64) {
+        let root = self.state[request as usize].root;
+        let Some(held) = self.held_callers.get_mut(&root) else {
+            return;
+        };
+        let Some(position) = held
+            .iter()
+            .position(|(_, _, parent)| self.admission_holds.contains(parent))
+        else {
+            return;
+        };
+        let (station, server, parent) = held.remove(position);
+        if held.is_empty() {
+            self.held_callers.remove(&root);
+        }
+        self.release_caller_slot(station, server, parent);
+        self.dispatch(station);
     }
 
     fn resume_caller(&mut self, root: u64, station: usize) -> Option<usize> {
@@ -2540,11 +2626,50 @@ impl NetworkEngine {
                         .map(|server| (position, request, server))
                 });
             let Some((position, request, server)) = next else {
-                return;
+                break;
             };
             self.account_queue(station);
             self.waiting[station].remove(position);
             self.reserve_start(station, request, server);
+        }
+        loop {
+            let Some(request) = self
+                .blocked_admissions
+                .get(&station)
+                .and_then(|blocked| blocked.front())
+                .copied()
+            else {
+                break;
+            };
+            if self.state[self.state[request as usize].root as usize].terminal {
+                self.blocked_admissions
+                    .get_mut(&station)
+                    .unwrap()
+                    .pop_front();
+                continue;
+            }
+            let server = self.free_server_for(station, request);
+            if server.is_none()
+                && self
+                    .model
+                    .run
+                    .queue_capacity
+                    .is_some_and(|limit| self.waiting[station].len() as u32 >= limit)
+            {
+                break;
+            }
+            self.blocked_admissions
+                .get_mut(&station)
+                .unwrap()
+                .pop_front();
+            if let Some(server) = server {
+                self.reserve_start(station, request, server);
+            } else {
+                self.account_queue(station);
+                self.waiting[station].push_back(request);
+                self.emit(station, request, TraceKind::Enqueue, None, None);
+            }
+            self.release_admission(request);
         }
     }
 
@@ -2578,6 +2703,17 @@ impl NetworkEngine {
                 kind: station.kind,
                 servers: station.servers,
                 pass_through: station.is_pass_through(),
+                admission_waiting: self
+                    .model
+                    .run
+                    .workloads
+                    .iter()
+                    .any(|workload| !workload.backpressure.is_empty())
+                    .then(|| {
+                        self.blocked_admissions
+                            .get(&index)
+                            .map_or(0, |blocked| blocked.len() as u64)
+                    }),
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],
                 rejected: self.rejections[index],
