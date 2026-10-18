@@ -41,7 +41,7 @@
           "type": "integer"
         },
         "fills": {
-          "description": "Successful downstream journeys that installed or refreshed a key.",
+          "description": "Successful downstream read-miss journeys that installed or refreshed a key.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -78,6 +78,17 @@
             "integer",
             "null"
           ]
+        },
+        "write_through": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WriteThroughMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Logical write-through population when configured, independent of read-miss accounting."
         },
         "writes": {
           "description": "Participating write lookups, including writes to a key not currently cached.",
@@ -211,6 +222,42 @@
         "queue_full",
         "queue_timeout",
         "unavailable"
+      ],
+      "type": "object"
+    },
+    "WriteThroughMetrics": {
+      "description": "Logical write-through cache population, separate from terminal write outcomes and read misses.",
+      "properties": {
+        "abandoned": {
+          "description": "Cache fills abandoned by failed or hop-limited write journeys.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded": {
+          "description": "Successful writes whose cache fill was superseded or unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "filled": {
+          "description": "Successful write journeys that populated or refreshed a key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Write journeys whose fill awaits successful downstream completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "filled",
+        "pending",
+        "discarded",
+        "abandoned"
       ],
       "type": "object"
     }

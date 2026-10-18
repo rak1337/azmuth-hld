@@ -1,6 +1,13 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
+ * How participating writes affect a logical content cache.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "CacheWritePolicy".
+ */
+export type CacheWritePolicy = "invalidate" | "write_through";
+/**
  * Read freshness requirement within a declared replication group for the request’s logical key.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
@@ -164,6 +171,10 @@ export interface CacheRule {
    * Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.
    */
   ttl_ms?: number | null;
+  /**
+   * Participating-write policy; write-through requires content mode.
+   */
+  write_policy?: "invalidate" | "write_through";
 }
 /**
  * Consecutive-failure circuit guard at a caller/dependency boundary.

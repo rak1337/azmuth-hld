@@ -26,3 +26,13 @@ it('shares TTL with participating peers and adopts it when joining a saved patte
   expect(joinSharedCaches([a],b).cache_rules![0]!.ttl_ms).toBe(10);
   expect(updateSharedCaches(result,'a',pattern('a').cache_rules!)[1]!.cache_rules![0]!.ttl_ms).toBeUndefined();
 });
+
+it('shares write-through policy independently of request operations and clears it in assumed-hit mode', () => {
+  const a=pattern('read',true),b=pattern('write',true);b.operation='write';a.cache_rules![0]!.write_policy='write_through';
+  const next=updateSharedCaches([a,b],'read',a.cache_rules!);
+  expect(next[1]!.cache_rules![0]!.write_policy).toBe('write_through');
+  expect(next[1]!.operation).toBe('write');
+  expect(b.cache_rules![0]!.write_policy).toBeUndefined();
+  expect(joinSharedCaches([a],b).cache_rules![0]!.write_policy).toBe('write_through');
+  expect(updateSharedCaches(next,'read',pattern('read').cache_rules!)[1]!.cache_rules![0]!.write_policy).toBeUndefined();
+});

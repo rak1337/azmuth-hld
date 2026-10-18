@@ -232,3 +232,10 @@ it('round trips cache TTL and refuses expiration outside content mode', () => {
   for (const ttl of [0,-1,86400001,1.5]) expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,ttl_ms:ttl }] })).toThrow();
   expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:undefined }] })).toThrow();
 });
+
+it('round trips logical write-through and refuses it outside content mode', () => {
+  const workload={ id:'Write through',operation:'write' as const,path:['cdn','api'],partition_key:'A',arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0,write_policy:'write_through' as const }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules?.[0]?.write_policy).toBe('write_through');
+  expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:undefined }] })).toThrow();
+});

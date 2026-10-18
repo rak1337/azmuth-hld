@@ -166,7 +166,7 @@ export interface CacheMetrics {
    */
   expired?: number;
   /**
-   * Successful downstream journeys that installed or refreshed a key.
+   * Successful downstream read-miss journeys that installed or refreshed a key.
    */
   fills: number;
   /**
@@ -190,9 +190,37 @@ export interface CacheMetrics {
    */
   ttl_ms?: number | null;
   /**
+   * Logical write-through population when configured, independent of read-miss accounting.
+   */
+  write_through?: WriteThroughMetrics | null;
+  /**
    * Participating write lookups, including writes to a key not currently cached.
    */
   writes: number;
+}
+/**
+ * Logical write-through cache population, separate from terminal write outcomes and read misses.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "WriteThroughMetrics".
+ */
+export interface WriteThroughMetrics {
+  /**
+   * Cache fills abandoned by failed or hop-limited write journeys.
+   */
+  abandoned: number;
+  /**
+   * Successful writes whose cache fill was superseded or unavailable.
+   */
+  discarded: number;
+  /**
+   * Successful write journeys that populated or refreshed a key.
+   */
+  filled: number;
+  /**
+   * Write journeys whose fill awaits successful downstream completion.
+   */
+  pending: number;
 }
 /**
  * Component-visit rejection causes, independent of retained trace and terminal journey totals.

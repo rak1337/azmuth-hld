@@ -262,12 +262,31 @@
           ],
           "format": "uint64",
           "minimum": 0
+        },
+        "write_policy": {
+          "description": "Participating-write policy; write-through requires content mode.",
+          "$ref": "#/$defs/CacheWritePolicy"
         }
       },
       "additionalProperties": false,
       "required": [
         "node_id",
         "hit_permille"
+      ]
+    },
+    "CacheWritePolicy": {
+      "description": "How participating writes affect a logical content cache.",
+      "oneOf": [
+        {
+          "description": "Remove the key before forwarding; successful writes do not populate it.",
+          "type": "string",
+          "const": "invalidate"
+        },
+        {
+          "description": "Invalidate before forwarding, then populate only after successful downstream completion.",
+          "type": "string",
+          "const": "write_through"
+        }
       ]
     },
     "CircuitBreakerRule": {

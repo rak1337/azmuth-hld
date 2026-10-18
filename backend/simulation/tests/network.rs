@@ -1679,6 +1679,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             cache_rules: vec![CacheRule {
                 capacity_entries: None,
                 ttl_ms: None,
+                write_policy: Default::default(),
                 hit_return_to: None,
                 node_id: "cdn".into(),
                 hit_permille: probability,
@@ -2330,6 +2331,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         cache_rules: vec![CacheRule {
             capacity_entries: None,
             ttl_ms: None,
+            write_policy: Default::default(),
             node_id: "cache".into(),
             hit_permille: 1000,
             hit_return_to: Some("response".into()),
@@ -5854,5 +5856,156 @@ fn cache_ttl_controls_origin_load_and_expires_at_an_idle_observation_boundary() 
         probability.run.workloads[0].cache_rules[0].capacity_entries = None;
         probability.run.workloads[0].cache_rules[0].ttl_ms = Some(10);
         assert!(NetworkEngine::new(probability).is_err());
+    }
+}
+
+#[test]
+fn logical_write_through_keeps_read_and_write_fills_separate_and_suppresses_old_generations() {
+    let mut document = graph(
+        vec![
+            node("cdn", NodeKind::Cdn, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+        ],
+        vec![edge("cdn", Relationship::ServesFrom, "api")],
+    );
+    document.schema_version = "0.3.0".into();
+    for (
+        mode,
+        operations,
+        read_hits,
+        read_misses,
+        entries,
+        filled,
+        pending,
+        discarded,
+        abandoned,
+    ) in [
+        (
+            "warm",
+            vec!["read", "read", "write", "read"],
+            2,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+        ),
+        ("concurrent", vec!["write", "write"], 0, 0, 1, 1, 0, 1, 0),
+        ("read_write", vec!["read", "write"], 0, 1, 1, 1, 0, 0, 0),
+        ("failed", vec!["write"], 0, 0, 0, 0, 0, 0, 1),
+        ("pending", vec!["write"], 0, 0, 0, 0, 1, 0, 0),
+        ("unavailable", vec!["write"], 0, 0, 0, 0, 0, 1, 0),
+        ("ttl", vec!["write"], 0, 0, 0, 1, 0, 0, 0),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = if mode == "pending" { 2 } else { 30 };
+        inputs.service_ms = vec![
+            (NodeKind::Cdn, if mode == "warm" { 1 } else { 0 }),
+            (
+                NodeKind::Service,
+                if mode == "warm" || mode == "ttl" {
+                    0
+                } else {
+                    5
+                },
+            ),
+        ];
+        inputs.workloads=operations.iter().enumerate().map(|(index,operation)| serde_json::from_value(serde_json::json!({"id":format!("{operation}-{index}"),"operation":operation,"partition_key":"page-A","path":["cdn","api"],"arrival_interval_ms":100,"duration_ms":1,"deadline_ms":if mode=="failed" {Some(2)}else{None},"outages":if mode=="unavailable" {serde_json::json!([{"node_id":"cdn","start_ms":1,"end_ms":10}])}else{serde_json::json!([])},"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":2,"write_policy":"write_through","ttl_ms":if mode=="ttl" {Some(5)}else{None}}]})).unwrap()).collect();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let cache = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "cdn")
+            .unwrap()
+            .cache
+            .as_ref()
+            .unwrap();
+        let writes = cache.write_through.as_ref().unwrap();
+        assert_eq!(
+            (cache.hits, cache.misses, cache.entries),
+            (read_hits, read_misses, entries),
+            "{mode}"
+        );
+        assert_eq!(
+            (
+                writes.filled,
+                writes.pending,
+                writes.discarded,
+                writes.abandoned
+            ),
+            (filled, pending, discarded, abandoned),
+            "{mode}"
+        );
+        assert_eq!(
+            cache.writes,
+            writes.filled + writes.pending + writes.discarded + writes.abandoned,
+            "{mode}"
+        );
+        assert_eq!(
+            cache.misses,
+            cache.fills + cache.pending_fills + cache.discarded_fills + cache.abandoned_fills,
+            "{mode}"
+        );
+        assert_eq!(report.network.ingress_arrivals, operations.len() as u64);
+        assert!(report.network.conservation_holds());
+        if mode == "warm" {
+            assert_eq!(cache.invalidations, 1);
+            assert_eq!(cache.fills, 1);
+            assert_eq!(
+                report
+                    .stations
+                    .iter()
+                    .find(|station| station.station_id == "api")
+                    .unwrap()
+                    .arrivals,
+                2
+            );
+        }
+        if mode == "read_write" {
+            assert_eq!(cache.discarded_fills, 1);
+            assert_eq!(cache.fills, 0);
+        }
+        if mode == "ttl" {
+            assert_eq!(cache.expired, 1);
+        }
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        assert_eq!(
+            NetworkEngine::new(clipped).unwrap().run().stations,
+            report.stations
+        );
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        while stepping.step().is_some() {
+            if stepping.report().stations.iter().any(|station| {
+                station
+                    .cache
+                    .as_ref()
+                    .and_then(|cache| cache.write_through.as_ref())
+                    .is_some_and(|write| write.pending > 0)
+            }) {
+                break;
+            }
+        }
+        assert_eq!(stepping.snapshot().restore().run(), report);
+        let mut invalid = model.clone();
+        invalid.run.workloads[0].cache_rules[0].capacity_entries = None;
+        invalid.run.workloads[0].partition_key = None;
+        assert!(
+            NetworkEngine::new(invalid)
+                .unwrap_err()
+                .contains("write-through")
+        );
+        if model.run.workloads.len() > 1 {
+            let mut conflict = model;
+            conflict.run.workloads[1].cache_rules[0].write_policy =
+                azmuth_hld_simulation::CacheWritePolicy::Invalidate;
+            assert!(
+                NetworkEngine::new(conflict)
+                    .unwrap_err()
+                    .contains("write policy")
+            );
+        }
     }
 }

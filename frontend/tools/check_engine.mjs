@@ -22,8 +22,11 @@ const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.node
 const guardedReadGraph={ ...graph,nodes:['writer','api','primary','main','fast','outsider'].map(id => ({ id,kind:['writer','api'].includes(id) ? 'service' : 'database',label:id,configuration:{} })),edges:[['writer','writes_to','primary'],['api','reads_from','main'],['api','reads_from','fast'],['api','reads_from','primary'],['api','reads_from','outsider'],['primary','replicates_to','main'],['primary','replicates_to','fast']].map(([source,relationship,target],index) => ({ id:`guard-${index}`,source,relationship,target })) };
 const hopLimitedGraph={ ...graph,nodes:['a','b'].map(id => ({ id,kind:'service',label:id,configuration:{} })),edges:[{ id:'cycle-ab',source:'a',target:'b',relationship:'calls' },{ id:'cycle-ba',source:'b',target:'a',relationship:'calls' }] };
 const contentCacheGraph={ ...graph,schema_version:"0.3.0",nodes:graph.nodes.map(node => node.id==="cdn" ? { ...node,kind:"cdn" } : node) };
+const contentCacheOnlyGraph={ ...contentCacheGraph,nodes:contentCacheGraph.nodes.filter(node => ["cdn","api"].includes(node.id)),edges:contentCacheGraph.edges.filter(edge => edge.source==="cdn" && edge.target==="api") };
+const writeThroughFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-through.json","utf8"));
 const cacheTtlFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-ttl.json","utf8"));
 const requests = [
+  ["simulate",{ graph:contentCacheOnlyGraph,run:writeThroughFixture.result.model.run }],
   ["simulate",{ graph:contentCacheGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-warm.json","utf8")).result.model.run }],
   ["simulate",{ graph:contentCacheGraph,run:{ ...cacheTtlFixture.result.model.run,workloads:cacheTtlFixture.result.model.run.workloads.map(workload => ({ ...workload,id:"cached-ttl" })) } }],
   ["simulate",{ graph:hopLimitedGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/hop-limited.json","utf8")).result.model.run }],
@@ -174,6 +177,13 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
+  }
+  if (request.run?.id === "write-through") {
+    const cache=browser.result.stations.find(station => station.station_id==="cdn").cache;
+    assert.deepEqual([cache.hits,cache.misses,cache.fills,cache.writes,cache.write_through.filled],[2,1,1,1,1]);
+    assert.equal(cache.writes,cache.write_through.filled+cache.write_through.pending+cache.write_through.discarded+cache.write_through.abandoned);
+    assert.equal(cache.misses,cache.fills+cache.pending_fills+cache.discarded_fills+cache.abandoned_fills);
+    assert.equal(browser.result.stations.find(station => station.station_id==="api").arrivals,2,"successful write warming avoids an extra origin read");
   }
   if (["cached-ttl","cached-ttl-no-db"].includes(request.run?.workloads?.[0]?.id)) {
     const cache=browser.result.stations.find(station => station.station_id==="cdn").cache;

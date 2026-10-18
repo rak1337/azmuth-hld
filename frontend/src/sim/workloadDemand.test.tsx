@@ -115,6 +115,10 @@ it('switches participating patterns to shared contents and edits their physical 
   expect(screen.queryByLabelText('Cache hit rate for CDN in Read')).toBeNull();
   fireEvent.change(screen.getByLabelText('Cache capacity for CDN in Read'),{ target:{ value:'2' } });
   expect(state.setSettings.mock.calls.at(-1)![0].workloads.every((item:{ cache_rules:{ capacity_entries:number }[] }) => item.cache_rules[0]!.capacity_entries===2)).toBe(true);
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  cleanup();render(<WorkloadProfiles graph={drawing} />);
+  fireEvent.change(screen.getByLabelText('Cache write policy for CDN in Read'),{ target:{ value:'write_through' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads.every((item:{ cache_rules:{ write_policy:string }[] }) => item.cache_rules[0]!.write_policy==='write_through')).toBe(true);
 });
 
 it('exposes request keys for a content cache without a database and clears them when contents are disabled', () => {

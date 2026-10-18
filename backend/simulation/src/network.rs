@@ -780,6 +780,14 @@ impl NetworkSnapshot {
     }
 }
 
+#[derive(Debug, Clone)]
+struct PendingCacheFill {
+    station: usize,
+    key: Option<String>,
+    generation: u64,
+    write: bool,
+}
+
 type WriteAckWaiters = BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64)>>;
 
 /// The multi-station discrete-event engine.
@@ -818,7 +826,7 @@ pub struct NetworkEngine {
     completions: Vec<u64>,
     hop_limited_visits: Vec<u64>,
     cache_contents: BTreeMap<usize, crate::cache::Contents>,
-    pending_cache_fills: BTreeMap<u64, Vec<(usize, Option<String>, u64)>>,
+    pending_cache_fills: BTreeMap<u64, Vec<PendingCacheFill>>,
     rejections: Vec<u64>,
     station_rejection_counts: Vec<RejectionCounts>,
     station_retries_scheduled: Vec<u64>,
@@ -989,7 +997,11 @@ impl NetworkEngine {
                     rule.capacity_entries.map(|capacity| {
                         (
                             model.index_of(&rule.node_id).unwrap(),
-                            crate::cache::Contents::new(capacity, rule.ttl_ms),
+                            crate::cache::Contents::new(
+                                capacity,
+                                rule.ttl_ms,
+                                rule.write_policy == crate::model::CacheWritePolicy::WriteThrough,
+                            ),
                         )
                     })
                 })
@@ -1931,8 +1943,13 @@ impl NetworkEngine {
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
-        for (cache, _, _) in self.pending_cache_fills.remove(&root).unwrap_or_default() {
-            self.cache_contents.get_mut(&cache).unwrap().abandon();
+        for fill in self.pending_cache_fills.remove(&root).unwrap_or_default() {
+            let cache = self.cache_contents.get_mut(&fill.station).unwrap();
+            if fill.write {
+                cache.abandon_write();
+            } else {
+                cache.abandon();
+            }
         }
         self.rejected += 1;
         if let Some(index) = workload {
@@ -2086,21 +2103,28 @@ impl NetworkEngine {
             let hit = if rule.capacity_entries.is_some() {
                 let key = self.storage_key(request);
                 let cache = self.cache_contents.get_mut(&station).unwrap();
-                if write {
+                let hit = if write {
                     cache.invalidate(&key, self.now.millis());
                     false
                 } else {
-                    let hit = cache.lookup(&key, self.now.millis());
-                    if !hit {
-                        let generation = cache.generation(&key);
-                        let root = self.state[request as usize].root;
-                        self.pending_cache_fills
-                            .entry(root)
-                            .or_default()
-                            .push((station, key, generation));
-                    }
-                    hit
+                    cache.lookup(&key, self.now.millis())
+                };
+                if !hit
+                    && (!write || rule.write_policy == crate::model::CacheWritePolicy::WriteThrough)
+                {
+                    let generation = cache.generation(&key);
+                    let root = self.state[request as usize].root;
+                    self.pending_cache_fills
+                        .entry(root)
+                        .or_default()
+                        .push(PendingCacheFill {
+                            station,
+                            key,
+                            generation,
+                            write,
+                        });
                 }
+                hit
             } else {
                 !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille)
             };
@@ -2450,19 +2474,19 @@ impl NetworkEngine {
         }
         self.state[root as usize].terminal = true;
         let fills = self.pending_cache_fills.remove(&root).unwrap_or_default();
-        if self.state[request as usize].end_on_arrival {
-            for (cache, _, _) in fills {
-                self.cache_contents.get_mut(&cache).unwrap().abandon();
-            }
-        } else {
-            for (cache, key, generation) in fills {
-                let available = !self.unavailable(cache);
-                self.cache_contents.get_mut(&cache).unwrap().fill(
-                    key,
-                    generation,
-                    available,
-                    self.now.millis(),
-                );
+        for fill in fills {
+            let available = !self.unavailable(fill.station);
+            let cache = self.cache_contents.get_mut(&fill.station).unwrap();
+            if self.state[request as usize].end_on_arrival {
+                if fill.write {
+                    cache.abandon_write();
+                } else {
+                    cache.abandon();
+                }
+            } else if fill.write {
+                cache.fill_write(fill.key, fill.generation, available, self.now.millis());
+            } else {
+                cache.fill(fill.key, fill.generation, available, self.now.millis());
             }
         }
         self.completed = self.completed.saturating_add(1);
@@ -2994,8 +3018,13 @@ impl NetworkEngine {
             .min(self.model.run.max_sim_time_ms)
             .div_ceil(self.model.run.bucket_ms);
         let mut pending_cache_counts = vec![0u64; self.model.stations.len()];
-        for (cache, _, _) in self.pending_cache_fills.values().flatten() {
-            pending_cache_counts[*cache] += 1;
+        let mut pending_cache_writes = vec![0u64; self.model.stations.len()];
+        for fill in self.pending_cache_fills.values().flatten() {
+            if fill.write {
+                pending_cache_writes[fill.station] += 1;
+            } else {
+                pending_cache_counts[fill.station] += 1;
+            }
         }
         let mut stations = Vec::with_capacity(self.model.stations.len());
         let mut series = Vec::with_capacity(self.model.stations.len());
@@ -3030,10 +3059,13 @@ impl NetworkEngine {
                             .get(&index)
                             .map_or(0, |blocked| blocked.len() as u64)
                     }),
-                cache: self
-                    .cache_contents
-                    .get(&index)
-                    .map(|cache| cache.report(pending_cache_counts[index], covered_ms)),
+                cache: self.cache_contents.get(&index).map(|cache| {
+                    cache.report(
+                        pending_cache_counts[index],
+                        pending_cache_writes[index],
+                        covered_ms,
+                    )
+                }),
                 hop_limited: self.hop_limited_visits[index],
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],

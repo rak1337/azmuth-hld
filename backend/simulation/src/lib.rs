@@ -21,7 +21,7 @@
 //! intervals, durable persistence and any cost model. Logical contents and bounded retries are explicit opt-in workload assumptions.
 
 mod cache;
-pub use cache::CacheMetrics;
+pub use cache::{CacheMetrics, WriteThroughMetrics};
 pub mod circuit;
 pub use circuit::{CircuitMetrics, CircuitPhase};
 mod capacity;
@@ -46,11 +46,11 @@ pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
-    CacheRule, CircuitBreakerRule, ConsumerRedeliveryPolicy, DEFAULT_SERVICE_MS, DependencyOutage,
-    FailoverRule, LinkDelay, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS,
-    ModelError, NOT_MODELLED, Network, ReadConsistency, ReplicationRule, RequestOperation,
-    RetryPolicy, Route, RunInputs, Station, StationRole, TrafficWindow, Workload, from_graph,
-    validate_run,
+    CacheRule, CacheWritePolicy, CircuitBreakerRule, ConsumerRedeliveryPolicy, DEFAULT_SERVICE_MS,
+    DependencyOutage, FailoverRule, LinkDelay, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION,
+    MAX_STATIONS, ModelError, NOT_MODELLED, Network, ReadConsistency, ReplicationRule,
+    RequestOperation, RetryPolicy, Route, RunInputs, Station, StationRole, TrafficWindow, Workload,
+    from_graph, validate_run,
 };
 pub use network::{
     AsyncHandoffMetrics, Bucket, CacheOutcome, ConsumerAckMetrics, KeyVisibility, LinkMetrics,

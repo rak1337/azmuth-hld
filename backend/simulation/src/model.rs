@@ -382,10 +382,31 @@ impl LinkDelay {
     }
 }
 
+/// How participating writes affect a logical content cache.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum CacheWritePolicy {
+    /// Remove the key before forwarding; successful writes do not populate it.
+    #[default]
+    Invalidate,
+    /// Invalidate before forwarding, then populate only after successful downstream completion.
+    WriteThrough,
+}
+impl CacheWritePolicy {
+    fn is_invalidate(&self) -> bool {
+        *self == Self::Invalidate
+    }
+}
+
 /// Declared cache policy: assumed hit probability or bounded logical read-through contents.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CacheRule {
+    /// Participating-write policy; write-through requires content mode.
+    #[serde(default, skip_serializing_if = "CacheWritePolicy::is_invalidate")]
+    pub write_policy: CacheWritePolicy,
     /// Optional initially empty read-through LRU contents; zero assumed hit probability is required.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity_entries: Option<u32>,
@@ -1134,6 +1155,11 @@ impl Network {
                     .position(|id| id == &rule.node_id)
                     .ok_or("cache lookup is outside the workload path")?;
                 let station = self.index_of(&rule.node_id).ok_or("unknown cache node")?;
+                if rule.write_policy == CacheWritePolicy::WriteThrough
+                    && rule.capacity_entries.is_none()
+                {
+                    return Err("write-through requires content-cache mode".into());
+                }
                 if rule.ttl_ms.is_some_and(|ttl| {
                     ttl == 0 || ttl > 86400000 || rule.capacity_entries.is_none()
                 }) {
@@ -1185,6 +1211,7 @@ impl Network {
                 let owner = (
                     rule.capacity_entries,
                     rule.ttl_ms,
+                    rule.write_policy,
                     workload.path[position + 1].clone(),
                 );
                 if let Some(previous) = cache_owners.insert(rule.node_id.clone(), owner.clone())
@@ -1192,7 +1219,7 @@ impl Network {
                     && previous != owner
                 {
                     return Err(
-                        "shared content-cache rules must agree on capacity, TTL and wired origin"
+                        "shared content-cache rules must agree on capacity, TTL, write policy and wired origin"
                             .into(),
                     );
                 }
@@ -1600,6 +1627,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             .any(|rule| rule.capacity_entries.is_some())
     }) {
         assumptions.push("declared content caches start empty, share bounded LRU key contents across participating workloads, and fill logically only after successful downstream journey completion; no fill packets or stored values are modelled".to_owned());
+        assumptions.push("optional logical write-through populates only after successful downstream write completion, retains the pre-origin invalidation and suppresses fills superseded by a later participating write; it models key presence, not stored values, durable write-back or an atomic cache/database transaction".to_owned());
         assumptions.push("optional cache TTL starts at each successful logical fill, expires at fill time plus TTL even during outages, and is not extended by hits; expiry is materialized at lookup and observation time without physical traffic".to_owned());
         assumptions.push("participating writes invalidate their key at cache processing completion before following the origin; intervening writes prevent older reads from filling, and fills during cache outages are discarded; failed, unfinished or hop-limited journeys do not fill; writes bypassing the cache do not invalidate it".to_owned());
     }
