@@ -113,7 +113,7 @@
       "minimum": 0
     },
     "required_replica_version": {
-      "description": "Primary version captured at this replica arrival, when a freshness barrier was requested.",
+      "description": "Group primary version captured at this read arrival, when a freshness barrier was requested.",
       "type": [
         "integer",
         "null"

@@ -5260,3 +5260,90 @@ fn consumer_redelivery_uses_the_existing_broker_wire_and_ignores_stale_acknowled
         }
     }
 }
+
+#[test]
+fn guarded_reads_preserve_the_replication_group_through_primary_and_replica_failover() {
+    let document = graph(
+        vec![
+            node("writer", NodeKind::Service, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("main", NodeKind::Database, Default::default()),
+            node("fast", NodeKind::Database, Default::default()),
+            node("outsider", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("writer", Relationship::WritesTo, "primary"),
+            edge("api", Relationship::ReadsFrom, "main"),
+            edge("api", Relationship::ReadsFrom, "fast"),
+            edge("api", Relationship::ReadsFrom, "primary"),
+            edge("api", Relationship::ReadsFrom, "outsider"),
+            edge("primary", Relationship::ReplicatesTo, "main"),
+            edge("primary", Relationship::ReplicatesTo, "fast"),
+        ],
+    );
+    for choice in ["fast", "primary", "direct"] {
+        for copies in [2, 3] {
+            let target = if choice == "direct" {
+                "primary"
+            } else {
+                "main"
+            };
+            let selected = if choice == "direct" {
+                "primary"
+            } else {
+                choice
+            };
+            let failover = if choice == "direct" {
+                serde_json::json!([])
+            } else {
+                serde_json::json!([{"primary":"main","backup":choice}])
+            };
+            let mut links = vec![serde_json::json!({"from":"api","to":target,"latency_ms":2})];
+            if selected != target {
+                links.push(serde_json::json!({"from":"api","to":selected,"latency_ms":2}));
+            }
+            let mut inputs = run_inputs();
+            inputs.duration_ms = 30;
+            inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 1)];
+            inputs.workloads=serde_json::from_value(serde_json::json!([
+                {"id":"write","path":["writer","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"main","lag_ms":10},{"primary":"primary","replica":"fast","lag_ms":5}],"outages":[{"node_id":"main","start_ms":0,"end_ms":15}]},
+                {"id":"read","path":["api",target],"operation":"read","partition_key":"A","read_consistency":"primary_at_arrival","read_quorum_copies":copies,"arrival_interval_ms":100,"duration_ms":1,"failover":failover,"link_delays":links}
+            ])).unwrap();
+            let model = from_graph(document.clone(), inputs).unwrap();
+            let report = NetworkEngine::new(model.clone()).unwrap().run();
+            let start = report
+                .trace
+                .iter()
+                .find(|event| {
+                    event.kind == TraceKind::ServiceStart
+                        && event.station_id == selected
+                        && event.workload_id.as_deref() == Some("read")
+                })
+                .unwrap();
+            assert_eq!(start.time_ms, if copies == 2 { 6 } else { 15 });
+            assert_eq!(start.required_replica_version, Some(1));
+            assert_eq!(start.required_read_copies, Some(copies));
+            assert_eq!(start.visible_read_copies, Some(copies));
+            assert_eq!(report.network.completed, 2);
+            assert!(report.network.conservation_holds());
+            if choice != "direct" {
+                let mut invalid = model.clone();
+                invalid.run.workloads[1].failover[0].backup = "outsider".into();
+                invalid.run.workloads[1].link_delays.clear();
+                assert!(
+                    NetworkEngine::new(invalid)
+                        .err()
+                        .unwrap()
+                        .contains("same declared primary-plus-replica group")
+                );
+            }
+            let mut capped = model;
+            capped.run.max_trace_events = 2;
+            assert_eq!(
+                NetworkEngine::new(capped).unwrap().run().workloads,
+                report.workloads
+            );
+        }
+    }
+}

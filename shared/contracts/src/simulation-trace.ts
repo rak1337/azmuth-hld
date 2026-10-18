@@ -127,7 +127,7 @@ export interface TraceEvent {
    */
   required_read_copies?: number | null;
   /**
-   * Primary version captured at this replica arrival, when a freshness barrier was requested.
+   * Group primary version captured at this read arrival, when a freshness barrier was requested.
    */
   required_replica_version?: number | null;
   /**

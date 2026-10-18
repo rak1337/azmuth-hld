@@ -8,10 +8,15 @@ export function workloadHops(workload:Wiring):{ from:string;to:string }[] {
   pairs.push(...(workload.cache_rules ?? []).flatMap(rule => rule.hit_return_to ? choices(rule.hit_return_to).map(to => ({ from:rule.node_id,to })) : []));
   return pairs.filter((pair,index,all) => all.findIndex(item => item.from===pair.from && item.to===pair.to)===index);
 }
-export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'operation'>,rule:FailoverRule):boolean {
+export function validFailover(graph:Graph,workload:Pick<Workload,'path' | 'operation' | 'read_consistency' | 'read_quorum_copies'>,rule:FailoverRule):boolean {
   const position=workload.path.indexOf(rule.primary);
   const primary=graph.nodes.find(node => node.id===rule.primary);
   const backup=graph.nodes.find(node => node.id===rule.backup);
+  if (workload.read_quorum_copies!=null || workload.read_consistency==='primary_at_arrival') {
+    const groups=(id:string) => new Set(graph.edges.filter(edge => edge.relationship==='replicates_to' && (edge.source===id || edge.target===id)).map(edge => edge.source===id ? id : edge.source));
+    const owners=groups(rule.primary),backups=groups(rule.backup);
+    if (owners.size && ![...owners].some(owner => backups.has(owner))) return false;
+  }
   return position>0 && workload.path.filter(id => id===rule.primary).length===1 && !workload.path.includes(rule.backup) && primary!=null && backup?.kind===primary.kind && ['service','worker','database'].includes(primary.kind) && !(primary.kind==='database' && workload.operation==='write') && hasFlowHop(graph,workload.path[position-1],rule.backup) && (position===workload.path.length-1 || hasFlowHop(graph,rule.backup,workload.path[position+1]));
 }
 export function withFailover(workload:Workload,failover:NonNullable<Workload['failover']>):Workload {
@@ -58,4 +63,9 @@ export function joinSharedBreakers(graph:Graph,active:readonly Workload[],incomi
 export function validAdmissionTarget(graph:Graph,workload:Pick<Workload,'path'>,target:string):boolean {
   const position=workload.path.indexOf(target);
   return position>0 && workload.path.filter(id => id===target).length===1 && graph.nodes.some(node => node.id===workload.path[position-1] && (node.kind==='service' || node.kind==='worker'));
+}
+
+/** Changing a read guarantee removes backups that would bypass its declared group. */
+export function withReadPolicy(graph:Graph,workload:Workload):Workload {
+  return withFailover(workload,(workload.failover ?? []).filter(rule => validFailover(graph,workload,rule)));
 }

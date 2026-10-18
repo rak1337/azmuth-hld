@@ -1,0 +1,23 @@
+import { expect,it } from 'vitest';
+import recorded from './fixtures/guarded-read-failover.json';
+import { buildFrame,buildFrameIndex,journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import type { SimulationReport } from './types';
+import validateTraceEvent from '../graph/generated/traceEvent';
+it('keeps primary fallback waiting for copies rather than implying worker contention', () => {
+  const report=recorded.result as unknown as SimulationReport;
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  const index=buildFrameIndex(report);
+  const root=report.trace.find(event => event.kind==='arrival' && event.workload_id==='guarded-read' && event.parent_request===null)!.request;
+  const station=buildFrame(index,3).stations.find(station => station.id==='primary')!;
+  expect(station.busyServers).toBe(0);
+  expect(station.queueDepth).toBe(1);
+  const journey=journeyOf(index,root)!;
+  expect(journey.totalMs).toBe(7);
+  expect(journey.matches).toBe(true);
+  expect(journey.visits.map(visit => visit.stationId)).toEqual(['api','primary']);
+  expect(flowSteps(journey).find(step => step.kind==='wait')).toMatchObject({ stationId:'primary',timeMs:2,measuredMs:4 });
+  const read=journey.visits.at(-1)!;
+  expect(index.visitEvents.get(read.request)).toMatchObject({ requiredReadCopies:2,visibleReadCopiesAtArrival:1,requiredReplicaVersion:1 });
+  expect(report.trace.some(event => event.kind==='route' && event.failover_from==='main' && event.route_to==='primary')).toBe(true);
+});

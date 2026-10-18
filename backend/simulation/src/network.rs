@@ -83,7 +83,7 @@ pub struct TraceEvent {
     /// False for a transit deadline: the emitting station had already completed its visit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub counts_as_station_rejection: Option<bool>,
-    /// Primary version captured at this replica arrival, when a freshness barrier was requested.
+    /// Group primary version captured at this read arrival, when a freshness barrier was requested.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_replica_version: Option<u64>,
     /// Available copies required by the logical read visibility barrier.
@@ -1689,11 +1689,7 @@ impl NetworkEngine {
                     == crate::ReadConsistency::PrimaryAtArrival
                     || self.model.run.workloads[index].read_quorum_copies.is_some())
         }) {
-            if let Some(&(primary, _)) = self
-                .replication
-                .keys()
-                .find(|(_, replica)| *replica == station)
-            {
+            if let Some(primary) = self.read_group(station) {
                 self.state[request as usize].freshness_target = Some(
                     *self
                         .keyed_versions
@@ -2750,7 +2746,12 @@ impl NetworkEngine {
             .workloads
             .iter()
             .filter(|workload| workload.read_quorum_copies.is_some())
-            .flat_map(|workload| workload.path.iter())
+            .flat_map(|workload| {
+                workload
+                    .path
+                    .iter()
+                    .chain(workload.failover.iter().map(|rule| &rule.backup))
+            })
             .filter_map(|id| self.model.index_of(id))
             .collect();
         for station in stations {
@@ -2758,17 +2759,30 @@ impl NetworkEngine {
         }
     }
 
+    fn read_group(&self, station: usize) -> Option<usize> {
+        self.replication
+            .keys()
+            .find(|(_, replica)| *replica == station)
+            .map(|(primary, _)| *primary)
+            .or_else(|| {
+                self.replication
+                    .keys()
+                    .any(|(primary, _)| *primary == station)
+                    .then_some(station)
+            })
+    }
+
     fn freshness_ready(&self, station: usize, request: u64) -> bool {
         let Some(target) = self.state[request as usize].freshness_target else {
             return true;
         };
         let key = self.storage_key(request);
-        if target
-            > *self
-                .keyed_replica_versions
-                .get(&(station, key.clone()))
-                .unwrap_or(&0)
-        {
+        let current = if self.read_group(station) == Some(station) {
+            self.keyed_versions.get(&(station, key))
+        } else {
+            self.keyed_replica_versions.get(&(station, key))
+        };
+        if target > *current.unwrap_or(&0) {
             return false;
         }
         self.read_copy_visibility(station, request)
@@ -2781,10 +2795,7 @@ impl NetworkEngine {
         let required = self.state[request as usize]
             .workload
             .and_then(|index| self.model.run.workloads[index].read_quorum_copies)?;
-        let &(primary, _) = self
-            .replication
-            .keys()
-            .find(|(_, replica)| *replica == station)?;
+        let primary = self.read_group(station)?;
         let mut visible = u32::from(
             !self.unavailable(primary)
                 && *self

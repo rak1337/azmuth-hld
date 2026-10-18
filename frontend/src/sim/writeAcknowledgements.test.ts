@@ -54,3 +54,10 @@ it('bounds read thresholds by every visited replica group without double-countin
   expect(readCopyCount([declarations],{ ...read,path:['api','replica'] })).toBe(3);
   expect(readCopyCount([declarations],{ ...read,path:['api'] })).toBe(0);
 });
+
+it('offers the same copy threshold at a primary or its same-group fallback', () => {
+  const read={ id:'read',path:['api','replica'],arrival_interval_ms:10,duration_ms:100 };
+  const declaration={ ...read,replication:[{ primary:'primary',replica:'replica',lag_ms:5 },{ primary:'primary',replica:'backup',lag_ms:10 }] };
+  expect(readCopyCount([declaration],{ ...read,path:['api','primary'] })).toBe(3);
+  expect(readCopyCount([declaration],{ ...read,failover:[{ primary:'replica',backup:'primary' }] })).toBe(3);
+});

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Graph, Workload } from '@azmuth-hld/contracts';
-import { validFailover, workloadHops, withOperation,updateSharedBreakers,joinSharedBreakers } from './workloadWiring';
+import { withReadPolicy, validFailover, workloadHops, withOperation,updateSharedBreakers,joinSharedBreakers } from './workloadWiring';
 import { saveWorkloadProfile, readProfiles, applyProfile } from './workloadProfileStorage';
 import { defaultRunSettings } from './runInputs';
 const graph={ nodes:['caller','primary','backup','response'].map(id => ({ id,kind:'service' })),edges:[['caller','primary'],['caller','backup'],['primary','response'],['backup','response']].map(([source,target]) => ({ source,target })) } as Graph;
@@ -35,4 +35,18 @@ it('synchronizes shared circuit boundaries without changing independent callers 
   expect(next[3]?.circuit_breakers).toBeUndefined();
   expect(guarded.circuit_breakers[0]?.failure_threshold).toBe(2);
   expect(joinSharedBreakers(extended,[next[0]!],same).circuit_breakers?.[0]?.failure_threshold).toBe(5);
+});
+
+it('keeps guarded database failover within its drawn replication group', () => {
+  const topology={ nodes:['caller','primary','replica','backup','other'].map(id => ({ id,kind:id==='caller' ? 'service' : 'database' })),edges:[...['primary','replica','backup','other'].map(target => ({ source:'caller',target,relationship:'reads_from' })),{ source:'primary',target:'replica',relationship:'replicates_to' },{ source:'primary',target:'backup',relationship:'replicates_to' }] } as Graph;
+  const read:Workload={ id:'read',path:['caller','replica'],arrival_interval_ms:10,duration_ms:100,read_quorum_copies:2 };
+  expect(validFailover(topology,read,{ primary:'replica',backup:'backup' })).toBe(true);
+  expect(validFailover(topology,read,{ primary:'replica',backup:'primary' })).toBe(true);
+  expect(validFailover(topology,read,{ primary:'replica',backup:'other' })).toBe(false);
+  expect(validFailover(topology,{ ...read,read_quorum_copies:undefined,read_consistency:'primary_at_arrival' },{ primary:'replica',backup:'other' })).toBe(false);
+  expect(validFailover(topology,{ ...read,read_quorum_copies:undefined },{ primary:'replica',backup:'other' })).toBe(true);
+  const guarded=withReadPolicy(topology,{ ...read,failover:[{ primary:'replica',backup:'other' }],link_delays:[{ from:'caller',to:'other',latency_ms:2 }] });
+  expect(guarded.failover).toEqual([]);
+  expect(guarded.link_delays).toEqual([]);
+  expect(guarded.read_quorum_copies).toBe(2);
 });

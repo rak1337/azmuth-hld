@@ -11,6 +11,6 @@ export function writeCopyCount(active:readonly Workload[], selected:Workload):nu
 /** A policy must fit every replica group visited by this path. */
 export function readCopyCount(active:readonly Workload[],selected:Workload):number {
   const rules=active.flatMap(workload => workload.replication ?? []);
-  const groups=new Set(rules.filter(rule => selected.path.includes(rule.replica)).map(rule => rule.primary));
+  const groups=new Set(rules.filter(rule => [...selected.path,...(selected.failover ?? []).map(item => item.backup)].some(id => id===rule.replica || id===rule.primary)).map(rule => rule.primary));
   return groups.size ? Math.min(...[...groups].map(primary => 1+new Set(rules.filter(rule => rule.primary===primary).map(rule => rule.replica)).size)) : 0;
 }

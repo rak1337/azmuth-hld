@@ -150,7 +150,7 @@
       "default": "eventual"
     },
     "read_quorum_copies": {
-      "description": "Available copies exposing the primary version captured at replica arrival.\nLogical visibility barrier; no physical quorum query traffic is modelled.",
+      "description": "Available copies exposing the primary version captured at the selected member’s read arrival.\nLogical visibility barrier; no physical quorum query traffic is modelled.",
       "type": [
         "integer",
         "null"
@@ -390,7 +390,7 @@
       ]
     },
     "ReadConsistency": {
-      "description": "Replica-read freshness requirement for the request’s logical key.",
+      "description": "Read freshness requirement within a declared replication group for the request’s logical key.",
       "oneOf": [
         {
           "description": "Read the currently applied replica version without a freshness barrier.",
@@ -398,7 +398,7 @@
           "const": "eventual"
         },
         {
-          "description": "Wait for the primary version captured at replica arrival; later writes are not included.",
+          "description": "Wait for the group primary version captured at read arrival; later writes are not included.",
           "type": "string",
           "const": "primary_at_arrival"
         }

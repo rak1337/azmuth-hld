@@ -19,7 +19,9 @@ const shardGraph = { ...graph,nodes:graph.nodes.map(node => node.id === "primary
 const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','worker'].includes(node.id)).map(node => ({ ...node,configuration:{ ...node.configuration,...(node.id==='api' ? { replicas:1 } : node.id==='worker' ? { concurrency:1 } : {}) } })),edges:graph.edges.filter(edge => ['publishes_to','consumes_from'].includes(edge.relationship)) };
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
+const guardedReadGraph={ ...graph,nodes:['writer','api','primary','main','fast','outsider'].map(id => ({ id,kind:['writer','api'].includes(id) ? 'service' : 'database',label:id,configuration:{} })),edges:[['writer','writes_to','primary'],['api','reads_from','main'],['api','reads_from','fast'],['api','reads_from','primary'],['api','reads_from','outsider'],['primary','replicates_to','main'],['primary','replicates_to','fast']].map(([source,relationship,target],index) => ({ id:`guard-${index}`,source,relationship,target })) };
 const requests = [
+  ["simulate",{ graph:guardedReadGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/guarded-read-failover.json","utf8")).result.model.run }],
   ...['consumer-redelivery','consumer-redelivery-exhausted','consumer-redelivery-deadline'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending','consumer-ack-timeout'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:{ ...graph,nodes:graph.nodes.filter(node => ['api','primary'].includes(node.id)).map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas:1 } } : node),edges:graph.edges.filter(edge => edge.source==='api' && edge.target==='primary') },run:JSON.parse(readFileSync("frontend/src/sim/fixtures/admission-backpressure.json","utf8")).result.model.run }],
@@ -171,6 +173,13 @@ for (const [operation, request] of requests) {
     assert.ok(browser.result.trace.every(event => event.queue_depth<=1));
     assert.equal(browser.result.stations.find(station => station.station_id==='api').busy_ms,7);
   }
+  if (request.run?.workloads?.some(workload => workload.id==='guarded-read')) {
+    const start=browser.result.trace.find(event => event.kind==='service_start' && event.station_id==='primary' && event.workload_id==='guarded-read');
+    assert.equal(start.time_ms,6);
+    assert.equal(start.required_replica_version,1);
+    assert.equal(start.visible_read_copies,2);
+    assert.equal(browser.result.workloads.find(workload => workload.id==='guarded-read').failovers,1);
+  }
   if (request.run?.workloads?.some(workload => workload.id === "quorum-read")) {
     const starts=browser.result.trace.filter(event => event.kind==='service_start' && event.required_read_copies!=null);
     assert.ok(starts.length>0);
@@ -204,7 +213,7 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.workloads[0].retries_scheduled,2);
     assert.equal(browser.result.network.completed,request.run.workloads[0].deadline_ms ? 0 : 1);
   }
-  if (request.run?.workloads?.some(workload => workload.failover?.length)) {
+  if (request.run?.workloads?.some(workload => workload.id==='failover' && workload.failover?.length)) {
     assert.equal(browser.result.workloads[0].failovers,2);
     assert.ok(browser.result.trace.some(event => event.failover_from==='api' && event.route_to==='backup'));
   }

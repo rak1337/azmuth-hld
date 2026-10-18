@@ -1,7 +1,7 @@
 /** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */
 
 /**
- * Replica-read freshness requirement for the request’s logical key.
+ * Read freshness requirement within a declared replication group for the request’s logical key.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
  * via the `definition` "ReadConsistency".
@@ -102,7 +102,7 @@ export interface Workload {
    */
   read_consistency?: "eventual" | "primary_at_arrival";
   /**
-   * Available copies exposing the primary version captured at replica arrival.
+   * Available copies exposing the primary version captured at the selected member’s read arrival.
    * Logical visibility barrier; no physical quorum query traffic is modelled.
    */
   read_quorum_copies?: number | null;

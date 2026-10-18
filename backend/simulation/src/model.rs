@@ -153,7 +153,7 @@ pub struct Workload {
     /// This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub write_ack_copies: Option<u32>,
-    /// Available copies exposing the primary version captured at replica arrival.
+    /// Available copies exposing the primary version captured at the selected member’s read arrival.
     /// Logical visibility barrier; no physical quorum query traffic is modelled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_quorum_copies: Option<u32>,
@@ -307,7 +307,7 @@ pub struct RetryPolicy {
     pub backoff_ms: u64,
 }
 
-/// Replica-read freshness requirement for the request’s logical key.
+/// Read freshness requirement within a declared replication group for the request’s logical key.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
@@ -316,7 +316,7 @@ pub enum ReadConsistency {
     /// Read the currently applied replica version without a freshness barrier.
     #[default]
     Eventual,
-    /// Wait for the primary version captured at replica arrival; later writes are not included.
+    /// Wait for the group primary version captured at read arrival; later writes are not included.
     PrimaryAtArrival,
 }
 
@@ -707,7 +707,24 @@ impl Network {
         if replicas.keys().any(|replica| primaries.contains(replica)) {
             return Err("replication chains are not modelled".into());
         }
+        let read_group = |station: usize| {
+            replicas
+                .get(&station)
+                .map(|(primary, _)| *primary)
+                .or_else(|| primaries.contains(&station).then_some(station))
+        };
         for workload in &self.run.workloads {
+            if workload.read_quorum_copies.is_some()
+                || workload.read_consistency != ReadConsistency::Eventual
+            {
+                for rule in &workload.failover {
+                    if let Some(group) = self.index_of(&rule.primary).and_then(&read_group) {
+                        if self.index_of(&rule.backup).and_then(&read_group) != Some(group) {
+                            return Err("guarded read failover must stay within the same declared primary-plus-replica group".into());
+                        }
+                    }
+                }
+            }
             if let Some(policy) = &workload.consumer_redelivery {
                 if workload.consumer_ack_timeout_ms.is_none()
                     || policy.max_redeliveries == 0
@@ -789,8 +806,9 @@ impl Network {
                 let groups: Vec<_> = workload
                     .path
                     .iter()
+                    .chain(workload.failover.iter().map(|rule| &rule.backup))
                     .filter_map(|id| self.index_of(id))
-                    .filter_map(|station| replicas.get(&station).map(|(primary, _)| *primary))
+                    .filter_map(&read_group)
                     .collect();
                 if workload.operation != RequestOperation::Read
                     || groups.is_empty()
@@ -803,7 +821,7 @@ impl Network {
                                 .count()
                     })
                 {
-                    return Err("read quorum requires a read visiting declared replicas and a copy count within every visited primary-plus-replica group".into());
+                    return Err("read quorum requires a read visiting a declared replication group and a copy count within every visited primary-plus-replica group".into());
                 }
             }
             if workload.read_consistency != ReadConsistency::Eventual
@@ -812,13 +830,10 @@ impl Network {
                         .path
                         .iter()
                         .chain(workload.failover.iter().map(|rule| &rule.backup))
-                        .any(|id| {
-                            self.index_of(id)
-                                .is_some_and(|index| replicas.contains_key(&index))
-                        }))
+                        .any(|id| self.index_of(id).and_then(&read_group).is_some()))
             {
                 return Err(
-                    "freshness barrier requires a read workload visiting a declared replica".into(),
+                    "freshness barrier requires a read workload visiting a declared replication group".into(),
                 );
             }
             if workload.operation == RequestOperation::Write
@@ -1584,7 +1599,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| workload.read_quorum_copies.is_some())
     {
-        assumptions.push("logical read quorum waits for the arrival-captured key version on the selected replica and the declared number of available copies, primary included; later writes do not move the target; physical query fan-out, response latency, repair and consensus are not modelled".to_owned());
+        assumptions.push("logical read quorum waits for the arrival-captured key version on the selected group member and the declared number of available copies, primary included; later writes do not move the target; physical query fan-out, response latency, repair and consensus are not modelled".to_owned());
     }
     if run
         .workloads
