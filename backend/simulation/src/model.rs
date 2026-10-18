@@ -702,10 +702,10 @@ impl Network {
                         "replication requires a replicates_to wire between two databases and lag within one day".into(),
                     );
                 }
-                if let Some(previous) = replicas.insert(replica, (primary, rule.lag_ms)) {
-                    if previous != (primary, rule.lag_ms) {
-                        return Err("replica rules must agree across workloads".into());
-                    }
+                if let Some(previous) = replicas.insert(replica, (primary, rule.lag_ms))
+                    && previous != (primary, rule.lag_ms)
+                {
+                    return Err("replica rules must agree across workloads".into());
                 }
                 primaries.insert(primary);
             }
@@ -724,41 +724,41 @@ impl Network {
                 || workload.read_consistency != ReadConsistency::Eventual
             {
                 for rule in &workload.failover {
-                    if let Some(group) = self.index_of(&rule.primary).and_then(&read_group) {
-                        if self.index_of(&rule.backup).and_then(&read_group) != Some(group) {
-                            return Err("guarded read failover must stay within the same declared primary-plus-replica group".into());
-                        }
+                    if let Some(group) = self.index_of(&rule.primary).and_then(&read_group)
+                        && self.index_of(&rule.backup).and_then(&read_group) != Some(group)
+                    {
+                        return Err("guarded read failover must stay within the same declared primary-plus-replica group".into());
                     }
                 }
             }
-            if let Some(policy) = &workload.consumer_redelivery {
-                if workload.consumer_ack_timeout_ms.is_none()
+            if let Some(policy) = &workload.consumer_redelivery
+                && (workload.consumer_ack_timeout_ms.is_none()
                     || policy.max_redeliveries == 0
                     || policy.max_redeliveries > 8
                     || policy.backoff_ms == 0
-                    || policy.backoff_ms > 86_400_000
-                {
-                    return Err("consumer redelivery requires an acknowledgement timeout, one to eight additional attempts, and positive backoff no greater than one day".into());
-                }
+                    || policy.backoff_ms > 86_400_000)
+            {
+                return Err("consumer redelivery requires an acknowledgement timeout, one to eight additional attempts, and positive backoff no greater than one day".into());
             }
-            if let Some(timeout) = workload.consumer_ack_timeout_ms {
-                if timeout == 0 || timeout > 86_400_000 || workload.consumer_ack_delay_ms.is_none()
-                {
-                    return Err("consumer acknowledgement timeout requires an acknowledgement policy and a positive budget no greater than one day".into());
-                }
+            if let Some(timeout) = workload.consumer_ack_timeout_ms
+                && (timeout == 0
+                    || timeout > 86_400_000
+                    || workload.consumer_ack_delay_ms.is_none())
+            {
+                return Err("consumer acknowledgement timeout requires an acknowledgement policy and a positive budget no greater than one day".into());
             }
-            if let Some(delay) = workload.consumer_ack_delay_ms {
-                if delay > 86_400_000
+            if let Some(delay) = workload.consumer_ack_delay_ms
+                && (delay > 86_400_000
                     || workload.path.len() < 2
-                    || workload.async_handoff.as_ref() != workload.path.get(workload.path.len() - 2)
-                    || !workload
+                    || workload.async_handoff.as_ref()
+                        != workload.path.get(workload.path.len() - 2)
+                    || workload
                         .path
                         .last()
                         .and_then(|id| self.index_of(id))
-                        .is_some_and(|station| self.stations[station].kind == "worker")
-                {
-                    return Err("consumer acknowledgement requires an async queue immediately before a final worker and a delay no greater than one day".into());
-                }
+                        .is_none_or(|station| self.stations[station].kind != "worker"))
+            {
+                return Err("consumer acknowledgement requires an async queue immediately before a final worker and a delay no greater than one day".into());
             }
             let mut unique_backpressure = std::collections::BTreeSet::new();
             for target in &workload.backpressure {
@@ -777,17 +777,16 @@ impl Network {
                     return Err("backpressure targets must be unique path visits directly after a service or worker".into());
                 }
             }
-            if let Some(queue) = &workload.async_handoff {
-                if workload.path.iter().filter(|node| *node == queue).count() != 1
+            if let Some(queue) = &workload.async_handoff
+                && (workload.path.iter().filter(|node| *node == queue).count() != 1
                     || !workload.path.iter().enumerate().any(|(position, node)| {
                         node == queue && position > 0 && position + 1 < workload.path.len()
                     })
-                    || !self
+                    || self
                         .index_of(queue)
-                        .is_some_and(|station| self.stations[station].kind == "queue")
-                {
-                    return Err("async handoff must name one nonterminal queue after the producer on the wired workload path".into());
-                }
+                        .is_none_or(|station| self.stations[station].kind != "queue"))
+            {
+                return Err("async handoff must name one nonterminal queue after the producer on the wired workload path".into());
             }
             if let Some(required) = workload.write_ack_copies {
                 let targets: Vec<_> = workload
@@ -1044,13 +1043,11 @@ impl Network {
                     }
                     if let Some(previous) = circuit_specs
                         .insert((source, target), (rule.failure_threshold, rule.cooldown_ms))
+                        && previous != (rule.failure_threshold, rule.cooldown_ms)
                     {
-                        if previous != (rule.failure_threshold, rule.cooldown_ms) {
-                            return Err(
-                                "workloads sharing a circuit boundary must agree on its policy"
-                                    .into(),
-                            );
-                        }
+                        return Err(
+                            "workloads sharing a circuit boundary must agree on its policy".into(),
+                        );
                     }
                 }
             }
@@ -1095,13 +1092,12 @@ impl Network {
                     link.cross_region_ms,
                     link.bandwidth_bytes_per_sec,
                 );
-                if let Some(previous) = wire_specs.insert((&link.from, &link.to), physical) {
-                    if previous != physical {
-                        return Err(
-                            "workloads on the same wire must agree on propagation and bandwidth"
-                                .into(),
-                        );
-                    }
+                if let Some(previous) = wire_specs.insert((&link.from, &link.to), physical)
+                    && previous != physical
+                {
+                    return Err(
+                        "workloads on the same wire must agree on propagation and bandwidth".into(),
+                    );
                 }
                 if link.bandwidth_bytes_per_sec == Some(0)
                     || link.payload_bytes > 1_073_741_824

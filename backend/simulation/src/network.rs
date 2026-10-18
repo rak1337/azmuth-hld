@@ -780,11 +780,13 @@ impl NetworkSnapshot {
     }
 }
 
+type WriteAckWaiters = BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64)>>;
+
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
     // Group by copy threshold so resolving one committed key never scans unrelated requests.
-    pending_write_acks: BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64)>>,
+    pending_write_acks: WriteAckWaiters,
     circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,
     replication: BTreeMap<(usize, usize), u64>,
     versions: BTreeMap<usize, u64>,
@@ -1572,18 +1574,18 @@ impl NetworkEngine {
             }
             Scheduled::Deadline { root } => self.expire_journey(root),
             Scheduled::QueueTimeout { station, request } => {
-                if let Some(blocked) = self.blocked_admissions.get_mut(&station) {
-                    if let Some(position) = blocked.iter().position(|&id| id == request) {
-                        blocked.remove(position);
-                        self.reject_request(
-                            station,
-                            request,
-                            self.bucket_of(self.now.millis()),
-                            RejectionReason::QueueTimeout,
-                        );
-                        self.dispatch(station);
-                        return;
-                    }
+                if let Some(blocked) = self.blocked_admissions.get_mut(&station)
+                    && let Some(position) = blocked.iter().position(|&id| id == request)
+                {
+                    blocked.remove(position);
+                    self.reject_request(
+                        station,
+                        request,
+                        self.bucket_of(self.now.millis()),
+                        RejectionReason::QueueTimeout,
+                    );
+                    self.dispatch(station);
+                    return;
                 }
                 if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
                     self.account_queue(station);
@@ -1654,14 +1656,14 @@ impl NetworkEngine {
             return;
         }
         for circuit in self.circuits.values_mut() {
-            if let Some(token) = circuit.probe {
-                if self.state[token as usize].root == root {
-                    circuit.failure(
-                        self.now.millis(),
-                        token,
-                        self.state[token as usize].circuit_epoch.unwrap(),
-                    );
-                }
+            if let Some(token) = circuit.probe
+                && self.state[token as usize].root == root
+            {
+                circuit.failure(
+                    self.now.millis(),
+                    token,
+                    self.state[token as usize].circuit_epoch.unwrap(),
+                );
             }
         }
         let request = self.state[root as usize].current_visit;
@@ -1702,31 +1704,29 @@ impl NetworkEngine {
         }
         self.state[root as usize].current_visit = request;
         self.state[request as usize].station = Some(station);
-        if self.state[request as usize].origin_ingress {
-            if let Some(deadline) = self.state[request as usize]
+        if self.state[request as usize].origin_ingress
+            && let Some(deadline) = self.state[request as usize]
                 .workload
                 .and_then(|index| self.model.run.workloads[index].deadline_ms)
-            {
-                self.schedule(
-                    self.now.millis().saturating_add(deadline),
-                    Scheduled::Deadline { root },
-                );
-            }
+        {
+            self.schedule(
+                self.now.millis().saturating_add(deadline),
+                Scheduled::Deadline { root },
+            );
         }
         if self.state[request as usize].workload.is_some_and(|index| {
             self.model.run.workloads[index].operation == crate::RequestOperation::Read
                 && (self.model.run.workloads[index].read_consistency
                     == crate::ReadConsistency::PrimaryAtArrival
                     || self.model.run.workloads[index].read_quorum_copies.is_some())
-        }) {
-            if let Some(primary) = self.read_group(station) {
-                self.state[request as usize].freshness_target = Some(
-                    *self
-                        .keyed_versions
-                        .get(&(primary, self.storage_key(request)))
-                        .unwrap_or(&0),
-                );
-            }
+        }) && let Some(primary) = self.read_group(station)
+        {
+            self.state[request as usize].freshness_target = Some(
+                *self
+                    .keyed_versions
+                    .get(&(primary, self.storage_key(request)))
+                    .unwrap_or(&0),
+            );
         }
         self.arrivals[station] = self.arrivals[station].saturating_add(1);
         let index = self.bucket_of(self.now.millis());
@@ -1764,11 +1764,9 @@ impl NetworkEngine {
             self.state[request as usize].hops as usize + 1
                 == self.model.run.workloads[index].path.len()
         });
-        if returning {
-            if let Some(server) = self.resume_caller(root, station) {
-                self.reserve_start(station, request, server);
-                return;
-            }
+        if returning && let Some(server) = self.resume_caller(root, station) {
+            self.reserve_start(station, request, server);
+            return;
         }
 
         if self.unavailable(station) {
@@ -2077,44 +2075,42 @@ impl NetworkEngine {
             .state
             .get(request as usize)
             .and_then(|state| state.workload)
-        {
-            if let Some(rule) = self.model.run.workloads[index]
+            && let Some(rule) = self.model.run.workloads[index]
                 .cache_rules
                 .iter()
                 .find(|rule| rule.node_id == self.model.stations[station].id)
                 .cloned()
-            {
-                let write = self.model.run.workloads[index].operation
-                    == crate::model::RequestOperation::Write;
-                let hit = if rule.capacity_entries.is_some() {
-                    let key = self.storage_key(request);
-                    let cache = self.cache_contents.get_mut(&station).unwrap();
-                    if write {
-                        cache.invalidate(&key);
-                        false
-                    } else {
-                        let hit = cache.lookup(&key);
-                        if !hit {
-                            let generation = cache.generation(&key);
-                            let root = self.state[request as usize].root;
-                            self.pending_cache_fills
-                                .entry(root)
-                                .or_default()
-                                .push((station, key, generation));
-                        }
-                        hit
+        {
+            let write =
+                self.model.run.workloads[index].operation == crate::model::RequestOperation::Write;
+            let hit = if rule.capacity_entries.is_some() {
+                let key = self.storage_key(request);
+                let cache = self.cache_contents.get_mut(&station).unwrap();
+                if write {
+                    cache.invalidate(&key);
+                    false
+                } else {
+                    let hit = cache.lookup(&key);
+                    if !hit {
+                        let generation = cache.generation(&key);
+                        let root = self.state[request as usize].root;
+                        self.pending_cache_fills
+                            .entry(root)
+                            .or_default()
+                            .push((station, key, generation));
                     }
-                } else {
-                    !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille)
-                };
-                self.state[request as usize].cache_outcome = Some(if write {
-                    CacheOutcome::Bypass
-                } else if hit {
-                    CacheOutcome::Hit
-                } else {
-                    CacheOutcome::Miss
-                });
-            }
+                    hit
+                }
+            } else {
+                !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille)
+            };
+            self.state[request as usize].cache_outcome = Some(if write {
+                CacheOutcome::Bypass
+            } else if hit {
+                CacheOutcome::Hit
+            } else {
+                CacheOutcome::Miss
+            });
         }
 
         let end_to_end = self.end_to_end_for(request);
@@ -2511,33 +2507,31 @@ impl NetworkEngine {
         } else {
             successors[offset % successors.len()]
         };
-        if let Some(index) = workload {
-            if self.unavailable(successor) {
-                if let Some(backup) = self.model.run.workloads[index]
-                    .failover
-                    .iter()
-                    .find(|rule| rule.primary == self.model.stations[successor].id)
-                    .and_then(|rule| self.model.index_of(&rule.backup))
-                {
-                    if !self.unavailable(backup) && successors.contains(&backup) {
-                        self.state[request as usize].failover_from = Some(successor);
-                        successor = backup;
-                        self.workload_accounting[index].failovers += 1;
-                    }
-                }
-            }
+        if let Some(index) = workload
+            && self.unavailable(successor)
+            && let Some(backup) = self.model.run.workloads[index]
+                .failover
+                .iter()
+                .find(|rule| rule.primary == self.model.stations[successor].id)
+                .and_then(|rule| self.model.index_of(&rule.backup))
+            && !self.unavailable(backup)
+            && successors.contains(&backup)
+        {
+            self.state[request as usize].failover_from = Some(successor);
+            successor = backup;
+            self.workload_accounting[index].failovers += 1;
         }
-        if let Some(index) = workload {
-            if !self.circuit_allows(station, successor, request, index) {
-                self.reject_request(
-                    station,
-                    request,
-                    self.bucket_of(self.now.millis()),
-                    RejectionReason::CircuitOpen,
-                );
-                self.dispatch(station);
-                return;
-            }
+        if let Some(index) = workload
+            && !self.circuit_allows(station, successor, request, index)
+        {
+            self.reject_request(
+                station,
+                request,
+                self.bucket_of(self.now.millis()),
+                RejectionReason::CircuitOpen,
+            );
+            self.dispatch(station);
+            return;
         }
         let local = workload.and_then(|index| {
             self.model.run.workloads[index]
@@ -2760,11 +2754,11 @@ impl NetworkEngine {
             }
         }
         for state in &self.state {
-            if let Some((station, lane, start, end, completed)) = state.service_slot {
-                if let Some(metric) = lanes.get_mut(&(station, lane)) {
-                    metric.busy_ms += end.min(covered).saturating_sub(start.min(covered));
-                    metric.completed += u64::from(completed);
-                }
+            if let Some((station, lane, start, end, completed)) = state.service_slot
+                && let Some(metric) = lanes.get_mut(&(station, lane))
+            {
+                metric.busy_ms += end.min(covered).saturating_sub(start.min(covered));
+                metric.completed += u64::from(completed);
             }
         }
         lanes

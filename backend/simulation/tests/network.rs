@@ -4055,16 +4055,16 @@ fn returning_response_resumes_its_retained_caller_without_queueing_behind_itself
                     .iter()
                     .any(|event| event.kind == TraceKind::Enqueue)
             );
-        } else {
+        } else if let Some(deadline) = deadline {
             assert_eq!((report.network.completed, report.network.rejected), (0, 1));
-            assert_eq!(api.busy_ms, deadline.unwrap());
-            assert_eq!(api.arrivals, if deadline.unwrap() > 9 { 2 } else { 1 });
+            assert_eq!(api.busy_ms, deadline);
+            assert_eq!(api.arrivals, if deadline > 9 { 2 } else { 1 });
             assert!(
                 report
                     .trace
                     .iter()
                     .any(|event| event.kind == TraceKind::CallerRelease
-                        && event.time_ms == deadline.unwrap().min(9))
+                        && event.time_ms == deadline.min(9))
             );
         }
         if deadline.is_none() && !outage {
