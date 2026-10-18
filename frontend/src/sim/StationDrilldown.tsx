@@ -26,6 +26,7 @@ import {
   type RequestJourney,
   type SimulationFrame,
 } from "./frame";
+import { CacheCapacityTrial } from "./CacheCapacityTrial";
 import { queueExplanation } from "./queueExplanation";
 import { useSimulation } from "./SimulationProvider";
 import { formatMs, formatPermille } from "./runInputs";
@@ -266,7 +267,7 @@ function RequestPath({ index, request }: { readonly index: FrameIndex; readonly 
 
 /** The drill-down for the selected station, or an explanation of why there is not one. */
 export function StationDrilldown() {
-  const { report, frame, frameIndex, selectedStation, selectedMetrics, state, selectStation, selectEvent } =
+  const { report, previousReport, settings, setSettings, frame, frameIndex, selectedStation, selectedMetrics, state, selectStation, selectEvent } =
     useSimulation();
   /**
    * The request being followed, and the station it was followed from.
@@ -338,6 +339,7 @@ export function StationDrilldown() {
       <details className="drill__queue"><summary>Queue behaviour</summary>
         {metrics?.admission_waiting != null ? <p>{metrics.admission_waiting} arrived transfers waiting outside the local queue at the observation boundary. These retain sender workers and are separate from the waiting-queue limit.</p> : null}
         {queueExplanation(report, selectedStation).map(fact => <p key={fact}>{fact}</p>)}
+        <CacheCapacityTrial report={report} previous={previousReport} stationId={selectedStation.id} settings={settings} onSettings={setSettings} stale={state.stale} />
       </details>
 
       {metrics === null ? (

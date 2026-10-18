@@ -26,6 +26,7 @@ const contentCacheOnlyGraph={ ...contentCacheGraph,nodes:contentCacheGraph.nodes
 const writeThroughFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-through.json","utf8"));
 const cacheTtlFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-ttl.json","utf8"));
 const requests = [
+  ...["before","after"].map(phase => ["simulate",{ graph:contentCacheOnlyGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/cache-capacity-${phase}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:contentCacheOnlyGraph,run:writeThroughFixture.result.model.run }],
   ["simulate",{ graph:contentCacheGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-warm.json","utf8")).result.model.run }],
   ["simulate",{ graph:contentCacheGraph,run:{ ...cacheTtlFixture.result.model.run,workloads:cacheTtlFixture.result.model.run.workloads.map(workload => ({ ...workload,id:"cached-ttl" })) } }],
@@ -177,6 +178,13 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
+  }
+  if (request.run?.id === "cache-capacity-trial") {
+    const cache=browser.result.stations.find(station => station.station_id==="cdn").cache;
+    const doubled=request.run.workloads[0].cache_rules[0].capacity_entries===2;
+    assert.deepEqual([cache.hits,cache.misses,cache.evictions],doubled ? [38,2,0] : [19,21,20]);
+    assert.equal(browser.result.network.completed,40);
+    assert.ok(browser.result.workloads.every(workload => workload.ingress_arrivals===20 && workload.completed===20));
   }
   if (request.run?.id === "write-through") {
     const cache=browser.result.stations.find(station => station.station_id==="cdn").cache;
