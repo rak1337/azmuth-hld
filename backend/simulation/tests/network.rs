@@ -5411,3 +5411,79 @@ fn hop_limit_counts_only_actual_closures_not_scheduled_arrivals() {
         );
     }
 }
+
+#[test]
+fn mixed_async_and_read_copy_waits_keep_deadlines_and_outage_recovery_independent() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::WritesTo, "primary"),
+            edge("api", Relationship::ReadsFrom, "replica"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+        ],
+    );
+    for expire_read in [false, true] {
+        for expire_job in [false, true] {
+            let mut inputs = run_inputs();
+            inputs.duration_ms = 30;
+            inputs.service_ms = vec![
+                (NodeKind::Service, 0),
+                (NodeKind::Database, 1),
+                (NodeKind::Queue, 1),
+                (NodeKind::Worker, 2),
+            ];
+            inputs.workloads = serde_json::from_value(serde_json::json!([
+                {"id":"write","path":["api","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"replica","lag_ms":5}],"outages":[{"node_id":"replica","start_ms":4,"end_ms":15}]},
+                {"id":"read","path":["api","replica"],"operation":"read","partition_key":"A","read_quorum_copies":2,"arrival_interval_ms":100,"duration_ms":1,"deadline_ms":if expire_read {Some(4)} else {None},"link_delays":[{"from":"api","to":"replica","latency_ms":2}]},
+                {"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","consumer_ack_delay_ms":5,"arrival_interval_ms":100,"duration_ms":1,"deadline_ms":if expire_job {Some(5)} else {None},"outages":[{"node_id":"queue","start_ms":4,"end_ms":12}]}
+            ])).unwrap();
+            let model = from_graph(document.clone(), inputs).unwrap();
+            let report = NetworkEngine::new(model.clone()).unwrap().run();
+            assert!(report.network.conservation_holds());
+            assert_eq!(report.network.ingress_arrivals, 3);
+            assert_eq!(report.network.in_system, 0);
+            for (id, expires) in [("read", expire_read), ("jobs", expire_job)] {
+                let workload = report.workloads.iter().find(|item| item.id == id).unwrap();
+                assert_eq!(workload.completed, u64::from(!expires));
+                assert_eq!(workload.rejected, u64::from(expires));
+                assert_eq!(workload.rejection_counts.deadline, u64::from(expires));
+            }
+            let job = report
+                .workloads
+                .iter()
+                .find(|item| item.id == "jobs")
+                .unwrap()
+                .async_handoff
+                .as_ref()
+                .unwrap();
+            assert_eq!(job.accepted, 1);
+            let ack = job.consumer_ack.as_ref().unwrap();
+            assert_eq!(ack.pending, 0);
+            assert_eq!(ack.acknowledged, u64::from(!expire_job));
+            assert_eq!(ack.expired, u64::from(expire_job));
+            let end_times: Vec<_> = report
+                .trace
+                .iter()
+                .filter(|event| event.kind == TraceKind::JourneyEnd)
+                .map(|event| (event.workload_id.as_deref().unwrap(), event.time_ms))
+                .collect();
+            assert!(end_times.contains(&("write", 1)));
+            assert_eq!(end_times.contains(&("jobs", 12)), !expire_job);
+            assert_eq!(end_times.contains(&("read", 16)), !expire_read);
+            let mut clipped = model;
+            clipped.run.max_trace_events = 2;
+            let clipped = NetworkEngine::new(clipped).unwrap().run();
+            assert_eq!(clipped.network, report.network);
+            assert_eq!(clipped.workloads, report.workloads);
+            assert_eq!(clipped.stations, report.stations);
+        }
+    }
+}
