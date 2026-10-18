@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ShardEvidence } from './ShardEvidence';
 import type { SimulationReport } from './types';
 import fixture from './fixtures/queue-timeout.json';
+import hotBefore from './fixtures/hot-key-study-before.json';
 import validateShardMetrics from '../graph/generated/shardMetrics';
 const base=fixture.result as unknown as SimulationReport;
 afterEach(cleanup);
@@ -36,4 +37,16 @@ it('offers an explicit key-distribution trial only for fixed-key demand on a con
   expect(settings.workloads[0]!.partition_key).toBe('one');
   view.rerender(<ShardEvidence report={{ ...base,shards }} settings={settings} onSettings={update} stale />);
   expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true);
+});
+
+it('offers a uniform trial for declared skew with observed capacity waiting even when every lane was used', () => {
+  const report=hotBefore.result as unknown as SimulationReport;
+  const shards=report.shards!.map(lane => ({ ...lane,busy_ms:1,utilisation_permille:1 }));
+  const settings={ ...defaultRunSettings(),workloads:report.model.run.workloads };
+  const update=vi.fn();
+  render(<ShardEvidence report={{ ...report,shards }} settings={settings} onSettings={update} />);
+  fireEvent.click(screen.getByRole('button',{ name:'Try uniform keys: hot-key' }));
+  expect(update.mock.calls[0]![0].workloads[0].partition_hot_key_permille).toBeUndefined();
+  expect(update.mock.calls[0]![0].workloads[0].partition_key_space).toBe(64);
+  expect(screen.queryByText(/keyed contention/)).toBeNull();
 });
