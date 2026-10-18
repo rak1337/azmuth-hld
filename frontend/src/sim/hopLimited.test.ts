@@ -41,7 +41,7 @@ it('leaves missing limit evidence unknown instead of assigning success from lega
 });
 it('keeps legacy component inventory unknown when hop-limited closures lack a station breakdown', () => {
   const report=limited.result as unknown as SimulationReport;
-  const old={ ...report,stations:report.stations.map(({ hop_limited:_,...station }) => station) };
+  const old={ ...report,stations:report.stations.map(station => ({ ...station,hop_limited:undefined })) };
   const station=buildFrame(buildFrameIndex(old),40).stations.find(item => item.id==='a')!;
   expect(queueExplanation(old,station).join(' ')).toContain('remaining component inventory at the observation boundary cannot be confirmed');
 });

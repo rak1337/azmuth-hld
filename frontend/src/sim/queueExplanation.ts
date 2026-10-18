@@ -1,5 +1,6 @@
 import type { FrameStation } from './frame';
 import type { SimulationReport } from './types';
+import { consumerAckExplanation } from './consumerAckExplanation';
 
 /** Separate live occupancy, full-run failed attempts and terminal journey outcomes. */
 export function queueExplanation(report: SimulationReport, station: FrameStation): readonly string[] {
@@ -31,5 +32,6 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   if (metrics.retries_scheduled !== undefined && metrics.retries_scheduled > 0) facts.push(`${metrics.retries_scheduled} retry attempts scheduled after failures at this component; they may still be pending at the observation boundary.`);
   else if (metrics.retries_scheduled === undefined && report.model.run.workloads?.some(workload => workload.retry && (workload.path.includes(station.id) || workload.failover?.some(rule => rule.backup === station.id)))) facts.push('Component retry count unavailable in this report.');
   facts.push(backpressure ? 'Selected stop-and-wait admission paths retain sender workers until the next component accepts the request. Transfers outside full queues are separate from local waiting depth; queue timeouts and workflow deadlines still apply. Acceptance feedback is instantaneous.' : 'This run does not block upstream producers: admission backpressure is not enabled. Bounded read retries can recover failed attempts; terminal outcomes are reported per journey.');
+  facts.push(...consumerAckExplanation(report,station.id));
   return facts;
 }
