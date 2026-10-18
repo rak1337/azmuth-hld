@@ -1236,7 +1236,7 @@ pub struct SweepSummary {
     pub points: usize,
     /// Points that reached the observation boundary.
     pub complete_points: usize,
-    /// Positions of points that stopped at a budget instead.
+    /// Positions excluded by a processing budget or hop-limited workflow endings.
     pub incomplete_points: Vec<usize>,
     /// Request-arrivals scheduled across the whole sweep.
     pub total_scheduled_arrivals: u64,
@@ -1463,7 +1463,7 @@ fn run_point(base: &Network, index: usize, load: LoadRate) -> Result<LoadPoint, 
     let complete = matches!(
         report.stop,
         Some(StopReason::DurationReached | StopReason::Drained)
-    );
+    ) && report.network.truncated_journeys == 0;
     let conservation_holds = report.network.conservation_holds();
     let end_to_end_latency = report.network.end_to_end_latency;
 

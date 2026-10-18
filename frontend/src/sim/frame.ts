@@ -181,6 +181,8 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly processingReported?:boolean;
+  readonly hopLimited?:boolean;
   readonly attemptFailed?:boolean;
   readonly consumerRedelivery?:boolean;
   readonly redeliveryBrokerId?:string;
@@ -219,7 +221,8 @@ export interface JourneyVisit {
 
 /** One request's path through the network, end to end. */
 export interface RequestJourney {
-  readonly outcome?: "completed" | "rejected" | "incomplete";
+  readonly hopLimited?:boolean;
+  readonly outcome?: "completed" | "rejected" | "incomplete" | "hop_limited";
   readonly visits: readonly JourneyVisit[];
   /** The last visit's service end minus the first visit's arrival: the sum of every hop's cost. */
   readonly totalMs: number;
@@ -398,6 +401,7 @@ export interface VisitEvents {
   readonly arrivalMs: number | null;
   readonly serviceStartMs: number | null;
   readonly serviceEndMs: number | null;
+  readonly hopLimited?:boolean;
   readonly journeyEndMs: number | null;
   /** `end_to_end_latency_ms` as the trace reported it, or `null` when it reported none. */
   readonly reportedEndToEndMs: number | null;
@@ -686,7 +690,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     } else if (event.kind === "service_end") {
       put(event.request, { serviceEndMs: event.time_ms });
     } else if (event.kind === "journey_end") {
-      put(event.request, { journeyEndMs: event.time_ms });
+      put(event.request, { journeyEndMs: event.time_ms,hopLimited:event.hop_limited ?? undefined });
     }
     if (event.end_to_end_latency_ms !== null) {
       put(event.request, { reportedEndToEndMs: event.end_to_end_latency_ms });
@@ -1049,6 +1053,8 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const serviceStartMs = events?.serviceStartMs ?? null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      processingReported:events?.serviceStartMs!=null || events?.serviceEndMs!=null,
+      hopLimited:events?.hopLimited,
       consumerRedelivery:events?.consumerRedelivery,
       redeliveryBrokerId:events?.redeliveryBrokerId,
       retainedBroker:events?.retainedBroker,
@@ -1088,13 +1094,15 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
   const lastVisit = visits[visits.length - 1]!;
   const totalMs = lastVisit.serviceEndMs - firstVisit.arrivalMs;
   const reported = index.visitEvents.get(lastVisitId)?.reportedEndToEndMs ?? null;
+  const hopLimited=index.visitEvents.get(lastVisitId)?.hopLimited ?? (index.report.network.truncated_journeys===0 ? false : undefined);
   return {
+    hopLimited,
     visits,
     totalMs,
     reportedEndToEndMs: reported,
     matches: reported === null ? null : totalMs === reported,
-    outcome: complete ? "completed" : lastVisit.rejected ? "rejected" : "incomplete",
-    complete: complete && index.visitEvents.get(firstVisit.request)?.parentRequest === null && visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false),
+    outcome: hopLimited ? "hop_limited" : complete && hopLimited!==undefined ? "completed" : lastVisit.rejected ? "rejected" : "incomplete",
+    complete: complete && hopLimited===false && index.visitEvents.get(firstVisit.request)?.parentRequest === null && visits.every(visit => visit.arrivalKnown !== false && visit.completionKnown !== false),
   };
 }
 

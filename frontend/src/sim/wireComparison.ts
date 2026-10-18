@@ -1,3 +1,4 @@
+import { supportsBoundedWindowComparison } from './outcomeComparison';
 import type { LinkMetrics } from '@azmuth-hld/contracts';
 import type { RunSettings } from './runInputs';
 import type { SimulationReport } from './types';
@@ -13,11 +14,11 @@ export function doubledWireSettings(settings: RunSettings, link: LinkMetrics): R
 }
 /** Compare actual runs only when all inputs except this wire's bandwidth match. */
 export function wireComparison(current: SimulationReport, previous: SimulationReport | null, from: string, to: string): string | null {
-  if (!previous || current.model.graph_id !== previous.model.graph_id || current.model.revision !== previous.model.revision || current.covered_ms !== previous.covered_ms) return null;
+  if (!previous || !supportsBoundedWindowComparison(previous) || !supportsBoundedWindowComparison(current) || current.model.graph_id !== previous.model.graph_id || current.model.revision !== previous.model.revision || current.covered_ms !== previous.covered_ms) return null;
   const baseline = previous.links?.find(link => link.from === from && link.to === to);
   const now = current.links?.find(link => link.from === from && link.to === to);
   if (!baseline || !now || baseline.bandwidth_bytes_per_sec === now.bandwidth_bytes_per_sec) return null;
   const signature = (report: SimulationReport) => JSON.stringify({ ...report.model,run:{ ...report.model.run,workloads:report.model.run.workloads?.map(workload => ({ ...workload,link_delays:workload.link_delays?.map(link => link.from === from && link.to === to ? { ...link,bandwidth_bytes_per_sec:null } : link) })) } });
   if (signature(current) !== signature(previous)) return null;
-  return `Actual comparison: wire waiting ${baseline.waiting} → ${now.waiting}; processed deliveries ${baseline.deliveries} → ${now.deliveries}; completed journeys ${previous.network.completed} → ${current.network.completed}, rejected ${previous.network.rejected} → ${current.network.rejected}, active ${previous.network.in_system} → ${current.network.in_system}. Same model, traffic, seed and observation window; only this wire's bandwidth changed.`;
+  return `Actual comparison: wire waiting ${baseline.waiting} → ${now.waiting}; processed deliveries ${baseline.deliveries} → ${now.deliveries}; completed journeys ${previous.network.completed} → ${current.network.completed}, rejected ${previous.network.rejected} → ${current.network.rejected}, active ${previous.network.in_system} → ${current.network.in_system}. Same model, traffic, seed and observation window; only this wire's bandwidth changed. These are observed-window counters, not a safe capacity limit.`;
 }

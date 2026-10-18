@@ -1,5 +1,6 @@
 .flow-replay__drawing { position:absolute; width:1px; height:1px; overflow:visible; pointer-events:none; z-index:8; }
 .flow-replay__halo { fill:none; stroke:var(--color-accent); stroke-width:3; }
+.flow-replay__halo--limited,
 .flow-replay__halo--wait { stroke:var(--color-warn); }
 .flow-replay__wire { fill:none; stroke:var(--color-accent); stroke-width:3; stroke-linejoin:round; opacity:.7; }
 .flow-replay__packet { fill:var(--color-accent); stroke:var(--color-text); stroke-width:2; filter:drop-shadow(0 0 8px var(--color-accent)); }

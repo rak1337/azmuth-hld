@@ -60,6 +60,13 @@
         "null"
       ]
     },
+    "hop_limited": {
+      "description": "True when this journey-end is a hop-limit closure, not completion of remaining processing.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "kind": {
       "description": "What happened.",
       "$ref": "#/$defs/TraceKind"

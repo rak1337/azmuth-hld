@@ -20,7 +20,10 @@ const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','wor
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
 const guardedReadGraph={ ...graph,nodes:['writer','api','primary','main','fast','outsider'].map(id => ({ id,kind:['writer','api'].includes(id) ? 'service' : 'database',label:id,configuration:{} })),edges:[['writer','writes_to','primary'],['api','reads_from','main'],['api','reads_from','fast'],['api','reads_from','primary'],['api','reads_from','outsider'],['primary','replicates_to','main'],['primary','replicates_to','fast']].map(([source,relationship,target],index) => ({ id:`guard-${index}`,source,relationship,target })) };
+const hopLimitedGraph={ ...graph,nodes:['a','b'].map(id => ({ id,kind:'service',label:id,configuration:{} })),edges:[{ id:'cycle-ab',source:'a',target:'b',relationship:'calls' },{ id:'cycle-ba',source:'b',target:'a',relationship:'calls' }] };
 const requests = [
+  ["simulate",{ graph:hopLimitedGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/hop-limited.json","utf8")).result.model.run }],
+  ["capacity",{ graph:hopLimitedGraph,run:{ ...capacity.result.run,id:'hop-limited-capacity',ingress:['a'],max_hops:4,duration_ms:1000 },sweep:{ kind:'range',start:{ value:1,unit:'per_second' },step:{ value:1,unit:'per_second' },count:2 },analysis:capacity.result.analysis }],
   ["simulate",{ graph:guardedReadGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/guarded-read-failover.json","utf8")).result.model.run }],
   ...['consumer-redelivery','consumer-redelivery-exhausted','consumer-redelivery-deadline'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending','consumer-ack-timeout'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
@@ -172,6 +175,14 @@ for (const [operation, request] of requests) {
     assert.ok(browser.result.trace.some(event => event.kind==='admission_wait' && event.time_ms===7));
     assert.ok(browser.result.trace.every(event => event.queue_depth<=1));
     assert.equal(browser.result.stations.find(station => station.station_id==='api').busy_ms,7);
+  }
+  if (operation==='capacity' && request.run?.id==='hop-limited-capacity') {
+    assert.equal(browser.result.summary.complete_points,0);
+    assert.equal(browser.result.guidance.status,'not_applicable');
+  }
+  if (operation==='simulate' && request.run?.max_hops===4 && request.run?.ingress?.[0]==='a') {
+    assert.equal(browser.result.network.truncated_journeys,1);
+    assert.equal(browser.result.trace.filter(event => event.hop_limited===true).length,1);
   }
   if (request.run?.workloads?.some(workload => workload.id==='guarded-read')) {
     const start=browser.result.trace.find(event => event.kind==='service_start' && event.station_id==='primary' && event.workload_id==='guarded-read');

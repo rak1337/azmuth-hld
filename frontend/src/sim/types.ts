@@ -214,7 +214,8 @@ export interface StationSeries {
 export type TraceKind = EngineTraceEvent["kind"];
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
-export type TraceEvent = Omit<Required<EngineTraceEvent>, "required_write_copies" | "visible_write_copies" | "write_version" | "storage_key" | "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from" | "circuit_probe"> & Pick<EngineTraceEvent, "required_write_copies" | "visible_write_copies" | "write_version" | "storage_key" | "parent_request" | "workload_id" | "cache_outcome" | "route_to" | "arrival_due_ms" | "transmission_start_ms" | "transmission_end_ms" | "rejection_reason" | "required_replica_version" | "counts_as_station_rejection" | "retry_request" | "retry_due_ms" | "failover_from" | "circuit_probe">;
+// Preserve generated optional metadata; only these always-emitted nullable fields are required.
+export type TraceEvent = EngineTraceEvent & Required<Pick<EngineTraceEvent, "station_latency_ms" | "end_to_end_latency_ms">>;
 
 /** The truncation report. Truncation is never silent. */
 export interface Truncation {

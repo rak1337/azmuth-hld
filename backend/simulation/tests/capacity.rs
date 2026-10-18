@@ -805,3 +805,34 @@ fn end_to_end_latency_percentiles_are_the_engines_own() {
         }
     }
 }
+
+#[test]
+fn hop_limited_cycle_endings_do_not_support_capacity_guidance() {
+    let drawing = graph(
+        vec![
+            node("a", NodeKind::Service, Default::default()),
+            node("b", NodeKind::Service, Default::default()),
+        ],
+        vec![
+            edge("a", Relationship::Calls, "b"),
+            edge("b", Relationship::Calls, "a"),
+        ],
+    );
+    let mut run = run_inputs();
+    run.ingress = vec!["a".into()];
+    run.max_hops = 4;
+    let report = report_for(
+        drawing,
+        run,
+        per_second_sweep(1, 1, 2),
+        analysis(800, Some(1_000), None, 10),
+    );
+    assert_eq!(report.summary.complete_points, 0);
+    assert_eq!(report.summary.incomplete_points, vec![0, 1]);
+    assert!(
+        report.points.iter().all(|point| point.conservation_holds
+            && !point.complete
+            && point.network.completed > 0)
+    );
+    assert!(matches!(report.guidance, Guidance::NotApplicable { .. }));
+}

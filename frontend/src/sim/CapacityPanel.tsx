@@ -396,8 +396,9 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
               <dt>Incomplete points</dt>
               <dd className="ui-tabular">
                 {report.summary.incomplete_points.length === 0
-                  ? "none: every point reached the observation boundary"
+                  ? "none: every point reached the observation boundary without hop-limited endings"
                   : report.summary.incomplete_points.join(", ")}
+                {report.summary.incomplete_points.length>0 ? ' — incomplete or hop-limited observations cannot support capacity advice.' : ''}
               </dd>
             </div>
             <div>

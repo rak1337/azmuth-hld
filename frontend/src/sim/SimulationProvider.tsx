@@ -1,3 +1,4 @@
+import { supportsOutcomeComparison } from './outcomeComparison';
 /**
  * The simulation provider.
  *
@@ -445,19 +446,20 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
 
   const nextSaturationMs = useMemo(() => queuedPressureAfter(visibleResponse,state.position),[visibleResponse,state.position]);
 
-  const bottleneckDelta = deltaOf(
+  const comparisonWindow=report!==null && previous!==null && supportsOutcomeComparison(report) && supportsOutcomeComparison(previous) && report.covered_ms===previous.covered_ms;
+  const bottleneckDelta = comparisonWindow ? deltaOf(
     previousBottleneck?.utilisation_permille ?? null,
     bottleneck?.utilisation_permille ?? null,
-  );
+  ) : null;
 
-  const endToEndDelta = deltaOf(
+  const endToEndDelta = comparisonWindow ? deltaOf(
     previous?.network.end_to_end_latency.status === "available"
       ? previous.network.end_to_end_latency.median_ms
       : null,
     report?.network.end_to_end_latency.status === "available"
       ? report.network.end_to_end_latency.median_ms
       : null,
-  );
+  ) : null;
 
   /**
    * Asks the capacity route for a sweep of this document.

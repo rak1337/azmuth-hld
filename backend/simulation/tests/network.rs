@@ -5347,3 +5347,54 @@ fn guarded_reads_preserve_the_replication_group_through_primary_and_replica_fail
         }
     }
 }
+
+#[test]
+fn hop_limit_counts_only_actual_closures_not_scheduled_arrivals() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("sink", NodeKind::Service, Default::default()),
+        ],
+        vec![edge("api", Relationship::Calls, "sink")],
+    );
+    for (events, completed, active, limited) in [(2, 0, 1, 0), (100, 1, 0, 1)] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 20;
+        inputs.max_hops = 1;
+        inputs.max_events = events;
+        inputs.arrival_interval_ms = 100;
+        inputs.ingress = vec!["api".into()];
+        inputs.service_ms = vec![(NodeKind::Service, 1)];
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert_eq!(
+            (
+                report.network.completed,
+                report.network.in_system,
+                report.network.truncated_journeys
+            ),
+            (completed, active, limited)
+        );
+        assert!(report.network.conservation_holds());
+        assert_eq!(
+            report
+                .trace
+                .iter()
+                .filter(|event| event.hop_limited == Some(true))
+                .count() as u64,
+            limited
+        );
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        stepping.step();
+        stepping.step();
+        assert_eq!(stepping.report().network.truncated_journeys, 0);
+        stepping.cancel();
+        assert_eq!(stepping.run().network.truncated_journeys, 0);
+        let mut capped = model;
+        capped.run.max_trace_events = 2;
+        assert_eq!(
+            NetworkEngine::new(capped).unwrap().run().network,
+            report.network
+        );
+    }
+}

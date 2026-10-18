@@ -1,3 +1,4 @@
+import { supportsOutcomeComparison } from './outcomeComparison';
 import type { RunSettings } from './runInputs';
 import type { SimulationReport } from './types';
 
@@ -8,7 +9,7 @@ export function distributedKeyTrial(settings:RunSettings, workloadId:string):Run
   return { ...settings,workloads:settings.workloads!.map(workload => workload.id === workloadId ? { ...workload,partition_key:null,partition_key_space:64 } : workload) };
 }
 export function shardComparison(current:SimulationReport, previous:SimulationReport | null, workloadId:string):string | null {
-  const complete=(report:SimulationReport) => report.stop === 'duration_reached' || report.stop === 'drained';
+  const complete=supportsOutcomeComparison;
   if (!previous || !complete(current) || !complete(previous) || current.covered_ms !== previous.covered_ms) return null;
   const before=previous.model.run.workloads?.find(workload => workload.id === workloadId);
   const after=current.model.run.workloads?.find(workload => workload.id === workloadId);

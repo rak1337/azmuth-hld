@@ -86,6 +86,9 @@ pub struct TraceEvent {
     /// Group primary version captured at this read arrival, when a freshness barrier was requested.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_replica_version: Option<u64>,
+    /// True when this journey-end is a hop-limit closure, not completion of remaining processing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hop_limited: Option<bool>,
     /// Available copies required by the logical read visibility barrier.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_read_copies: Option<u32>,
@@ -1328,6 +1331,8 @@ impl NetworkEngine {
             visible_read_copies: self
                 .read_copy_visibility(station, request)
                 .map(|(_, visible)| visible),
+            hop_limited: (kind == TraceKind::JourneyEnd)
+                .then_some(self.state[request as usize].end_on_arrival),
             required_replica_version: self
                 .state
                 .get(request as usize)
@@ -1721,6 +1726,7 @@ impl NetworkEngine {
         // A journey ended at the declared hop bound arrives only to be closed out, so conservation
         // still counts the arrival it is closing.
         if state.is_some_and(|state| state.end_on_arrival) {
+            self.truncated_journeys = self.truncated_journeys.saturating_add(1);
             let end_to_end = self.end_to_end_for(request);
             self.finish_journey(station, request, end_to_end);
             return;
@@ -2519,9 +2525,6 @@ impl NetworkEngine {
             .get(request as usize)
             .map_or(0, |state| state.created_ms);
         let end_on_arrival = next_hops >= self.model.run.max_hops;
-        if end_on_arrival {
-            self.truncated_journeys = self.truncated_journeys.saturating_add(1);
-        }
         let next_request =
             self.create_request(created_ms, next_hops, end_on_arrival, false, Some(request));
         self.state[next_request as usize].workload = workload;

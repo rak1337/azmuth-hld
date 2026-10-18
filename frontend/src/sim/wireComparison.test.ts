@@ -38,4 +38,6 @@ it('compares two actual native runs after a bandwidth trial', () => {
   expect(comparison).toContain('processed deliveries 1 → 3');
   expect(comparison).toContain('completed journeys 1 → 2');
   expect(comparison).toContain('only this wire');
+  expect(wireComparison({ ...changed,network:{ ...changed.network,truncated_journeys:1 } },baseline,'cdn','api')).toBeNull();
+  expect(wireComparison({ ...changed,stop:'event_budget_exhausted' },baseline,'cdn','api')).toBeNull();
 });

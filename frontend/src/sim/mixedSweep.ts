@@ -1,3 +1,4 @@
+import { supportsOutcomeComparison } from './outcomeComparison';
 import type { Graph } from '@azmuth-hld/contracts';
 import { simulate, type SimulationAttempt } from './client';
 import { toRunInputs, type RunSettings } from './runInputs';
@@ -33,7 +34,7 @@ export interface MixedWorkloadComparison {
 export function compareMixedWorkloads(baseline:SimulationAttempt | undefined, current:SimulationAttempt): MixedWorkloadComparison[] {
   if (baseline?.outcome !== 'completed' || current.outcome !== 'completed') return [];
   const before=baseline.report, after=current.report;
-  const complete=(report:typeof before) => report.stop === 'duration_reached' || report.stop === 'drained';
+  const complete=supportsOutcomeComparison;
   if (!complete(before) || !complete(after) || before.covered_ms !== after.covered_ms || before.covered_ms <= 0) return [];
   const signature=(report:typeof before) => JSON.stringify({ ...report.model,run:{ ...report.model.run,workloads:report.model.run.workloads?.map(workload => ({ ...workload,arrival_interval_ms:null,traffic_windows:workload.traffic_windows?.map(window => ({ ...window,arrival_interval_ms:null })) })) } });
   if (signature(before) !== signature(after)) return [];

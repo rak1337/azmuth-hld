@@ -1,3 +1,4 @@
+import { supportsOutcomeComparison } from './outcomeComparison';
 import type { RunSettings } from './runInputs';
 import type { SimulationReport } from './types';
 
@@ -11,7 +12,7 @@ export function shorterReplicaLag(settings:RunSettings, primary:string, replica:
 
 /** Evidence is valid only for complete runs where this pair's lag was the sole input change. */
 export function replicaComparison(current:SimulationReport, previous:SimulationReport | null, primary:string, replica:string):string | null {
-  const complete=(report:SimulationReport) => report.stop === 'duration_reached' || report.stop === 'drained';
+  const complete=supportsOutcomeComparison;
   if (!previous || !complete(previous) || !complete(current) || current.covered_ms !== previous.covered_ms || current.model.graph_id !== previous.model.graph_id || current.model.revision !== previous.model.revision) return null;
   const pair=(report:SimulationReport) => report.replication?.find(item => item.primary === primary && item.replica === replica);
   const before=pair(previous), after=pair(current);

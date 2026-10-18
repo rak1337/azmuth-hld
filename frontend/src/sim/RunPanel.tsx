@@ -398,18 +398,19 @@ export function RunPanel({ document }: RunPanelProps) {
               <dt>Ingress arrivals</dt>
               <dd className="ui-tabular">{report.network.ingress_arrivals}</dd>
             </div>
+            {report.network.truncated_journeys>0 ? <div><dt>Hop-limited endings</dt><dd>{report.network.truncated_journeys} workflows were closed before their remaining processing. Ending counts and latency include them; capacity comparisons are unavailable.</dd></div> : null}
             <div>
               <dt>Station arrivals</dt>
               <dd className="ui-tabular">{report.network.arrivals}</dd>
             </div>
             <div>
-              <dt>Completed / rejected / in system</dt>
+              <dt>{report.network.truncated_journeys>0 ? "Ended / rejected / in system" : "Completed / rejected / in system"}</dt>
               <dd className="ui-tabular">
                 {`${String(report.network.completed)} / ${String(report.network.rejected)} / ${String(report.network.in_system)}`}
               </dd>
             </div>
             <div>
-              <dt>End-to-end median</dt>
+              <dt>{report.network.truncated_journeys>0 ? "Median to bounded ending" : "End-to-end median"}</dt>
               <dd className="ui-tabular" data-testid="run-e2e-median">
                 {report.network.end_to_end_latency.status === "available"
                   ? `${String(report.network.end_to_end_latency.median_ms)} ms over ${String(report.network.end_to_end_latency.count)} journeys`

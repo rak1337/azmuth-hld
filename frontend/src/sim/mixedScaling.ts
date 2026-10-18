@@ -1,3 +1,4 @@
+import { supportsOutcomeComparison } from './outcomeComparison';
 import type { Graph } from '@azmuth-hld/contracts';
 import { simulate, type SimulationAttempt } from './client';
 import { toRunInputs, type RunSettings } from './runInputs';
@@ -39,7 +40,7 @@ export interface MixedScalingComparison { verdict:'improved'|'tradeoff'|'no_bene
 export function compareMixedScaling(before:SimulationAttempt | undefined,after:SimulationAttempt | undefined,id:string):MixedScalingComparison | null {
   if (before?.outcome!=='completed' || after?.outcome!=='completed') return null;
   const a=before.report,b=after.report;
-  const complete=(report:typeof a) => report.stop==='drained' || report.stop==='duration_reached';
+  const complete=supportsOutcomeComparison;
   if (!complete(a) || !complete(b) || a.covered_ms<=0 || a.covered_ms!==b.covered_ms) return null;
   const station=a.model.stations.find(item => item.id===id),changed=b.model.stations.find(item => item.id===id);
   if (!station || !changed || !['service','worker'].includes(station.kind) || changed.servers!==station.servers*2) return null;

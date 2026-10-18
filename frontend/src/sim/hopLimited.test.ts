@@ -1,0 +1,40 @@
+import { expect,it } from 'vitest';
+import limited from './fixtures/hop-limited.json';
+import ordinary from './fixtures/ui-002-example-simulate.json';
+import type { SimulationReport } from './types';
+import { buildFrame,buildFrameIndex,journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import { supportsOutcomeComparison } from './outcomeComparison';
+import validateTraceEvent from '../graph/generated/traceEvent';
+it('marks a hop-limited ending without inventing terminal processing or successful completion', () => {
+  const report=limited.result as unknown as SimulationReport;
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  expect(report.network.completed).toBe(1);
+  expect(report.network.truncated_journeys).toBe(1);
+  const index=buildFrameIndex(report);
+  const journey=journeyOf(index,0)!;
+  expect(journey.hopLimited).toBe(true);
+  expect(journey.outcome).toBe('hop_limited');
+  expect(journey.complete).toBe(false);
+  expect(journey.matches).toBe(true);
+  const steps=flowSteps(journey);
+  expect(steps.filter(step => step.kind==='process')).toHaveLength(4);
+  expect(steps.at(-1)).toMatchObject({ kind:'limited',measuredMs:40 });
+  expect(buildFrame(index,40).inSystem).toBe(0);
+  expect(supportsOutcomeComparison(report)).toBe(false);
+});
+it('leaves missing limit evidence unknown instead of assigning success from legacy closure counts', () => {
+  const report=limited.result as unknown as SimulationReport;
+  const old={ ...report,trace:report.trace.map(event => ({ ...event,hop_limited:undefined })) };
+  const journey=journeyOf(buildFrameIndex(old),0)!;
+  expect(journey.hopLimited).toBeUndefined();
+  expect(journey.complete).toBe(false);
+  expect(journey.outcome).toBe('incomplete');
+  expect(flowSteps(journey).filter(step => step.kind==='process')).toHaveLength(4);
+  expect(flowSteps(journey).some(step => step.kind==='unknown')).toBe(true);
+});
+it('allows complete aggregate observations even when the retained trace is truncated', () => {
+  const report=ordinary.result as unknown as SimulationReport;
+  expect(supportsOutcomeComparison({ ...report,truncation:{ ...report.truncation,truncated:true } })).toBe(true);
+  expect(supportsOutcomeComparison({ ...report,stop:'event_budget_exhausted' })).toBe(false);
+});

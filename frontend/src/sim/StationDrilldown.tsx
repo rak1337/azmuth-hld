@@ -257,8 +257,7 @@ function RequestPath({ index, request }: { readonly index: FrameIndex; readonly 
       </p>
       {journey.complete ? null : (
         <p className="drill__note" data-testid="drill-path-incomplete">
-          This request had not finished its journey when the run stopped, so its path is as far as the
-          trace follows it.
+          {journey.hopLimited ? 'This journey ended at the configured hop limit; remaining processing was not run.' : 'This request had not finished its journey when the run stopped, so its path is as far as the trace follows it.'}
         </p>
       )}
     </div>

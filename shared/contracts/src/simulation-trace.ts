@@ -81,6 +81,10 @@ export interface TraceEvent {
    */
   failover_from?: string | null;
   /**
+   * True when this journey-end is a hop-limit closure, not completion of remaining processing.
+   */
+  hop_limited?: boolean | null;
+  /**
    * What happened.
    */
   kind:
