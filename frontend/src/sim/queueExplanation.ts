@@ -19,6 +19,8 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   }
   const throughput = !metrics.pass_through && report.covered_ms > 0 ? (metrics.completed * 1000 / report.covered_ms).toFixed(1) : null;
   facts.push(`${metrics.arrivals} component attempts, ${metrics.completed} service completions and ${metrics.rejected} failed or cancelled visits over ${report.covered_ms} ms${throughput === null ? '.' : ` (${throughput} completions/s).`} These are visits, not terminal journey totals.`);
+  if ((metrics.hop_limited ?? 0)>0) facts.push(`Across the observed run, ${metrics.hop_limited} visits ended here at the hop limit before local service. These closed visits are excluded from remaining component inventory at the observation boundary.`);
+  else if (metrics.hop_limited==null && report.network.truncated_journeys>0) facts.push('The whole-run hop-limited visit breakdown is unavailable in this older report; remaining component inventory at the observation boundary cannot be confirmed.');
   const counts=metrics.rejection_counts;
   if (counts) {
     if (counts.queue_full) facts.push(`${counts.queue_full} ${counts.queue_full === 1 ? "attempt" : "attempts"} refused by queue capacity. A larger waiting line stores more backlog; it does not add workers or increase their processing capacity.`);

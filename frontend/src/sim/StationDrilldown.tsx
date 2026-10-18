@@ -348,7 +348,8 @@ export function StationDrilldown() {
             <Figure label="arrivals" value={String(metrics.arrivals)} testId="drill-arrivals" />
             <Figure label="completed" value={String(metrics.completed)} testId="drill-completed" />
             <Figure label="rejected" value={String(metrics.rejected)} testId="drill-rejected" />
-            <Figure label="in system" value={String(metrics.in_system)} />
+            {report.network.truncated_journeys>0 ? <Figure label="hop limited" value={metrics.hop_limited==null ? 'unavailable' : String(metrics.hop_limited)} /> : null}
+            <Figure label="in system" value={metrics.hop_limited==null && report.network.truncated_journeys>0 ? 'unavailable' : String(metrics.in_system)} />
             <Figure label="busy" value={formatMs(metrics.busy_ms)} />
             <Figure label="capacity" value={formatMs(metrics.capacity_ms)} />
             <Figure label="utilisation" value={formatPermille(metrics.utilisation_permille)} />

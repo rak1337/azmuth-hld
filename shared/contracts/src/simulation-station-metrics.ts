@@ -59,7 +59,11 @@ export interface StationMetrics {
    */
   completed: number;
   /**
-   * Requests arrived, not completed and not rejected, when the run stopped.
+   * Visits closed at arrival by the hop limit, without completing local service.
+   */
+  hop_limited?: number;
+  /**
+   * Arrived visits not completed, rejected or closed by a hop limit when the run stopped.
    */
   in_system: number;
   /**

@@ -182,6 +182,9 @@ for (const [operation, request] of requests) {
   }
   if (operation==='simulate' && request.run?.max_hops===4 && request.run?.ingress?.[0]==='a') {
     assert.equal(browser.result.network.truncated_journeys,1);
+    assert.equal(browser.result.stations.reduce((sum,station) => sum+station.hop_limited,0),1);
+    assert.ok(browser.result.stations.every(station => station.arrivals===station.completed+station.rejected+station.hop_limited+station.in_system));
+    assert.ok(browser.result.stations.every(station => station.in_system===0));
     assert.equal(browser.result.trace.filter(event => event.hop_limited===true).length,1);
   }
   if (request.run?.workloads?.some(workload => workload.id==='guarded-read')) {

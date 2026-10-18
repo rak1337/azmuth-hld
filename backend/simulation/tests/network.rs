@@ -5376,6 +5376,19 @@ fn hop_limit_counts_only_actual_closures_not_scheduled_arrivals() {
             (completed, active, limited)
         );
         assert!(report.network.conservation_holds());
+        assert!(report.stations.iter().all(|station| station.arrivals
+            == station.completed + station.rejected + station.hop_limited + station.in_system));
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .map(|station| station.hop_limited)
+                .sum::<u64>(),
+            limited
+        );
+        if limited > 0 {
+            assert!(report.stations.iter().all(|station| station.in_system == 0));
+        }
         assert_eq!(
             report
                 .trace

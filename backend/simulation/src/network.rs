@@ -413,6 +413,9 @@ pub struct StationMetrics {
     /// Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub admission_waiting: Option<u64>,
+    /// Visits closed at arrival by the hop limit, without completing local service.
+    #[serde(default)]
+    pub hop_limited: u64,
     /// Requests that arrived at this station.
     pub arrivals: u64,
     /// Requests that completed service here.
@@ -425,7 +428,7 @@ pub struct StationMetrics {
     /// Additional attempts scheduled after failures at this component.
     #[serde(default)]
     pub retries_scheduled: u64,
-    /// Requests arrived, not completed and not rejected, when the run stopped.
+    /// Arrived visits not completed, rejected or closed by a hop limit when the run stopped.
     pub in_system: u64,
     /// Server time occupied, including service in progress at the boundary, clipped to it.
     pub busy_ms: u64,
@@ -808,6 +811,7 @@ pub struct NetworkEngine {
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
     arrivals: Vec<u64>,
     completions: Vec<u64>,
+    hop_limited_visits: Vec<u64>,
     rejections: Vec<u64>,
     station_rejection_counts: Vec<RejectionCounts>,
     station_retries_scheduled: Vec<u64>,
@@ -968,6 +972,7 @@ impl NetworkEngine {
             link_specs,
             arrivals: vec![0; station_count],
             completions: vec![0; station_count],
+            hop_limited_visits: vec![0; station_count],
             rejections: vec![0; station_count],
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
@@ -1726,6 +1731,7 @@ impl NetworkEngine {
         // A journey ended at the declared hop bound arrives only to be closed out, so conservation
         // still counts the arrival it is closing.
         if state.is_some_and(|state| state.end_on_arrival) {
+            self.hop_limited_visits[station] += 1;
             self.truncated_journeys = self.truncated_journeys.saturating_add(1);
             let end_to_end = self.end_to_end_for(request);
             self.finish_journey(station, request, end_to_end);
@@ -2942,7 +2948,8 @@ impl NetworkEngine {
             };
             let in_system = self.arrivals[index]
                 .saturating_sub(self.completions[index])
-                .saturating_sub(self.rejections[index]);
+                .saturating_sub(self.rejections[index])
+                .saturating_sub(self.hop_limited_visits[index]);
             stations.push(StationMetrics {
                 station: index,
                 station_id: station.id.clone(),
@@ -2960,6 +2967,7 @@ impl NetworkEngine {
                             .get(&index)
                             .map_or(0, |blocked| blocked.len() as u64)
                     }),
+                hop_limited: self.hop_limited_visits[index],
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],
                 rejected: self.rejections[index],

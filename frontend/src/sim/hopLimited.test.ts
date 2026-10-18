@@ -6,6 +6,7 @@ import { buildFrame,buildFrameIndex,journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
 import { supportsOutcomeComparison } from './outcomeComparison';
 import validateTraceEvent from '../graph/generated/traceEvent';
+import { queueExplanation } from './queueExplanation';
 it('marks a hop-limited ending without inventing terminal processing or successful completion', () => {
   const report=limited.result as unknown as SimulationReport;
   expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
@@ -21,6 +22,11 @@ it('marks a hop-limited ending without inventing terminal processing or successf
   expect(steps.filter(step => step.kind==='process')).toHaveLength(4);
   expect(steps.at(-1)).toMatchObject({ kind:'limited',measuredMs:40 });
   expect(buildFrame(index,40).inSystem).toBe(0);
+  const final=report.stations.find(station => station.station_id==='a')!;
+  expect(final.hop_limited).toBe(1);
+  expect(final.in_system).toBe(0);
+  expect(final.arrivals).toBe(final.completed+final.rejected+final.hop_limited!+final.in_system);
+  expect(queueExplanation(report,buildFrame(index,40).stations.find(station => station.id==='a')!).join(' ')).toContain('closed visits are excluded from remaining component inventory at the observation boundary');
   expect(supportsOutcomeComparison(report)).toBe(false);
 });
 it('leaves missing limit evidence unknown instead of assigning success from legacy closure counts', () => {
@@ -32,6 +38,12 @@ it('leaves missing limit evidence unknown instead of assigning success from lega
   expect(journey.outcome).toBe('incomplete');
   expect(flowSteps(journey).filter(step => step.kind==='process')).toHaveLength(4);
   expect(flowSteps(journey).some(step => step.kind==='unknown')).toBe(true);
+});
+it('keeps legacy component inventory unknown when hop-limited closures lack a station breakdown', () => {
+  const report=limited.result as unknown as SimulationReport;
+  const old={ ...report,stations:report.stations.map(({ hop_limited:_,...station }) => station) };
+  const station=buildFrame(buildFrameIndex(old),40).stations.find(item => item.id==='a')!;
+  expect(queueExplanation(old,station).join(' ')).toContain('remaining component inventory at the observation boundary cannot be confirmed');
 });
 it('allows complete aggregate observations even when the retained trace is truncated', () => {
   const report=ordinary.result as unknown as SimulationReport;

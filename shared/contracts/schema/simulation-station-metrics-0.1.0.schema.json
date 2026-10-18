@@ -150,8 +150,15 @@
       "minimum": 0,
       "type": "integer"
     },
+    "hop_limited": {
+      "default": 0,
+      "description": "Visits closed at arrival by the hop limit, without completing local service.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
     "in_system": {
-      "description": "Requests arrived, not completed and not rejected, when the run stopped.",
+      "description": "Arrived visits not completed, rejected or closed by a hop limit when the run stopped.",
       "format": "uint64",
       "minimum": 0,
       "type": "integer"
