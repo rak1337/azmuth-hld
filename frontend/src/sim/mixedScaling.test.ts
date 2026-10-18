@@ -2,11 +2,12 @@ import { expect,it,vi } from 'vitest';
 import type { Graph } from '@azmuth-hld/contracts';
 import before from './fixtures/mixed-scaling-before.json';
 import after from './fixtures/mixed-scaling-after.json';
+import redelivery from './fixtures/consumer-redelivery.json';
 import type { SimulationReport,SimulationResponse } from './types';
 import type { SimulationAttempt } from './client';
 import { defaultRunSettings } from './runInputs';
 import { compareMixedScaling,runMixedScaling,scalingCandidate } from './mixedScaling';
-const attempt=(fixture:typeof before):SimulationAttempt => ({ outcome:'completed',report:fixture.result as unknown as SimulationReport,response:fixture as unknown as SimulationResponse });
+const attempt=(fixture:{ result:unknown }):SimulationAttempt => ({ outcome:'completed',report:fixture.result as unknown as SimulationReport,response:fixture as unknown as SimulationResponse });
 const baseline=attempt(before),scaled=attempt(after);
 const graph:Graph={ schema_version:'0.3.0',graph_id:'trial',revision:'rev-1',nodes:[{ id:'api',kind:'service',label:'API',configuration:{ replicas:1 } }],edges:[],provenance:{ sources:[] } };
 it('compares native mixed workload results from one doubled station', () => {
@@ -54,4 +55,35 @@ it('does not hide slower producer acknowledgement behind faster background compl
   a.report.workloads![0]!.async_handoff=handoff(2);
   b.report.workloads![0]!.async_handoff=handoff(3);
   expect(compareMixedScaling(a,b,'api')?.verdict).toBe('tradeoff');
+});
+
+function deliveryPair() {
+  const first=attempt(structuredClone(redelivery));
+  const second=attempt(structuredClone(redelivery));
+  if (first.outcome!=='completed' || second.outcome!=='completed') throw new Error('Expected fixture reports');
+  const doubled={ ...second,report:{ ...second.report,model:{ ...second.report.model,stations:second.report.model.stations.map(station => station.id==='worker' ? { ...station,servers:station.servers*2 } : station) } } };
+  return [first,doubled] as const;
+}
+it('flags more repeated processing per accepted job despite faster completion', () => {
+  const [first,second]=deliveryPair();
+  const workload=second.report.workloads![0]!;
+  workload.async_handoff!.consumer_ack!.redeliveries=2;
+  if (workload.end_to_end_latency.status==='available') workload.end_to_end_latency.p95_ms=30;
+  expect(compareMixedScaling(first,second,'worker')?.verdict).toBe('tradeoff');
+});
+it('normalizes effort by accepted jobs rather than penalizing increased acceptance', () => {
+  const [first,second]=deliveryPair();
+  const a=first.report.workloads![0]!,b=second.report.workloads![0]!;
+  a.ingress_arrivals=2;b.ingress_arrivals=2;
+  a.rejected=1;b.completed=2;
+  b.async_handoff!.accepted=2;b.async_handoff!.completed=2;
+  b.async_handoff!.consumer_ack!.acknowledged=2;
+  b.async_handoff!.consumer_ack!.redeliveries=2;
+  b.async_handoff!.consumer_ack!.timed_out=2;
+  expect(compareMixedScaling(first,second,'worker')?.verdict).toBe('improved');
+});
+it('refuses unavailable effort evidence for a declared redelivery policy', () => {
+  const [first,second]=deliveryPair();
+  delete second.report.workloads![0]!.async_handoff!.consumer_ack!.redeliveries;
+  expect(compareMixedScaling(first,second,'worker')).toBeNull();
 });
