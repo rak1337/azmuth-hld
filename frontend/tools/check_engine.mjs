@@ -20,6 +20,7 @@ const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','wor
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
 const requests = [
+  ...['consumer-redelivery','consumer-redelivery-exhausted','consumer-redelivery-deadline'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending','consumer-ack-timeout'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:{ ...graph,nodes:graph.nodes.filter(node => ['api','primary'].includes(node.id)).map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas:1 } } : node),edges:graph.edges.filter(edge => edge.source==='api' && edge.target==='primary') },run:JSON.parse(readFileSync("frontend/src/sim/fixtures/admission-backpressure.json","utf8")).result.model.run }],
   ...[1,2].map((replicas,index) => ["simulate",{ graph:{ ...graph,nodes:graph.nodes.map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas } } : node) },run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/mixed-scaling-${index===0 ? 'before' : 'after'}.json`,"utf8")).result.model.run }]),
@@ -117,7 +118,7 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.id === "remote")) assert.equal(browser.result.trace.find(event => event.kind === "route").arrival_due_ms, 20);
   if (request.run?.workloads?.some(workload => workload.id === "wire-read")) assert.deepEqual(browser.result.trace.filter(event => event.kind === "route").map(event => event.transmission_start_ms), [0,10]);
-  if (request.run?.workloads?.some(workload => workload.outages?.length && !workload.retry && !workload.failover?.length && !workload.circuit_breakers?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
+  if (request.run?.workloads?.some(workload => workload.id==='outage' && workload.outages?.length && !workload.retry && !workload.failover?.length && !workload.circuit_breakers?.length)) assert.equal(browser.result.trace.filter(event => event.rejection_reason === "unavailable").length, 3);
   if (request.run?.workloads?.some(workload => workload.id === "mix-read")) {
     const read = request.run.workloads[0];
     const expected = Math.ceil(250/read.arrival_interval_ms) + Math.ceil(250/read.traffic_windows[0].arrival_interval_ms) + Math.ceil(500/read.arrival_interval_ms);
@@ -153,8 +154,13 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.consumer_ack_delay_ms!=null)) {
     const jobs=browser.result.workloads[0].async_handoff;
-    assert.equal(jobs.accepted,2);
+    assert.equal(jobs.accepted,request.run.workloads[0].consumer_redelivery ? 1 : 2);
     assert.ok(jobs.consumer_ack);
+    if (request.run.workloads[0].consumer_redelivery) {
+      assert.equal(jobs.consumer_ack.redeliveries,browser.result.trace.filter(event => event.kind==='consumer_redelivery').length);
+      assert.equal(browser.result.stations.find(station => station.station_id==='queue').arrivals,1);
+      assert.ok(!browser.result.trace.some(event => event.kind==='route' && event.station_id==='worker'));
+    }
     assert.equal(jobs.consumer_ack.acknowledged,browser.result.trace.filter(event => event.kind==='consumer_ack').length);
     assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.timed_out ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
   }

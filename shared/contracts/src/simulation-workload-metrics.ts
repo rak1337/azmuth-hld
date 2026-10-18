@@ -192,6 +192,10 @@ export interface ConsumerAckMetrics {
    */
   pending: number;
   /**
+   * Additional broker deliveries scheduled for retained messages, not new ingress jobs.
+   */
+  redeliveries?: number;
+  /**
    * Acknowledgements that missed their separate post-processing budget.
    */
   timed_out?: number;

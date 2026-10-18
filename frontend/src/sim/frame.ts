@@ -47,6 +47,7 @@ export type RequestStage =
   | "admission_wait"
   | "awaiting_consumer_ack"
   | "awaiting_ack"
+  | "redelivery_backoff"
   | "backoff"
   | "arrived"
   | "queued"
@@ -181,6 +182,9 @@ export interface SimulationFrame {
  */
 export interface JourneyVisit {
   readonly attemptFailed?:boolean;
+  readonly consumerRedelivery?:boolean;
+  readonly redeliveryBrokerId?:string;
+  readonly retainedBroker?:boolean;
   readonly retryPhase?: { startMs:number;endMs:number };
   readonly cancelledTransfer?: { toStationId:string; startMs:number; endMs:number; progress:number };
   readonly arrivalKnown?: boolean;
@@ -350,7 +354,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
     }
   }
   const segment = low > 0 ? (segments[low - 1] ?? null) : null;
-  if (segment === null || segment.terminal !== null || (segment.stage === "backoff" && segment.endMs !== null && position >= segment.endMs) || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs && !segment.pendingArrival)) {
+  if (segment === null || segment.terminal !== null || ((segment.stage === "backoff" || segment.stage === "redelivery_backoff") && segment.endMs !== null && position >= segment.endMs) || (segment.stage === "routing" && segment.toStationId === null) || (segment.stage === "routing" && segment.toStationId !== null && segment.endMs !== null && position >= segment.endMs && !segment.pendingArrival)) {
     return null;
   }
   return segment;
@@ -375,6 +379,9 @@ export interface VisitEvents {
   readonly requiredReadCopies?:number;
   readonly visibleReadCopiesAtArrival?:number;
   readonly requiredReplicaVersion?: number;
+  readonly consumerRedelivery?:boolean;
+  readonly redeliveryBrokerId?:string;
+  readonly retainedBroker?:boolean;
   readonly retryAtMs?:number;
   readonly retryDueMs?:number;
   readonly routeMovementStartMs?: number;
@@ -536,7 +543,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   const retryByVisit=new Map<number,{ request:number;arrivalMs:number }>();
   const retryByArrival=new Map<number,number>();
-  const retryDeclarations=new Map(trace.filter(event => event.kind==='retry').map(event => [event.request,event]));
+  const retryDeclarations=new Map(trace.filter(event => event.kind==='retry' || event.kind==='consumer_redelivery').map(event => [event.request,event]));
   const hops: RequestHop[] = [];
   const hopsByStation: RequestHop[][] = report.model.stations.map(() => []);
   const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number; known: boolean }[] = [];
@@ -552,6 +559,14 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       seenRequests.add(event.request);
       pending.push({ request: event.request, fromIndex: event.station, startMs: event.time_ms, routeOrdinal, known: event.route_to != null && event.arrival_due_ms != null && stationIndexById.has(event.route_to) });
       return;
+    }
+    if (event.kind==='consumer_redelivery_ready' || event.kind==='rejection') {
+      const declaration=event.parent_request==null ? undefined : retryDeclarations.get(event.parent_request);
+      if (declaration?.kind==='consumer_redelivery' && declaration.retry_request===event.request) {
+        retryByVisit.set(declaration.request,{ request:event.request,arrivalMs:event.time_ms });
+        retryByArrival.set(event.request,declaration.request);
+        seenRequests.add(event.request);return;
+      }
     }
     if (event.kind !== "arrival") {
       seenRequests.add(event.request);
@@ -656,6 +671,10 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.kind === 'async_handoff') put(event.request,{ asyncAcceptedMs:event.time_ms });
     if (event.kind === 'write_ack_wait') put(event.request,{ writeAckStartMs:event.time_ms,writeAckCopies:event.required_write_copies ?? undefined,writeVersion:event.write_version ?? undefined });
     if (event.kind === 'write_ack') put(event.request,{ writeAckEndMs:event.time_ms });
+    if (event.kind==='consumer_redelivery') put(event.request,{ consumerRedelivery:true,redeliveryBrokerId:event.redelivery_broker ?? undefined,retryAtMs:event.time_ms,retryDueMs:event.retry_due_ms ?? undefined,consumerAckEndMs:event.time_ms });
+    const redelivery=event.parent_request==null ? undefined : retryDeclarations.get(event.parent_request);
+    if (redelivery?.kind==='consumer_redelivery' && redelivery.retry_request===event.request) put(event.request,{ retainedBroker:true });
+    if (event.kind==='consumer_redelivery_ready') put(event.request,{ arrivalMs:event.time_ms });
     if (event.kind === "retry") put(event.request,{ retryAtMs:event.time_ms,retryDueMs:event.retry_due_ms ?? undefined });
     if (event.kind === "route") put(event.request,{ routeMovementStartMs:event.transmission_start_ms ?? event.time_ms,routeTo:event.route_to ?? undefined,routeDueMs:event.arrival_due_ms ?? undefined,routeStartMs:event.time_ms });
     if (event.kind === "enqueue") put(event.request, { enqueueMs: event.time_ms });
@@ -851,6 +870,14 @@ function foldLife(
 
   for (const event of events) {
     switch (event.kind) {
+      case "consumer_redelivery": {
+        const broker=event.redelivery_broker ?? '';
+        begin({ stage:'redelivery_backoff',stationId:broker,stationIndex:stationIndexes.get(broker) ?? -1,...place(),startMs:event.time_ms,endMs:retries.get(request)?.arrivalMs ?? null,terminal:null });
+        break;
+      }
+      case "consumer_redelivery_ready":
+        begin({ stage:'arrived',...at(event),...place(),startMs:event.time_ms,endMs:null,terminal:null });
+        break;
       case "retry":
         begin({ stage:'backoff',...at(event),...place(),startMs:event.time_ms,endMs:retries.get(request)?.arrivalMs ?? null,terminal:null });
         break;
@@ -923,7 +950,7 @@ function foldLife(
   const lastMs =
     last === null
       ? null
-      : last.terminal !== null || ((last.stage === "routing" && !last.pendingArrival) || (last.stage === "backoff" && last.endMs !== null))
+      : last.terminal !== null || ((last.stage === "routing" && !last.pendingArrival) || ((last.stage === "backoff" || last.stage === "redelivery_backoff") && last.endMs !== null))
         ? (last.endMs ?? firstMs)
         : null;
   return {
@@ -1022,6 +1049,9 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const serviceStartMs = events?.serviceStartMs ?? null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      consumerRedelivery:events?.consumerRedelivery,
+      redeliveryBrokerId:events?.redeliveryBrokerId,
+      retainedBroker:events?.retainedBroker,
       attemptFailed:events?.retryAtMs != null,
       retryPhase:events?.retryAtMs != null ? { startMs:events.retryAtMs,endMs:events.rejectionMs ?? retry?.arrivalMs ?? Math.min(index.coveredMs,events.retryDueMs ?? index.coveredMs) } : undefined,
       cancelledTransfer:events?.rejectionMs != null && cancelledRoute ? { toStationId:cancelledRoute.to,startMs:cancelledRoute.start,endMs:events.rejectionMs,progress:Math.max(0,Math.min(1,(events.rejectionMs-(events.routeMovementStartMs ?? cancelledRoute.start))/Math.max(1,cancelledRoute.due-(events.routeMovementStartMs ?? cancelledRoute.start)))) } : undefined,
@@ -1317,6 +1347,8 @@ export function nextSaturation(index: FrameIndex, position: number): TimelineIte
 export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, number>> {
   const counts: Record<TraceKind, number> = {
     write_ack_wait:0,
+    consumer_redelivery:0,
+    consumer_redelivery_ready:0,
     consumer_ack_wait:0,
     consumer_ack:0,
     admission_wait:0,

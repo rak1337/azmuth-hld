@@ -143,6 +143,9 @@ pub struct Workload {
     /// Acknowledgement budget after consumer processing ends, separate from the workflow deadline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_ack_timeout_ms: Option<u64>,
+    /// Bounded redelivery after missed post-processing acknowledgement; processing can repeat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_redelivery: Option<ConsumerRedeliveryPolicy>,
     /// Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub backpressure: Vec<String>,
@@ -282,6 +285,16 @@ pub struct FailoverRule {
     pub primary: String,
     /// Same-kind backup outside the declared path.
     pub backup: String,
+}
+
+/// Retry a retained broker message after acknowledgement timeout, under the original job deadline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConsumerRedeliveryPolicy {
+    /// Additional deliveries after the first attempt, capped at eight.
+    pub max_redeliveries: u8,
+    /// Delay before another delivery can leave the broker.
+    pub backoff_ms: u64,
 }
 
 /// Additional read attempts shared across the whole journey.
@@ -695,6 +708,16 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if let Some(policy) = &workload.consumer_redelivery {
+                if workload.consumer_ack_timeout_ms.is_none()
+                    || policy.max_redeliveries == 0
+                    || policy.max_redeliveries > 8
+                    || policy.backoff_ms == 0
+                    || policy.backoff_ms > 86_400_000
+                {
+                    return Err("consumer redelivery requires an acknowledgement timeout, one to eight additional attempts, and positive backoff no greater than one day".into());
+                }
+            }
             if let Some(timeout) = workload.consumer_ack_timeout_ms {
                 if timeout == 0 || timeout > 86_400_000 || workload.consumer_ack_delay_ms.is_none()
                 {
@@ -1527,10 +1550,18 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     if run
         .workloads
         .iter()
+        .any(|workload| workload.consumer_redelivery.is_some())
+    {
+        assumptions.push("declared consumer redelivery reuses a retained broker message after a post-processing acknowledgement timeout, with bounded backoff and the original job deadline; each delivery traverses the existing broker-to-worker wire without another ingress or publish".to_owned());
+        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durable broker recovery and visibility leases are not modelled".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
         .any(|workload| workload.consumer_ack_delay_ms.is_some())
     {
         assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement, the configured acknowledgement timeout or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
-        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability, consumer-pull, leases or redelivery; a workflow timeout does not undo completed consumer processing".to_owned());
+        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability, consumer-pull or visibility leases; a workflow timeout does not undo completed consumer processing".to_owned());
     }
     if run
         .workloads

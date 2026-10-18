@@ -28,6 +28,8 @@ export type TraceKind =
   | "async_handoff"
   | "admission_wait"
   | "consumer_ack_wait"
+  | "consumer_redelivery"
+  | "consumer_redelivery_ready"
   | "consumer_ack"
   | "write_ack_wait"
   | "write_ack"
@@ -85,6 +87,8 @@ export interface TraceEvent {
     | "async_handoff"
     | "admission_wait"
     | "consumer_ack_wait"
+    | "consumer_redelivery"
+    | "consumer_redelivery_ready"
     | "consumer_ack"
     | "write_ack_wait"
     | "write_ack"
@@ -107,6 +111,10 @@ export interface TraceEvent {
    */
   queue_depth: number;
   /**
+   * Broker retaining this message during a declared redelivery backoff, not a return-wire target.
+   */
+  redelivery_broker?: string | null;
+  /**
    * Present on a rejection event, distinguishing overload from outage failure.
    */
   rejection_reason?: RejectionReason | null;
@@ -127,11 +135,11 @@ export interface TraceEvent {
    */
   required_write_copies?: number | null;
   /**
-   * Retry arrival time scheduled after backoff.
+   * Earliest retry or redelivery readiness time; broker outages can defer redelivery.
    */
   retry_due_ms?: number | null;
   /**
-   * Identity of a scheduled retry attempt at the same component.
+   * Identity of a scheduled same-component retry or retained-broker redelivery stage.
    */
   retry_request?: number | null;
   /**

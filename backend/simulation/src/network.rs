@@ -71,10 +71,13 @@ pub struct TraceEvent {
     /// Original unavailable dependency replaced by the actual route destination.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failover_from: Option<String>,
-    /// Identity of a scheduled retry attempt at the same component.
+    /// Identity of a scheduled same-component retry or retained-broker redelivery stage.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_request: Option<u64>,
-    /// Retry arrival time scheduled after backoff.
+    /// Broker retaining this message during a declared redelivery backoff, not a return-wire target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub redelivery_broker: Option<String>,
+    /// Earliest retry or redelivery readiness time; broker outages can defer redelivery.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_due_ms: Option<u64>,
     /// False for a transit deadline: the emitting station had already completed its visit.
@@ -154,6 +157,10 @@ pub enum TraceKind {
     AdmissionWait,
     /// Consumer processing ended; logical broker acknowledgement remains pending.
     ConsumerAckWait,
+    /// A retained broker message is scheduled for another delivery after acknowledgement timeout.
+    ConsumerRedelivery,
+    /// The retained broker message is ready to traverse its existing consumer wire again.
+    ConsumerRedeliveryReady,
     /// The logical broker acknowledgement was recorded.
     ConsumerAck,
     /// Local commit is complete; the journey is waiting for its declared visible-copy threshold.
@@ -189,6 +196,8 @@ impl TraceKind {
             Self::AsyncHandoff => "async_handoff",
             Self::AdmissionWait => "admission_wait",
             Self::ConsumerAckWait => "consumer_ack_wait",
+            Self::ConsumerRedelivery => "consumer_redelivery",
+            Self::ConsumerRedeliveryReady => "consumer_redelivery_ready",
             Self::ConsumerAck => "consumer_ack",
             Self::WriteAckWait => "write_ack_wait",
             Self::WriteAck => "write_ack",
@@ -211,6 +220,7 @@ impl TraceKind {
 struct RequestState {
     async_accepted: bool,
     consumer_ack_pending: bool,
+    consumer_redeliveries: u8,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
     circuit_epoch: Option<u64>,
@@ -285,6 +295,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ConsumerRedelivery {
+        broker: usize,
+        request: u64,
+    },
     ConsumerAckTimeout {
         station: usize,
         request: u64,
@@ -627,6 +641,9 @@ pub struct AsyncHandoffMetrics {
 /// Logical broker acknowledgement outcomes, independent of worker occupancy.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ConsumerAckMetrics {
+    /// Additional broker deliveries scheduled for retained messages, not new ingress jobs.
+    #[serde(default)]
+    pub redeliveries: u64,
     /// Acknowledgements that missed their separate post-processing budget.
     #[serde(default)]
     pub timed_out: u64,
@@ -1024,6 +1041,7 @@ impl NetworkEngine {
             rejection_accounted: true,
             async_accepted: false,
             consumer_ack_pending: false,
+            consumer_redeliveries: 0,
             write_ack: None,
             freshness_target: None,
             service_slot: None,
@@ -1265,12 +1283,19 @@ impl NetworkEngine {
             } else {
                 None
             },
-            retry_request: if kind == TraceKind::Retry {
+            redelivery_broker: if kind == TraceKind::ConsumerRedelivery {
+                self.state[request as usize]
+                    .workload
+                    .and_then(|index| self.model.run.workloads[index].async_handoff.clone())
+            } else {
+                None
+            },
+            retry_request: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
                 self.state[request as usize].retry_plan.map(|plan| plan.1)
             } else {
                 None
             },
-            retry_due_ms: if kind == TraceKind::Retry {
+            retry_due_ms: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
                 self.state[request as usize].retry_plan.map(|plan| plan.0)
             } else {
                 None
@@ -1423,6 +1448,9 @@ impl NetworkEngine {
                 if !self.state[root as usize].terminal
                     && self.state[request as usize].consumer_ack_pending
                 {
+                    if self.redeliver_consumer(station, request) {
+                        return;
+                    }
                     self.reject_request(
                         station,
                         request,
@@ -1430,6 +1458,32 @@ impl NetworkEngine {
                         RejectionReason::ConsumerAckTimeout,
                     );
                 }
+            }
+            Scheduled::ConsumerRedelivery { broker, request } => {
+                let root = self.state[request as usize].root;
+                if self.state[root as usize].terminal {
+                    return;
+                }
+                if self.unavailable(broker) {
+                    let recovery = self.outage_windows[&broker]
+                        .iter()
+                        .filter(|&&(start, end)| {
+                            start <= self.now.millis() && self.now.millis() < end
+                        })
+                        .map(|&(_, end)| end)
+                        .max()
+                        .unwrap();
+                    self.schedule(recovery, Scheduled::ConsumerRedelivery { broker, request });
+                    return;
+                }
+                self.emit(
+                    broker,
+                    request,
+                    TraceKind::ConsumerRedeliveryReady,
+                    None,
+                    None,
+                );
+                self.route_to_successors(broker, request);
             }
             Scheduled::ConsumerAck { station, request } => {
                 let root = self.state[request as usize].root;
@@ -2074,6 +2128,58 @@ impl NetworkEngine {
             return;
         }
         self.complete_and_route(station, request, end_to_end);
+    }
+
+    fn redeliver_consumer(&mut self, station: usize, request: u64) -> bool {
+        let index = self.state[request as usize].workload.unwrap();
+        let Some(policy) = self.model.run.workloads[index].consumer_redelivery.clone() else {
+            return false;
+        };
+        let root = self.state[request as usize].root;
+        if self.state[root as usize].consumer_redeliveries >= policy.max_redeliveries {
+            return false;
+        }
+        let due = self.now.millis().saturating_add(policy.backoff_ms);
+        if due > MAX_SCHEDULABLE_MS {
+            self.stop = Some(StopReason::Bounded);
+            return true;
+        }
+        let broker = self
+            .model
+            .index_of(
+                self.model.run.workloads[index]
+                    .async_handoff
+                    .as_ref()
+                    .unwrap(),
+            )
+            .unwrap();
+        self.state[request as usize].consumer_ack_pending = false;
+        self.workload_accounting[index].consumer_ack.pending -= 1;
+        self.workload_accounting[index].consumer_ack.timed_out += 1;
+        self.workload_accounting[index].consumer_ack.redeliveries += 1;
+        self.state[root as usize].consumer_redeliveries += 1;
+        let next = self.create_request(
+            self.state[request as usize].created_ms,
+            self.state[request as usize].hops - 1,
+            false,
+            false,
+            Some(request),
+        );
+        self.state[next as usize].workload = Some(index);
+        self.state[next as usize].station = Some(broker);
+        // This is retained broker state, not another publish or queue service visit.
+        self.state[next as usize].visit_completed = true;
+        self.state[root as usize].current_visit = next;
+        self.state[request as usize].retry_plan = Some((due, next));
+        self.emit(station, request, TraceKind::ConsumerRedelivery, None, None);
+        self.schedule(
+            due,
+            Scheduled::ConsumerRedelivery {
+                broker,
+                request: next,
+            },
+        );
+        true
     }
 
     fn visible_write_copies(&self, primary: usize, key: &Option<String>, version: u64) -> u32 {

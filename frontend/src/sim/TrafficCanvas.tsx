@@ -232,6 +232,7 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
     case "admission_wait":
     case "awaiting_consumer_ack":
     case "awaiting_ack":
+    case "redelivery_backoff":
     case "backoff":
     case "queued":
     case "arrived":

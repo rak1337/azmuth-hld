@@ -61,4 +61,18 @@ it('enables logical consumer acknowledgement only on the selected async queue pa
   const next=state.setSettings.mock.calls.at(-1)![0];
   expect(next.workloads[0].consumer_ack_delay_ms).toBe(100);
   expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+  state.settings=next;
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => workload.id==='Read' ? { ...workload,consumer_ack_timeout_ms:20 } : workload) };
+  cleanup();render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getByLabelText('Consumer redelivery for Read'));
+  const redelivery=state.setSettings.mock.calls.at(-1)![0];
+  expect(redelivery.workloads[0].consumer_redelivery).toEqual({ max_redeliveries:2,backoff_ms:50 });
+  state.settings=redelivery;
+  cleanup();render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Consumer acknowledgement timeout for Read'),{ target:{ value:'0' } });
+  const cleared=state.setSettings.mock.calls.at(-1)![0];
+  expect(cleared.workloads[0].consumer_ack_timeout_ms).toBeUndefined();
+  expect(cleared.workloads[0].consumer_redelivery).toBeUndefined();
+  expect(cleared.workloads[0].consumer_ack_delay_ms).toBe(100);
+
 });

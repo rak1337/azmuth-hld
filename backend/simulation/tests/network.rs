@@ -603,7 +603,9 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::AsyncHandoff
                 | TraceKind::AdmissionWait
                 | TraceKind::ConsumerAckWait
-                | TraceKind::ConsumerAck => {}
+                | TraceKind::ConsumerAck
+                | TraceKind::ConsumerRedelivery
+                | TraceKind::ConsumerRedeliveryReady => {}
                 TraceKind::WriteAckWait
                 | TraceKind::WriteAck
                 | TraceKind::CallerWait
@@ -1311,6 +1313,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
@@ -1339,6 +1342,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
@@ -1455,6 +1459,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
@@ -1497,6 +1502,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -1592,6 +1598,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
@@ -1645,6 +1652,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
             read_quorum_copies: None,
@@ -1746,6 +1754,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -1824,6 +1833,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -1936,6 +1946,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2040,6 +2051,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2109,6 +2121,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2166,6 +2179,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2263,6 +2277,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2410,6 +2425,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2576,6 +2592,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2734,6 +2751,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2815,6 +2833,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -2899,6 +2918,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -3057,6 +3077,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -3167,6 +3188,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
         read_quorum_copies: None,
@@ -3607,7 +3629,9 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::AsyncHandoff
                                     | TraceKind::AdmissionWait
                                     | TraceKind::ConsumerAckWait
-                                    | TraceKind::ConsumerAck => {}
+                                    | TraceKind::ConsumerAck
+                                    | TraceKind::ConsumerRedelivery
+                                    | TraceKind::ConsumerRedeliveryReady => {}
                                     TraceKind::WriteAckWait
                                     | TraceKind::WriteAck
                                     | TraceKind::CallerWait
@@ -5120,5 +5144,119 @@ fn consumer_ack_budget_is_independent_of_workflow_deadline_and_reused_workers() 
         let capped = NetworkEngine::new(capped).unwrap().run();
         assert_eq!(capped.workloads, report.workloads);
         assert_eq!(capped.stations, report.stations);
+    }
+}
+
+#[test]
+fn consumer_redelivery_uses_the_existing_broker_wire_and_ignores_stale_acknowledgements() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+        ],
+    );
+    for (
+        outage,
+        deadline,
+        delay,
+        timeout,
+        max_redeliveries,
+        wire,
+        completed,
+        rejected,
+        redeliveries,
+        timed_out,
+        busy,
+        end,
+    ) in [
+        (true, None, 1, 3, 2, 0, 1, 0, 1, 1, 20, 35),
+        (true, None, 1, 3, 2, 2, 1, 0, 1, 1, 20, 37),
+        (false, None, 5, 3, 2, 0, 0, 1, 2, 3, 30, 45),
+        (true, Some(20), 1, 3, 2, 0, 0, 1, 1, 1, 10, 20),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 60;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 1),
+            (NodeKind::Queue, 1),
+            (NodeKind::Worker, 10),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","consumer_ack_delay_ms":delay,"consumer_ack_timeout_ms":timeout,"consumer_redelivery":{"max_redeliveries":max_redeliveries,"backoff_ms":2},"deadline_ms":deadline,"arrival_interval_ms":100,"duration_ms":1,"link_delays":[{"from":"queue","to":"worker","latency_ms":wire}],"outages":if outage {serde_json::json!([{"node_id":"queue","start_ms":13,"end_ms":24}])} else {serde_json::json!([])}}])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert_eq!(report.network.ingress_arrivals, 1);
+        assert_eq!(report.network.completed, completed);
+        assert_eq!(report.network.rejected, rejected);
+        assert!(report.network.conservation_holds());
+        let jobs = report.workloads[0].async_handoff.as_ref().unwrap();
+        let ack = jobs.consumer_ack.as_ref().unwrap();
+        assert_eq!(
+            (
+                ack.pending,
+                ack.acknowledged,
+                ack.redeliveries,
+                ack.timed_out
+            ),
+            (0, completed, redeliveries, timed_out)
+        );
+        assert_eq!(jobs.accepted, 1);
+        let queue = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "queue")
+            .unwrap();
+        assert_eq!((queue.arrivals, queue.completed, queue.rejected), (1, 1, 0));
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == "worker")
+                .unwrap()
+                .busy_ms,
+            busy
+        );
+        let terminal = report
+            .trace
+            .iter()
+            .find(|event| matches!(event.kind, TraceKind::JourneyEnd | TraceKind::Rejection))
+            .unwrap();
+        assert_eq!(terminal.time_ms, end);
+        assert!(
+            !report
+                .trace
+                .iter()
+                .any(|event| event.kind == TraceKind::Route && event.station_id == "worker")
+        );
+        assert_eq!(
+            report
+                .trace
+                .iter()
+                .filter(|event| event.kind == TraceKind::ConsumerRedelivery)
+                .count() as u64,
+            redeliveries
+        );
+        let mut capped = model.clone();
+        capped.run.max_trace_events = 2;
+        let capped = NetworkEngine::new(capped).unwrap().run();
+        assert_eq!(capped.workloads, report.workloads);
+        assert_eq!(capped.stations, report.stations);
+        let mut stepping = NetworkEngine::new(model).unwrap();
+        while stepping.step().is_some() {
+            if stepping
+                .trace()
+                .back()
+                .is_some_and(|event| event.kind == TraceKind::ConsumerRedelivery)
+            {
+                let restored = stepping.snapshot().restore().run();
+                assert_eq!(restored.workloads, report.workloads);
+                assert_eq!(restored.stations, report.stations);
+                break;
+            }
+        }
     }
 }

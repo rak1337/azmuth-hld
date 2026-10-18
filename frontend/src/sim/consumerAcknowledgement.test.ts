@@ -49,5 +49,5 @@ it('distinguishes a post-processing acknowledgement budget from workflow expiry'
   expect(buildFrame(index,16).stations.find(station => station.id==='worker')!.busyServers).toBe(1);
   expect(flowSteps(journeyOf(index,0)!).find(step => step.kind==='consumer_ack')).toMatchObject({ timeMs:12,measuredMs:3 });
   expect(report.trace.some(event => event.kind==='consumer_ack')).toBe(false);
-  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('2 exceeded the separate acknowledgement budget');
+  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('2 acknowledgement attempts exceeded the separate acknowledgement budget');
 });

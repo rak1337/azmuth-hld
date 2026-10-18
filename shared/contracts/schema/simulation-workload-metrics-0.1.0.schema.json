@@ -170,6 +170,13 @@
           "format": "uint64",
           "minimum": 0
         },
+        "redeliveries": {
+          "description": "Additional broker deliveries scheduled for retained messages, not new ingress jobs.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "timed_out": {
           "description": "Acknowledgements that missed their separate post-processing budget.",
           "type": "integer",

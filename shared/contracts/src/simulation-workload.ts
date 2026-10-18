@@ -50,6 +50,10 @@ export interface Workload {
    */
   consumer_ack_timeout_ms?: number | null;
   /**
+   * Bounded redelivery after missed post-processing acknowledgement; processing can repeat.
+   */
+  consumer_redelivery?: ConsumerRedeliveryPolicy | null;
+  /**
    * End-to-end budget from ingress arrival; expiration cancels the active visit.
    */
   deadline_ms?: number | null;
@@ -168,6 +172,22 @@ export interface CircuitBreakerRule {
    * Dependency stage on the path or a configured backup.
    */
   node_id: string;
+}
+/**
+ * Retry a retained broker message after acknowledgement timeout, under the original job deadline.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "ConsumerRedeliveryPolicy".
+ */
+export interface ConsumerRedeliveryPolicy {
+  /**
+   * Delay before another delivery can leave the broker.
+   */
+  backoff_ms: number;
+  /**
+   * Additional deliveries after the first attempt, capped at eight.
+   */
+  max_redeliveries: number;
 }
 /**
  * A same-kind backup for one unique dependency position.

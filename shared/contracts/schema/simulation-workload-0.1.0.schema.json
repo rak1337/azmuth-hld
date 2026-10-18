@@ -56,6 +56,17 @@
       "format": "uint64",
       "minimum": 0
     },
+    "consumer_redelivery": {
+      "description": "Bounded redelivery after missed post-processing acknowledgement; processing can repeat.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConsumerRedeliveryPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "deadline_ms": {
       "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
       "type": [
@@ -258,6 +269,30 @@
         "node_id",
         "failure_threshold",
         "cooldown_ms"
+      ]
+    },
+    "ConsumerRedeliveryPolicy": {
+      "description": "Retry a retained broker message after acknowledgement timeout, under the original job deadline.",
+      "type": "object",
+      "properties": {
+        "backoff_ms": {
+          "description": "Delay before another delivery can leave the broker.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "max_redeliveries": {
+          "description": "Additional deliveries after the first attempt, capped at eight.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "max_redeliveries",
+        "backoff_ms"
       ]
     },
     "DependencyOutage": {

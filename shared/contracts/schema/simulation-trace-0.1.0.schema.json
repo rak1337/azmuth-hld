@@ -79,6 +79,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "redelivery_broker": {
+      "description": "Broker retaining this message during a declared redelivery backoff, not a return-wire target.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "rejection_reason": {
       "description": "Present on a rejection event, distinguishing overload from outage failure.",
       "anyOf": [
@@ -124,7 +131,7 @@
       "minimum": 0
     },
     "retry_due_ms": {
-      "description": "Retry arrival time scheduled after backoff.",
+      "description": "Earliest retry or redelivery readiness time; broker outages can defer redelivery.",
       "type": [
         "integer",
         "null"
@@ -133,7 +140,7 @@
       "minimum": 0
     },
     "retry_request": {
-      "description": "Identity of a scheduled retry attempt at the same component.",
+      "description": "Identity of a scheduled same-component retry or retained-broker redelivery stage.",
       "type": [
         "integer",
         "null"
@@ -322,6 +329,16 @@
           "description": "Consumer processing ended; logical broker acknowledgement remains pending.",
           "type": "string",
           "const": "consumer_ack_wait"
+        },
+        {
+          "description": "A retained broker message is scheduled for another delivery after acknowledgement timeout.",
+          "type": "string",
+          "const": "consumer_redelivery"
+        },
+        {
+          "description": "The retained broker message is ready to traverse its existing consumer wire again.",
+          "type": "string",
+          "const": "consumer_redelivery_ready"
         },
         {
           "description": "The logical broker acknowledgement was recorded.",
