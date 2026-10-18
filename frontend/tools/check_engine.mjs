@@ -82,6 +82,13 @@ distributed.run.workloads[0].id="distributed";
 delete distributed.run.workloads[0].partition_key;
 distributed.run.workloads[0].partition_key_space=64;
 requests.push(["simulate",distributed]);
+for (const share of [0,800,1000]) {
+  const hot=JSON.parse(JSON.stringify(distributed));
+  hot.run.duration_ms=200;
+  hot.run.service_ms=[["service",0],["database",0]];
+  hot.run.workloads[0]={ ...hot.run.workloads[0],id:"hot-key",duration_ms:200,arrival_interval_ms:1,partition_hot_key_permille:share };
+  requests.push(["simulate",hot]);
+}
 const cacheWrite = JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "cache-return")[1]));
 cacheWrite.run.workloads[0].id = "cache-write";
 cacheWrite.run.workloads[0].operation = "write";
@@ -153,6 +160,15 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
+  }
+  if (request.run?.workloads?.[0]?.id === "hot-key") {
+    const share=request.run.workloads[0].partition_hot_key_permille;
+    const keys=browser.result.trace.filter(event => event.station_id==="primary" && event.kind==="arrival").map(event => event.storage_key);
+    assert.equal(keys.length,200,"hot-key traffic retains declared ingress demand");
+    const hot=keys.filter(key => key==="key-0").length;
+    if (share===0) assert.equal(hot,0);
+    else if (share===1000) assert.equal(hot,200);
+    else assert.ok(hot>100 && hot<200,"declared skew is represented without treating finite proportions as exact");
   }
   if (request.run?.workloads?.some(workload => workload.id === "distributed")) {
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"seeded key space uses both shards");

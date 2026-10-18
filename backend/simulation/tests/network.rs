@@ -1326,6 +1326,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
+            partition_hot_key_permille: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1355,6 +1356,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
+            partition_hot_key_permille: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1472,6 +1474,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
             read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
+            partition_hot_key_permille: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1515,6 +1518,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1611,6 +1615,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
+            partition_hot_key_permille: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1665,6 +1670,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             read_consistency: Default::default(),
             replication: vec![],
             partition_key_space: None,
+            partition_hot_key_permille: None,
             partition_key: None,
             operation: Default::default(),
             queue_timeout_ms: None,
@@ -1767,6 +1773,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1846,6 +1853,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -1959,6 +1967,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2064,6 +2073,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2134,6 +2144,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2192,6 +2203,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: Some(5),
@@ -2290,6 +2302,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2438,6 +2451,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: Some("a".into()),
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2521,6 +2535,20 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
             .count(),
         1
     );
+    let mut skewed = distributed.clone();
+    skewed.run.workloads[0].partition_hot_key_permille = Some(1000);
+    let skewed = NetworkEngine::new(skewed).unwrap().run();
+    assert!(skewed.network.conservation_holds());
+    assert_eq!(
+        skewed.network.ingress_arrivals,
+        first.network.ingress_arrivals
+    );
+    assert_eq!(
+        skewed.shards.iter().filter(|lane| lane.busy_ms > 0).count(),
+        1
+    );
+    assert!(skewed.network.completed < first.network.completed);
+    assert!(skewed.network.in_system > first.network.in_system);
     distributed.run.workloads[0].partition_key = Some("conflict".into());
     assert!(NetworkEngine::new(distributed).is_err());
     let hot = NetworkEngine::new(model.clone()).unwrap().run();
@@ -2609,6 +2637,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
             lag_ms: 10,
         }],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: RequestOperation::Write,
         queue_timeout_ms: None,
@@ -2764,6 +2793,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2846,6 +2876,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -2934,6 +2965,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -3093,6 +3125,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -3205,6 +3238,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
         read_consistency: Default::default(),
         replication: vec![],
         partition_key_space: None,
+        partition_hot_key_permille: None,
         partition_key: None,
         operation: Default::default(),
         queue_timeout_ms: None,
@@ -5484,6 +5518,60 @@ fn mixed_async_and_read_copy_waits_keep_deadlines_and_outage_recovery_independen
             assert_eq!(clipped.network, report.network);
             assert_eq!(clipped.workloads, report.workloads);
             assert_eq!(clipped.stations, report.stations);
+        }
+    }
+}
+
+#[test]
+fn hot_key_share_is_seeded_bounded_and_stable_through_database_service() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![edge("api", Relationship::ReadsFrom, "db")],
+    );
+    for share in [None, Some(0), Some(800), Some(1000)] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 1000;
+        inputs.max_trace_events = 30000;
+        inputs.service_ms = vec![(NodeKind::Service, 0), (NodeKind::Database, 0)];
+        inputs.workloads = serde_json::from_value(serde_json::json!([{
+            "id":"keys","path":["api","db"],"partition_key_space":16,
+            "partition_hot_key_permille":share,"arrival_interval_ms":1,"duration_ms":1000
+        }]))
+        .unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let keys = |kind: TraceKind| {
+            report
+                .trace
+                .iter()
+                .filter(|event| event.station_id == "db" && event.kind == kind)
+                .map(|event| (event.time_ms, event.storage_key.clone().unwrap()))
+                .collect::<Vec<_>>()
+        };
+        let first = keys(TraceKind::Arrival);
+        assert_eq!(first.len(), 1000);
+        assert_eq!(first, keys(TraceKind::ServiceStart));
+        let hot = first.iter().filter(|(_, key)| key == "key-0").count();
+        match share {
+            Some(0) => assert_eq!(hot, 0),
+            Some(1000) => assert_eq!(hot, 1000),
+            Some(800) => assert!((700..900).contains(&hot)),
+            None => assert!((20..110).contains(&hot)),
+            _ => unreachable!(),
+        }
+        assert_eq!(
+            report.trace,
+            NetworkEngine::new(model.clone()).unwrap().run().trace
+        );
+        assert!(report.network.conservation_holds());
+        for (size, bad_share) in [(None, 800), (Some(1), 800), (Some(16), 1001)] {
+            let mut invalid = model.clone();
+            invalid.run.workloads[0].partition_key_space = size;
+            invalid.run.workloads[0].partition_hot_key_permille = Some(bad_share);
+            assert!(NetworkEngine::new(invalid).is_err());
         }
     }
 }

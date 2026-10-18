@@ -82,6 +82,10 @@ export interface Workload {
    */
   outages?: DependencyOutage[];
   /**
+   * Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.
+   */
+  partition_hot_key_permille?: number | null;
+  /**
    * Optional stable database key selecting shard affinity and the logical replicated register.
    */
   partition_key?: string | null;

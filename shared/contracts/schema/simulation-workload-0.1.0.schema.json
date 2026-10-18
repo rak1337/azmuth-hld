@@ -112,6 +112,16 @@
         "$ref": "#/$defs/DependencyOutage"
       }
     },
+    "partition_hot_key_permille": {
+      "description": "Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint16",
+      "maximum": 65535,
+      "minimum": 0
+    },
     "partition_key": {
       "description": "Optional stable database key selecting shard affinity and the logical replicated register.",
       "type": [

@@ -76,3 +76,29 @@ it('enables logical consumer acknowledgement only on the selected async queue pa
   expect(cleared.workloads[0].consumer_ack_delay_ms).toBe(100);
 
 });
+
+it('sets hot-key traffic independently and clears it when the key space is disabled', () => {
+  const typedGraph={ ...graph,nodes:graph.nodes.map(node => ({ ...node,kind:node.id==='db' ? 'database' : 'service',configuration:node.id==='db' ? { shards:4 } : {} })) } as Graph;
+  state.settings.workloads![0]!.partition_key_space=64;
+  render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Hot-key traffic for Read'),{ target:{ value:'80' } });
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].partition_hot_key_permille).toBe(800);
+  expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+  state.settings=next;
+  cleanup();render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Key space for Read'),{ target:{ value:'1' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].partition_hot_key_permille).toBeUndefined();
+  fireEvent.change(screen.getByLabelText('Hot-key traffic for Read'),{ target:{ value:'' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].partition_hot_key_permille).toBeUndefined();
+});
+
+it('restores a saved hot-key share when joining an existing workload mix', () => {
+  const drawing={ ...graph,nodes:graph.nodes.map(node => ({ ...node,kind:node.id==='db' ? 'database' : 'service',configuration:{} })),edges:[{ id:'read-db',source:'api',target:'db',relationship:'reads_from' }] } as Graph;
+  saveWorkloadProfile(graph.graph_id,{ id:'Skewed',partition_key_space:64,partition_hot_key_permille:800,path:['api','db'],arrival_interval_ms:5,duration_ms:1000 });
+  render(<WorkloadProfiles graph={drawing} />);
+  fireEvent.click(screen.getByLabelText('Include Skewed in traffic mix'));
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads.find((item:{ id:string }) => item.id==='Skewed').partition_hot_key_permille).toBe(800);
+  expect(next.workloads.find((item:{ id:string }) => item.id==='Read')).toEqual(state.settings.workloads![0]);
+});

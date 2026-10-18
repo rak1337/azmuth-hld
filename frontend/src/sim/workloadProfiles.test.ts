@@ -207,3 +207,12 @@ it('preserves bounded consumer redelivery and its acknowledgement prerequisite',
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.consumer_redelivery).toEqual({ max_redeliveries:2,backoff_ms:2 });
   expect(() => saveWorkloadProfile('redelivery-save',{ id:'Invalid',path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:5,consumer_redelivery:{ max_redeliveries:2,backoff_ms:2 },arrival_interval_ms:100,duration_ms:1 })).toThrow();
 });
+
+it('round trips hot-key demand and rejects missing or incompatible key spaces', () => {
+  const workload={ id:'Skewed',partition_key_space:64,partition_hot_key_permille:800,path:['api','db'],arrival_interval_ms:5,duration_ms:100 };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.partition_hot_key_permille).toBe(800);
+  for (const share of [-1,1001,0.5]) expect(() => saveWorkloadProfile('g',{ ...workload,partition_hot_key_permille:share })).toThrow();
+  for (const size of [undefined,1]) expect(() => saveWorkloadProfile('g',{ ...workload,partition_key_space:size })).toThrow();
+  expect(() => saveWorkloadProfile('g',{ ...workload,partition_key:'fixed' })).toThrow();
+});

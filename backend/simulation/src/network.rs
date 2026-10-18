@@ -2734,7 +2734,12 @@ impl NetworkEngine {
         value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
         value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
         value ^= value >> 31;
-        Some(format!("key-{}", value % u64::from(size)))
+        let key = match workload.partition_hot_key_permille {
+            Some(share) if value % 1000 < u64::from(share) => 0,
+            Some(_) => 1 + (value / 1000) % u64::from(size - 1),
+            None => value % u64::from(size),
+        };
+        Some(format!("key-{key}"))
     }
 
     fn partition_for(&self, station: usize, request: u64) -> Option<usize> {

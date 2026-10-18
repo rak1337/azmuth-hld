@@ -185,6 +185,9 @@ pub struct Workload {
     /// Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key_space: Option<u32>,
+    /// Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_hot_key_permille: Option<u16>,
     /// Optional stable database key selecting shard affinity and the logical replicated register.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key: Option<String>,
@@ -902,6 +905,16 @@ impl Network {
                         .into(),
                 );
             }
+            if workload
+                .partition_hot_key_permille
+                .is_some_and(|share| share > 1000)
+                || (workload.partition_hot_key_permille.is_some()
+                    && workload.partition_key_space.is_none_or(|size| size < 2))
+            {
+                return Err(
+                    "hot-key share must be 0..1000 permille with a key space of at least 2".into(),
+                );
+            }
             if workload.partition_key_space.is_some()
                 && !workload
                     .path
@@ -1552,6 +1565,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         assumptions.push("database keys bind to FNV-1a(key) modulo the configured lane count; finite key spaces select a reproducible key from workload, seed and ingress creation time".to_owned());
         assumptions.push("database dispatch preserves FIFO within each lane while allowing other lanes to progress; waiting capacity is shared by the whole component, not allocated per shard".to_owned());
         assumptions.push("unkeyed pooled waiting is not attributed to an arbitrary shard; shard occupancy covers the observed window and keyed waiting is measured at its boundary".to_owned());
+    }
+
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.partition_hot_key_permille.is_some())
+    {
+        assumptions.push("hot-key demand selects synthetic key-0 with the declared permille share; remaining requests select keys 1..key-space-1 reproducibly from workload, seed and ingress time; finite runs need not match the exact declared share".to_owned());
     }
 
     if run
