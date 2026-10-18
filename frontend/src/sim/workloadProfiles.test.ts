@@ -216,3 +216,11 @@ it('round trips hot-key demand and rejects missing or incompatible key spaces', 
   for (const size of [undefined,1]) expect(() => saveWorkloadProfile('g',{ ...workload,partition_key_space:size })).toThrow();
   expect(() => saveWorkloadProfile('g',{ ...workload,partition_key:'fixed' })).toThrow();
 });
+
+it('preserves logical content-cache rules and rejects invalid capacities or mixed probability', () => {
+  const workload={ id:'Content cache',path:['cdn','api','db'],arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0 }] };
+  saveWorkloadProfile('g',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules?.[0]?.capacity_entries).toBe(2);
+  for (const capacity of [0,10001,1.5]) expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:capacity }] })).toThrow();
+  expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,hit_permille:500 }] })).toThrow();
+});

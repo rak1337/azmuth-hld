@@ -21,7 +21,9 @@ const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','pr
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
 const guardedReadGraph={ ...graph,nodes:['writer','api','primary','main','fast','outsider'].map(id => ({ id,kind:['writer','api'].includes(id) ? 'service' : 'database',label:id,configuration:{} })),edges:[['writer','writes_to','primary'],['api','reads_from','main'],['api','reads_from','fast'],['api','reads_from','primary'],['api','reads_from','outsider'],['primary','replicates_to','main'],['primary','replicates_to','fast']].map(([source,relationship,target],index) => ({ id:`guard-${index}`,source,relationship,target })) };
 const hopLimitedGraph={ ...graph,nodes:['a','b'].map(id => ({ id,kind:'service',label:id,configuration:{} })),edges:[{ id:'cycle-ab',source:'a',target:'b',relationship:'calls' },{ id:'cycle-ba',source:'b',target:'a',relationship:'calls' }] };
+const contentCacheGraph={ ...graph,schema_version:"0.3.0",nodes:graph.nodes.map(node => node.id==="cdn" ? { ...node,kind:"cdn" } : node) };
 const requests = [
+  ["simulate",{ graph:contentCacheGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-warm.json","utf8")).result.model.run }],
   ["simulate",{ graph:hopLimitedGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/hop-limited.json","utf8")).result.model.run }],
   ["capacity",{ graph:hopLimitedGraph,run:{ ...capacity.result.run,id:'hop-limited-capacity',ingress:['a'],max_hops:4,duration_ms:1000 },sweep:{ kind:'range',start:{ value:1,unit:'per_second' },step:{ value:1,unit:'per_second' },count:2 },analysis:capacity.result.analysis }],
   ["simulate",{ graph:guardedReadGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/guarded-read-failover.json","utf8")).result.model.run }],
@@ -89,6 +91,12 @@ for (const share of [0,800,1000]) {
   hot.run.workloads[0]={ ...hot.run.workloads[0],id:"hot-key",duration_ms:200,arrival_interval_ms:1,partition_hot_key_permille:share };
   requests.push(["simulate",hot]);
 }
+const cacheOnly=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "cached-read")[1]));
+cacheOnly.graph.nodes=cacheOnly.graph.nodes.filter(node => ["cdn","api"].includes(node.id));
+cacheOnly.graph.edges=cacheOnly.graph.edges.filter(edge => edge.source==="cdn" && edge.target==="api");
+cacheOnly.run.workloads[0].id="cached-no-db";
+cacheOnly.run.workloads[0].path=["cdn","api"];
+requests.push(["simulate",cacheOnly]);
 const cacheWrite = JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.workloads?.[0]?.id === "cache-return")[1]));
 cacheWrite.run.workloads[0].id = "cache-write";
 cacheWrite.run.workloads[0].operation = "write";
@@ -160,6 +168,12 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").length,2);
     assert.equal(browser.result.shards.filter(lane => lane.station_id === "primary").reduce((sum,lane) => sum + lane.completed,0),browser.result.stations.find(station => station.station_id === "primary").completed,"shard service totals match component");
     assert.equal(browser.result.network.ingress_arrivals,browser.result.network.completed + browser.result.network.rejected + browser.result.network.in_system,"partition conservation");
+  }
+  if (["cached-read","cached-no-db"].includes(request.run?.workloads?.[0]?.id)) {
+    const cache=browser.result.stations.find(station => station.station_id==="cdn").cache;
+    assert.deepEqual([cache.hits,cache.misses,cache.fills,cache.entries],[3,1,1,1]);
+    assert.equal(browser.result.stations.find(station => station.station_id==="api").arrivals,1,"warm cache hits do not reach the origin");
+    assert.equal(cache.misses,cache.fills+cache.pending_fills+cache.discarded_fills+cache.abandoned_fills);
   }
   if (request.run?.workloads?.[0]?.id === "hot-key") {
     const share=request.run.workloads[0].partition_hot_key_permille;

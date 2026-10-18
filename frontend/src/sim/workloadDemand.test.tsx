@@ -102,3 +102,28 @@ it('restores a saved hot-key share when joining an existing workload mix', () =>
   expect(next.workloads.find((item:{ id:string }) => item.id==='Skewed').partition_hot_key_permille).toBe(800);
   expect(next.workloads.find((item:{ id:string }) => item.id==='Read')).toEqual(state.settings.workloads![0]);
 });
+
+it('switches participating patterns to shared contents and edits their physical capacity', () => {
+  const drawing={ graph_id:graph.graph_id,nodes:[{ id:'cdn',label:'CDN',kind:'cdn',configuration:{} },{ id:'api',label:'API',kind:'service',configuration:{} },{ id:'db',label:'Database',kind:'database',configuration:{} }],edges:[{ id:'origin',source:'cdn',target:'api',relationship:'calls' },{ id:'read',source:'api',target:'db',relationship:'reads_from' }] } as Graph;
+  state.settings={ ...defaultRunSettings(),workloads:['Read','Write'].map(id => ({ id,path:['cdn','api','db'],arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',hit_permille:500 }] })) };
+  for (const workload of state.settings.workloads!) saveWorkloadProfile(graph.graph_id,workload);
+  render(<WorkloadProfiles graph={drawing} />);
+  fireEvent.change(screen.getByLabelText('Cache model for CDN in Read'),{ target:{ value:'contents' } });
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  expect(state.settings.workloads!.every(item => item.cache_rules![0]!.capacity_entries===100 && item.cache_rules![0]!.hit_permille===0)).toBe(true);
+  cleanup();render(<WorkloadProfiles graph={drawing} />);
+  expect(screen.queryByLabelText('Cache hit rate for CDN in Read')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Cache capacity for CDN in Read'),{ target:{ value:'2' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads.every((item:{ cache_rules:{ capacity_entries:number }[] }) => item.cache_rules[0]!.capacity_entries===2)).toBe(true);
+});
+
+it('exposes request keys for a content cache without a database and clears them when contents are disabled', () => {
+  const drawing={ graph_id:graph.graph_id,nodes:[{ id:'cdn',label:'CDN',kind:'cdn',configuration:{} },{ id:'api',label:'API',kind:'service',configuration:{} }],edges:[{ id:'origin',source:'cdn',target:'api',relationship:'calls' }] } as Graph;
+  state.settings={ ...defaultRunSettings(),workloads:[{ id:'Read',path:['cdn','api'],partition_key:'page-A',arrival_interval_ms:5,duration_ms:100,cache_rules:[{ node_id:'cdn',capacity_entries:2,hit_permille:0 }] }] };
+  saveWorkloadProfile(graph.graph_id,state.settings.workloads![0]!);
+  render(<WorkloadProfiles graph={drawing} />);
+  expect(screen.getByLabelText('Partition key for Read')).toBeTruthy();
+  expect(screen.queryByLabelText('Enable shard study for Read')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Cache model for CDN in Read'),{ target:{ value:'probability' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].partition_key).toBeUndefined();
+});

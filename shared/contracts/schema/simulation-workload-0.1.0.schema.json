@@ -123,14 +123,14 @@
       "minimum": 0
     },
     "partition_key": {
-      "description": "Optional stable database key selecting shard affinity and the logical replicated register.",
+      "description": "Optional stable request key selecting cache contents, shard affinity and the logical replicated register.",
       "type": [
         "string",
         "null"
       ]
     },
     "partition_key_space": {
-      "description": "Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.",
+      "description": "Deterministic synthetic keys for cache contents and shard/register selection, mutually exclusive with a fixed key.",
       "type": [
         "integer",
         "null"
@@ -224,11 +224,20 @@
   ],
   "$defs": {
     "CacheRule": {
-      "description": "Declared CDN hit probability; hits finish locally, misses follow the wired origin path.",
+      "description": "Declared cache policy: assumed hit probability or bounded logical read-through contents.",
       "type": "object",
       "properties": {
+        "capacity_entries": {
+          "description": "Optional initially empty read-through LRU contents; zero assumed hit probability is required.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
         "hit_permille": {
-          "description": "Hit probability in per-mille, from zero to one thousand.",
+          "description": "Assumed hit probability in permille; must be zero when capacity_entries enables contents.",
           "type": "integer",
           "format": "uint16",
           "maximum": 65535,

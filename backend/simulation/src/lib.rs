@@ -18,8 +18,10 @@
 //!   network metrics, a bounded [`TraceEvent`] trace and declared time buckets.
 //!
 //! Deliberately excluded: empirical or floating-point distributions, calibration, confidence
-//! intervals, persistence, timeout and retry execution, cache-hit modelling and any cost model.
+//! intervals, durable persistence and any cost model. Logical contents and bounded retries are explicit opt-in workload assumptions.
 
+mod cache;
+pub use cache::CacheMetrics;
 pub mod circuit;
 pub use circuit::{CircuitMetrics, CircuitPhase};
 mod capacity;

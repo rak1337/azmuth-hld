@@ -51,6 +51,10 @@ export interface StationMetrics {
    */
   busy_ms: number;
   /**
+   * Logical content-cache evidence, independent of retained trace.
+   */
+  cache?: CacheMetrics | null;
+  /**
    * Server time available: `servers * covered_ms`.
    */
   capacity_ms: number;
@@ -129,6 +133,58 @@ export interface StationMetrics {
    * Busy time over capacity in whole per-mille, or `None` when capacity is zero.
    */
   utilisation_permille: number | null;
+}
+/**
+ * Full-state evidence for a declared logical read-through cache.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "CacheMetrics".
+ */
+export interface CacheMetrics {
+  /**
+   * Misses abandoned by failed or hop-limited downstream journeys.
+   */
+  abandoned_fills: number;
+  /**
+   * Maximum resident logical keys.
+   */
+  capacity_entries: number;
+  /**
+   * Fills discarded because a participating write intervened or the cache was unavailable.
+   */
+  discarded_fills: number;
+  /**
+   * Resident keys at the observation boundary.
+   */
+  entries: number;
+  /**
+   * Resident keys removed by LRU replacement.
+   */
+  evictions: number;
+  /**
+   * Successful downstream journeys that installed or refreshed a key.
+   */
+  fills: number;
+  /**
+   * Read lookups served from resident contents.
+   */
+  hits: number;
+  /**
+   * Cached keys actually removed by participating writes.
+   */
+  invalidations: number;
+  /**
+   * Read lookups forwarded to the declared origin.
+   */
+  misses: number;
+  /**
+   * Misses whose journey has not ended successfully or failed at the observation boundary.
+   */
+  pending_fills: number;
+  /**
+   * Participating write lookups, including writes to a key not currently cached.
+   */
+  writes: number;
 }
 /**
  * Component-visit rejection causes, independent of retained trace and terminal journey totals.

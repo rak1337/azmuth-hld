@@ -400,6 +400,9 @@ pub struct Truncation {
 /// Per-station metrics. Every value derives from events the engine processed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct StationMetrics {
+    /// Logical content-cache evidence, independent of retained trace.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache: Option<crate::CacheMetrics>,
     /// Station index.
     pub station: usize,
     /// Node identifier.
@@ -812,6 +815,8 @@ pub struct NetworkEngine {
     arrivals: Vec<u64>,
     completions: Vec<u64>,
     hop_limited_visits: Vec<u64>,
+    cache_contents: BTreeMap<usize, crate::cache::Contents>,
+    pending_cache_fills: BTreeMap<u64, Vec<(usize, Option<String>, u64)>>,
     rejections: Vec<u64>,
     station_rejection_counts: Vec<RejectionCounts>,
     station_retries_scheduled: Vec<u64>,
@@ -973,6 +978,21 @@ impl NetworkEngine {
             arrivals: vec![0; station_count],
             completions: vec![0; station_count],
             hop_limited_visits: vec![0; station_count],
+            cache_contents: model
+                .run
+                .workloads
+                .iter()
+                .flat_map(|workload| &workload.cache_rules)
+                .filter_map(|rule| {
+                    rule.capacity_entries.map(|capacity| {
+                        (
+                            model.index_of(&rule.node_id).unwrap(),
+                            crate::cache::Contents::new(capacity),
+                        )
+                    })
+                })
+                .collect(),
+            pending_cache_fills: BTreeMap::new(),
             rejections: vec![0; station_count],
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
@@ -1913,6 +1933,9 @@ impl NetworkEngine {
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
+        for (cache, _, _) in self.pending_cache_fills.remove(&root).unwrap_or_default() {
+            self.cache_contents.get_mut(&cache).unwrap().abandon();
+        }
         self.rejected += 1;
         if let Some(index) = workload {
             self.workload_accounting[index].rejected += 1;
@@ -2059,10 +2082,31 @@ impl NetworkEngine {
                 .cache_rules
                 .iter()
                 .find(|rule| rule.node_id == self.model.stations[station].id)
+                .cloned()
             {
                 let write = self.model.run.workloads[index].operation
                     == crate::model::RequestOperation::Write;
-                let hit = !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille);
+                let hit = if rule.capacity_entries.is_some() {
+                    let key = self.storage_key(request);
+                    let cache = self.cache_contents.get_mut(&station).unwrap();
+                    if write {
+                        cache.invalidate(&key);
+                        false
+                    } else {
+                        let hit = cache.lookup(&key);
+                        if !hit {
+                            let generation = cache.generation(&key);
+                            let root = self.state[request as usize].root;
+                            self.pending_cache_fills
+                                .entry(root)
+                                .or_default()
+                                .push((station, key, generation));
+                        }
+                        hit
+                    }
+                } else {
+                    !write && self.rng.range_inclusive(0, 999) < u64::from(rule.hit_permille)
+                };
                 self.state[request as usize].cache_outcome = Some(if write {
                     CacheOutcome::Bypass
                 } else if hit {
@@ -2409,6 +2453,20 @@ impl NetworkEngine {
             return;
         }
         self.state[root as usize].terminal = true;
+        let fills = self.pending_cache_fills.remove(&root).unwrap_or_default();
+        if self.state[request as usize].end_on_arrival {
+            for (cache, _, _) in fills {
+                self.cache_contents.get_mut(&cache).unwrap().abandon();
+            }
+        } else {
+            for (cache, key, generation) in fills {
+                let available = !self.unavailable(cache);
+                self.cache_contents
+                    .get_mut(&cache)
+                    .unwrap()
+                    .fill(key, generation, available);
+            }
+        }
         self.completed = self.completed.saturating_add(1);
         if let Some(index) = self
             .state
@@ -2939,6 +2997,10 @@ impl NetworkEngine {
             .duration_ms
             .min(self.model.run.max_sim_time_ms)
             .div_ceil(self.model.run.bucket_ms);
+        let mut pending_cache_counts = vec![0u64; self.model.stations.len()];
+        for (cache, _, _) in self.pending_cache_fills.values().flatten() {
+            pending_cache_counts[*cache] += 1;
+        }
         let mut stations = Vec::with_capacity(self.model.stations.len());
         let mut series = Vec::with_capacity(self.model.stations.len());
         let mut network_busy = 0_u64;
@@ -2972,6 +3034,10 @@ impl NetworkEngine {
                             .get(&index)
                             .map_or(0, |blocked| blocked.len() as u64)
                     }),
+                cache: self
+                    .cache_contents
+                    .get(&index)
+                    .map(|cache| cache.report(pending_cache_counts[index])),
                 hop_limited: self.hop_limited_visits[index],
                 arrivals: self.arrivals[index],
                 completed: self.completions[index],

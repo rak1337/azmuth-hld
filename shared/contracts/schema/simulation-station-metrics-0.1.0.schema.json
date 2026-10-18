@@ -1,5 +1,90 @@
 {
   "$defs": {
+    "CacheMetrics": {
+      "description": "Full-state evidence for a declared logical read-through cache.",
+      "properties": {
+        "abandoned_fills": {
+          "description": "Misses abandoned by failed or hop-limited downstream journeys.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capacity_entries": {
+          "description": "Maximum resident logical keys.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded_fills": {
+          "description": "Fills discarded because a participating write intervened or the cache was unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "entries": {
+          "description": "Resident keys at the observation boundary.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "evictions": {
+          "description": "Resident keys removed by LRU replacement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fills": {
+          "description": "Successful downstream journeys that installed or refreshed a key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hits": {
+          "description": "Read lookups served from resident contents.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "invalidations": {
+          "description": "Cached keys actually removed by participating writes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "misses": {
+          "description": "Read lookups forwarded to the declared origin.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending_fills": {
+          "description": "Misses whose journey has not ended successfully or failed at the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "writes": {
+          "description": "Participating write lookups, including writes to a key not currently cached.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "capacity_entries",
+        "entries",
+        "hits",
+        "misses",
+        "fills",
+        "evictions",
+        "writes",
+        "invalidations",
+        "discarded_fills",
+        "pending_fills",
+        "abandoned_fills"
+      ],
+      "type": "object"
+    },
     "LatencyStats": {
       "description": "Latency statistics over completed requests.",
       "oneOf": [
@@ -137,6 +222,17 @@
       "format": "uint64",
       "minimum": 0,
       "type": "integer"
+    },
+    "cache": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CacheMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Logical content-cache evidence, independent of retained trace."
     },
     "capacity_ms": {
       "description": "Server time available: `servers * covered_ms`.",

@@ -86,11 +86,11 @@ export interface Workload {
    */
   partition_hot_key_permille?: number | null;
   /**
-   * Optional stable database key selecting shard affinity and the logical replicated register.
+   * Optional stable request key selecting cache contents, shard affinity and the logical replicated register.
    */
   partition_key?: string | null;
   /**
-   * Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.
+   * Deterministic synthetic keys for cache contents and shard/register selection, mutually exclusive with a fixed key.
    */
   partition_key_space?: number | null;
   /**
@@ -138,14 +138,18 @@ export interface Workload {
   write_ack_copies?: number | null;
 }
 /**
- * Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
+ * Declared cache policy: assumed hit probability or bounded logical read-through contents.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
  * via the `definition` "CacheRule".
  */
 export interface CacheRule {
   /**
-   * Hit probability in per-mille, from zero to one thousand.
+   * Optional initially empty read-through LRU contents; zero assumed hit probability is required.
+   */
+  capacity_entries?: number | null;
+  /**
+   * Assumed hit probability in permille; must be zero when capacity_entries enables contents.
    */
   hit_permille: number;
   /**

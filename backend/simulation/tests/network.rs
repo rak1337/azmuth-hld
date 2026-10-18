@@ -1677,6 +1677,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             outages: Vec::new(),
             link_delays: Vec::new(),
             cache_rules: vec![CacheRule {
+                capacity_entries: None,
                 hit_return_to: None,
                 node_id: "cdn".into(),
                 hit_permille: probability,
@@ -2326,6 +2327,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
             bandwidth_bytes_per_sec: Some(100000),
         }],
         cache_rules: vec![CacheRule {
+            capacity_entries: None,
             node_id: "cache".into(),
             hit_permille: 1000,
             hit_return_to: Some("response".into()),
@@ -5574,4 +5576,204 @@ fn hot_key_share_is_seeded_bounded_and_stable_through_database_service() {
             assert!(NetworkEngine::new(invalid).is_err());
         }
     }
+}
+
+#[test]
+fn content_cache_fills_after_success_evicts_lru_and_invalidates_participating_writes() {
+    let mut document = graph(
+        vec![
+            node("cdn", NodeKind::Cdn, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("cdn", Relationship::ServesFrom, "api"),
+            edge("api", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    document.schema_version = "0.3.0".into();
+    for writes in [false, true] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 20;
+        inputs.service_ms = vec![
+            (NodeKind::Cdn, 1),
+            (NodeKind::Service, 0),
+            (NodeKind::Database, 0),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([
+            {"id":"first","partition_key":"A","path":["cdn","api","db"],"arrival_interval_ms":100,"duration_ms":1,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":1}]},
+            {"id":"second","partition_key":if writes {"A"} else {"B"},"path":["cdn","api","db"],"arrival_interval_ms":100,"duration_ms":1,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":1}]},
+            {"id":"third","operation":if writes {"write"} else {"read"},"partition_key":"A","path":["cdn","api","db"],"arrival_interval_ms":100,"duration_ms":1,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":1}]},
+            {"id":"fourth","partition_key":"A","path":["cdn","api","db"],"arrival_interval_ms":100,"duration_ms":1,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":1}]}
+        ])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let cache = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "cdn")
+            .unwrap()
+            .cache
+            .as_ref()
+            .unwrap();
+        assert_eq!(
+            (
+                cache.hits,
+                cache.misses,
+                cache.fills,
+                cache.entries,
+                cache.pending_fills
+            ),
+            if writes {
+                (1, 2, 2, 1, 0)
+            } else {
+                (1, 3, 3, 1, 0)
+            }
+        );
+        assert_eq!(
+            (cache.writes, cache.invalidations, cache.evictions),
+            if writes { (1, 1, 0) } else { (0, 0, 2) }
+        );
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|station| station.station_id == "db")
+                .unwrap()
+                .arrivals,
+            3
+        );
+        assert_eq!(report.network.completed, 4);
+        assert!(report.network.conservation_holds());
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        assert_eq!(
+            NetworkEngine::new(clipped).unwrap().run().stations,
+            report.stations
+        );
+        let mut engine = NetworkEngine::new(model.clone()).unwrap();
+        while engine.step().is_some() {
+            if engine.report().stations.iter().any(|station| {
+                station
+                    .cache
+                    .as_ref()
+                    .is_some_and(|cache| cache.pending_fills > 0)
+            }) {
+                break;
+            }
+        }
+        assert!(engine.report().stations.iter().any(|station| {
+            station
+                .cache
+                .as_ref()
+                .is_some_and(|cache| cache.pending_fills > 0)
+        }));
+        assert_eq!(engine.snapshot().restore().run(), engine.run());
+        for (capacity, probability) in [(0, 0), (10001, 0), (1, 100)] {
+            let mut invalid = model.clone();
+            invalid.run.workloads[0].cache_rules[0].capacity_entries = Some(capacity);
+            invalid.run.workloads[0].cache_rules[0].hit_permille = probability;
+            assert!(NetworkEngine::new(invalid).is_err());
+        }
+        let mut conflict = model.clone();
+        conflict.run.workloads[1].cache_rules[0].capacity_entries = Some(2);
+        assert!(NetworkEngine::new(conflict).is_err());
+    }
+}
+
+#[test]
+fn content_cache_never_fills_from_failed_unfinished_or_superseded_reads() {
+    let mut document = graph(
+        vec![
+            node("cdn", NodeKind::Cdn, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("cdn", Relationship::ServesFrom, "api"),
+            edge("api", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    document.schema_version = "0.3.0".into();
+    for mode in [
+        "pending",
+        "deadline",
+        "origin_outage",
+        "cache_outage",
+        "write",
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = if mode == "pending" { 2 } else { 30 };
+        inputs.service_ms = vec![
+            (NodeKind::Cdn, 0),
+            (NodeKind::Service, 5),
+            (NodeKind::Database, 0),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","partition_key":"A","path":["cdn","api","db"],"arrival_interval_ms":100,"duration_ms":1,"deadline_ms":if mode=="deadline" {Some(2)} else {None},"outages":match mode {"origin_outage"=>serde_json::json!([{"node_id":"api","start_ms":0,"end_ms":10}]),"cache_outage"=>serde_json::json!([{"node_id":"cdn","start_ms":1,"end_ms":10}]),_=>serde_json::json!([])},"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":2}]}])).unwrap();
+        if mode == "write" {
+            let mut write = inputs.workloads[0].clone();
+            write.id = "write".into();
+            write.operation = azmuth_hld_simulation::RequestOperation::Write;
+            inputs.workloads.push(write);
+        }
+        let report = NetworkEngine::new(from_graph(document.clone(), inputs).unwrap())
+            .unwrap()
+            .run();
+        let cache = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "cdn")
+            .unwrap()
+            .cache
+            .as_ref()
+            .unwrap();
+        assert_eq!(cache.entries, 0, "{mode}");
+        assert_eq!(cache.fills, 0, "{mode}");
+        assert_eq!(cache.pending_fills, u64::from(mode == "pending"), "{mode}");
+        assert_eq!(
+            cache.discarded_fills,
+            u64::from(mode == "write" || mode == "cache_outage"),
+            "{mode}"
+        );
+        assert_eq!(
+            cache.misses,
+            cache.fills + cache.pending_fills + cache.discarded_fills + cache.abandoned_fills,
+            "{mode}"
+        );
+        assert!(report.network.conservation_holds());
+    }
+}
+
+#[test]
+fn content_cache_request_keys_do_not_require_a_database_origin() {
+    let mut document = graph(
+        vec![
+            node("cdn", NodeKind::Cdn, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+        ],
+        vec![edge("cdn", Relationship::ServesFrom, "api")],
+    );
+    document.schema_version = "0.3.0".into();
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 30;
+    inputs.service_ms = vec![(NodeKind::Cdn, 1), (NodeKind::Service, 0)];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"read","partition_key":"page-A","path":["cdn","api"],"arrival_interval_ms":5,"duration_ms":20,"cache_rules":[{"node_id":"cdn","hit_permille":0,"capacity_entries":2}]}])).unwrap();
+    let model = from_graph(document, inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    let cache = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "cdn")
+        .unwrap()
+        .cache
+        .as_ref()
+        .unwrap();
+    assert_eq!((cache.hits, cache.misses, cache.fills), (3, 1, 1));
+    let mut invalid = model.clone();
+    invalid.run.workloads[0].cache_rules.clear();
+    assert!(NetworkEngine::new(invalid).is_err());
+    let mut synthetic = model;
+    synthetic.run.workloads[0].partition_key = None;
+    synthetic.run.workloads[0].partition_key_space = Some(64);
+    assert!(NetworkEngine::new(synthetic).is_ok());
 }

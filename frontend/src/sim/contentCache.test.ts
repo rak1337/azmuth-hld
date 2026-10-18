@@ -1,0 +1,26 @@
+import { expect,it } from 'vitest';
+import fixture from './fixtures/content-cache-warm.json';
+import type { SimulationReport } from './types';
+import { buildFrame,buildFrameIndex,journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import { queueExplanation } from './queueExplanation';
+import validateStationMetrics from '../graph/generated/stationMetrics';
+const report=fixture.result as unknown as SimulationReport;
+it('replays the native cold miss and later warm hits without inventing fill traffic', () => {
+  const index=buildFrameIndex(report);
+  const journeys=report.trace.filter(event => event.kind==='journey_end').map(event => journeyOf(index,event.request)!);
+  expect(journeys.map(journey => journey.visits.map(visit => visit.stationId))).toEqual([['cdn','api','primary'],['cdn'],['cdn'],['cdn']]);
+  expect(journeys.slice(1).every(journey => !flowSteps(journey).some(step => step.kind==='transfer'))).toBe(true);
+  expect(buildFrame(index,report.covered_ms).inSystem).toBe(0);
+  expect(report.stations.every(station => validateStationMetrics(station))).toBe(true);
+});
+it('explains full-state cache inventory independently of retained replay', () => {
+  const clipped={ ...report,trace:[] };
+  const station=buildFrame(buildFrameIndex(clipped),report.covered_ms).stations.find(item => item.id==='cdn')!;
+  const facts=queueExplanation(clipped,station).join(' ');
+  expect(facts).toContain('hits 3, misses 1, successful fills 1');
+  expect(facts).toContain('1 of 2 keys are resident');
+  expect(facts).toContain('not reported network packets or stored values');
+  const legacy={ ...report,stations:report.stations.map(item => ({ ...item,cache:undefined })) };
+  expect(queueExplanation(legacy,station).join(' ')).toContain('cache-content evidence is unavailable');
+});

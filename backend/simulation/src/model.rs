@@ -78,7 +78,7 @@ pub const MAX_INGRESS: usize = 64;
 pub const NOT_MODELLED: &[&str] = &[
     "declared edge timeout_ms is carried into the model but not executed",
     "declared edge retries and backoff_ms are carried into the model but not executed",
-    "cache key/value contents, eviction and fills are not modelled",
+    "cache values, TTL expiry, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents are supported",
     "database internals, quorum protocols and physical replication throughput are not modelled; declared keyed-register visibility lag is supported",
     "network round-trip time between stations is not modelled",
     "autoscaling is not modelled",
@@ -182,13 +182,13 @@ pub struct Workload {
     /// Explicit asynchronous visibility delays between wired databases.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replication: Vec<ReplicationRule>,
-    /// Deterministic synthetic database keys for shard/register selection, mutually exclusive with a fixed key.
+    /// Deterministic synthetic keys for cache contents and shard/register selection, mutually exclusive with a fixed key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key_space: Option<u32>,
     /// Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_hot_key_permille: Option<u16>,
-    /// Optional stable database key selecting shard affinity and the logical replicated register.
+    /// Optional stable request key selecting cache contents, shard affinity and the logical replicated register.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_key: Option<String>,
     /// Reads may hit caches; writes always follow their declared origin path.
@@ -382,16 +382,19 @@ impl LinkDelay {
     }
 }
 
-/// Declared CDN hit probability; hits finish locally, misses follow the wired origin path.
+/// Declared cache policy: assumed hit probability or bounded logical read-through contents.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CacheRule {
+    /// Optional initially empty read-through LRU contents; zero assumed hit probability is required.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capacity_entries: Option<u32>,
     /// Optional wired hit return to the final response component.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hit_return_to: Option<String>,
     /// CDN or application cache on the workload path before its destination.
     pub node_id: String,
-    /// Hit probability in per-mille, from zero to one thousand.
+    /// Assumed hit probability in permille; must be zero when capacity_entries enables contents.
     pub hit_permille: u16,
 }
 
@@ -915,31 +918,26 @@ impl Network {
                     "hot-key share must be 0..1000 permille with a key space of at least 2".into(),
                 );
             }
-            if workload.partition_key_space.is_some()
-                && !workload
-                    .path
-                    .iter()
-                    .chain(workload.failover.iter().map(|rule| &rule.backup))
-                    .any(|id| {
-                        self.index_of(id)
-                            .is_some_and(|index| self.stations[index].kind == "database")
-                    })
-            {
-                return Err("key space requires a database on the workload path".into());
+            let keyed_storage = workload
+                .path
+                .iter()
+                .chain(workload.failover.iter().map(|rule| &rule.backup))
+                .any(|id| {
+                    self.index_of(id)
+                        .is_some_and(|index| self.stations[index].kind == "database")
+                })
+                || workload.cache_rules.iter().any(|rule| {
+                    rule.capacity_entries.is_some() && workload.path.contains(&rule.node_id)
+                });
+            if workload.partition_key_space.is_some() && !keyed_storage {
+                return Err(
+                    "key space requires a database or content cache on the workload path".into(),
+                );
             }
-            if let Some(key) = &workload.partition_key {
-                if key.is_empty()
-                    || key.len() > 128
-                    || !workload.path.iter().any(|id| {
-                        self.index_of(id)
-                            .is_some_and(|index| self.stations[index].kind == "database")
-                    })
-                {
-                    return Err(
-                        "partition key requires 1 to 128 bytes and a database on the workload path"
-                            .into(),
-                    );
-                }
+            if let Some(key) = &workload.partition_key
+                && (key.is_empty() || key.len() > 128 || !keyed_storage)
+            {
+                return Err("partition key requires 1 to 128 bytes and a database or content cache on the workload path".into());
             }
             if workload.retry.as_ref().is_some_and(|retry| {
                 workload.operation != RequestOperation::Read
@@ -1137,6 +1135,11 @@ impl Network {
                     .position(|id| id == &rule.node_id)
                     .ok_or("cache lookup is outside the workload path")?;
                 let station = self.index_of(&rule.node_id).ok_or("unknown cache node")?;
+                if rule.capacity_entries.is_some_and(|capacity| {
+                    capacity == 0 || capacity > 10000 || rule.hit_permille != 0
+                }) {
+                    return Err("content cache capacity must be 1..10000 entries with zero assumed hit probability".into());
+                }
                 if rule.hit_permille > 1000
                     || workload.path.last() == Some(&rule.node_id)
                     || !caches.insert(&rule.node_id)
@@ -1162,6 +1165,25 @@ impl Network {
                 let to = self.index_of(&pair[1]).ok_or("unknown workload node")?;
                 if !self.stations[from].successors.contains(&to) {
                     return Err("workload path has an unwired hop".into());
+                }
+            }
+        }
+        let mut cache_owners = BTreeMap::new();
+        for workload in &self.run.workloads {
+            for rule in &workload.cache_rules {
+                let position = workload
+                    .path
+                    .iter()
+                    .position(|id| id == &rule.node_id)
+                    .unwrap();
+                let owner = (rule.capacity_entries, workload.path[position + 1].clone());
+                if let Some(previous) = cache_owners.insert(rule.node_id.clone(), owner.clone())
+                    && (owner.0.is_some() || previous.0.is_some())
+                    && previous != owner
+                {
+                    return Err(
+                        "shared content-cache rules must agree on capacity and wired origin".into(),
+                    );
                 }
             }
         }
@@ -1560,6 +1582,15 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ),
         "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
+    if run.workloads.iter().any(|workload| {
+        workload
+            .cache_rules
+            .iter()
+            .any(|rule| rule.capacity_entries.is_some())
+    }) {
+        assumptions.push("declared content caches start empty, share bounded LRU key contents across participating workloads, and fill logically only after successful downstream journey completion; no fill packets or stored values are modelled".to_owned());
+        assumptions.push("participating writes invalidate their key at cache processing completion before following the origin; intervening writes prevent older reads from filling, and fills during cache outages are discarded; failed, unfinished or hop-limited journeys do not fill; writes bypassing the cache do not invalidate it".to_owned());
+    }
     if run.workloads.iter().any(|workload| workload.uses_shards()) {
         assumptions.push("explicit shard study: generic database shards are independent single-worker processing lanes; other storage kinds are not partitioned".to_owned());
         assumptions.push("database keys bind to FNV-1a(key) modulo the configured lane count; finite key spaces select a reproducible key from workload, seed and ingress creation time".to_owned());
