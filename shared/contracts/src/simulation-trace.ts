@@ -8,12 +8,13 @@
  */
 export type CacheOutcome = "hit" | "bypass" | "miss";
 /**
- * Reason an actual arrival was refused by the simulation.
+ * Reason an attempt or its post-processing acknowledgement failed.
  *
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "RejectionReason".
  */
-export type RejectionReason = "queue_full" | "queue_timeout" | "deadline" | "circuit_open" | "unavailable";
+export type RejectionReason =
+  "consumer_ack_timeout" | "queue_full" | "queue_timeout" | "deadline" | "circuit_open" | "unavailable";
 /**
  * What a trace event records.
  *

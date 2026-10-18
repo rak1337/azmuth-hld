@@ -271,8 +271,13 @@
       ]
     },
     "RejectionReason": {
-      "description": "Reason an actual arrival was refused by the simulation.",
+      "description": "Reason an attempt or its post-processing acknowledgement failed.",
       "oneOf": [
+        {
+          "description": "Consumer processing finished but its logical acknowledgement budget expired.",
+          "type": "string",
+          "const": "consumer_ack_timeout"
+        },
         {
           "description": "Waiting capacity was exhausted.",
           "type": "string",

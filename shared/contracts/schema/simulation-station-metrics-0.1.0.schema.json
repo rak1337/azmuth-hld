@@ -76,6 +76,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "consumer_ack_timeout": {
+          "default": 0,
+          "description": "Post-processing consumer acknowledgement deadline failures.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "deadline": {
           "default": 0,
           "description": "End-to-end deadline failures.",
@@ -171,6 +178,7 @@
       "$ref": "#/$defs/RejectionCounts",
       "default": {
         "circuit_open": 0,
+        "consumer_ack_timeout": 0,
         "deadline": 0,
         "queue_full": 0,
         "queue_timeout": 0,

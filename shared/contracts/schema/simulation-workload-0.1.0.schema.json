@@ -47,6 +47,15 @@
       "format": "uint64",
       "minimum": 0
     },
+    "consumer_ack_timeout_ms": {
+      "description": "Acknowledgement budget after consumer processing ends, separate from the workflow deadline.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "deadline_ms": {
       "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
       "type": [

@@ -169,6 +169,13 @@
           "type": "integer",
           "format": "uint64",
           "minimum": 0
+        },
+        "timed_out": {
+          "description": "Acknowledgements that missed their separate post-processing budget.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
         }
       },
       "required": [
@@ -249,6 +256,13 @@
       "properties": {
         "circuit_open": {
           "description": "Calls skipped by open or occupied half-open circuits.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
+        "consumer_ack_timeout": {
+          "description": "Post-processing consumer acknowledgement deadline failures.",
           "type": "integer",
           "format": "uint64",
           "default": 0,

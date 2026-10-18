@@ -191,6 +191,10 @@ export interface ConsumerAckMetrics {
    * Consumer processing completed but acknowledgement has not been recorded.
    */
   pending: number;
+  /**
+   * Acknowledgements that missed their separate post-processing budget.
+   */
+  timed_out?: number;
 }
 /**
  * Terminal failures by reported cause; omitted when all counts are zero.
@@ -200,6 +204,10 @@ export interface RejectionCounts {
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
+  /**
+   * Post-processing consumer acknowledgement deadline failures.
+   */
+  consumer_ack_timeout?: number;
   /**
    * End-to-end deadline failures.
    */
@@ -219,6 +227,10 @@ export interface RejectionCounts1 {
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
+  /**
+   * Post-processing consumer acknowledgement deadline failures.
+   */
+  consumer_ack_timeout?: number;
   /**
    * End-to-end deadline failures.
    */

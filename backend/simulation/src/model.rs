@@ -140,6 +140,9 @@ pub struct Workload {
     /// Requires an asynchronous queue immediately before the terminal worker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_ack_delay_ms: Option<u64>,
+    /// Acknowledgement budget after consumer processing ends, separate from the workflow deadline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_ack_timeout_ms: Option<u64>,
     /// Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub backpressure: Vec<String>,
@@ -692,6 +695,12 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if let Some(timeout) = workload.consumer_ack_timeout_ms {
+                if timeout == 0 || timeout > 86_400_000 || workload.consumer_ack_delay_ms.is_none()
+                {
+                    return Err("consumer acknowledgement timeout requires an acknowledgement policy and a positive budget no greater than one day".into());
+                }
+            }
             if let Some(delay) = workload.consumer_ack_delay_ms {
                 if delay > 86_400_000
                     || workload.path.len() < 2
@@ -1520,7 +1529,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| workload.consumer_ack_delay_ms.is_some())
     {
-        assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
+        assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement, the configured acknowledgement timeout or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
         assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability, consumer-pull, leases or redelivery; a workflow timeout does not undo completed consumer processing".to_owned());
     }
     if run

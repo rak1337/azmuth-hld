@@ -196,3 +196,8 @@ it('preserves zero-delay consumer acknowledgement as an explicit policy', () => 
   const saved=saveWorkloadProfile('consumer-save',{ id:'Consumer',path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:0,arrival_interval_ms:3,duration_ms:9 });
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.consumer_ack_delay_ms).toBe(0);
 });
+
+it('keeps the consumer acknowledgement budget separate from workflow duration', () => {
+  const saved=saveWorkloadProfile('consumer-budget',{ id:'ConsumerBudget',path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:5,consumer_ack_timeout_ms:3,deadline_ms:100,arrival_interval_ms:3,duration_ms:9 });
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]).toMatchObject({ consumer_ack_timeout_ms:3,consumer_ack_delay_ms:5,deadline_ms:100 });
+});

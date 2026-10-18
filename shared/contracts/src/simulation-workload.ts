@@ -46,6 +46,10 @@ export interface Workload {
    */
   consumer_ack_delay_ms?: number | null;
   /**
+   * Acknowledgement budget after consumer processing ends, separate from the workflow deadline.
+   */
+  consumer_ack_timeout_ms?: number | null;
+  /**
    * End-to-end budget from ingress arrival; expiration cancels the active visit.
    */
   deadline_ms?: number | null;

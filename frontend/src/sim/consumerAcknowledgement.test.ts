@@ -34,3 +34,20 @@ it('keeps unfinished acknowledgement unknown and late deadline acknowledgements 
   expect(deadline.workloads![0]!.async_handoff!.consumer_ack).toMatchObject({ acknowledged:0,expired:1,pending:0 });
   expect(buildFrame(buildFrameIndex(deadline),15).stations.find(station => station.id==='worker')!.busyServers).toBe(1);
 });
+
+it('distinguishes a post-processing acknowledgement budget from workflow expiry', async () => {
+  const recorded=await import('./fixtures/consumer-ack-timeout.json');
+  const report=recorded.result as unknown as SimulationReport;
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  expect(report.workloads![0]!.rejection_counts).toMatchObject({ consumer_ack_timeout:2,deadline:0 });
+  expect(report.workloads![0]!.async_handoff!.consumer_ack).toMatchObject({ timed_out:2,expired:0,pending:0,acknowledged:0 });
+  const worker=report.stations.find(station => station.station_id==='worker')!;
+  expect(worker.completed).toBe(2);
+  expect(worker.rejected).toBe(0);
+  expect(worker.busy_ms).toBe(20);
+  const index=buildFrameIndex(report);
+  expect(buildFrame(index,16).stations.find(station => station.id==='worker')!.busyServers).toBe(1);
+  expect(flowSteps(journeyOf(index,0)!).find(step => step.kind==='consumer_ack')).toMatchObject({ timeMs:12,measuredMs:3 });
+  expect(report.trace.some(event => event.kind==='consumer_ack')).toBe(false);
+  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('2 exceeded the separate acknowledgement budget');
+});

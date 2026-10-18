@@ -263,10 +263,12 @@ pub enum CacheOutcome {
     Miss,
 }
 
-/// Reason an actual arrival was refused by the simulation.
+/// Reason an attempt or its post-processing acknowledgement failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RejectionReason {
+    /// Consumer processing finished but its logical acknowledgement budget expired.
+    ConsumerAckTimeout,
     /// Waiting capacity was exhausted.
     QueueFull,
     /// Waiting exceeded the workload queue timeout.
@@ -283,6 +285,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ConsumerAckTimeout {
+        station: usize,
+        request: u64,
+    },
     ConsumerAck {
         station: usize,
         request: u64,
@@ -467,6 +473,9 @@ impl NetworkMetrics {
 /// Rejection causes accumulated independently of retained trace. Scope is the containing metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// Post-processing consumer acknowledgement deadline failures.
+    #[serde(default)]
+    pub consumer_ack_timeout: u64,
     /// Calls skipped by open or occupied half-open circuits.
     #[serde(default)]
     pub circuit_open: u64,
@@ -479,7 +488,8 @@ pub struct RejectionCounts {
 }
 impl RejectionCounts {
     fn is_empty(&self) -> bool {
-        self.queue_full == 0
+        self.consumer_ack_timeout == 0
+            && self.queue_full == 0
             && self.queue_timeout == 0
             && self.unavailable == 0
             && self.deadline == 0
@@ -487,6 +497,7 @@ impl RejectionCounts {
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::ConsumerAckTimeout => self.consumer_ack_timeout += 1,
             RejectionReason::CircuitOpen => self.circuit_open += 1,
             RejectionReason::Deadline => self.deadline += 1,
             RejectionReason::QueueFull => self.queue_full += 1,
@@ -616,6 +627,9 @@ pub struct AsyncHandoffMetrics {
 /// Logical broker acknowledgement outcomes, independent of worker occupancy.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ConsumerAckMetrics {
+    /// Acknowledgements that missed their separate post-processing budget.
+    #[serde(default)]
+    pub timed_out: u64,
     /// Consumer processing completed but acknowledgement has not been recorded.
     pub pending: u64,
     /// Logical acknowledgements recorded before the workflow deadline.
@@ -1404,6 +1418,19 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::ConsumerAckTimeout { station, request } => {
+                let root = self.state[request as usize].root;
+                if !self.state[root as usize].terminal
+                    && self.state[request as usize].consumer_ack_pending
+                {
+                    self.reject_request(
+                        station,
+                        request,
+                        self.bucket_of(self.now.millis()),
+                        RejectionReason::ConsumerAckTimeout,
+                    );
+                }
+            }
             Scheduled::ConsumerAck { station, request } => {
                 let root = self.state[request as usize].root;
                 if self.state[root as usize].terminal
@@ -1816,7 +1843,11 @@ impl NetworkEngine {
             self.state[request as usize].consumer_ack_pending = false;
             let index = self.state[request as usize].workload.unwrap();
             self.workload_accounting[index].consumer_ack.pending -= 1;
-            self.workload_accounting[index].consumer_ack.expired += 1;
+            if reason == RejectionReason::ConsumerAckTimeout {
+                self.workload_accounting[index].consumer_ack.timed_out += 1;
+            } else {
+                self.workload_accounting[index].consumer_ack.expired += 1;
+            }
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
@@ -2029,6 +2060,12 @@ impl NetworkEngine {
                 self.now.millis().saturating_add(delay),
                 Scheduled::ConsumerAck { station, request },
             );
+            if let Some(timeout) = self.model.run.workloads[index].consumer_ack_timeout_ms {
+                self.schedule(
+                    self.now.millis().saturating_add(timeout),
+                    Scheduled::ConsumerAckTimeout { station, request },
+                );
+            }
             self.dispatch(station);
             return;
         }

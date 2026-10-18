@@ -135,6 +135,10 @@ export interface RejectionCounts {
    */
   circuit_open?: number;
   /**
+   * Post-processing consumer acknowledgement deadline failures.
+   */
+  consumer_ack_timeout?: number;
+  /**
    * End-to-end deadline failures.
    */
   deadline?: number;
@@ -153,6 +157,10 @@ export interface RejectionCounts1 {
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
+  /**
+   * Post-processing consumer acknowledgement deadline failures.
+   */
+  consumer_ack_timeout?: number;
   /**
    * End-to-end deadline failures.
    */

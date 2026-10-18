@@ -20,7 +20,7 @@ const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','wor
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
 const requests = [
-  ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
+  ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending','consumer-ack-timeout'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:{ ...graph,nodes:graph.nodes.filter(node => ['api','primary'].includes(node.id)).map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas:1 } } : node),edges:graph.edges.filter(edge => edge.source==='api' && edge.target==='primary') },run:JSON.parse(readFileSync("frontend/src/sim/fixtures/admission-backpressure.json","utf8")).result.model.run }],
   ...[1,2].map((replicas,index) => ["simulate",{ graph:{ ...graph,nodes:graph.nodes.map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas } } : node) },run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/mixed-scaling-${index===0 ? 'before' : 'after'}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:queueGraph,run:{ ...fixture.result.model.run,duration_ms:30,service_ms:[["service",1],["queue",1],["worker",10]],workloads:[{ id:"async-jobs",path:["api","queue","worker"],async_handoff:"queue",synchronous_callers:["api"],arrival_interval_ms:3,duration_ms:6 }] } }],
@@ -156,7 +156,7 @@ for (const [operation, request] of requests) {
     assert.equal(jobs.accepted,2);
     assert.ok(jobs.consumer_ack);
     assert.equal(jobs.consumer_ack.acknowledged,browser.result.trace.filter(event => event.kind==='consumer_ack').length);
-    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired,browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
+    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.timed_out ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
   }
   if (request.run?.workloads?.some(workload => workload.id==='blocked')) {
     assert.equal(browser.result.network.completed,3);
