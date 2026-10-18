@@ -17,6 +17,7 @@ it('shows controlled results and discards them when inputs change', async () => 
   const view=render(<MixedScalingTrial graph={graph} settings={settings} />);
   fireEvent.click(screen.getByText('Compare current and doubled workers'));
   await screen.findByText('Observed improvement with no measured workload regression.');
+  expect(screen.getAllByText('No terminal failures in either run.')).toHaveLength(2);
   view.rerender(<MixedScalingTrial graph={graph} settings={{ ...settings,seed:settings.seed+1 }} />);
   expect(screen.queryByText('Observed improvement with no measured workload regression.')).toBeNull();
   expect(screen.getByText('Inputs changed. Run the scaling trial again.')).toBeTruthy();

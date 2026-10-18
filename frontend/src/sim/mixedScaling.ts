@@ -1,4 +1,5 @@
 import { supportsOutcomeComparison } from './outcomeComparison';
+import { workloadFailureComparison } from './workloadFailureComparison';
 import type { Graph } from '@azmuth-hld/contracts';
 import { simulate, type SimulationAttempt } from './client';
 import { toRunInputs, type RunSettings } from './runInputs';
@@ -32,6 +33,7 @@ interface ScalingOutcome {
 }
 export interface ScalingWorkloadChange {
   id:string;
+  failureExplanation:string;
   before:ScalingOutcome;
   after:ScalingOutcome;
 }
@@ -64,7 +66,7 @@ export function compareMixedScaling(before:SimulationAttempt | undefined,after:S
     if (!input) return null;
     const first=values(item,input),second=values(other,input);
     if (input.consumer_redelivery && (first.redeliveries===null || second.redeliveries===null) || input.consumer_ack_timeout_ms!=null && (first.acknowledgementTimeouts===null || second.acknowledgementTimeouts===null)) return null;
-    workloads.push({ id:item.id,before:first,after:second });
+    workloads.push({ id:item.id,before:first,after:second,failureExplanation:workloadFailureComparison(item,other) });
   }
   // Compare effort per accepted job: scaling may admit more jobs without worsening their retry rate.
   const effortChange=(item:ScalingWorkloadChange,field:'redeliveries'|'acknowledgementTimeouts'):number => {
