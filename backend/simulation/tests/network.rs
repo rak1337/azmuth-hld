@@ -4859,3 +4859,64 @@ fn admission_to_pass_through_releases_sender_before_later_processing() {
                 && event.time_ms == 3)
     );
 }
+
+#[test]
+fn admission_release_preserves_an_independent_outer_synchronous_caller() {
+    let document = graph(
+        vec![
+            node("outer", NodeKind::Service, Default::default()),
+            node("middle", NodeKind::Service, Default::default()),
+            node("writer", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("outer", Relationship::Calls, "middle"),
+            edge("middle", Relationship::ReadsFrom, "db"),
+            edge("writer", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 40;
+    inputs.queue_capacity = Some(1);
+    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 10)];
+    inputs.workloads=serde_json::from_value(serde_json::json!([
+        {"id":"busy","path":["writer","db"],"arrival_interval_ms":1,"duration_ms":2},
+        {"id":"nested","path":["outer","middle","db"],"synchronous_callers":["outer"],"backpressure":["db"],"link_delays":[{"from":"middle","to":"db","latency_ms":1}],"arrival_interval_ms":100,"duration_ms":1}
+    ])).unwrap();
+    let model = from_graph(document, inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(report.network.completed, 3);
+    assert_eq!(report.network.rejected, 0);
+    for (station, busy, release) in [("middle", 10, 11), ("outer", 31, 31)] {
+        assert_eq!(
+            report
+                .stations
+                .iter()
+                .find(|item| item.station_id == station)
+                .unwrap()
+                .busy_ms,
+            busy
+        );
+        let releases: Vec<_> = report
+            .trace
+            .iter()
+            .filter(|event| event.station_id == station && event.kind == TraceKind::CallerRelease)
+            .map(|event| event.time_ms)
+            .collect();
+        assert_eq!(releases, vec![release]);
+    }
+    assert!(
+        report
+            .trace
+            .iter()
+            .all(|event| event.queue_depth <= 1 && event.busy_servers <= 1)
+    );
+    let mut stepping = NetworkEngine::new(model).unwrap();
+    while stepping.step().is_some() {
+        if stepping.now().millis() == 11 {
+            let restored = stepping.snapshot().restore().run();
+            assert_eq!(restored.stations, report.stations);
+            assert_eq!(restored.workloads, report.workloads);
+        }
+    }
+}
