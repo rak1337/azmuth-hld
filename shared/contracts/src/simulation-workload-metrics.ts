@@ -130,6 +130,10 @@ export interface AsyncHandoffMetrics {
    */
   completed: number;
   /**
+   * Acknowledgement stages are independent of processing and producer acceptance.
+   */
+  consumer_ack?: ConsumerAckMetrics | null;
+  /**
    * Accepted work whose background stage remains active.
    */
   in_system: number;
@@ -167,6 +171,26 @@ export interface AsyncHandoffMetrics {
    * Accepted work that subsequently failed, including workflow deadlines.
    */
   rejected: number;
+}
+/**
+ * Logical broker acknowledgement outcomes, independent of worker occupancy.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "ConsumerAckMetrics".
+ */
+export interface ConsumerAckMetrics {
+  /**
+   * Logical acknowledgements recorded before the workflow deadline.
+   */
+  acknowledged: number;
+  /**
+   * Pending acknowledgements cancelled by workflow expiration.
+   */
+  expired: number;
+  /**
+   * Consumer processing completed but acknowledgement has not been recorded.
+   */
+  pending: number;
 }
 /**
  * Terminal failures by reported cause; omitted when all counts are zero.

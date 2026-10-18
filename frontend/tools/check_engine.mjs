@@ -20,6 +20,7 @@ const queueGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','queue','wor
 const infrastructureGraph={ ...graph,nodes:graph.nodes.filter(node => ['api','primary','replica'].includes(node.id)),edges:[{ id:'app-write',source:'api',target:'primary',relationship:'writes_to' },{ id:'background-replication',source:'primary',target:'replica',relationship:'replicates_to' }] };
 const ackGraph={ ...replicationGraph,nodes:[...outageGraph.nodes,{ ...graph.nodes.find(node => node.id==='replica'),id:'slow',label:'Slow replica' }],edges:[...replicationGraph.edges,{ id:'slow-sync',source:'primary',target:'slow',relationship:'replicates_to' }] };
 const requests = [
+  ...['consumer-ack','consumer-ack-deadline','consumer-ack-pending'].map(name => ["simulate",{ graph:queueGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:{ ...graph,nodes:graph.nodes.filter(node => ['api','primary'].includes(node.id)).map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas:1 } } : node),edges:graph.edges.filter(edge => edge.source==='api' && edge.target==='primary') },run:JSON.parse(readFileSync("frontend/src/sim/fixtures/admission-backpressure.json","utf8")).result.model.run }],
   ...[1,2].map((replicas,index) => ["simulate",{ graph:{ ...graph,nodes:graph.nodes.map(node => node.id==='api' ? { ...node,configuration:{ ...node.configuration,replicas } } : node) },run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/mixed-scaling-${index===0 ? 'before' : 'after'}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:queueGraph,run:{ ...fixture.result.model.run,duration_ms:30,service_ms:[["service",1],["queue",1],["worker",10]],workloads:[{ id:"async-jobs",path:["api","queue","worker"],async_handoff:"queue",synchronous_callers:["api"],arrival_interval_ms:3,duration_ms:6 }] } }],
@@ -150,6 +151,13 @@ for (const [operation, request] of requests) {
   if (request.run?.workloads?.some(workload => workload.id === "distributed")) {
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"seeded key space uses both shards");
   }
+  if (request.run?.workloads?.some(workload => workload.consumer_ack_delay_ms!=null)) {
+    const jobs=browser.result.workloads[0].async_handoff;
+    assert.equal(jobs.accepted,2);
+    assert.ok(jobs.consumer_ack);
+    assert.equal(jobs.consumer_ack.acknowledged,browser.result.trace.filter(event => event.kind==='consumer_ack').length);
+    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired,browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
+  }
   if (request.run?.workloads?.some(workload => workload.id==='blocked')) {
     assert.equal(browser.result.network.completed,3);
     assert.equal(browser.result.network.rejected,0);
@@ -163,7 +171,7 @@ for (const [operation, request] of requests) {
     assert.ok(starts.every(event => event.required_read_copies===2 && event.visible_read_copies>=2));
     assert.ok(browser.result.trace.some(event => event.kind==='enqueue' && event.required_read_copies===2 && event.visible_read_copies===1));
   }
-  if (request.run?.workloads?.some(workload => workload.id === "async-jobs")) {
+  if (request.run?.workloads?.some(workload => workload.id === "async-jobs" && workload.consumer_ack_delay_ms==null)) {
     assert.deepEqual([browser.result.workloads[0].async_handoff.accepted,browser.result.workloads[0].async_handoff.completed,browser.result.workloads[0].async_handoff.rejected],[2,2,0]);
     assert.equal(browser.result.trace.filter(event => event.kind==='async_handoff').length,2);
   }
@@ -180,7 +188,7 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2);
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"unkeyed shard study keeps pooled demand");
   }
-  if (request.run?.workloads?.some(workload => workload.deadline_ms)) {
+  if (request.run?.workloads?.some(workload => workload.deadline_ms && workload.consumer_ack_delay_ms==null)) {
     assert.equal(browser.result.network.completed,0,"expired journey never completes in WASM");
     assert.equal(browser.result.network.rejected,1);
     assert.equal(browser.result.workloads[0].rejection_counts.deadline,1);

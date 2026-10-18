@@ -50,10 +50,10 @@ pub use model::{
     Station, StationRole, TrafficWindow, Workload, from_graph, validate_run,
 };
 pub use network::{
-    AsyncHandoffMetrics, Bucket, CacheOutcome, KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS,
-    MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot, RejectionReason,
-    ReplicationMetrics, ShardMetrics, SimulationReport, StationMetrics, StationSeries, TraceEvent,
-    TraceKind, Truncation, WorkloadMetrics,
+    AsyncHandoffMetrics, Bucket, CacheOutcome, ConsumerAckMetrics, KeyVisibility, LinkMetrics,
+    MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot,
+    RejectionReason, ReplicationMetrics, ShardMetrics, SimulationReport, StationMetrics,
+    StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{
@@ -94,6 +94,8 @@ mod tests {
             TraceKind::Rejection,
             TraceKind::AsyncHandoff,
             TraceKind::AdmissionWait,
+            TraceKind::ConsumerAckWait,
+            TraceKind::ConsumerAck,
             TraceKind::WriteAckWait,
             TraceKind::WriteAck,
             TraceKind::Retry,

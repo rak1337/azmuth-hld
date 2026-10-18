@@ -136,6 +136,10 @@ pub struct Workload {
     /// The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub async_handoff: Option<String>,
+    /// Logical acknowledgement delay after the final consumer finishes processing.
+    /// Requires an asynchronous queue immediately before the terminal worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_ack_delay_ms: Option<u64>,
     /// Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub backpressure: Vec<String>,
@@ -688,6 +692,19 @@ impl Network {
             return Err("replication chains are not modelled".into());
         }
         for workload in &self.run.workloads {
+            if let Some(delay) = workload.consumer_ack_delay_ms {
+                if delay > 86_400_000
+                    || workload.path.len() < 2
+                    || workload.async_handoff.as_ref() != workload.path.get(workload.path.len() - 2)
+                    || !workload
+                        .path
+                        .last()
+                        .and_then(|id| self.index_of(id))
+                        .is_some_and(|station| self.stations[station].kind == "worker")
+                {
+                    return Err("consumer acknowledgement requires an async queue immediately before a final worker and a delay no greater than one day".into());
+                }
+            }
             let mut unique_backpressure = std::collections::BTreeSet::new();
             for target in &workload.backpressure {
                 let position = workload.path.iter().position(|node| node == target);
@@ -1497,6 +1514,14 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared replication is asynchronous visibility of keyed registers; unkeyed workloads share a default register; updates do not consume replica workers or model physical bandwidth".to_owned());
         assumptions.push("replica staleness is checked against the same key’s committed primary sequence at read service completion; freshness barriers capture only that key’s sequence; same-time updates and reads follow scheduler insertion order".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.consumer_ack_delay_ms.is_some())
+    {
+        assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
+        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability, consumer-pull, leases or redelivery; a workflow timeout does not undo completed consumer processing".to_owned());
     }
     if run
         .workloads

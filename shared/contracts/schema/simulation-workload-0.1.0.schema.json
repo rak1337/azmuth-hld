@@ -38,6 +38,15 @@
         "$ref": "#/$defs/CircuitBreakerRule"
       }
     },
+    "consumer_ack_delay_ms": {
+      "description": "Logical acknowledgement delay after the final consumer finishes processing.\nRequires an asynchronous queue immediately before the terminal worker.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "deadline_ms": {
       "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
       "type": [

@@ -52,3 +52,13 @@ it('enables admission backpressure for one workload without changing peer demand
   expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
   expect(next.workloads[0].arrival_interval_ms).toBe(20);
 });
+
+it('enables logical consumer acknowledgement only on the selected async queue path', () => {
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => workload.id==='Read' ? { ...workload,path:['api','queue','worker'],async_handoff:'queue' } : workload) };
+  const typedGraph={ ...graph,nodes:[...graph.nodes.map(node => ({ ...node,kind:node.id==='api' ? 'service' : 'database',configuration:{} })),{ id:'queue',label:'Queue',kind:'queue',configuration:{} },{ id:'worker',label:'Worker',kind:'worker',configuration:{} }],edges:[...graph.edges,{ source:'api',target:'queue',relationship:'publishes_to' },{ source:'worker',target:'queue',relationship:'consumes_from' }] } as Graph;
+  render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getByLabelText('Consumer acknowledgement for Read'));
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].consumer_ack_delay_ms).toBe(100);
+  expect(next.workloads[1]).toEqual(state.settings.workloads![1]);
+});

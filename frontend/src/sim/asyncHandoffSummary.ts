@@ -4,5 +4,7 @@ export function asyncHandoffSummary(workload:WorkloadMetrics):string {
   const handoff=workload.async_handoff;
   if (!handoff) return '';
   const latency=handoff.producer_ack_latency;
-  return `Producer accepted: ${handoff.accepted}; acknowledgement p95 ${latency.status==='available' ? `${latency.p95_ms} ms` : 'unavailable'}. Background jobs: ${handoff.completed} completed, ${handoff.rejected} failed, ${handoff.in_system} active. Journey totals cover the entire job.`;
+  const ack=handoff.consumer_ack;
+  const acknowledgement=ack ? ` Consumer acknowledgement: ${ack.acknowledged} recorded, ${ack.pending} pending, ${ack.expired} expired after processing.` : '';
+  return `Producer accepted: ${handoff.accepted}; acknowledgement p95 ${latency.status==='available' ? `${latency.p95_ms} ms` : 'unavailable'}. Background jobs: ${handoff.completed} completed, ${handoff.rejected} failed, ${handoff.in_system} active. Journey totals cover the entire job.${acknowledgement}`;
 }

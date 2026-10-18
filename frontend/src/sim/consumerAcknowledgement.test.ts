@@ -1,0 +1,36 @@
+import { expect,it } from 'vitest';
+import completed from './fixtures/consumer-ack.json';
+import expired from './fixtures/consumer-ack-deadline.json';
+import pending from './fixtures/consumer-ack-pending.json';
+import { buildFrame,buildFrameIndex,journeyOf } from './frame';
+import { flowSteps } from './flowReplayPlan';
+import { asyncHandoffSummary } from './asyncHandoffSummary';
+import type { SimulationReport } from './types';
+import validateTraceEvent from '../graph/generated/traceEvent';
+it('replays logical acknowledgement independently of consumer processing and worker reuse', () => {
+  const report=completed.result as unknown as SimulationReport;
+  expect(report.trace.every(event => validateTraceEvent(event))).toBe(true);
+  const index=buildFrameIndex(report);
+  const frame=buildFrame(index,13);
+  expect(frame.inSystem).toBe(2);
+  expect(frame.stations.find(station => station.id==='worker')!.busyServers).toBe(1);
+  expect(frame.particles.some(particle => particle.stage==='awaiting_consumer_ack')).toBe(true);
+  const journey=journeyOf(index,0)!;
+  expect(journey.totalMs).toBe(17);
+  expect(journey.matches).toBe(true);
+  expect(flowSteps(journey).find(step => step.kind==='consumer_ack')).toMatchObject({ timeMs:12,measuredMs:5 });
+  expect(buildFrame(index,23).stations.find(station => station.id==='worker')!.busyServers).toBe(0);
+  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('2 recorded, 0 pending, 0 expired');
+});
+it('keeps unfinished acknowledgement unknown and late deadline acknowledgements cancelled', () => {
+  const report=pending.result as unknown as SimulationReport;
+  const journey=journeyOf(buildFrameIndex(report),0)!;
+  expect(journey.complete).toBe(false);
+  const steps=flowSteps(journey);
+  expect(steps.find(step => step.kind==='consumer_ack')?.measuredMs).toBeNull();
+  expect(steps.find(step => step.kind==='process' && step.stationId==='worker')).toMatchObject({ measuredMs:10 });
+  const deadline=expired.result as unknown as SimulationReport;
+  expect(deadline.trace.some(event => event.kind==='consumer_ack')).toBe(false);
+  expect(deadline.workloads![0]!.async_handoff!.consumer_ack).toMatchObject({ acknowledged:0,expired:1,pending:0 });
+  expect(buildFrame(buildFrameIndex(deadline),15).stations.find(station => station.id==='worker')!.busyServers).toBe(1);
+});

@@ -4,7 +4,7 @@ export interface FlowStep {
   request: number;
   stationId: string;
   toStationId: string | null;
-  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff' | 'admission';
+  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff' | 'admission' | 'consumer_ack';
   measuredMs: number | null;
   timeMs: number;
   durationMs: number;
@@ -19,8 +19,9 @@ export function flowSteps(journey: RequestJourney): FlowStep[] {
     if (visit.admissionPhase) steps.push({ ...base,kind:'admission',measuredMs:visit.admissionPhase.endMs===null ? null : visit.admissionPhase.endMs-visit.admissionPhase.startMs,timeMs:visit.admissionPhase.startMs,durationMs:1300 });
     const admittedWait=visit.waitedMs==null ? null : visit.waitedMs-(visit.admissionPhase?.endMs!=null ? visit.admissionPhase.endMs-visit.admissionPhase.startMs : 0);
     if ((admittedWait ?? 0)>0) steps.push({ ...base,kind:'wait',measuredMs:admittedWait,timeMs:visit.admissionPhase?.endMs ?? visit.arrivalMs,durationMs:1300 });
-    if ((!visit.rejected && !visit.attemptFailed) || visit.serviceStartMs !== null) steps.push({ ...base, kind: visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
+    if ((!visit.rejected && !visit.attemptFailed) || visit.serviceStartMs !== null) steps.push({ ...base, kind: visit.consumerAckPhase && visit.servedMs!==null ? 'process' : visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: visit.consumerAckPhase && visit.servedMs!==null ? visit.servedMs : visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
     if (visit.asyncAcceptedMs != null) steps.push({ ...base,kind:'handoff',measuredMs:0,timeMs:visit.asyncAcceptedMs,durationMs:1100 });
+    if (visit.consumerAckPhase) steps.push({ ...base,kind:'consumer_ack',measuredMs:visit.consumerAckPhase.endMs===null ? null : visit.consumerAckPhase.endMs-visit.consumerAckPhase.startMs,timeMs:visit.consumerAckPhase.startMs,durationMs:1300 });
     if (visit.writeAckPhase) steps.push({ ...base,kind:'ack',measuredMs:visit.writeAckPhase.endMs === null ? null : visit.writeAckPhase.endMs-visit.writeAckPhase.startMs,timeMs:visit.writeAckPhase.startMs,durationMs:1300 });
     if (visit.cancelledTransfer) steps.push({ ...base,toStationId:visit.cancelledTransfer.toStationId,kind:'transfer',measuredMs:visit.cancelledTransfer.endMs-visit.cancelledTransfer.startMs,timeMs:visit.cancelledTransfer.startMs,durationMs:1000,endProgress:visit.cancelledTransfer.progress });
     if (visit.retryPhase) steps.push({ ...base,kind:'retry',measuredMs:visit.retryPhase.endMs-visit.retryPhase.startMs,timeMs:visit.retryPhase.startMs,durationMs:1300 });

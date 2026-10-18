@@ -152,6 +152,10 @@ pub enum TraceKind {
     AsyncHandoff,
     /// Arrived transfer waiting outside a full destination queue; sender retains its worker.
     AdmissionWait,
+    /// Consumer processing ended; logical broker acknowledgement remains pending.
+    ConsumerAckWait,
+    /// The logical broker acknowledgement was recorded.
+    ConsumerAck,
     /// Local commit is complete; the journey is waiting for its declared visible-copy threshold.
     WriteAckWait,
     /// The committed write has reached its declared visible-copy threshold.
@@ -184,6 +188,8 @@ impl TraceKind {
         match self {
             Self::AsyncHandoff => "async_handoff",
             Self::AdmissionWait => "admission_wait",
+            Self::ConsumerAckWait => "consumer_ack_wait",
+            Self::ConsumerAck => "consumer_ack",
             Self::WriteAckWait => "write_ack_wait",
             Self::WriteAck => "write_ack",
             Self::Retry => "retry",
@@ -204,6 +210,7 @@ impl TraceKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
     async_accepted: bool,
+    consumer_ack_pending: bool,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
     circuit_epoch: Option<u64>,
@@ -276,6 +283,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ConsumerAck {
+        station: usize,
+        request: u64,
+    },
     RetryArrival {
         station: usize,
         request: u64,
@@ -587,6 +598,9 @@ pub struct WorkloadMetrics {
 /// Background work is a phase of the original lifecycle, not a duplicate ingress request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct AsyncHandoffMetrics {
+    /// Acknowledgement stages are independent of processing and producer acceptance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub consumer_ack: Option<ConsumerAckMetrics>,
     /// Queue acceptances that acknowledged the producer.
     pub accepted: u64,
     /// Accepted work that completed its final background stage.
@@ -599,8 +613,20 @@ pub struct AsyncHandoffMetrics {
     pub producer_ack_latency: LatencyStats,
 }
 
+/// Logical broker acknowledgement outcomes, independent of worker occupancy.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ConsumerAckMetrics {
+    /// Consumer processing completed but acknowledgement has not been recorded.
+    pub pending: u64,
+    /// Logical acknowledgements recorded before the workflow deadline.
+    pub acknowledged: u64,
+    /// Pending acknowledgements cancelled by workflow expiration.
+    pub expired: u64,
+}
+
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    consumer_ack: ConsumerAckMetrics,
     producer_ack_samples: Vec<u64>,
     async_completed: u64,
     async_rejected: u64,
@@ -983,6 +1009,7 @@ impl NetworkEngine {
             reservation: None,
             rejection_accounted: true,
             async_accepted: false,
+            consumer_ack_pending: false,
             write_ack: None,
             freshness_target: None,
             service_slot: None,
@@ -1377,6 +1404,41 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::ConsumerAck { station, request } => {
+                let root = self.state[request as usize].root;
+                if self.state[root as usize].terminal
+                    || !self.state[request as usize].consumer_ack_pending
+                {
+                    return;
+                }
+                let index = self.state[request as usize].workload.unwrap();
+                let broker = self
+                    .model
+                    .index_of(
+                        self.model.run.workloads[index]
+                            .async_handoff
+                            .as_ref()
+                            .unwrap(),
+                    )
+                    .unwrap();
+                if self.unavailable(broker) {
+                    let recovery = self.outage_windows[&broker]
+                        .iter()
+                        .filter(|&&(start, end)| {
+                            start <= self.now.millis() && self.now.millis() < end
+                        })
+                        .map(|&(_, end)| end)
+                        .max()
+                        .unwrap();
+                    self.schedule(recovery, Scheduled::ConsumerAck { station, request });
+                    return;
+                }
+                self.state[request as usize].consumer_ack_pending = false;
+                self.workload_accounting[index].consumer_ack.pending -= 1;
+                self.workload_accounting[index].consumer_ack.acknowledged += 1;
+                self.emit(station, request, TraceKind::ConsumerAck, None, None);
+                self.finish_journey(station, request, self.end_to_end_for(request));
+            }
             Scheduled::RetryArrival { station, request } => {
                 if self.state[self.state[request as usize].root as usize].terminal {
                     return;
@@ -1750,6 +1812,12 @@ impl NetworkEngine {
             self.emit(station, request, TraceKind::Retry, None, None);
             return;
         }
+        if self.state[request as usize].consumer_ack_pending {
+            self.state[request as usize].consumer_ack_pending = false;
+            let index = self.state[request as usize].workload.unwrap();
+            self.workload_accounting[index].consumer_ack.pending -= 1;
+            self.workload_accounting[index].consumer_ack.expired += 1;
+        }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
         self.rejected += 1;
@@ -1942,6 +2010,27 @@ impl NetworkEngine {
                 Some(end_to_end),
             );
             self.release_callers(root);
+        }
+        if let Some(delay) = self.state[request as usize]
+            .workload
+            .filter(|_| self.state[root as usize].async_accepted)
+            .and_then(|index| {
+                let workload = &self.model.run.workloads[index];
+                (self.state[request as usize].hops as usize + 1 == workload.path.len())
+                    .then_some(workload.consumer_ack_delay_ms)
+                    .flatten()
+            })
+        {
+            let index = self.state[request as usize].workload.unwrap();
+            self.state[request as usize].consumer_ack_pending = true;
+            self.workload_accounting[index].consumer_ack.pending += 1;
+            self.emit(station, request, TraceKind::ConsumerAckWait, None, None);
+            self.schedule(
+                self.now.millis().saturating_add(delay),
+                Scheduled::ConsumerAck { station, request },
+            );
+            self.dispatch(station);
+            return;
         }
         if self.wait_for_write_copies(station, request) {
             self.dispatch(station);
@@ -2854,6 +2943,9 @@ impl NetworkEngine {
                 .map(|(index, totals)| WorkloadMetrics {
                     async_handoff: self.model.run.workloads[index].async_handoff.as_ref().map(
                         |_| AsyncHandoffMetrics {
+                            consumer_ack: self.model.run.workloads[index]
+                                .consumer_ack_delay_ms
+                                .map(|_| totals.consumer_ack.clone()),
                             accepted: totals.producer_ack_samples.len() as u64,
                             completed: totals.async_completed,
                             rejected: totals.async_rejected,

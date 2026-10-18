@@ -230,6 +230,7 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
     case "serving":
       return palette.accent;
     case "admission_wait":
+    case "awaiting_consumer_ack":
     case "awaiting_ack":
     case "backoff":
     case "queued":

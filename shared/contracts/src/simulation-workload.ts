@@ -41,6 +41,11 @@ export interface Workload {
    */
   circuit_breakers?: CircuitBreakerRule[];
   /**
+   * Logical acknowledgement delay after the final consumer finishes processing.
+   * Requires an asynchronous queue immediately before the terminal worker.
+   */
+  consumer_ack_delay_ms?: number | null;
+  /**
    * End-to-end budget from ingress arrival; expiration cancels the active visit.
    */
   deadline_ms?: number | null;

@@ -314,6 +314,16 @@
           "const": "admission_wait"
         },
         {
+          "description": "Consumer processing ended; logical broker acknowledgement remains pending.",
+          "type": "string",
+          "const": "consumer_ack_wait"
+        },
+        {
+          "description": "The logical broker acknowledgement was recorded.",
+          "type": "string",
+          "const": "consumer_ack"
+        },
+        {
           "description": "Local commit is complete; the journey is waiting for its declared visible-copy threshold.",
           "type": "string",
           "const": "write_ack_wait"

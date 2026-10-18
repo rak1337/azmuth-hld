@@ -112,6 +112,17 @@
           "format": "uint64",
           "minimum": 0
         },
+        "consumer_ack": {
+          "description": "Acknowledgement stages are independent of processing and producer acceptance.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConsumerAckMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "in_system": {
           "description": "Accepted work whose background stage remains active.",
           "type": "integer",
@@ -135,6 +146,35 @@
         "rejected",
         "in_system",
         "producer_ack_latency"
+      ]
+    },
+    "ConsumerAckMetrics": {
+      "description": "Logical broker acknowledgement outcomes, independent of worker occupancy.",
+      "type": "object",
+      "properties": {
+        "acknowledged": {
+          "description": "Logical acknowledgements recorded before the workflow deadline.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "expired": {
+          "description": "Pending acknowledgements cancelled by workflow expiration.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pending": {
+          "description": "Consumer processing completed but acknowledgement has not been recorded.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "pending",
+        "acknowledged",
+        "expired"
       ]
     },
     "LatencyStats": {

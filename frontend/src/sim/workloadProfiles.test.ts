@@ -191,3 +191,8 @@ it('preserves explicit admission backpressure in saved patterns', () => {
   const saved=saveWorkloadProfile('admission-save',{ id:'Admission',path:['api','db'],backpressure:['db'],arrival_interval_ms:3,duration_ms:9 });
   expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.backpressure).toEqual(['db']);
 });
+
+it('preserves zero-delay consumer acknowledgement as an explicit policy', () => {
+  const saved=saveWorkloadProfile('consumer-save',{ id:'Consumer',path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:0,arrival_interval_ms:3,duration_ms:9 });
+  expect(applyProfile(defaultRunSettings(),saved[0]!).workloads![0]?.consumer_ack_delay_ms).toBe(0);
+});
