@@ -22,3 +22,20 @@ it('shows cache acceptance before real origin completion without another ingress
   expect(facts).toContain('1 downstream origin jobs completed');
   expect(facts).toContain('not durable persistence');
 });
+
+it('synchronizes shared policy and acceptance for writers while keeping reads synchronous', async () => {
+  const { updateSharedCaches,joinSharedCaches }=await import('./sharedCacheSettings');
+  const { withOperation }=await import('./workloadWiring');
+  const workloads=(native.result as unknown as SimulationReport).model.run.workloads!;
+  const read=workloads.find(workload => workload.operation==='read')!;
+  const write=workloads.find(workload => workload.operation==='write')!;
+  const through=updateSharedCaches(workloads,read.id,read.cache_rules!.map(rule => ({ ...rule,write_policy:'write_through' })));
+  expect(through.find(workload => workload.operation==='write')?.async_handoff).toBeUndefined();
+  const back=updateSharedCaches(through,read.id,read.cache_rules!);
+  expect(back.find(workload => workload.operation==='write')?.async_handoff).toBe('cache');
+  expect(back.find(workload => workload.operation==='read')?.async_handoff).toBeUndefined();
+  expect(joinSharedCaches([read],through.find(workload => workload.operation==='write')!).async_handoff).toBe('cache');
+  const graph={ nodes:[],edges:[] } as unknown as import('@azmuth-hld/contracts').Graph;
+  expect(withOperation(graph,write,'read').async_handoff).toBeUndefined();
+  expect(withOperation(graph,read,'write').async_handoff).toBe('cache');
+});

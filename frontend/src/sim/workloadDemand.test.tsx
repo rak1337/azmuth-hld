@@ -152,3 +152,24 @@ it('switches from post-processing timeout to receipt visibility and clears depen
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].consumer_visibility_ms).toBeUndefined();
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[1]).toEqual(state.settings.workloads![1]);
 });
+
+it('sets write-back acceptance through cache controls and keeps producer completion consistent', () => {
+  const typedGraph={ ...graph,nodes:[{ id:'api',label:'API',kind:'worker',configuration:{} },{ id:'cache',label:'Cache',kind:'cache',configuration:{} },{ id:'origin',label:'Origin',kind:'service',configuration:{} }],edges:[{ source:'api',target:'cache',relationship:'reads_from' },{ source:'cache',target:'origin',relationship:'calls' }] } as Graph;
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => ({ ...workload,operation:workload.id==='Write' ? 'write' : 'read',path:['api','cache','origin'],cache_rules:[{ node_id:'cache',capacity_entries:2,hit_permille:0 }] })) };
+  for (const workload of state.settings.workloads!) saveWorkloadProfile(graph.graph_id,workload);
+  const { rerender }=render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Cache write policy for Cache in Read'),{ target:{ value:'write_back' } });
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  expect(state.settings.workloads![1]!.async_handoff).toBe('cache');
+  expect(state.settings.workloads![0]!.async_handoff).toBeUndefined();
+  rerender(<WorkloadProfiles graph={typedGraph} />);
+  const producer=screen.getByLabelText('Producer completion for Write') as HTMLSelectElement;
+  expect(producer.disabled).toBe(true);
+  expect(producer.value).toBe('cache');
+  fireEvent.click(screen.getByLabelText('Save traffic pattern for Write'));
+  expect((screen.getByRole('button',{ name:'Write' }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button',{ name:'Write' }));
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].async_handoff).toBe('cache');
+  fireEvent.change(screen.getByLabelText('Cache write policy for Cache in Read'),{ target:{ value:'write_through' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[1].async_handoff).toBeUndefined();
+});

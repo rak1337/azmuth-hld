@@ -252,3 +252,12 @@ it('round trips receipt visibility independently from the post-processing budget
   expect(() => saveWorkloadProfile('leases',{ ...workload,consumer_redelivery:undefined })).toThrow();
   expect(readProfiles('leases')).toHaveLength(1);
 });
+
+it('round trips write-back cache acceptance and refuses an unacknowledged write policy', () => {
+  const workload={ id:'Write back',operation:'write' as const,path:['api','cache','origin'],async_handoff:'cache',arrival_interval_ms:100,duration_ms:1,cache_rules:[{ node_id:'cache',capacity_entries:2,hit_permille:0,write_policy:'write_back' as const }] };
+  saveWorkloadProfile('write-back',workload);
+  expect(applyProfile(defaultRunSettings(),readProfiles('write-back')[0]!).workloads![0]).toMatchObject({ async_handoff:'cache',cache_rules:workload.cache_rules });
+  expect(() => saveWorkloadProfile('bad',{ ...workload,async_handoff:undefined })).toThrow();
+  expect(() => saveWorkloadProfile('bad',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:undefined }] })).toThrow();
+  expect(() => saveWorkloadProfile('read',{ ...workload,id:'Read',operation:'read',async_handoff:undefined })).not.toThrow();
+});

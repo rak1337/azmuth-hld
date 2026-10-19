@@ -74,7 +74,8 @@ function valid(value: unknown): value is WorkloadProfile {
     if (!p.path || !Array.isArray(p.cacheRules) || p.cacheRules.length > p.path.length) return false;
     const nodes = new Set<string>();
     for (const rule of p.cacheRules) {
-      if (rule?.write_policy !== undefined && (rule.write_policy!=='invalidate' && rule.write_policy!=='write_through' || rule.write_policy==='write_through' && rule.capacity_entries==null)) return false;
+      if (rule?.node_id===p.asyncHandoff && (p.operation!=='write' || rule.write_policy!=='write_back')) return false;
+      if (rule?.write_policy !== undefined && (!['invalidate','write_through','write_back'].includes(rule.write_policy) || rule.write_policy!=='invalidate' && rule.capacity_entries==null || rule.write_policy==='write_back' && p.operation==='write' && p.asyncHandoff!==rule.node_id)) return false;
       if (rule?.ttl_ms != null && (!whole(rule.ttl_ms) || rule.ttl_ms>86400000 || rule.capacity_entries==null)) return false;
       if (rule?.capacity_entries != null && (!whole(rule.capacity_entries) || rule.capacity_entries>10000 || rule.hit_permille!==0)) return false;
       if (rule?.hit_return_to != null && (typeof rule.hit_return_to !== 'string' || rule.hit_return_to !== p.path.at(-1))) return false;

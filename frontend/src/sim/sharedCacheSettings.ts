@@ -1,3 +1,4 @@
+import { withCacheAcceptance } from './cacheAcceptance';
 import type { CacheRule,Workload,Graph } from '@azmuth-hld/contracts';
 
 function adopt(rule:CacheRule,shared:CacheRule | undefined):CacheRule {
@@ -6,10 +7,10 @@ function adopt(rule:CacheRule,shared:CacheRule | undefined):CacheRule {
 }
 /** Contents and capacity are physical shared assumptions; participation and hit returns stay local. */
 export function updateSharedCaches(active:readonly Workload[],id:string,rules:CacheRule[],graph?:Graph):Workload[] {
-  return active.map(workload => workload.id===id ? { ...workload,cache_rules:rules } : { ...workload,cache_rules:workload.cache_rules?.map(rule => adopt(rule,rules.find(item => item.node_id===rule.node_id))) }).map(workload => retainKeys(workload,graph));
+  return active.map(workload => workload.id===id ? { ...workload,cache_rules:rules } : { ...workload,cache_rules:workload.cache_rules?.map(rule => adopt(rule,rules.find(item => item.node_id===rule.node_id))) }).map(workload => retainKeys(withCacheAcceptance(workload,active.find(item => item.id===workload.id)),graph));
 }
 export function joinSharedCaches(active:readonly Workload[],incoming:Workload,graph?:Graph):Workload {
-  return retainKeys({ ...incoming,cache_rules:incoming.cache_rules?.map(rule => adopt(rule,active.flatMap(workload => workload.cache_rules ?? []).find(item => item.node_id===rule.node_id))) },graph);
+  return retainKeys(withCacheAcceptance({ ...incoming,cache_rules:incoming.cache_rules?.map(rule => adopt(rule,active.flatMap(workload => workload.cache_rules ?? []).find(item => item.node_id===rule.node_id))) },incoming),graph);
 }
 
 function retainKeys(workload:Workload,graph:Graph | undefined):Workload {
