@@ -24,6 +24,13 @@
         "type": "string"
       }
     },
+    "broker_restarts": {
+      "description": "Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.\nWindows affect all workloads using the queue; this is simulated persistence, not real storage.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DependencyOutage"
+      }
+    },
     "cache_rules": {
       "description": "Explicit CDN cache lookups along this workload path.",
       "type": "array",

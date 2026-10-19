@@ -117,6 +117,17 @@
           "format": "uint64",
           "minimum": 0
         },
+        "broker_restarts": {
+          "description": "Executed durable restart evidence for the physical broker, shared across its workloads.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokerRestartMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "broker_retained": {
           "description": "Actual accepted broker messages still retained, independent of active delivery attempts.\nAbsent for cache acceptance or older reports; this does not imply crash durability.",
           "type": [
@@ -166,6 +177,42 @@
         "rejected",
         "in_system",
         "producer_ack_latency"
+      ]
+    },
+    "BrokerRestartMetrics": {
+      "description": "Physical durable-broker restart counters, independent of request trace retention.",
+      "type": "object",
+      "properties": {
+        "crashes": {
+          "description": "Crash events processed by the engine.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "interrupted_visits": {
+          "description": "Unaccepted broker visits interrupted by crashes.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "message_survivals": {
+          "description": "Retained messages at each crash, summed across restarts, not unique jobs.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "recoveries": {
+          "description": "Restart-end events processed; another declared outage can still block admission.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "crashes",
+        "recoveries",
+        "message_survivals",
+        "interrupted_visits"
       ]
     },
     "ConsumerAckMetrics": {

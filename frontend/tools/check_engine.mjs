@@ -29,7 +29,10 @@ const visibilityFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/consu
 const visibilityGraph={ schema_version:"0.3.0",graph_id:"visibility-overlap",revision:"rev-1",nodes:[{ id:"api",kind:"service",label:"api",configuration:{} },{ id:"queue",kind:"queue",label:"queue",configuration:{} },{ id:"worker",kind:"worker",label:"worker",configuration:{ concurrency:2 } }],edges:[{ id:"publish",source:"api",target:"queue",relationship:"publishes_to" },{ id:"consume",source:"worker",target:"queue",relationship:"consumes_from" }],provenance:{ sources:[] } };
 const writeBackGraph={"schema_version":"0.3.0","graph_id":"write-back","revision":"rev-1","nodes":[{"id":"api","label":"api","kind":"worker","configuration":{}},{"id":"cache","label":"cache","kind":"cache","configuration":{}},{"id":"db","label":"db","kind":"service","configuration":{}}],"edges":[{"id":"lookup","source":"api","target":"cache","relationship":"reads_from"},{"id":"origin","source":"cache","target":"db","relationship":"calls"}],"provenance":{"sources":[]}};
 const writeBackFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-back.json","utf8"));
+const durableBrokerGraph={"schema_version":"0.3.0","graph_id":"durable-broker-restart","revision":"rev-1","nodes":[{"id":"api","kind":"service","label":"api","configuration":{}},{"id":"queue","kind":"queue","label":"queue","configuration":{}},{"id":"worker","kind":"worker","label":"worker","configuration":{}}],"edges":[{"id":"publish","source":"api","target":"queue","relationship":"publishes_to"},{"id":"consume","source":"worker","target":"queue","relationship":"consumes_from"}],"provenance":{"sources":[]}};
+const durableBrokerFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/durable-broker-restart.json","utf8"));
 const requests = [
+  ["simulate",{ graph:durableBrokerGraph,run:durableBrokerFixture.result.model.run }],
   ["simulate",{ graph:writeBackGraph,run:writeBackFixture.result.model.run }],
   ["simulate",{ graph:writeBackGraph,run:{ ...writeBackFixture.result.model.run,id:"write-back-entry",workloads:writeBackFixture.result.model.run.workloads.map(workload => ({ ...workload,path:workload.path.slice(1) })) } }],
   ["simulate",{ graph:visibilityGraph,run:visibilityFixture.result.model.run }],
@@ -129,6 +132,15 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === "durable-broker-restart") {
+    assert.equal(browser.outcome,"completed");
+    const broker=browser.result.workloads[0].async_handoff;
+    assert.deepEqual(broker.broker_restarts,{ crashes:1,recoveries:1,message_survivals:1,interrupted_visits:0 });
+    assert.equal(broker.broker_retained,0);
+    assert.equal(browser.result.network.ingress_arrivals,1);
+    assert.ok(browser.result.trace.some(event => event.kind==='journey_end' && event.time_ms===12));
+  }
+
   if (request.run?.id === "write-back" || request.run?.id === "write-back-entry") {
     assert.equal(browser.outcome,"completed");
     const cache=browser.result.stations.find(station => station.station_id==='cache').cache;
@@ -251,7 +263,7 @@ for (const [operation, request] of requests) {
       assert.ok(!browser.result.trace.some(event => event.kind==='route' && event.station_id==='worker'));
     }
     assert.equal(jobs.consumer_ack.acknowledged,browser.result.trace.filter(event => event.kind==='consumer_ack').length);
-    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.timed_out ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
+    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.timed_out ?? 0)+(browser.result.workloads[0].consumer_visibility?.ack_waits_expired ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
   }
   if (request.run?.workloads?.some(workload => workload.id==='blocked')) {
     assert.equal(browser.result.network.completed,3);

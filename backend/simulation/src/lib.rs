@@ -53,11 +53,11 @@ pub use model::{
     from_graph, validate_run,
 };
 pub use network::{
-    AsyncHandoffMetrics, Bucket, CacheOutcome, ConsumerAckMetrics, ConsumerVisibilityMetrics,
-    KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine,
-    NetworkMetrics, NetworkSnapshot, RejectionReason, ReplicationMetrics, ShardMetrics,
-    SimulationReport, StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation,
-    WorkloadMetrics,
+    AsyncHandoffMetrics, BrokerRestartMetrics, Bucket, CacheOutcome, ConsumerAckMetrics,
+    ConsumerVisibilityMetrics, KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS,
+    MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot, RejectionReason,
+    ReplicationMetrics, ShardMetrics, SimulationReport, StationMetrics, StationSeries, TraceEvent,
+    TraceKind, Truncation, WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{

@@ -203,6 +203,10 @@ pub struct Workload {
     /// Physical dependency outages contributed to the shared run.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outages: Vec<DependencyOutage>,
+    /// Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.
+    /// Windows affect all workloads using the queue; this is simulated persistence, not real storage.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub broker_restarts: Vec<DependencyOutage>,
     /// One-way link latency assumptions on existing path hops.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub link_delays: Vec<LinkDelay>,
@@ -1234,6 +1238,38 @@ impl Network {
                 }
             }
         }
+        let mut restart_windows = BTreeMap::<String, BTreeSet<(u64, u64)>>::new();
+        for workload in &self.run.workloads {
+            if workload.broker_restarts.len() > 32 {
+                return Err(
+                    "at most 32 durable broker restarts may be declared per workload".into(),
+                );
+            }
+            for restart in &workload.broker_restarts {
+                if workload.async_handoff.as_ref() != Some(&restart.node_id)
+                    || self
+                        .index_of(&restart.node_id)
+                        .is_none_or(|station| self.stations[station].kind != "queue")
+                    || restart.start_ms >= restart.end_ms
+                    || restart.end_ms > self.run.duration_ms
+                {
+                    return Err("durable broker restart requires the workload's async queue and a positive window within the run".into());
+                }
+                restart_windows
+                    .entry(restart.node_id.clone())
+                    .or_default()
+                    .insert((restart.start_ms, restart.end_ms));
+            }
+        }
+        for windows in restart_windows.values() {
+            let mut end = 0;
+            for &(start, next) in windows {
+                if start < end {
+                    return Err("durable broker restart windows must not overlap".into());
+                }
+                end = next;
+            }
+        }
         let mut cache_owners = BTreeMap::new();
         for workload in &self.run.workloads {
             for rule in &workload.cache_rules {
@@ -1700,10 +1736,18 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     if run
         .workloads
         .iter()
+        .any(|workload| !workload.broker_restarts.is_empty())
+    {
+        assumptions.push("declared durable broker restarts interrupt unaccepted broker processing and queued visits, reject new admissions until recovery, and preserve accepted messages and receipt lease clocks; consumer processing already outside the broker continues; acknowledgements and redelivery defer while the broker is down".to_owned());
+        assumptions.push("durability is an explicit simulated assumption, not real data persistence: no fsync, replication delay, volatile message loss, restart-time receipt loss or crash corruption is modelled; workflow deadlines and bounded redelivery remain in force during a restart".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
         .any(|workload| workload.consumer_redelivery.is_some())
     {
         assumptions.push("declared consumer redelivery reuses a retained broker message after a post-processing acknowledgement timeout or receipt visibility expiry, with bounded backoff and the original job deadline; each delivery traverses the existing broker-to-worker wire without another ingress or publish".to_owned());
-        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durable broker recovery is not modelled".to_owned());
+        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durability is assumed only for explicit durable restart rules; volatile message loss and physical persistence are not modelled".to_owned());
     }
     if run
         .workloads
@@ -1719,7 +1763,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .any(|workload| workload.consumer_ack_delay_ms.is_some())
     {
         assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement, the configured acknowledgement timeout or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
-        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability or consumer-pull; a workflow timeout does not undo completed consumer processing".to_owned());
+        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, persistence latency or consumer-pull; a workflow timeout does not undo completed consumer processing".to_owned());
     }
     if run
         .workloads
@@ -1758,7 +1802,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .any(|workload| workload.async_handoff.is_some())
     {
         assumptions.push("declared asynchronous handoff acknowledges the producer after queue or write-back cache acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
-        assumptions.push("producer acceptance is not background completion or durable broker acknowledgement; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; redelivery and consumer-pull acknowledgements are not modelled".to_owned());
+        assumptions.push("producer acceptance is independent of background completion; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; durable restart rules assume accepted-message persistence without physical disk or replication traffic; consumer-pull acknowledgements are not modelled".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

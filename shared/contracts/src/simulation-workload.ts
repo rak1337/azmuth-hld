@@ -40,6 +40,11 @@ export interface Workload {
    */
   backpressure?: string[];
   /**
+   * Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.
+   * Windows affect all workloads using the queue; this is simulated persistence, not real storage.
+   */
+  broker_restarts?: DependencyOutage[];
+  /**
    * Explicit CDN cache lookups along this workload path.
    */
   cache_rules?: CacheRule[];
@@ -147,6 +152,26 @@ export interface Workload {
    * This is logical visibility acknowledgement, not durable consensus or physical ACK traffic.
    */
   write_ack_copies?: number | null;
+}
+/**
+ * A half-open interval that rejects new arrivals and pauses queued dispatch.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "DependencyOutage".
+ */
+export interface DependencyOutage {
+  /**
+   * Exclusive recovery time within the run observation window.
+   */
+  end_ms: number;
+  /**
+   * Dependency on this workload path; the outage affects every workload using it.
+   */
+  node_id: string;
+  /**
+   * Inclusive outage start.
+   */
+  start_ms: number;
 }
 /**
  * Declared cache policy: assumed hit probability or bounded logical read-through contents.
@@ -263,26 +288,6 @@ export interface LinkDelay {
    * Next node on this workload path.
    */
   to: string;
-}
-/**
- * A half-open interval that rejects new arrivals and pauses queued dispatch.
- *
- * This interface was referenced by `Workload`'s JSON-Schema
- * via the `definition` "DependencyOutage".
- */
-export interface DependencyOutage {
-  /**
-   * Exclusive recovery time within the run observation window.
-   */
-  end_ms: number;
-  /**
-   * Dependency on this workload path; the outage affects every workload using it.
-   */
-  node_id: string;
-  /**
-   * Inclusive outage start.
-   */
-  start_ms: number;
 }
 /**
  * Logical asynchronous replication of keyed registers between databases.

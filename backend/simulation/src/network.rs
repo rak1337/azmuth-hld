@@ -321,6 +321,12 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    BrokerCrash {
+        station: usize,
+    },
+    BrokerRecovered {
+        station: usize,
+    },
     ConsumerVisibility {
         station: usize,
         request: u64,
@@ -667,6 +673,9 @@ pub struct WorkloadMetrics {
 /// Background work is a phase of the original lifecycle, not a duplicate ingress request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct AsyncHandoffMetrics {
+    /// Executed durable restart evidence for the physical broker, shared across its workloads.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub broker_restarts: Option<BrokerRestartMetrics>,
     /// Actual accepted broker messages still retained, independent of active delivery attempts.
     /// Absent for cache acceptance or older reports; this does not imply crash durability.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -843,6 +852,19 @@ impl NetworkSnapshot {
     }
 }
 
+/// Physical durable-broker restart counters, independent of request trace retention.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+pub struct BrokerRestartMetrics {
+    /// Crash events processed by the engine.
+    pub crashes: u64,
+    /// Restart-end events processed; another declared outage can still block admission.
+    pub recoveries: u64,
+    /// Retained messages at each crash, summed across restarts, not unique jobs.
+    pub message_survivals: u64,
+    /// Unaccepted broker visits interrupted by crashes.
+    pub interrupted_visits: u64,
+}
+
 /// One immutable accepted broker message, independent of its delivery attempts.
 #[derive(Debug, Clone)]
 struct RetainedMessage {
@@ -894,6 +916,7 @@ pub struct NetworkEngine {
     admission_holds: BTreeSet<u64>,
     blocked_admissions: BTreeMap<usize, VecDeque<u64>>,
     retained_messages: BTreeMap<u64, RetainedMessage>,
+    broker_restarts: BTreeMap<usize, BrokerRestartMetrics>,
     outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
     link_free_at: BTreeMap<(usize, usize), u64>,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
@@ -1019,7 +1042,7 @@ impl NetworkEngine {
         }
         let mut outage_windows: BTreeMap<usize, Vec<(u64, u64)>> = BTreeMap::new();
         for workload in &model.run.workloads {
-            for outage in &workload.outages {
+            for outage in workload.outages.iter().chain(&workload.broker_restarts) {
                 outage_windows
                     .entry(model.index_of(&outage.node_id).expect("audited outage"))
                     .or_default()
@@ -1097,6 +1120,7 @@ impl NetworkEngine {
             admission_holds: BTreeSet::new(),
             blocked_admissions: BTreeMap::new(),
             retained_messages: BTreeMap::new(),
+            broker_restarts: BTreeMap::new(),
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
@@ -1131,6 +1155,25 @@ impl NetworkEngine {
             .collect();
         for (end, station) in recoveries {
             engine.schedule(end, Scheduled::Recovery { station });
+        }
+        let restarts: BTreeSet<_> = engine
+            .model
+            .run
+            .workloads
+            .iter()
+            .flat_map(|workload| &workload.broker_restarts)
+            .map(|restart| {
+                (
+                    restart.start_ms,
+                    restart.end_ms,
+                    engine.model.index_of(&restart.node_id).unwrap(),
+                )
+            })
+            .collect();
+        for (start, end, station) in restarts {
+            engine.broker_restarts.entry(station).or_default();
+            engine.schedule(start, Scheduled::BrokerCrash { station });
+            engine.schedule(end, Scheduled::BrokerRecovered { station });
         }
         engine.schedule_ingress();
         Ok(engine)
@@ -1772,6 +1815,35 @@ impl NetworkEngine {
                     self.dispatch_read_quorums();
                 }
             }
+            Scheduled::BrokerCrash { station } => {
+                let interrupted: Vec<_> = self
+                    .state
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(request, state)| {
+                        (state.station == Some(station)
+                            && !state.visit_completed
+                            && !self.state[state.root as usize].terminal
+                            && self.state[state.root as usize].current_visit == request as u64)
+                            .then_some(state.root)
+                    })
+                    .collect();
+                let metrics = self.broker_restarts.get_mut(&station).unwrap();
+                metrics.crashes += 1;
+                metrics.message_survivals += self
+                    .retained_messages
+                    .values()
+                    .filter(|message| message.broker == station)
+                    .count() as u64;
+                metrics.interrupted_visits += interrupted.len() as u64;
+                for root in interrupted {
+                    self.cancel_current_visit(root, RejectionReason::Unavailable);
+                }
+            }
+            Scheduled::BrokerRecovered { station } => {
+                self.broker_restarts.get_mut(&station).unwrap().recoveries += 1;
+                self.dispatch(station);
+            }
             Scheduled::Recovery { station } => {
                 self.dispatch(station);
                 self.dispatch_read_quorums();
@@ -1786,18 +1858,24 @@ impl NetworkEngine {
     }
 
     fn expire_journey(&mut self, root: u64) {
+        self.cancel_current_visit(root, RejectionReason::Deadline);
+    }
+
+    fn cancel_current_visit(&mut self, root: u64, reason: RejectionReason) {
         if self.state[root as usize].terminal {
             return;
         }
-        for circuit in self.circuits.values_mut() {
-            if let Some(token) = circuit.probe
-                && self.state[token as usize].root == root
-            {
-                circuit.failure(
-                    self.now.millis(),
-                    token,
-                    self.state[token as usize].circuit_epoch.unwrap(),
-                );
+        if reason == RejectionReason::Deadline {
+            for circuit in self.circuits.values_mut() {
+                if let Some(token) = circuit.probe
+                    && self.state[token as usize].root == root
+                {
+                    circuit.failure(
+                        self.now.millis(),
+                        token,
+                        self.state[token as usize].circuit_epoch.unwrap(),
+                    );
+                }
             }
         }
         let request = self.state[root as usize].current_visit;
@@ -1819,12 +1897,7 @@ impl NetworkEngine {
                 slot.3 = self.now.millis();
             }
         }
-        self.reject_request(
-            station,
-            request,
-            self.bucket_of(self.now.millis()),
-            RejectionReason::Deadline,
-        );
+        self.reject_request(station, request, self.bucket_of(self.now.millis()), reason);
         self.dispatch(station);
     }
 
@@ -3491,6 +3564,10 @@ impl NetworkEngine {
                         .map(|_| totals.consumer_visibility.clone()),
                     async_handoff: self.model.run.workloads[index].async_handoff.as_ref().map(
                         |station| AsyncHandoffMetrics {
+                            broker_restarts: self
+                                .model
+                                .index_of(station)
+                                .and_then(|station| self.broker_restarts.get(&station).cloned()),
                             broker_retained: self
                                 .model
                                 .index_of(station)

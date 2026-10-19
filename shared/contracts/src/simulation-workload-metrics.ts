@@ -130,6 +130,10 @@ export interface AsyncHandoffMetrics {
    */
   accepted: number;
   /**
+   * Executed durable restart evidence for the physical broker, shared across its workloads.
+   */
+  broker_restarts?: BrokerRestartMetrics | null;
+  /**
    * Actual accepted broker messages still retained, independent of active delivery attempts.
    * Absent for cache acceptance or older reports; this does not imply crash durability.
    */
@@ -180,6 +184,30 @@ export interface AsyncHandoffMetrics {
    * Accepted work that subsequently failed, including workflow deadlines.
    */
   rejected: number;
+}
+/**
+ * Physical durable-broker restart counters, independent of request trace retention.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "BrokerRestartMetrics".
+ */
+export interface BrokerRestartMetrics {
+  /**
+   * Crash events processed by the engine.
+   */
+  crashes: number;
+  /**
+   * Unaccepted broker visits interrupted by crashes.
+   */
+  interrupted_visits: number;
+  /**
+   * Retained messages at each crash, summed across restarts, not unique jobs.
+   */
+  message_survivals: number;
+  /**
+   * Restart-end events processed; another declared outage can still block admission.
+   */
+  recoveries: number;
 }
 /**
  * Logical broker acknowledgement outcomes, independent of worker occupancy.

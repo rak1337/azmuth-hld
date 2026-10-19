@@ -792,7 +792,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   journeyStarts.sort((left, right) => left - right);
 
   const outageWindows=new Map<string,{ startMs:number;endMs:number }[]>();
-  for (const workload of report.model.run.workloads ?? []) for (const outage of workload.outages ?? []) {
+  for (const workload of report.model.run.workloads ?? []) for (const outage of [...(workload.outages ?? []),...(workload.broker_restarts ?? [])]) {
     const windows=outageWindows.get(outage.node_id) ?? [];
     windows.push({ startMs:outage.start_ms,endMs:outage.end_ms });
     outageWindows.set(outage.node_id,windows);

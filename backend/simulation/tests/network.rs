@@ -1317,6 +1317,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
@@ -1348,6 +1349,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
@@ -1467,6 +1469,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
@@ -1512,6 +1515,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -1610,6 +1614,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
@@ -1666,6 +1671,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
@@ -1773,6 +1779,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -1854,6 +1861,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -1969,6 +1977,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2076,6 +2085,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2148,6 +2158,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2208,6 +2219,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2308,6 +2320,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2461,6 +2474,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2644,6 +2658,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2805,6 +2820,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2889,6 +2905,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -2976,6 +2993,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -3137,6 +3155,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -3250,6 +3269,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
@@ -6549,5 +6569,178 @@ fn broker_retention_is_one_message_across_transit_and_overlapping_attempts() {
                 .broker_retained,
             Some(0)
         );
+    }
+}
+
+#[test]
+fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
+    for mode in ["retained", "deadline", "processing", "queued"] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Service, Default::default()),
+                node("queue", NodeKind::Queue, Default::default()),
+                node("worker", NodeKind::Worker, Default::default()),
+            ],
+            vec![
+                edge("api", Relationship::PublishesTo, "queue"),
+                edge("worker", Relationship::ConsumesFrom, "queue"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.jitter_ms = 0;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 0),
+            (
+                NodeKind::Queue,
+                if mode == "processing" || mode == "queued" {
+                    10
+                } else {
+                    2
+                },
+            ),
+            (NodeKind::Worker, 1),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","broker_restarts":[{"node_id":"queue","start_ms":3,"end_ms":8}],"consumer_ack_delay_ms":3,"consumer_visibility_ms":5,"consumer_redelivery":{"max_redeliveries":1,"backoff_ms":1},"deadline_ms":if mode=="deadline" {Some(6)}else{None},"arrival_interval_ms":if mode=="queued" {1}else{100},"duration_ms":if mode=="queued" {2}else{1}}])).unwrap();
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let broker = report.workloads[0].async_handoff.as_ref().unwrap();
+        let restart = broker.broker_restarts.as_ref().unwrap();
+        assert_eq!((restart.crashes, restart.recoveries), (1, 1));
+        assert_eq!(broker.broker_retained, Some(0));
+        let retained = mode == "retained" || mode == "deadline";
+        assert_eq!(restart.message_survivals, u64::from(retained));
+        assert_eq!(
+            restart.interrupted_visits,
+            if mode == "queued" {
+                2
+            } else {
+                u64::from(!retained)
+            }
+        );
+        assert_eq!(broker.accepted, u64::from(retained));
+        assert_eq!(report.network.completed, u64::from(mode == "retained"));
+        assert_eq!(
+            report.network.rejected,
+            if mode == "queued" {
+                2
+            } else {
+                u64::from(mode != "retained")
+            }
+        );
+        assert_eq!(report.network.in_system, 0);
+        let queue = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "queue")
+            .unwrap();
+        if !retained {
+            assert_eq!(queue.busy_ms, 3);
+            assert_eq!(queue.completed, 0);
+            assert_eq!(queue.rejected, report.network.rejected);
+        }
+        if mode == "retained" {
+            assert_eq!(
+                report.workloads[0]
+                    .consumer_visibility
+                    .as_ref()
+                    .unwrap()
+                    .expired,
+                1
+            );
+            assert_eq!(
+                report.workloads[0]
+                    .consumer_visibility
+                    .as_ref()
+                    .unwrap()
+                    .ignored_acks,
+                1
+            );
+            assert_eq!(
+                report
+                    .trace
+                    .iter()
+                    .find(|event| event.kind == TraceKind::JourneyEnd)
+                    .unwrap()
+                    .time_ms,
+                12
+            );
+        }
+        let mut stepped = NetworkEngine::new(model.clone()).unwrap();
+        while stepped.step().is_some() {
+            assert_eq!(stepped.snapshot().restore().run(), report);
+        }
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+        for (start, end) in [(3, 3), (8, 3), (3, 41)] {
+            let mut invalid = model.clone();
+            invalid.run.workloads[0].broker_restarts[0].start_ms = start;
+            invalid.run.workloads[0].broker_restarts[0].end_ms = end;
+            assert!(
+                NetworkEngine::new(invalid)
+                    .unwrap_err()
+                    .contains("durable broker restart")
+            );
+        }
+        let mut duplicate = model.clone();
+        let same = duplicate.run.workloads[0].broker_restarts[0].clone();
+        duplicate.run.workloads[0].broker_restarts.push(same);
+        assert_eq!(
+            NetworkEngine::new(duplicate).unwrap().run().workloads,
+            report.workloads
+        );
+        let mut overlap = model.clone();
+        let mut window = overlap.run.workloads[0].broker_restarts[0].clone();
+        window.start_ms = 4;
+        window.end_ms = 9;
+        overlap.run.workloads[0].broker_restarts.push(window);
+        assert!(
+            NetworkEngine::new(overlap)
+                .unwrap_err()
+                .contains("must not overlap")
+        );
+        let mut ordinary = model;
+        ordinary.run.workloads[0].outages = ordinary.run.workloads[0].broker_restarts.clone();
+        ordinary.run.workloads[0].broker_restarts.clear();
+        if mode == "processing" {
+            let mut reuse = ordinary.clone();
+            reuse.run.workloads[0].broker_restarts = reuse.run.workloads[0].outages.clone();
+            reuse.run.workloads[0].outages.clear();
+            reuse.run.workloads[0].arrival_interval_ms = 8;
+            reuse.run.workloads[0].duration_ms = 9;
+            let reused = NetworkEngine::new(reuse).unwrap().run();
+            assert_eq!((reused.network.completed, reused.network.rejected), (1, 1));
+            let queue = reused
+                .stations
+                .iter()
+                .find(|station| station.station_id == "queue")
+                .unwrap();
+            assert_eq!(
+                (queue.completed, queue.busy_ms, queue.in_system),
+                (1, 13, 0)
+            );
+            assert!(
+                reused
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::JourneyEnd && event.time_ms == 22)
+            );
+        }
+        if mode == "processing" {
+            let ordinary = NetworkEngine::new(ordinary).unwrap().run();
+            assert_eq!(ordinary.network.completed, 1);
+            assert_eq!(
+                ordinary
+                    .stations
+                    .iter()
+                    .find(|station| station.station_id == "queue")
+                    .unwrap()
+                    .completed,
+                1
+            );
+        }
     }
 }
