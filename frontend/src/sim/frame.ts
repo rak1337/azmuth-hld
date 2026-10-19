@@ -59,6 +59,8 @@ export type RequestStage =
 
 /** A request present on an edge or at the position the playhead sits on. */
 export interface FrameParticle {
+  /** Physical processing whose delivery lease expired; excluded from live-job inventory. */
+  readonly expiredDelivery?: boolean;
   readonly waitingForLink?: boolean;
   /** Request identity. A routed request is a new identity, exactly as the engine allocates it. */
   readonly request: number;
@@ -235,6 +237,7 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
+  readonly expiredProcessing: readonly { request:number; stationId:string; stationIndex:number; startMs:number; endMs:number | null; serviceStartMs:number }[];
   /** Physical outage assumptions from the run, merged once rather than scanned every frame. */
   readonly outageWindows: ReadonlyMap<string, readonly { startMs:number; endMs:number }[]>;
   readonly unmatchedRoutes: readonly { startMs: number; known?: boolean }[];
@@ -557,6 +560,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const seenRequests = new Set<number>();
 
   trace.forEach((event, order) => {
+    // Receipt metadata is emitted immediately before arrival; it does not consume that arrival.
+    if (event.kind === "consumer_lease_start") return;
     if (event.kind === "route") {
       const routeOrdinal = routedSoFar.get(event.station) ?? 0;
       routedSoFar.set(event.station, routeOrdinal + 1);
@@ -705,9 +710,18 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   // The per-run lives. One identity is one visit, folded from its own events; nothing here searches the
   // trace again, so a frame can place every particle from the index alone.
+  const expiredProcessing: { request:number; stationId:string; stationIndex:number; startMs:number; endMs:number | null; serviceStartMs:number }[] = [];
   const lives: RequestLife[] = [];
   const lifeByRequest = new Map<number, RequestLife>();
   for (const [request, events] of byRequest) {
+    const expiry=events.find(event => event.kind==='consumer_lease_expired');
+    const start=events.find(event => event.kind==='service_start');
+    const end=events.find(event => event.kind==='service_end');
+    // Only actual reported processing can establish detached occupancy. A clipped trace does not
+    // justify inventing a service start, nor does an expired queued delivery imply processing.
+    if (expiry && start && start.sequence < expiry.sequence && (!end || end.sequence > expiry.sequence)) {
+      expiredProcessing.push({ request,stationId:expiry.station_id,stationIndex:expiry.station,startMs:expiry.time_ms,endMs:end?.time_ms ?? null,serviceStartMs:start.time_ms });
+    }
     const life = foldLife(request, events, hopByVisit, report.covered_ms, stationIndexById,retryByVisit);
     lives.push(life);
     lifeByRequest.set(request, life);
@@ -807,6 +821,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     hopByArrival,
     visitEvents,
     lives,
+    expiredProcessing,
     lifeByRequest,
     stationRecords,
     edgeStarts,
@@ -873,6 +888,9 @@ function foldLife(
   });
 
   for (const event of events) {
+    // Expired processing remains physical work, not a resurrected logical job. Its independent
+    // interval is indexed separately, while redelivery/backoff continues the retained job here.
+    if (event.delivery_expired && (event.kind==='service_end' || event.kind==='consumer_ack_ignored')) continue;
     switch (event.kind) {
       case "consumer_redelivery": {
         const broker=event.redelivery_broker ?? '';
@@ -1251,6 +1269,11 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
         });
       }
     }
+  }
+
+  for (const attempt of index.expiredProcessing) {
+    if (clamped < attempt.startMs || (attempt.endMs !== null && clamped >= attempt.endMs)) continue;
+    particles.push({ request:attempt.request,stationId:attempt.stationId,stationIndex:attempt.stationIndex,toStationId:null,toStationIndex:null,dwellMs:0,sinceMs:attempt.serviceStartMs,untilMs:attempt.endMs,progress:null,stage:'serving',elapsedMs:Math.max(0,clamped-attempt.serviceStartMs),onEdge:false,expiredDelivery:true });
   }
 
   const withTraffic = edges.map((edge) => ({
