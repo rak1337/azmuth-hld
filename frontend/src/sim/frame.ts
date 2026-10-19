@@ -743,7 +743,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       continue;
     }
     const rejections =
-      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "rejection" || event.kind === "retry") && event.counts_as_station_rejection !== false ? 1 : 0);
+      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "rejection" || event.kind === "retry" || event.kind === "consumer_delivery_rejected" || event.kind === "consumer_lease_expired") && event.counts_as_station_rejection !== false ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
     let dependencyWaiters=callerCounts.has(event.station) ? callerCounts.get(event.station)! : report.truncation.dropped === 0 ? 0 : null;
     if (dependencyWaiters !== null) {
@@ -1169,7 +1169,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       stateSequence: last?.sequence ?? -1,
       lowerBound: index.truncated && last === null,
       rejectionsSeen: last?.rejections ?? 0,
-      rejecting: last?.kind === "rejection" && last.stationRejection !== false,
+      rejecting: (last?.kind === "rejection" || last?.kind === "consumer_delivery_rejected" || last?.kind === "consumer_lease_expired") && last.stationRejection !== false,
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
     });
   }
