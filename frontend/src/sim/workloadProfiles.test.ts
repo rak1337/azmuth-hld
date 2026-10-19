@@ -239,3 +239,16 @@ it('round trips logical write-through and refuses it outside content mode', () =
   expect(applyProfile(defaultRunSettings(),readProfiles('g')[0]!).workloads?.[0]?.cache_rules?.[0]?.write_policy).toBe('write_through');
   expect(() => saveWorkloadProfile('g',{ ...workload,cache_rules:[{ ...workload.cache_rules[0]!,capacity_entries:undefined }] })).toThrow();
 });
+
+it('round trips receipt visibility independently from the post-processing budget', () => {
+  const workload={ id:'Leased',path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:0,consumer_visibility_ms:6,consumer_redelivery:{ max_redeliveries:1,backoff_ms:1 },arrival_interval_ms:100,duration_ms:1 };
+  saveWorkloadProfile('leases',workload);
+  const loaded=applyProfile(defaultRunSettings(),readProfiles('leases')[0]!).workloads![0]!;
+  expect(loaded).toMatchObject({ consumer_visibility_ms:6,consumer_ack_delay_ms:0,consumer_redelivery:{ max_redeliveries:1,backoff_ms:1 } });
+  expect(loaded.consumer_ack_timeout_ms).toBeUndefined();
+  for (const lease of [0,-1,0.5,86400001]) expect(() => saveWorkloadProfile('leases',{ ...workload,consumer_visibility_ms:lease })).toThrow();
+  expect(() => saveWorkloadProfile('leases',{ ...workload,consumer_ack_timeout_ms:3 })).toThrow();
+  expect(() => saveWorkloadProfile('leases',{ ...workload,consumer_ack_delay_ms:undefined })).toThrow();
+  expect(() => saveWorkloadProfile('leases',{ ...workload,consumer_redelivery:undefined })).toThrow();
+  expect(readProfiles('leases')).toHaveLength(1);
+});

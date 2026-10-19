@@ -134,3 +134,21 @@ it('exposes request keys for a content cache without a database and clears them 
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].partition_key).toBeUndefined();
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].cache_rules[0].ttl_ms).toBeUndefined();
 });
+
+it('switches from post-processing timeout to receipt visibility and clears dependent policies', () => {
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map((workload,index) => index===0 ? { ...workload,path:['api','queue','worker'],async_handoff:'queue',consumer_ack_delay_ms:0,consumer_ack_timeout_ms:20 } : workload) };
+  const typedGraph={ ...graph,nodes:[{ id:'api',label:'API',kind:'service',configuration:{} },{ id:'queue',label:'Queue',kind:'queue',configuration:{} },{ id:'worker',label:'Worker',kind:'worker',configuration:{} }],edges:[{ source:'api',target:'queue',relationship:'publishes_to' },{ source:'worker',target:'queue',relationship:'consumes_from' }] } as Graph;
+  const { rerender }=render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Consumer visibility for Read'),{ target:{ value:'6' } });
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  expect(state.settings.workloads![0]).toMatchObject({ consumer_visibility_ms:6,consumer_ack_delay_ms:0,consumer_redelivery:{ max_redeliveries:2,backoff_ms:50 } });
+  expect(state.settings.workloads![0]!.consumer_ack_timeout_ms).toBeUndefined();
+  rerender(<WorkloadProfiles graph={typedGraph} />);
+  expect(screen.queryByLabelText('Consumer acknowledgement timeout for Read')).toBeNull();
+  expect((screen.getByLabelText('Consumer redelivery for Read') as HTMLInputElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('Consumer visibility for Read'),{ target:{ value:'0' } });
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].consumer_redelivery).toBeUndefined();
+  fireEvent.click(screen.getByLabelText('Consumer acknowledgement for Read'));
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[0].consumer_visibility_ms).toBeUndefined();
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads[1]).toEqual(state.settings.workloads![1]);
+});
