@@ -31,6 +31,7 @@ const writeBackGraph={"schema_version":"0.3.0","graph_id":"write-back","revision
 const writeBackFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-back.json","utf8"));
 const requests = [
   ["simulate",{ graph:writeBackGraph,run:writeBackFixture.result.model.run }],
+  ["simulate",{ graph:writeBackGraph,run:{ ...writeBackFixture.result.model.run,id:"write-back-entry",workloads:writeBackFixture.result.model.run.workloads.map(workload => ({ ...workload,path:workload.path.slice(1) })) } }],
   ["simulate",{ graph:visibilityGraph,run:visibilityFixture.result.model.run }],
   ...["before","after"].map(phase => ["simulate",{ graph:contentCacheOnlyGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/cache-capacity-${phase}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:contentCacheOnlyGraph,run:writeThroughFixture.result.model.run }],
@@ -128,7 +129,7 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
-  if (request.run?.id === "write-back") {
+  if (request.run?.id === "write-back" || request.run?.id === "write-back-entry") {
     assert.equal(browser.outcome,"completed");
     const cache=browser.result.stations.find(station => station.station_id==='cache').cache;
     assert.deepEqual(cache.write_back,{ accepted:1,pending:0,completed:1,failed:0 });

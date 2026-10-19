@@ -6370,7 +6370,7 @@ fn visibility_ack_boundary_is_half_open_and_restorable() {
 
 #[test]
 fn write_back_acceptance_is_independent_of_real_origin_work() {
-    for mode in ["complete", "outage", "deadline", "ttl"] {
+    for mode in ["complete", "outage", "deadline", "ttl", "entry"] {
         let document = graph(
             vec![
                 node("api", NodeKind::Worker, Default::default()),
@@ -6394,6 +6394,11 @@ fn write_back_acceptance_is_independent_of_real_origin_work() {
             {"id":"write","path":["api","cache","db"],"operation":"write","async_handoff":"cache","deadline_ms":if mode=="deadline" {Some(2)} else {None},"cache_rules":[{"node_id":"cache","capacity_entries":2,"hit_permille":0,"write_policy":"write_back","ttl_ms":if mode=="ttl" {Some(3)}else{None}}],"outages":if mode=="outage" {serde_json::json!([{"node_id":"db","start_ms":0,"end_ms":40}])} else {serde_json::json!([])},"arrival_interval_ms":100,"duration_ms":1},
             {"id":"read","path":["api","cache","db"],"operation":"read","cache_rules":[{"node_id":"cache","capacity_entries":2,"hit_permille":0,"write_policy":"write_back","ttl_ms":if mode=="ttl" {Some(3)}else{None}}],"arrival_interval_ms":100,"duration_ms":1}
         ])).unwrap();
+        if mode == "entry" {
+            for workload in &mut inputs.workloads {
+                workload.path.remove(0);
+            }
+        }
         let model =
             from_graph(document, inputs).unwrap_or_else(|error| panic!("{mode}: {error:?}"));
         let report = NetworkEngine::new(model.clone()).unwrap().run();
@@ -6410,11 +6415,11 @@ fn write_back_acceptance_is_independent_of_real_origin_work() {
         assert_eq!(writes.pending, 0);
         assert_eq!(
             writes.completed,
-            u64::from(mode == "complete" || mode == "ttl")
+            u64::from(mode == "complete" || mode == "ttl" || mode == "entry")
         );
         assert_eq!(
             writes.failed,
-            u64::from(mode != "complete" && mode != "ttl")
+            u64::from(mode != "complete" && mode != "ttl" && mode != "entry")
         );
         assert_eq!(
             cache.hits, 1,

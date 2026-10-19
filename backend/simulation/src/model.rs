@@ -819,7 +819,14 @@ impl Network {
             if let Some(queue) = &workload.async_handoff
                 && (workload.path.iter().filter(|node| *node == queue).count() != 1
                     || !workload.path.iter().enumerate().any(|(position, node)| {
-                        node == queue && position > 0 && position + 1 < workload.path.len()
+                        node == queue
+                            && position + 1 < workload.path.len()
+                            && (position > 0
+                                || workload.operation == RequestOperation::Write
+                                    && workload.cache_rules.iter().any(|rule| {
+                                        &rule.node_id == queue
+                                            && rule.write_policy == CacheWritePolicy::WriteBack
+                                    }))
                     })
                     || self.index_of(queue).is_none_or(|station| {
                         self.stations[station].kind != "queue"
@@ -830,7 +837,7 @@ impl Network {
                                 }))
                     }))
             {
-                return Err("async handoff must name one nonterminal queue or declared write-back cache after the producer on the wired workload path".into());
+                return Err("async handoff must name one nonterminal queue after the producer or declared write-back cache on the wired workload path".into());
             }
             if let Some(required) = workload.write_ack_copies {
                 let targets: Vec<_> = workload

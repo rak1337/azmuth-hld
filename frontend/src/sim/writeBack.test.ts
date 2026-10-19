@@ -39,3 +39,16 @@ it('synchronizes shared policy and acceptance for writers while keeping reads sy
   expect(withOperation(graph,write,'read').async_handoff).toBeUndefined();
   expect(withOperation(graph,read,'write').async_handoff).toBe('cache');
 });
+
+it('keeps write-back acceptance when the cache is the declared workload entry', async () => {
+  const { withCacheAcceptance }=await import('./cacheAcceptance');
+  const { withFailover }=await import('./workloadWiring');
+  const { saveWorkloadProfile,readProfiles,applyProfile }=await import('./workloadProfileStorage');
+  const { defaultRunSettings }=await import('./runInputs');
+  const write=(native.result as unknown as SimulationReport).model.run.workloads!.find(workload => workload.operation==='write')!;
+  const entry=withCacheAcceptance({ ...write,path:write.path.slice(1),async_handoff:undefined });
+  expect(entry.async_handoff).toBe('cache');
+  expect(withFailover(entry,[]).async_handoff).toBe('cache');
+  saveWorkloadProfile('entry-write-back',entry);
+  expect(applyProfile(defaultRunSettings(),readProfiles('entry-write-back')[0]!).workloads![0]).toMatchObject({ path:['cache','db'],async_handoff:'cache' });
+});
