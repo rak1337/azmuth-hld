@@ -151,6 +151,9 @@ for (const [operation, request] of requests) {
     assert.equal(browser.outcome,"completed");
     assert.equal(browser.result.network.completed,1);
     assert.equal(browser.result.workloads[0].async_handoff,undefined);
+    const queue=browser.result.stations.find(station => station.station_id==='queue');
+    assert.equal(queue.broker_restarts.crashes,1);
+    assert.equal(queue.broker_retained,undefined);
     assert.ok(browser.result.trace.some(event => event.kind==='journey_end' && event.time_ms===3));
   }
   if (request.run?.id === "durable-broker-restart") {

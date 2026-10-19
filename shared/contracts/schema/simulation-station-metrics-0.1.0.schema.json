@@ -1,5 +1,62 @@
 {
   "$defs": {
+    "BrokerRestartMetrics": {
+      "description": "Physical broker restart counters, independent of request trace retention.",
+      "properties": {
+        "crashes": {
+          "description": "Crash events processed by the engine.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ignored_acks": {
+          "default": 0,
+          "description": "Acknowledgements actually ignored after volatile record loss.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "interrupted_visits": {
+          "description": "Unaccepted broker visits interrupted by crashes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message_losses": {
+          "default": 0,
+          "description": "Retained broker records lost in volatile crashes, not unique processing visits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message_survivals": {
+          "description": "Retained messages at each crash, summed across restarts, not unique jobs.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "orphaned_completions": {
+          "default": 0,
+          "description": "Delivered visits that completed processing after their broker record was lost.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "recoveries": {
+          "description": "Restart-end events processed; another declared outage can still block admission.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "crashes",
+        "recoveries",
+        "message_survivals",
+        "interrupted_visits"
+      ],
+      "type": "object"
+    },
     "CacheMetrics": {
       "description": "Full-state evidence for a declared logical read-through cache.",
       "properties": {
@@ -340,6 +397,26 @@
       "format": "uint64",
       "minimum": 0,
       "type": "integer"
+    },
+    "broker_restarts": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BrokerRestartMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Executed physical broker restart evidence, available even without producer acceptance."
+    },
+    "broker_retained": {
+      "description": "Actual retained broker messages at the observation boundary; absent without queue acceptance.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
     },
     "busy_ms": {
       "description": "Server time occupied, including service in progress at the boundary, clipped to it.",

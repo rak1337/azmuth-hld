@@ -440,6 +440,12 @@ pub struct Truncation {
 /// Per-station metrics. Every value derives from events the engine processed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct StationMetrics {
+    /// Actual retained broker messages at the observation boundary; absent without queue acceptance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub broker_retained: Option<u64>,
+    /// Executed physical broker restart evidence, available even without producer acceptance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub broker_restarts: Option<BrokerRestartMetrics>,
     /// Logical content-cache evidence, independent of retained trace.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache: Option<crate::CacheMetrics>,
@@ -3509,6 +3515,25 @@ impl NetworkEngine {
             .duration_ms
             .min(self.model.run.max_sim_time_ms)
             .div_ceil(self.model.run.bucket_ms);
+        let mut retained_by_station = vec![0u64; self.model.stations.len()];
+        let mut retained_by_workload = vec![0u64; self.model.run.workloads.len()];
+        for message in self.retained_messages.values() {
+            retained_by_station[message.broker] += 1;
+            retained_by_workload[message.workload] += 1;
+        }
+        let broker_stations: BTreeSet<_> = self
+            .model
+            .run
+            .workloads
+            .iter()
+            .filter_map(|workload| {
+                workload
+                    .async_handoff
+                    .as_ref()
+                    .and_then(|node| self.model.index_of(node))
+            })
+            .filter(|&station| self.model.stations[station].kind == "queue")
+            .collect();
         let mut pending_cache_counts = vec![0u64; self.model.stations.len()];
         let mut pending_cache_writes = vec![0u64; self.model.stations.len()];
         for fill in self.pending_cache_fills.values().flatten() {
@@ -3535,6 +3560,10 @@ impl NetworkEngine {
                 .saturating_sub(self.rejections[index])
                 .saturating_sub(self.hop_limited_visits[index]);
             stations.push(StationMetrics {
+                broker_retained: broker_stations
+                    .contains(&index)
+                    .then_some(retained_by_station[index]),
+                broker_restarts: self.broker_restarts.get(&index).cloned(),
                 station: index,
                 station_id: station.id.clone(),
                 kind: station.kind,
@@ -3710,12 +3739,7 @@ impl NetworkEngine {
                                 .model
                                 .index_of(station)
                                 .filter(|&station| self.model.stations[station].kind == "queue")
-                                .map(|_| {
-                                    self.retained_messages
-                                        .values()
-                                        .filter(|message| message.workload == index)
-                                        .count() as u64
-                                }),
+                                .map(|_| retained_by_workload[index]),
                             consumer_ack: self.model.run.workloads[index]
                                 .consumer_ack_delay_ms
                                 .map(|_| totals.consumer_ack.clone()),

@@ -6535,6 +6535,15 @@ fn broker_retention_is_one_message_across_transit_and_overlapping_attempts() {
             let snapshot = engine.report();
             let broker = snapshot.workloads[0].async_handoff.as_ref().unwrap();
             assert_eq!(broker.broker_retained, Some(broker.in_system));
+            assert_eq!(
+                snapshot
+                    .stations
+                    .iter()
+                    .find(|station| station.station_id == "queue")
+                    .unwrap()
+                    .broker_retained,
+                broker.broker_retained
+            );
             assert!(broker.broker_retained.unwrap() <= 1);
             if broker.accepted == 1
                 && snapshot
@@ -6695,6 +6704,14 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
             let synchronous = NetworkEngine::new(synchronous).unwrap().run();
             assert_eq!(synchronous.network.completed, 1);
             assert!(synchronous.workloads[0].async_handoff.is_none());
+            let queue = synchronous
+                .stations
+                .iter()
+                .find(|station| station.station_id == "queue")
+                .unwrap();
+            assert_eq!(queue.broker_restarts.as_ref().unwrap().crashes, 1);
+            assert_eq!(queue.broker_restarts.as_ref().unwrap().message_survivals, 0);
+            assert!(queue.broker_retained.is_none());
         }
         let mut duplicate = model.clone();
         let same = duplicate.run.workloads[0].broker_restarts[0].clone();

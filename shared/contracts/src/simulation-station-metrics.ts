@@ -47,6 +47,14 @@ export interface StationMetrics {
    */
   arrivals: number;
   /**
+   * Executed physical broker restart evidence, available even without producer acceptance.
+   */
+  broker_restarts?: BrokerRestartMetrics | null;
+  /**
+   * Actual retained broker messages at the observation boundary; absent without queue acceptance.
+   */
+  broker_retained?: number | null;
+  /**
    * Server time occupied, including service in progress at the boundary, clipped to it.
    */
   busy_ms: number;
@@ -133,6 +141,42 @@ export interface StationMetrics {
    * Busy time over capacity in whole per-mille, or `None` when capacity is zero.
    */
   utilisation_permille: number | null;
+}
+/**
+ * Physical broker restart counters, independent of request trace retention.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "BrokerRestartMetrics".
+ */
+export interface BrokerRestartMetrics {
+  /**
+   * Crash events processed by the engine.
+   */
+  crashes: number;
+  /**
+   * Acknowledgements actually ignored after volatile record loss.
+   */
+  ignored_acks?: number;
+  /**
+   * Unaccepted broker visits interrupted by crashes.
+   */
+  interrupted_visits: number;
+  /**
+   * Retained broker records lost in volatile crashes, not unique processing visits.
+   */
+  message_losses?: number;
+  /**
+   * Retained messages at each crash, summed across restarts, not unique jobs.
+   */
+  message_survivals: number;
+  /**
+   * Delivered visits that completed processing after their broker record was lost.
+   */
+  orphaned_completions?: number;
+  /**
+   * Restart-end events processed; another declared outage can still block admission.
+   */
+  recoveries: number;
 }
 /**
  * Full-state evidence for a declared logical read-through cache.

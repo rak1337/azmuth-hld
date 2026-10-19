@@ -7,6 +7,12 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   const metrics = report.stations.find(item => item.station_id === station.id);
   if (!metrics) return ['This run has no metrics for this component.'];
   const facts: string[] = [];
+  if (metrics.broker_retained!=null) facts.push(`Broker retained-message inventory at the observation boundary: ${metrics.broker_retained}. This is accepted job retention, separate from this component's local waiting depth and consumer worker occupancy.`);
+  else if (report.model.run.workloads?.some(workload => workload.async_handoff===station.id) && report.model.stations.find(item => item.id===station.id)?.kind==='queue') facts.push('Queue-level retained-message inventory is unavailable in this report; it is not inferred from the local waiting line.');
+  const restart=metrics.broker_restarts;
+  if (restart) facts.push(`Physical broker across the observed run: ${restart.crashes} crashes, ${restart.recoveries} restart completions, ${restart.message_survivals} retained-message survivals across crashes, ${restart.message_losses ?? 'unavailable'} lost records and ${restart.interrupted_visits} unaccepted visits interrupted. Delivered completions after loss: ${restart.orphaned_completions ?? 'unavailable'}; ACKs ignored after loss: ${restart.ignored_acks ?? 'unavailable'}. These physical counts are not summed across workload summaries.`);
+  else if (report.model.run.workloads?.some(workload => workload.broker_restarts?.some(window => window.node_id===station.id))) facts.push('Queue-level broker restart evidence is unavailable in this report; requested crash windows do not establish executed crashes or message survival.');
+
   const backpressure=report.model.run.workloads?.some(workload => workload.backpressure?.length) ?? false;
   const target=report.model.run.workloads?.some(workload => workload.backpressure?.includes(station.id) || workload.failover?.some(rule => rule.backup===station.id && workload.backpressure?.includes(rule.primary))) ?? false;
   if (metrics.pass_through) facts.push('Traffic passes through when available; this component has no waiting line or worker capacity.');
