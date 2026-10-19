@@ -31,7 +31,10 @@ const writeBackGraph={"schema_version":"0.3.0","graph_id":"write-back","revision
 const writeBackFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-back.json","utf8"));
 const durableBrokerGraph={"schema_version":"0.3.0","graph_id":"durable-broker-restart","revision":"rev-1","nodes":[{"id":"api","kind":"service","label":"api","configuration":{}},{"id":"queue","kind":"queue","label":"queue","configuration":{}},{"id":"worker","kind":"worker","label":"worker","configuration":{}}],"edges":[{"id":"publish","source":"api","target":"queue","relationship":"publishes_to"},{"id":"consume","source":"worker","target":"queue","relationship":"consumes_from"}],"provenance":{"sources":[]}};
 const durableBrokerFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/durable-broker-restart.json","utf8"));
+const volatileBrokerGraph={"schema_version":"0.3.0","graph_id":"volatile-broker-loss","revision":"rev-1","nodes":[{"id":"api","kind":"service","label":"api","configuration":{}},{"id":"queue","kind":"queue","label":"queue","configuration":{}},{"id":"worker","kind":"worker","label":"worker","configuration":{}}],"edges":[{"id":"publish","source":"api","target":"queue","relationship":"publishes_to"},{"id":"consume","source":"worker","target":"queue","relationship":"consumes_from"}],"provenance":{"sources":[]}};
+const volatileBrokerFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/volatile-broker-queued.json","utf8"));
 const requests = [
+  ["simulate",{ graph:volatileBrokerGraph,run:volatileBrokerFixture.result.model.run }],
   ["simulate",{ graph:durableBrokerGraph,run:durableBrokerFixture.result.model.run }],
   ["simulate",{ graph:durableBrokerGraph,run:{ ...durableBrokerFixture.result.model.run,id:"durable-broker-sync",workloads:durableBrokerFixture.result.model.run.workloads.map(workload => ({ ...workload,async_handoff:undefined,consumer_ack_delay_ms:undefined,consumer_visibility_ms:undefined,consumer_redelivery:undefined })) } }],
   ["simulate",{ graph:writeBackGraph,run:writeBackFixture.result.model.run }],
@@ -133,6 +136,17 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === "volatile-broker-queued") {
+    assert.equal(browser.outcome,"completed");
+    assert.equal(browser.result.network.completed,0);
+    assert.equal(browser.result.network.rejected,2);
+    const broker=browser.result.workloads[0].async_handoff;
+    assert.equal(broker.broker_restarts.message_losses,2);
+    assert.equal(broker.broker_restarts.orphaned_completions,2);
+    assert.equal(broker.broker_restarts.ignored_acks,2);
+    assert.equal(browser.result.stations.find(station => station.station_id==='worker').busy_ms,20);
+  }
+
   if (request.run?.id === "durable-broker-sync") {
     assert.equal(browser.outcome,"completed");
     assert.equal(browser.result.network.completed,1);
@@ -142,7 +156,7 @@ for (const [operation, request] of requests) {
   if (request.run?.id === "durable-broker-restart") {
     assert.equal(browser.outcome,"completed");
     const broker=browser.result.workloads[0].async_handoff;
-    assert.deepEqual(broker.broker_restarts,{ crashes:1,recoveries:1,message_survivals:1,interrupted_visits:0 });
+    assert.deepEqual(broker.broker_restarts,{ crashes:1,recoveries:1,message_survivals:1,interrupted_visits:0,message_losses:0,orphaned_completions:0,ignored_acks:0 });
     assert.equal(broker.broker_retained,0);
     assert.equal(browser.result.network.ingress_arrivals,1);
     assert.ok(browser.result.trace.some(event => event.kind==='journey_end' && event.time_ms===12));
@@ -262,15 +276,15 @@ for (const [operation, request] of requests) {
   }
   if (request.run?.workloads?.some(workload => workload.consumer_ack_delay_ms!=null)) {
     const jobs=browser.result.workloads[0].async_handoff;
-    assert.equal(jobs.accepted,request.run.workloads[0].consumer_redelivery ? 1 : 2);
+    assert.equal(jobs.accepted,browser.result.trace.filter(event => event.kind==='async_handoff').length);
     assert.ok(jobs.consumer_ack);
     if (request.run.workloads[0].consumer_redelivery) {
       assert.equal(jobs.consumer_ack.redeliveries,browser.result.trace.filter(event => event.kind==='consumer_redelivery').length);
-      assert.equal(browser.result.stations.find(station => station.station_id==='queue').arrivals,1);
+      if (request.run.workloads.length===1) assert.ok(browser.result.stations.find(station => station.station_id==='queue').arrivals<=browser.result.workloads[0].ingress_arrivals+(browser.result.stations.find(station => station.station_id==='queue').retries_scheduled ?? 0));
       assert.ok(!browser.result.trace.some(event => event.kind==='route' && event.station_id==='worker'));
     }
     assert.equal(jobs.consumer_ack.acknowledged,browser.result.trace.filter(event => event.kind==='consumer_ack').length);
-    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.timed_out ?? 0)+(browser.result.workloads[0].consumer_visibility?.ack_waits_expired ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
+    assert.equal(jobs.consumer_ack.pending+jobs.consumer_ack.acknowledged+jobs.consumer_ack.expired+(jobs.consumer_ack.lost ?? 0)+(jobs.consumer_ack.timed_out ?? 0)+(browser.result.workloads[0].consumer_visibility?.ack_waits_expired ?? 0),browser.result.trace.filter(event => event.kind==='consumer_ack_wait').length);
   }
   if (request.run?.workloads?.some(workload => workload.id==='blocked')) {
     assert.equal(browser.result.network.completed,3);

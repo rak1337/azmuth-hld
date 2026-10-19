@@ -180,7 +180,7 @@ it('shares a broker crash calendar and saves it without changing synchronous pro
   state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => ({ ...workload,path:['api','queue','worker'] })) };
   for (const workload of state.settings.workloads!) saveWorkloadProfile(graph.graph_id,workload);
   const { rerender }=render(<WorkloadProfiles graph={typedGraph} />);
-  fireEvent.click(screen.getAllByText('Add durable broker restart')[0]!);
+  fireEvent.click(screen.getAllByText('Add broker restart')[0]!);
   state.settings=state.setSettings.mock.calls.at(-1)![0];
   expect(state.settings.workloads!.every(workload => workload.broker_restarts?.[0]?.start_ms===250)).toBe(true);
   rerender(<WorkloadProfiles graph={typedGraph} />);

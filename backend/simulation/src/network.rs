@@ -56,6 +56,9 @@ pub struct TraceEvent {
     /// Actual consumer receipt lease deadline, when this visit has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub visibility_deadline_ms: Option<u64>,
+    /// Delivered consumer work that remains physical after its broker record was lost.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delivery_orphaned: Option<bool>,
     /// This delivered attempt has lost acknowledgement rights.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delivery_expired: Option<bool>,
@@ -244,6 +247,7 @@ struct RequestState {
     consumer_lease_active: bool,
     consumer_lease_deadline: Option<u64>,
     consumer_detached: bool,
+    consumer_orphaned: bool,
     consumer_redeliveries: u8,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
@@ -301,6 +305,8 @@ pub enum CacheOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RejectionReason {
+    /// Accepted broker message record was lost during a volatile restart.
+    BrokerMessageLost,
     /// All bounded visibility deliveries expired without a valid acknowledgement.
     ConsumerVisibilityTimeout,
     /// Consumer processing finished but its logical acknowledgement budget expired.
@@ -323,6 +329,7 @@ pub enum RejectionReason {
 enum Scheduled {
     BrokerCrash {
         station: usize,
+        durable: bool,
     },
     BrokerRecovered {
         station: usize,
@@ -529,6 +536,9 @@ impl NetworkMetrics {
 /// Rejection causes accumulated independently of retained trace. Scope is the containing metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// Accepted jobs whose volatile broker record was lost.
+    #[serde(default)]
+    pub broker_message_lost: u64,
     /// Terminal visibility-lease exhaustion or expired queued component visits.
     #[serde(default)]
     pub consumer_visibility_timeout: u64,
@@ -547,7 +557,8 @@ pub struct RejectionCounts {
 }
 impl RejectionCounts {
     fn is_empty(&self) -> bool {
-        self.consumer_visibility_timeout == 0
+        self.broker_message_lost == 0
+            && self.consumer_visibility_timeout == 0
             && self.consumer_ack_timeout == 0
             && self.queue_full == 0
             && self.queue_timeout == 0
@@ -557,6 +568,7 @@ impl RejectionCounts {
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::BrokerMessageLost => self.broker_message_lost += 1,
             RejectionReason::ConsumerVisibilityTimeout => self.consumer_visibility_timeout += 1,
             RejectionReason::ConsumerAckTimeout => self.consumer_ack_timeout += 1,
             RejectionReason::CircuitOpen => self.circuit_open += 1,
@@ -647,6 +659,9 @@ pub struct WorkloadMetrics {
     /// Pending copy thresholds cancelled by the original journey deadline.
     #[serde(default)]
     pub write_acks_expired: u64,
+    /// Pending copy thresholds cancelled by terminal failures other than the workflow deadline.
+    #[serde(default)]
+    pub write_acks_cancelled: u64,
     /// Route decisions that selected a healthy wired backup.
     #[serde(default)]
     pub failovers: u64,
@@ -673,7 +688,7 @@ pub struct WorkloadMetrics {
 /// Background work is a phase of the original lifecycle, not a duplicate ingress request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct AsyncHandoffMetrics {
-    /// Executed durable restart evidence for the physical broker, shared across its workloads.
+    /// Executed restart evidence for the physical broker, shared across its workloads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub broker_restarts: Option<BrokerRestartMetrics>,
     /// Actual accepted broker messages still retained, independent of active delivery attempts.
@@ -721,6 +736,9 @@ pub struct ConsumerVisibilityMetrics {
 /// Logical broker acknowledgement outcomes, independent of worker occupancy.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ConsumerAckMetrics {
+    /// Pending ACK waits closed when volatile broker records were lost.
+    #[serde(default)]
+    pub lost: u64,
     /// Additional broker deliveries scheduled for retained messages, not new ingress jobs.
     #[serde(default)]
     pub redeliveries: u64,
@@ -745,6 +763,7 @@ struct WorkloadAccounting {
     write_acks_pending: u64,
     write_acks_satisfied: u64,
     write_acks_expired: u64,
+    write_acks_cancelled: u64,
     failovers: u64,
     retries_scheduled: u64,
     rejection_counts: RejectionCounts,
@@ -852,9 +871,18 @@ impl NetworkSnapshot {
     }
 }
 
-/// Physical durable-broker restart counters, independent of request trace retention.
+/// Physical broker restart counters, independent of request trace retention.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct BrokerRestartMetrics {
+    /// Retained broker records lost in volatile crashes, not unique processing visits.
+    #[serde(default)]
+    pub message_losses: u64,
+    /// Delivered visits that completed processing after their broker record was lost.
+    #[serde(default)]
+    pub orphaned_completions: u64,
+    /// Acknowledgements actually ignored after volatile record loss.
+    #[serde(default)]
+    pub ignored_acks: u64,
     /// Crash events processed by the engine.
     pub crashes: u64,
     /// Restart-end events processed; another declared outage can still block admission.
@@ -1042,11 +1070,21 @@ impl NetworkEngine {
         }
         let mut outage_windows: BTreeMap<usize, Vec<(u64, u64)>> = BTreeMap::new();
         for workload in &model.run.workloads {
-            for outage in workload.outages.iter().chain(&workload.broker_restarts) {
+            for (node, start, end) in workload
+                .outages
+                .iter()
+                .map(|window| (&window.node_id, window.start_ms, window.end_ms))
+                .chain(
+                    workload
+                        .broker_restarts
+                        .iter()
+                        .map(|window| (&window.node_id, window.start_ms, window.end_ms)),
+                )
+            {
                 outage_windows
-                    .entry(model.index_of(&outage.node_id).expect("audited outage"))
+                    .entry(model.index_of(node).expect("audited outage"))
                     .or_default()
-                    .push((outage.start_ms, outage.end_ms));
+                    .push((start, end));
             }
         }
         let replication = model
@@ -1167,12 +1205,13 @@ impl NetworkEngine {
                     restart.start_ms,
                     restart.end_ms,
                     engine.model.index_of(&restart.node_id).unwrap(),
+                    restart.durable,
                 )
             })
             .collect();
-        for (start, end, station) in restarts {
+        for (start, end, station, durable) in restarts {
             engine.broker_restarts.entry(station).or_default();
-            engine.schedule(start, Scheduled::BrokerCrash { station });
+            engine.schedule(start, Scheduled::BrokerCrash { station, durable });
             engine.schedule(end, Scheduled::BrokerRecovered { station });
         }
         engine.schedule_ingress();
@@ -1213,6 +1252,7 @@ impl NetworkEngine {
             consumer_lease_active: false,
             consumer_lease_deadline: None,
             consumer_detached: false,
+            consumer_orphaned: false,
             consumer_redeliveries: 0,
             write_ack: None,
             freshness_target: None,
@@ -1439,6 +1479,9 @@ impl NetworkEngine {
         }
         let event = TraceEvent {
             visibility_deadline_ms: self.state[request as usize].consumer_lease_deadline,
+            delivery_orphaned: self.state[request as usize]
+                .consumer_orphaned
+                .then_some(true),
             delivery_expired: self.state[request as usize]
                 .consumer_lease_deadline
                 .map(|_| self.state[request as usize].consumer_detached),
@@ -1680,7 +1723,9 @@ impl NetworkEngine {
             Scheduled::ConsumerAck { station, request } => {
                 let root = self.state[request as usize].root;
                 let detached = self.state[request as usize].consumer_detached;
+                let orphaned = self.state[request as usize].consumer_orphaned;
                 if !detached
+                    && !orphaned
                     && (self.state[root as usize].terminal
                         || !self.state[request as usize].consumer_ack_pending)
                 {
@@ -1706,6 +1751,12 @@ impl NetworkEngine {
                         .max()
                         .unwrap();
                     self.schedule(recovery, Scheduled::ConsumerAck { station, request });
+                    return;
+                }
+                if orphaned {
+                    self.broker_restarts.get_mut(&broker).unwrap().ignored_acks += 1;
+                    self.emit(station, request, TraceKind::ConsumerAckIgnored, None, None);
+                    self.state[request as usize].consumer_orphaned = false;
                     return;
                 }
                 if detached {
@@ -1815,7 +1866,7 @@ impl NetworkEngine {
                     self.dispatch_read_quorums();
                 }
             }
-            Scheduled::BrokerCrash { station } => {
+            Scheduled::BrokerCrash { station, durable } => {
                 let interrupted: Vec<_> = self
                     .state
                     .iter()
@@ -1830,14 +1881,39 @@ impl NetworkEngine {
                     .collect();
                 let metrics = self.broker_restarts.get_mut(&station).unwrap();
                 metrics.crashes += 1;
-                metrics.message_survivals += self
+                let retained: Vec<_> = self
                     .retained_messages
-                    .values()
-                    .filter(|message| message.broker == station)
-                    .count() as u64;
+                    .iter()
+                    .filter_map(|(&root, message)| (message.broker == station).then_some(root))
+                    .collect();
+                if durable {
+                    metrics.message_survivals += retained.len() as u64;
+                } else {
+                    metrics.message_losses += retained.len() as u64;
+                }
+
                 metrics.interrupted_visits += interrupted.len() as u64;
                 for root in interrupted {
                     self.cancel_current_visit(root, RejectionReason::Unavailable);
+                }
+                if !durable {
+                    for root in retained {
+                        let request = self.state[root as usize].current_visit;
+                        let state = &mut self.state[request as usize];
+                        if state.arrived
+                            && (!state.visit_completed || state.consumer_ack_pending)
+                            && !state.consumer_detached
+                        {
+                            state.consumer_orphaned = true;
+                        }
+                        let current_station = state.station.unwrap_or(station);
+                        self.reject_request(
+                            current_station,
+                            request,
+                            self.bucket_of(self.now.millis()),
+                            RejectionReason::BrokerMessageLost,
+                        );
+                    }
                 }
             }
             Scheduled::BrokerRecovered { station } => {
@@ -2074,6 +2150,25 @@ impl NetworkEngine {
     ) {
         let root = self.state[request as usize].root;
         if self.state[root as usize].terminal {
+            if self.state[request as usize].consumer_orphaned
+                && !self.state[request as usize].visit_completed
+                && reason == RejectionReason::QueueTimeout
+            {
+                self.state[request as usize].visit_completed = true;
+                self.state[request as usize].rejection_accounted = true;
+                self.state[request as usize].rejection_reason = Some(reason);
+                self.rejections[station] += 1;
+                self.station_rejection_counts[station].record(reason);
+                self.bucket_rejections[station][bucket] += 1;
+                self.emit(
+                    station,
+                    request,
+                    TraceKind::ConsumerDeliveryRejected,
+                    None,
+                    None,
+                );
+                self.state[request as usize].consumer_orphaned = false;
+            }
             return;
         }
         if matches!(
@@ -2085,7 +2180,10 @@ impl NetworkEngine {
             self.circuit_result(station, request, false);
         }
         let station_rejection = !self.state[request as usize].visit_completed
-            && reason != RejectionReason::ConsumerVisibilityTimeout;
+            && !matches!(
+                reason,
+                RejectionReason::ConsumerVisibilityTimeout | RejectionReason::BrokerMessageLost
+            );
         self.state[request as usize].rejection_accounted = station_rejection;
         self.state[request as usize].rejection_reason = Some(reason);
         if station_rejection {
@@ -2099,7 +2197,9 @@ impl NetworkEngine {
         if self.state[request as usize].consumer_lease_active
             && !matches!(
                 reason,
-                RejectionReason::Deadline | RejectionReason::ConsumerVisibilityTimeout
+                RejectionReason::Deadline
+                    | RejectionReason::ConsumerVisibilityTimeout
+                    | RejectionReason::BrokerMessageLost
             )
         {
             self.state[request as usize].visit_completed = true;
@@ -2161,6 +2261,8 @@ impl NetworkEngine {
             self.workload_accounting[index].consumer_ack.pending -= 1;
             if reason == RejectionReason::ConsumerAckTimeout {
                 self.workload_accounting[index].consumer_ack.timed_out += 1;
+            } else if reason == RejectionReason::BrokerMessageLost {
+                self.workload_accounting[index].consumer_ack.lost += 1;
             } else {
                 self.workload_accounting[index].consumer_ack.expired += 1;
             }
@@ -2173,7 +2275,7 @@ impl NetworkEngine {
                 .consumer_visibility
                 .cancelled += 1;
         }
-        self.cancel_write_ack(request);
+        self.cancel_write_ack(request, reason);
         self.state[root as usize].terminal = true;
         self.retained_messages.remove(&root);
         for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
@@ -2234,7 +2336,9 @@ impl NetworkEngine {
     }
 
     fn handle_service_start(&mut self, station: usize, request: u64, server: usize) {
-        if self.state[self.state[request as usize].root as usize].terminal {
+        if self.state[self.state[request as usize].root as usize].terminal
+            && !self.state[request as usize].consumer_orphaned
+        {
             return;
         }
         let jitter = self.rng.range_inclusive(0, self.model.run.jitter_ms);
@@ -2269,7 +2373,8 @@ impl NetworkEngine {
 
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
         if (self.state[self.state[request as usize].root as usize].terminal
-            && !self.state[request as usize].consumer_detached)
+            && !self.state[request as usize].consumer_detached
+            && !self.state[request as usize].consumer_orphaned)
             || self.state[request as usize].visit_completed
             || self.server_owners[station][server] != Some(request)
         {
@@ -2280,15 +2385,17 @@ impl NetworkEngine {
         if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
             slot.4 = true;
         }
-        let hold = self.state[request as usize].workload.is_some_and(|index| {
-            let workload = &self.model.run.workloads[index];
-            workload
-                .path
-                .get(self.state[request as usize].hops as usize)
-                .is_some_and(|node| workload.synchronous_callers.contains(node))
-                && (self.state[request as usize].hops as usize + 1) < workload.path.len()
-        });
-        let admission_hold = !hold
+        let hold = !self.state[request as usize].consumer_orphaned
+            && self.state[request as usize].workload.is_some_and(|index| {
+                let workload = &self.model.run.workloads[index];
+                workload
+                    .path
+                    .get(self.state[request as usize].hops as usize)
+                    .is_some_and(|node| workload.synchronous_callers.contains(node))
+                    && (self.state[request as usize].hops as usize + 1) < workload.path.len()
+            });
+        let admission_hold = !self.state[request as usize].consumer_orphaned
+            && !hold
             && self.state[request as usize].workload.is_some_and(|index| {
                 let workload = &self.model.run.workloads[index];
                 workload
@@ -2327,10 +2434,11 @@ impl NetworkEngine {
         self.latency_samples[station].push(station_latency);
         self.circuit_result(station, request, true);
         self.observe_storage(station, request);
-        if let Some(index) = self
-            .state
-            .get(request as usize)
-            .and_then(|state| state.workload)
+        if !self.state[request as usize].consumer_orphaned
+            && let Some(index) = self
+                .state
+                .get(request as usize)
+                .and_then(|state| state.workload)
             && let Some(rule) = self.model.run.workloads[index]
                 .cache_rules
                 .iter()
@@ -2393,6 +2501,32 @@ impl NetworkEngine {
             Some(station_latency),
             Some(end_to_end),
         );
+        if self.state[request as usize].consumer_orphaned {
+            let index = self.state[request as usize].workload.unwrap();
+            let broker = self
+                .model
+                .index_of(
+                    self.model.run.workloads[index]
+                        .async_handoff
+                        .as_ref()
+                        .unwrap(),
+                )
+                .unwrap();
+            self.broker_restarts
+                .get_mut(&broker)
+                .unwrap()
+                .orphaned_completions += 1;
+            if let Some(delay) = self.model.run.workloads[index].consumer_ack_delay_ms {
+                self.schedule(
+                    self.now.millis().saturating_add(delay),
+                    Scheduled::ConsumerAck { station, request },
+                );
+            } else {
+                self.state[request as usize].consumer_orphaned = false;
+            }
+            self.dispatch(station);
+            return;
+        }
         if self.state[request as usize].consumer_detached {
             let index = self.state[request as usize].workload.unwrap();
             self.workload_accounting[index]
@@ -2676,7 +2810,7 @@ impl NetworkEngine {
         }
     }
 
-    fn cancel_write_ack(&mut self, request: u64) {
+    fn cancel_write_ack(&mut self, request: u64, reason: RejectionReason) {
         if let Some((primary, version, required)) = self.state[request as usize].write_ack {
             let group = (primary, self.storage_key(request), required);
             if self
@@ -2686,7 +2820,11 @@ impl NetworkEngine {
             {
                 let workload = self.state[request as usize].workload.unwrap();
                 self.workload_accounting[workload].write_acks_pending -= 1;
-                self.workload_accounting[workload].write_acks_expired += 1;
+                if reason == RejectionReason::Deadline {
+                    self.workload_accounting[workload].write_acks_expired += 1;
+                } else {
+                    self.workload_accounting[workload].write_acks_cancelled += 1;
+                }
             }
             if self
                 .pending_write_acks
@@ -3595,6 +3733,7 @@ impl NetworkEngine {
                     write_acks_pending: totals.write_acks_pending,
                     write_acks_satisfied: totals.write_acks_satisfied,
                     write_acks_expired: totals.write_acks_expired,
+                    write_acks_cancelled: totals.write_acks_cancelled,
                     id: self.model.run.workloads[index].id.clone(),
                     retries_scheduled: totals.retries_scheduled,
                     failovers: totals.failovers,

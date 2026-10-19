@@ -25,10 +25,10 @@
       }
     },
     "broker_restarts": {
-      "description": "Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.\nWindows affect all workloads using the queue; this is simulated persistence, not real storage.",
+      "description": "Queue restarts: stop unaccepted broker work; durability controls retained-message survival.\nWindows affect all workloads using the queue; this is simulated persistence, not real storage.",
       "type": "array",
       "items": {
-        "$ref": "#/$defs/DependencyOutage"
+        "$ref": "#/$defs/BrokerRestart"
       }
     },
     "cache_rules": {
@@ -239,6 +239,38 @@
     "duration_ms"
   ],
   "$defs": {
+    "BrokerRestart": {
+      "description": "A broker crash/recovery window with an explicit message-persistence assumption.",
+      "type": "object",
+      "properties": {
+        "durable": {
+          "description": "Retain accepted messages and leases across the crash; false loses retained message records.",
+          "type": "boolean"
+        },
+        "end_ms": {
+          "description": "Exclusive recovery time within the observation window.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "node_id": {
+          "description": "Queue on the workload path; all traffic using it shares this physical crash.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive process-crash time.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
+      ]
+    },
     "CacheRule": {
       "description": "Declared cache policy: assumed hit probability or bounded logical read-through contents.",
       "type": "object",

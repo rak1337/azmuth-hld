@@ -59,6 +59,8 @@ export type RequestStage =
 
 /** A request present on an edge or at the position the playhead sits on. */
 export interface FrameParticle {
+  /** Delivered physical work continuing after volatile broker record loss. */
+  readonly orphanedDelivery?:boolean;
   /** Physical processing whose delivery lease expired; excluded from live-job inventory. */
   readonly expiredDelivery?: boolean;
   readonly waitingForLink?: boolean;
@@ -239,6 +241,7 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
+  readonly orphanedProcessing: readonly { request:number;stationId:string;stationIndex:number;startMs:number;serviceStartMs:number | null;endMs:number | null;queuedSinceMs:number | null }[];
   readonly expiredProcessing: readonly { request:number; stationId:string; stationIndex:number; startMs:number; endMs:number | null; serviceStartMs:number }[];
   /** Physical outage assumptions from the run, merged once rather than scanned every frame. */
   readonly outageWindows: ReadonlyMap<string, readonly { startMs:number; endMs:number }[]>;
@@ -714,10 +717,18 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
 
   // The per-run lives. One identity is one visit, folded from its own events; nothing here searches the
   // trace again, so a frame can place every particle from the index alone.
+  const orphanedProcessing: { request:number;stationId:string;stationIndex:number;startMs:number;serviceStartMs:number | null;endMs:number | null;queuedSinceMs:number | null }[]=[];
   const expiredProcessing: { request:number; stationId:string; stationIndex:number; startMs:number; endMs:number | null; serviceStartMs:number }[] = [];
   const lives: RequestLife[] = [];
   const lifeByRequest = new Map<number, RequestLife>();
   for (const [request, events] of byRequest) {
+    const loss=events.find(event => event.kind==='rejection' && event.rejection_reason==='broker_message_lost' && event.delivery_orphaned===true);
+    if (loss) {
+      const start=events.find(event => event.kind==='service_start');
+      const end=events.find(event => event.kind==='service_end' || event.kind==='consumer_delivery_rejected' && event.time_ms>=loss.time_ms);
+      const queued=events.find(event => event.kind==='enqueue' && event.sequence<loss.sequence);
+      if ((!end || end.time_ms>loss.time_ms) && (start || queued)) orphanedProcessing.push({ request,stationId:loss.station_id,stationIndex:loss.station,startMs:queued ? loss.time_ms : Math.max(loss.time_ms,start!.time_ms),serviceStartMs:start?.time_ms ?? null,endMs:end?.time_ms ?? null,queuedSinceMs:queued?.time_ms ?? null });
+    }
     const expiry=events.find(event => event.kind==='consumer_lease_expired');
     const start=events.find(event => event.kind==='service_start');
     const end=events.find(event => event.kind==='service_end');
@@ -826,6 +837,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     visitEvents,
     lives,
     expiredProcessing,
+    orphanedProcessing,
     lifeByRequest,
     stationRecords,
     edgeStarts,
@@ -894,6 +906,7 @@ function foldLife(
   for (const event of events) {
     // Expired processing remains physical work, not a resurrected logical job. Its independent
     // interval is indexed separately, while redelivery/backoff continues the retained job here.
+    if (event.delivery_orphaned && (event.kind==='service_start' || event.kind==='service_end' || event.kind==='consumer_ack_ignored')) continue;
     if (event.delivery_expired && (event.kind==='service_end' || event.kind==='consumer_ack_ignored')) continue;
     switch (event.kind) {
       case "consumer_redelivery": {
@@ -1072,7 +1085,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
     const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
     const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.journeyEndMs ?? events?.consumerAckEndMs ?? (events?.consumerAckStartMs != null ? index.coveredMs : undefined) ?? events?.writeAckEndMs ?? (events?.writeAckStartMs != null ? index.coveredMs : undefined) ?? events?.serviceEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
-    const serviceStartMs = events?.serviceStartMs ?? null;
+    const serviceStartMs = events?.serviceStartMs!=null && (events.rejectionMs==null || events.serviceStartMs<=events.rejectionMs) ? events.serviceStartMs : null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
       visibilityExpiredMs:events?.visibilityExpiredMs,
@@ -1099,7 +1112,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
       serviceStartMs,
       serviceEndMs,
       waitedMs: serviceStartMs === null && events?.enqueueMs != null && (events.rejectionMs != null || events.retryAtMs != null) ? (events.retryAtMs ?? events.rejectionMs!) - events.enqueueMs : serviceStartMs === null || (events?.arrivalMs == null && incoming === undefined) ? null : serviceStartMs - arrivalMs,
-      servedMs: serviceStartMs === null ? null : events?.serviceEndMs != null ? events.serviceEndMs-serviceStartMs : events?.rejectionMs != null ? events.rejectionMs-serviceStartMs : outgoing === undefined ? null : serviceEndMs - serviceStartMs,
+      servedMs: serviceStartMs === null ? null : events?.serviceEndMs != null ? Math.min(events.serviceEndMs,events.rejectionMs ?? events.serviceEndMs)-serviceStartMs : events?.rejectionMs != null ? events.rejectionMs-serviceStartMs : outgoing === undefined ? null : serviceEndMs - serviceStartMs,
       dwellMs: serviceEndMs - arrivalMs,
     });
     if (retry) { current=retry.request;continue; }
@@ -1280,6 +1293,13 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
   for (const attempt of index.expiredProcessing) {
     if (clamped < attempt.startMs || (attempt.endMs !== null && clamped >= attempt.endMs)) continue;
     particles.push({ request:attempt.request,stationId:attempt.stationId,stationIndex:attempt.stationIndex,toStationId:null,toStationIndex:null,dwellMs:0,sinceMs:attempt.serviceStartMs,untilMs:attempt.endMs,progress:null,stage:'serving',elapsedMs:Math.max(0,clamped-attempt.serviceStartMs),onEdge:false,expiredDelivery:true });
+  }
+
+  for (const attempt of index.orphanedProcessing) {
+    if (clamped<attempt.startMs || attempt.endMs!==null && clamped>=attempt.endMs) continue;
+    const serving=attempt.serviceStartMs!==null && clamped>=attempt.serviceStartMs;
+    const since=serving ? attempt.serviceStartMs! : attempt.queuedSinceMs ?? attempt.startMs;
+    particles.push({ request:attempt.request,stationId:attempt.stationId,stationIndex:attempt.stationIndex,toStationId:null,toStationIndex:null,dwellMs:0,sinceMs:since,untilMs:attempt.endMs,progress:null,stage:serving ? 'serving' : 'queued',elapsedMs:Math.max(0,clamped-since),onEdge:false,orphanedDelivery:true });
   }
 
   const withTraffic = edges.map((edge) => ({

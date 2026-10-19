@@ -106,6 +106,10 @@ export interface WorkloadMetrics {
    */
   retries_scheduled?: number;
   /**
+   * Pending copy thresholds cancelled by terminal failures other than the workflow deadline.
+   */
+  write_acks_cancelled?: number;
+  /**
    * Pending copy thresholds cancelled by the original journey deadline.
    */
   write_acks_expired?: number;
@@ -130,7 +134,7 @@ export interface AsyncHandoffMetrics {
    */
   accepted: number;
   /**
-   * Executed durable restart evidence for the physical broker, shared across its workloads.
+   * Executed restart evidence for the physical broker, shared across its workloads.
    */
   broker_restarts?: BrokerRestartMetrics | null;
   /**
@@ -186,7 +190,7 @@ export interface AsyncHandoffMetrics {
   rejected: number;
 }
 /**
- * Physical durable-broker restart counters, independent of request trace retention.
+ * Physical broker restart counters, independent of request trace retention.
  *
  * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
  * via the `definition` "BrokerRestartMetrics".
@@ -197,13 +201,25 @@ export interface BrokerRestartMetrics {
    */
   crashes: number;
   /**
+   * Acknowledgements actually ignored after volatile record loss.
+   */
+  ignored_acks?: number;
+  /**
    * Unaccepted broker visits interrupted by crashes.
    */
   interrupted_visits: number;
   /**
+   * Retained broker records lost in volatile crashes, not unique processing visits.
+   */
+  message_losses?: number;
+  /**
    * Retained messages at each crash, summed across restarts, not unique jobs.
    */
   message_survivals: number;
+  /**
+   * Delivered visits that completed processing after their broker record was lost.
+   */
+  orphaned_completions?: number;
   /**
    * Restart-end events processed; another declared outage can still block admission.
    */
@@ -224,6 +240,10 @@ export interface ConsumerAckMetrics {
    * Pending acknowledgements cancelled by workflow expiration.
    */
   expired: number;
+  /**
+   * Pending ACK waits closed when volatile broker records were lost.
+   */
+  lost?: number;
   /**
    * Consumer processing completed but acknowledgement has not been recorded.
    */
@@ -286,6 +306,10 @@ export interface ConsumerVisibilityMetrics {
  */
 export interface RejectionCounts {
   /**
+   * Accepted jobs whose volatile broker record was lost.
+   */
+  broker_message_lost?: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
@@ -312,6 +336,10 @@ export interface RejectionCounts {
  * via the `definition` "RejectionCounts".
  */
 export interface RejectionCounts1 {
+  /**
+   * Accepted jobs whose volatile broker record was lost.
+   */
+  broker_message_lost?: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

@@ -31,7 +31,7 @@ export interface WorkloadProfile {
   cacheRules?: CacheRule[];
   linkDelays?: LinkDelay[];
   outages?: DependencyOutage[];
-  brokerRestarts?: DependencyOutage[];
+  brokerRestarts?: NonNullable<Workload["broker_restarts"]>;
   source?: string;
   target?: string;
   arrivalIntervalMs: number;

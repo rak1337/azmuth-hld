@@ -40,10 +40,10 @@ export interface Workload {
    */
   backpressure?: string[];
   /**
-   * Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.
+   * Queue restarts: stop unaccepted broker work; durability controls retained-message survival.
    * Windows affect all workloads using the queue; this is simulated persistence, not real storage.
    */
-  broker_restarts?: DependencyOutage[];
+  broker_restarts?: BrokerRestart[];
   /**
    * Explicit CDN cache lookups along this workload path.
    */
@@ -154,22 +154,26 @@ export interface Workload {
   write_ack_copies?: number | null;
 }
 /**
- * A half-open interval that rejects new arrivals and pauses queued dispatch.
+ * A broker crash/recovery window with an explicit message-persistence assumption.
  *
  * This interface was referenced by `Workload`'s JSON-Schema
- * via the `definition` "DependencyOutage".
+ * via the `definition` "BrokerRestart".
  */
-export interface DependencyOutage {
+export interface BrokerRestart {
   /**
-   * Exclusive recovery time within the run observation window.
+   * Retain accepted messages and leases across the crash; false loses retained message records.
+   */
+  durable?: boolean;
+  /**
+   * Exclusive recovery time within the observation window.
    */
   end_ms: number;
   /**
-   * Dependency on this workload path; the outage affects every workload using it.
+   * Queue on the workload path; all traffic using it shares this physical crash.
    */
   node_id: string;
   /**
-   * Inclusive outage start.
+   * Inclusive process-crash time.
    */
   start_ms: number;
 }
@@ -288,6 +292,26 @@ export interface LinkDelay {
    * Next node on this workload path.
    */
   to: string;
+}
+/**
+ * A half-open interval that rejects new arrivals and pauses queued dispatch.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "DependencyOutage".
+ */
+export interface DependencyOutage {
+  /**
+   * Exclusive recovery time within the run observation window.
+   */
+  end_ms: number;
+  /**
+   * Dependency on this workload path; the outage affects every workload using it.
+   */
+  node_id: string;
+  /**
+   * Inclusive outage start.
+   */
+  start_ms: number;
 }
 /**
  * Logical asynchronous replication of keyed registers between databases.

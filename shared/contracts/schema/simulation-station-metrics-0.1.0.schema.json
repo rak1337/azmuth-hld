@@ -192,6 +192,13 @@
     "RejectionCounts": {
       "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
       "properties": {
+        "broker_message_lost": {
+          "default": 0,
+          "description": "Accepted jobs whose volatile broker record was lost.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "circuit_open": {
           "default": 0,
           "description": "Calls skipped by open or occupied half-open circuits.",
@@ -397,6 +404,7 @@
     "rejection_counts": {
       "$ref": "#/$defs/RejectionCounts",
       "default": {
+        "broker_message_lost": 0,
         "circuit_open": 0,
         "consumer_ack_timeout": 0,
         "consumer_visibility_timeout": 0,

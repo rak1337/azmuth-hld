@@ -6682,7 +6682,7 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
             assert!(
                 NetworkEngine::new(invalid)
                     .unwrap_err()
-                    .contains("durable broker restart")
+                    .contains("broker restart")
             );
         }
         if mode == "retained" {
@@ -6703,6 +6703,15 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
             NetworkEngine::new(duplicate).unwrap().run().workloads,
             report.workloads
         );
+        let mut conflict = model.clone();
+        let mut opposite = conflict.run.workloads[0].broker_restarts[0].clone();
+        opposite.durable = false;
+        conflict.run.workloads[0].broker_restarts.push(opposite);
+        assert!(
+            NetworkEngine::new(conflict)
+                .unwrap_err()
+                .contains("must not overlap")
+        );
         let mut overlap = model.clone();
         let mut window = overlap.run.workloads[0].broker_restarts[0].clone();
         window.start_ms = 4;
@@ -6714,11 +6723,28 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
                 .contains("must not overlap")
         );
         let mut ordinary = model;
-        ordinary.run.workloads[0].outages = ordinary.run.workloads[0].broker_restarts.clone();
+        ordinary.run.workloads[0].outages = ordinary.run.workloads[0]
+            .broker_restarts
+            .iter()
+            .map(|window| azmuth_hld_simulation::DependencyOutage {
+                node_id: window.node_id.clone(),
+                start_ms: window.start_ms,
+                end_ms: window.end_ms,
+            })
+            .collect();
         ordinary.run.workloads[0].broker_restarts.clear();
         if mode == "processing" {
             let mut reuse = ordinary.clone();
-            reuse.run.workloads[0].broker_restarts = reuse.run.workloads[0].outages.clone();
+            reuse.run.workloads[0].broker_restarts = reuse.run.workloads[0]
+                .outages
+                .iter()
+                .map(|window| azmuth_hld_simulation::BrokerRestart {
+                    node_id: window.node_id.clone(),
+                    start_ms: window.start_ms,
+                    end_ms: window.end_ms,
+                    durable: true,
+                })
+                .collect();
             reuse.run.workloads[0].outages.clear();
             reuse.run.workloads[0].arrival_interval_ms = 8;
             reuse.run.workloads[0].duration_ms = 9;
@@ -6754,4 +6780,164 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
             );
         }
     }
+}
+
+#[test]
+fn volatile_broker_loss_is_terminal_but_delivered_processing_is_not_rolled_back() {
+    for (mode, jobs, worker_completed, worker_rejected, busy, orphaned, ignored) in [
+        ("running", 1, 1, 0, 10, 1, 1),
+        ("queued", 2, 2, 0, 20, 2, 2),
+        ("queued_timeout", 2, 1, 1, 10, 1, 1),
+        ("ack_wait", 1, 1, 0, 1, 0, 1),
+        ("transit", 1, 0, 0, 0, 0, 0),
+        ("backoff", 1, 1, 0, 10, 0, 0),
+        ("no_lease", 1, 1, 0, 10, 1, 1),
+    ] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Service, Default::default()),
+                node("queue", NodeKind::Queue, Default::default()),
+                node("worker", NodeKind::Worker, Default::default()),
+            ],
+            vec![
+                edge("api", Relationship::PublishesTo, "queue"),
+                edge("worker", Relationship::ConsumesFrom, "queue"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 50;
+        inputs.jitter_ms = 0;
+        inputs.queue_capacity = Some(1);
+        inputs.service_ms = vec![
+            (NodeKind::Service, 0),
+            (NodeKind::Queue, 0),
+            (NodeKind::Worker, if mode == "ack_wait" { 1 } else { 10 }),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","broker_restarts":[{"node_id":"queue","start_ms":3,"end_ms":8,"durable":false}],"consumer_ack_delay_ms":if mode=="ack_wait" {10}else{0},"consumer_visibility_ms":if mode=="no_lease" {None}else{Some(if mode=="backoff" {2}else{20})},"consumer_redelivery":if mode=="no_lease" {serde_json::Value::Null}else{serde_json::json!({"max_redeliveries":1,"backoff_ms":5})},"queue_timeout_ms":if mode=="queued_timeout" {Some(5)}else{None},"link_delays":if mode=="transit" {serde_json::json!([{"from":"queue","to":"worker","latency_ms":10}])}else{serde_json::json!([])},"arrival_interval_ms":if jobs==2 {1}else{100},"duration_ms":if jobs==2 {2}else{1}}])).unwrap();
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert_eq!(
+            (
+                report.network.ingress_arrivals,
+                report.network.completed,
+                report.network.rejected,
+                report.network.in_system
+            ),
+            (jobs, 0, jobs, 0),
+            "{mode}"
+        );
+        let broker = report.workloads[0].async_handoff.as_ref().unwrap();
+        let restart = broker.broker_restarts.as_ref().unwrap();
+        assert_eq!(
+            (
+                restart.crashes,
+                restart.recoveries,
+                restart.message_survivals,
+                restart.message_losses,
+                restart.orphaned_completions,
+                restart.ignored_acks
+            ),
+            (1, 1, 0, jobs, orphaned, ignored),
+            "{mode}"
+        );
+        assert_eq!(broker.broker_retained, Some(0));
+        assert_eq!(
+            report.workloads[0].rejection_counts.broker_message_lost,
+            jobs
+        );
+        assert_eq!(
+            broker.consumer_ack.as_ref().unwrap().lost,
+            u64::from(mode == "ack_wait")
+        );
+        let worker = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "worker")
+            .unwrap();
+        assert_eq!(
+            (
+                worker.completed,
+                worker.rejected,
+                worker.busy_ms,
+                worker.in_system
+            ),
+            (worker_completed, worker_rejected, busy, 0),
+            "{mode}"
+        );
+        assert!(
+            report
+                .trace
+                .iter()
+                .filter(|event| event.kind == TraceKind::Rejection)
+                .all(|event| event.time_ms == 3
+                    && event.rejection_reason
+                        == Some(azmuth_hld_simulation::RejectionReason::BrokerMessageLost)
+                    && event.counts_as_station_rejection == Some(false))
+        );
+        let mut stepped = NetworkEngine::new(model.clone()).unwrap();
+        while stepped.step().is_some() {
+            assert_eq!(stepped.snapshot().restore().run(), report);
+        }
+        let mut clipped = model;
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+    }
+}
+
+#[test]
+fn volatile_broker_loss_cancels_copy_wait_without_undoing_the_origin_commit() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node("worker", NodeKind::Worker, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+            edge("worker", Relationship::WritesTo, "primary"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 40;
+    inputs.jitter_ms = 0;
+    inputs.service_ms = vec![
+        (NodeKind::Service, 0),
+        (NodeKind::Queue, 0),
+        (NodeKind::Worker, 1),
+        (NodeKind::Database, 1),
+    ];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"writes","path":["api","queue","worker","primary"],"operation":"write","async_handoff":"queue","broker_restarts":[{"node_id":"queue","start_ms":3,"end_ms":8,"durable":false}],"write_ack_copies":2,"replication":[{"primary":"primary","replica":"replica","lag_ms":10}],"arrival_interval_ms":100,"duration_ms":1}])).unwrap();
+    let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
+        .unwrap()
+        .run();
+    assert_eq!((report.network.completed, report.network.rejected), (0, 1));
+    let workload = &report.workloads[0];
+    assert_eq!(
+        (
+            workload.write_acks_pending,
+            workload.write_acks_expired,
+            workload.write_acks_cancelled
+        ),
+        (0, 0, 1)
+    );
+    assert_eq!(report.replication[0].applied_updates, 1);
+    assert_eq!(
+        report.replication[0].primary_version,
+        report.replication[0].replica_version
+    );
+    assert_eq!(
+        report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "primary")
+            .unwrap()
+            .completed,
+        1
+    );
 }

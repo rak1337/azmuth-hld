@@ -36,3 +36,11 @@ it('refuses overlapping crashes without merging them and tolerates exact shared 
   expect(validBrokerRestarts([window],42 as unknown as string[])).toBe(false);
   expect(() => materializePattern([{ ...base,broker_restarts:[window] },{ ...base,id:'peer',broker_restarts:[{ ...window,start_ms:4,end_ms:90 }] }],base)).toThrow(/overlapping/);
 });
+it('preserves volatile persistence choices and refuses conflicting declarations at the same time', () => {
+  const volatile={ ...window,durable:false };
+  const saved=saveWorkloadProfile('volatile',{ ...base,async_handoff:'queue',broker_restarts:[volatile] })[0]!;
+  expect(applyProfile(defaultRunSettings(),saved).workloads![0]!.broker_restarts).toEqual([volatile]);
+  expect(validBrokerRestarts([window,{ ...window,durable:true }],base.path)).toBe(true);
+  expect(validBrokerRestarts([window,volatile],base.path)).toBe(false);
+  expect(validBrokerRestarts([{ ...window,durable:'false' }],base.path)).toBe(false);
+});

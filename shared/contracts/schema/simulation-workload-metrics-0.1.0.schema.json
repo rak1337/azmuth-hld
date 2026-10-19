@@ -76,6 +76,13 @@
       "default": 0,
       "minimum": 0
     },
+    "write_acks_cancelled": {
+      "description": "Pending copy thresholds cancelled by terminal failures other than the workflow deadline.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
     "write_acks_expired": {
       "description": "Pending copy thresholds cancelled by the original journey deadline.",
       "type": "integer",
@@ -118,7 +125,7 @@
           "minimum": 0
         },
         "broker_restarts": {
-          "description": "Executed durable restart evidence for the physical broker, shared across its workloads.",
+          "description": "Executed restart evidence for the physical broker, shared across its workloads.",
           "anyOf": [
             {
               "$ref": "#/$defs/BrokerRestartMetrics"
@@ -180,7 +187,7 @@
       ]
     },
     "BrokerRestartMetrics": {
-      "description": "Physical durable-broker restart counters, independent of request trace retention.",
+      "description": "Physical broker restart counters, independent of request trace retention.",
       "type": "object",
       "properties": {
         "crashes": {
@@ -189,16 +196,37 @@
           "format": "uint64",
           "minimum": 0
         },
+        "ignored_acks": {
+          "description": "Acknowledgements actually ignored after volatile record loss.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "interrupted_visits": {
           "description": "Unaccepted broker visits interrupted by crashes.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0
         },
+        "message_losses": {
+          "description": "Retained broker records lost in volatile crashes, not unique processing visits.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "message_survivals": {
           "description": "Retained messages at each crash, summed across restarts, not unique jobs.",
           "type": "integer",
           "format": "uint64",
+          "minimum": 0
+        },
+        "orphaned_completions": {
+          "description": "Delivered visits that completed processing after their broker record was lost.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
           "minimum": 0
         },
         "recoveries": {
@@ -229,6 +257,13 @@
           "description": "Pending acknowledgements cancelled by workflow expiration.",
           "type": "integer",
           "format": "uint64",
+          "minimum": 0
+        },
+        "lost": {
+          "description": "Pending ACK waits closed when volatile broker records were lost.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
           "minimum": 0
         },
         "pending": {
@@ -399,6 +434,13 @@
       "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
       "type": "object",
       "properties": {
+        "broker_message_lost": {
+          "description": "Accepted jobs whose volatile broker record was lost.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
         "circuit_open": {
           "description": "Calls skipped by open or occupied half-open circuits.",
           "type": "integer",

@@ -255,6 +255,10 @@ export interface WriteThroughMetrics {
  */
 export interface RejectionCounts {
   /**
+   * Accepted jobs whose volatile broker record was lost.
+   */
+  broker_message_lost?: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
@@ -281,6 +285,10 @@ export interface RejectionCounts {
  * via the `definition` "RejectionCounts".
  */
 export interface RejectionCounts1 {
+  /**
+   * Accepted jobs whose volatile broker record was lost.
+   */
+  broker_message_lost?: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

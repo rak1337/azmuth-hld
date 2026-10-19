@@ -203,10 +203,10 @@ pub struct Workload {
     /// Physical dependency outages contributed to the shared run.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outages: Vec<DependencyOutage>,
-    /// Durable queue restarts: stop unaccepted broker work, retain accepted messages and lease clocks.
+    /// Queue restarts: stop unaccepted broker work; durability controls retained-message survival.
     /// Windows affect all workloads using the queue; this is simulated persistence, not real storage.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub broker_restarts: Vec<DependencyOutage>,
+    pub broker_restarts: Vec<BrokerRestart>,
     /// One-way link latency assumptions on existing path hops.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub link_delays: Vec<LinkDelay>,
@@ -341,6 +341,27 @@ pub enum RequestOperation {
     Read,
     /// Write traffic bypasses lookup and follows the full declared path.
     Write,
+}
+
+fn durable_default() -> bool {
+    true
+}
+fn is_durable(value: &bool) -> bool {
+    *value
+}
+/// A broker crash/recovery window with an explicit message-persistence assumption.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BrokerRestart {
+    /// Queue on the workload path; all traffic using it shares this physical crash.
+    pub node_id: String,
+    /// Inclusive process-crash time.
+    pub start_ms: u64,
+    /// Exclusive recovery time within the observation window.
+    pub end_ms: u64,
+    /// Retain accepted messages and leases across the crash; false loses retained message records.
+    #[serde(default = "durable_default", skip_serializing_if = "is_durable")]
+    pub durable: bool,
 }
 
 /// A half-open interval that rejects new arrivals and pauses queued dispatch.
@@ -1238,12 +1259,10 @@ impl Network {
                 }
             }
         }
-        let mut restart_windows = BTreeMap::<String, BTreeSet<(u64, u64)>>::new();
+        let mut restart_windows = BTreeMap::<String, BTreeSet<(u64, u64, bool)>>::new();
         for workload in &self.run.workloads {
             if workload.broker_restarts.len() > 32 {
-                return Err(
-                    "at most 32 durable broker restarts may be declared per workload".into(),
-                );
+                return Err("at most 32 broker restarts may be declared per workload".into());
             }
             for restart in &workload.broker_restarts {
                 if !workload.path.contains(&restart.node_id)
@@ -1253,19 +1272,19 @@ impl Network {
                     || restart.start_ms >= restart.end_ms
                     || restart.end_ms > self.run.duration_ms
                 {
-                    return Err("durable broker restart requires a queue on the workload path and a positive window within the run".into());
+                    return Err("broker restart requires a queue on the workload path and a positive window within the run".into());
                 }
                 restart_windows
                     .entry(restart.node_id.clone())
                     .or_default()
-                    .insert((restart.start_ms, restart.end_ms));
+                    .insert((restart.start_ms, restart.end_ms, restart.durable));
             }
         }
         for windows in restart_windows.values() {
             let mut end = 0;
-            for &(start, next) in windows {
+            for &(start, next, _) in windows {
                 if start < end {
-                    return Err("durable broker restart windows must not overlap".into());
+                    return Err("broker restart windows must not overlap".into());
                 }
                 end = next;
             }
@@ -1738,8 +1757,8 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| !workload.broker_restarts.is_empty())
     {
-        assumptions.push("declared durable broker restarts interrupt unaccepted broker processing and queued visits, reject new admissions until recovery, and preserve accepted messages and receipt lease clocks; consumer processing already outside the broker continues; acknowledgements and redelivery defer while the broker is down".to_owned());
-        assumptions.push("durability is an explicit simulated assumption, not real data persistence: no fsync, replication delay, volatile message loss, restart-time receipt loss or crash corruption is modelled; workflow deadlines and bounded redelivery remain in force during a restart".to_owned());
+        assumptions.push("declared broker restarts interrupt unaccepted broker visits and reject admission until recovery; durable restarts preserve accepted messages and receipt lease clocks, while volatile restarts lose retained records from explicit queue handoffs and fail those jobs once; already delivered consumer processing is not rolled back".to_owned());
+        assumptions.push("durability is an explicit simulated assumption, not real data persistence: no fsync, replication delay, durable-receipt loss or crash corruption is modelled; after volatile loss, already delivered consumer visits may complete or hit their local queue timeout, but do not start further workflow stages or resurrect the lost job; workflow deadlines and bounded redelivery remain in force during a restart".to_owned());
     }
     if run
         .workloads
@@ -1747,7 +1766,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .any(|workload| workload.consumer_redelivery.is_some())
     {
         assumptions.push("declared consumer redelivery reuses a retained broker message after a post-processing acknowledgement timeout or receipt visibility expiry, with bounded backoff and the original job deadline; each delivery traverses the existing broker-to-worker wire without another ingress or publish".to_owned());
-        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durability is assumed only for explicit durable restart rules; volatile message loss and physical persistence are not modelled".to_owned());
+        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durability is assumed only for explicit durable restart rules; volatile restart rules lose retained message records; physical persistence is not modelled".to_owned());
     }
     if run
         .workloads

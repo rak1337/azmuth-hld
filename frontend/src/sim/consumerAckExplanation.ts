@@ -21,6 +21,7 @@ export function consumerAckExplanation(report: SimulationReport, stationId: stri
       continue;
     }
     facts.push(`${scope} ${ack.acknowledged} consumer acknowledgements recorded, ${ack.pending} still waiting at the observation boundary, ${ack.expired} acknowledgement waits cancelled by the workflow deadline. These waits occur after processing and do not occupy this worker.`);
+    if (ack.lost) facts.push(`${scope} ${ack.lost} acknowledgement waits closed by broker message loss, separately from workflow deadlines or acknowledgement budgets.`);
     if (ack.timed_out) facts.push(`${scope} ${ack.timed_out} acknowledgement ${ack.timed_out === 1 ? 'attempt missed' : 'attempts missed'} the separate post-processing budget. These are attempts, not failed-job totals; a later delivery may recover the job. Adding queue space or workers does not change the declared acknowledgement delay or broker outage.`);
     if (ack.redeliveries) facts.push(`${scope} ${ack.redeliveries} additional ${ack.redeliveries === 1 ? 'delivery' : 'deliveries'} scheduled for retained jobs. Processing may repeat; the model does not roll back or deduplicate earlier side effects.`);
   }

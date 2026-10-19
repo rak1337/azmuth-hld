@@ -14,6 +14,7 @@ export type CacheOutcome = "hit" | "bypass" | "miss";
  * via the `definition` "RejectionReason".
  */
 export type RejectionReason =
+  | "broker_message_lost"
   | "consumer_visibility_timeout"
   | "consumer_ack_timeout"
   | "queue_full"
@@ -86,6 +87,10 @@ export interface TraceEvent {
    * This delivered attempt has lost acknowledgement rights.
    */
   delivery_expired?: boolean | null;
+  /**
+   * Delivered consumer work that remains physical after its broker record was lost.
+   */
+  delivery_orphaned?: boolean | null;
   /**
    * For a service completion or a journey end: how long this request has been in the system.
    */

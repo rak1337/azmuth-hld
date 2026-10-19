@@ -12,7 +12,7 @@ it('marks the declared broker restart window while consumer work and redelivery 
   expect(buildFrame(index,8).stations.find(station => station.id==='queue')?.outageDeclared).toBe(false);
   expect(buildFrame(index,12).inSystem).toBe(0);
   const summary=asyncHandoffSummary(report.workloads![0]!);
-  expect(summary).toContain('Physical durable-broker crashes: 1');
+  expect(summary).toContain('Physical broker crashes: 1');
   expect(summary).toContain('retained-message survivals across crashes: 1');
   expect(summary).toContain('Persistence is an explicit model assumption');
 });

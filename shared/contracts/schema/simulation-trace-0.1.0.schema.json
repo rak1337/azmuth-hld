@@ -51,6 +51,13 @@
         "null"
       ]
     },
+    "delivery_orphaned": {
+      "description": "Delivered consumer work that remains physical after its broker record was lost.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "end_to_end_latency_ms": {
       "description": "For a service completion or a journey end: how long this request has been in the system.",
       "type": [
@@ -303,6 +310,11 @@
     "RejectionReason": {
       "description": "Reason an attempt or its post-processing acknowledgement failed.",
       "oneOf": [
+        {
+          "description": "Accepted broker message record was lost during a volatile restart.",
+          "type": "string",
+          "const": "broker_message_lost"
+        },
         {
           "description": "All bounded visibility deliveries expired without a valid acknowledgement.",
           "type": "string",
