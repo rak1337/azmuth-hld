@@ -112,7 +112,7 @@
       "type": "object",
       "properties": {
         "accepted": {
-          "description": "Queue acceptances that acknowledged the producer.",
+          "description": "Queue or write-back cache acceptances that acknowledged the producer.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0

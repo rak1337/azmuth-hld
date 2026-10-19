@@ -27,7 +27,10 @@ const writeThroughFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/con
 const cacheTtlFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-ttl.json","utf8"));
 const visibilityFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/consumer-visibility-overlap.json","utf8"));
 const visibilityGraph={ schema_version:"0.3.0",graph_id:"visibility-overlap",revision:"rev-1",nodes:[{ id:"api",kind:"service",label:"api",configuration:{} },{ id:"queue",kind:"queue",label:"queue",configuration:{} },{ id:"worker",kind:"worker",label:"worker",configuration:{ concurrency:2 } }],edges:[{ id:"publish",source:"api",target:"queue",relationship:"publishes_to" },{ id:"consume",source:"worker",target:"queue",relationship:"consumes_from" }],provenance:{ sources:[] } };
+const writeBackGraph={"schema_version":"0.3.0","graph_id":"write-back","revision":"rev-1","nodes":[{"id":"api","label":"api","kind":"worker","configuration":{}},{"id":"cache","label":"cache","kind":"cache","configuration":{}},{"id":"db","label":"db","kind":"service","configuration":{}}],"edges":[{"id":"lookup","source":"api","target":"cache","relationship":"reads_from"},{"id":"origin","source":"cache","target":"db","relationship":"calls"}],"provenance":{"sources":[]}};
+const writeBackFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-back.json","utf8"));
 const requests = [
+  ["simulate",{ graph:writeBackGraph,run:writeBackFixture.result.model.run }],
   ["simulate",{ graph:visibilityGraph,run:visibilityFixture.result.model.run }],
   ...["before","after"].map(phase => ["simulate",{ graph:contentCacheOnlyGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/cache-capacity-${phase}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:contentCacheOnlyGraph,run:writeThroughFixture.result.model.run }],
@@ -125,6 +128,15 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === "write-back") {
+    assert.equal(browser.outcome,"completed");
+    const cache=browser.result.stations.find(station => station.station_id==='cache').cache;
+    assert.deepEqual(cache.write_back,{ accepted:1,pending:0,completed:1,failed:0 });
+    assert.equal(cache.hits,1);
+    assert.equal(browser.result.workloads[0].async_handoff.accepted,1);
+    assert.ok(browser.result.trace.some(event => event.kind==='async_handoff' && event.station_id==='cache' && event.time_ms===1));
+  }
+
   if (request.run?.id === "visibility-overlap") {
     assert.equal(browser.outcome,"completed");
     const lease=browser.result.workloads[0].consumer_visibility;

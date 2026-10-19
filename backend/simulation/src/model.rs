@@ -132,7 +132,7 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
-    /// Queue whose completed acceptance releases producer caller reservations before background work.
+    /// Queue or write-back cache whose completed acceptance releases producer caller reservations.
     /// The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub async_handoff: Option<String>,
@@ -396,6 +396,8 @@ pub enum CacheWritePolicy {
     Invalidate,
     /// Invalidate before forwarding, then populate only after successful downstream completion.
     WriteThrough,
+    /// Populate at cache acceptance, then run the origin write independently of producer acceptance.
+    WriteBack,
 }
 impl CacheWritePolicy {
     fn is_invalidate(&self) -> bool {
@@ -407,7 +409,7 @@ impl CacheWritePolicy {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CacheRule {
-    /// Participating-write policy; write-through requires content mode.
+    /// Participating-write policy; write-through and write-back require content mode.
     #[serde(default, skip_serializing_if = "CacheWritePolicy::is_invalidate")]
     pub write_policy: CacheWritePolicy,
     /// Optional initially empty read-through LRU contents; zero assumed hit probability is required.
@@ -819,11 +821,16 @@ impl Network {
                     || !workload.path.iter().enumerate().any(|(position, node)| {
                         node == queue && position > 0 && position + 1 < workload.path.len()
                     })
-                    || self
-                        .index_of(queue)
-                        .is_none_or(|station| self.stations[station].kind != "queue"))
+                    || self.index_of(queue).is_none_or(|station| {
+                        self.stations[station].kind != "queue"
+                            && !(workload.operation == RequestOperation::Write
+                                && workload.cache_rules.iter().any(|rule| {
+                                    &rule.node_id == queue
+                                        && rule.write_policy == CacheWritePolicy::WriteBack
+                                }))
+                    }))
             {
-                return Err("async handoff must name one nonterminal queue after the producer on the wired workload path".into());
+                return Err("async handoff must name one nonterminal queue or declared write-back cache after the producer on the wired workload path".into());
             }
             if let Some(required) = workload.write_ack_copies {
                 let targets: Vec<_> = workload
@@ -1168,6 +1175,13 @@ impl Network {
                     .position(|id| id == &rule.node_id)
                     .ok_or("cache lookup is outside the workload path")?;
                 let station = self.index_of(&rule.node_id).ok_or("unknown cache node")?;
+                if rule.write_policy == CacheWritePolicy::WriteBack
+                    && (rule.capacity_entries.is_none()
+                        || (workload.operation == RequestOperation::Write
+                            && workload.async_handoff.as_ref() != Some(&rule.node_id)))
+                {
+                    return Err("write-back requires content mode and explicit cache producer acceptance for writes".into());
+                }
                 if rule.write_policy == CacheWritePolicy::WriteThrough
                     && rule.capacity_entries.is_none()
                 {
@@ -1639,10 +1653,10 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             .iter()
             .any(|rule| rule.capacity_entries.is_some())
     }) {
-        assumptions.push("declared content caches start empty, share bounded LRU key contents across participating workloads, and fill logically only after successful downstream journey completion; no fill packets or stored values are modelled".to_owned());
+        assumptions.push("declared content caches start empty, share bounded LRU key contents across participating workloads, and fill reads/write-through only after successful downstream journey completion; write-back installs at cache acceptance; no fill packets or stored values are modelled".to_owned());
         assumptions.push("optional logical write-through populates only after successful downstream write completion, retains the pre-origin invalidation and suppresses fills superseded by a later participating write; it models key presence, not stored values, durable write-back or an atomic cache/database transaction".to_owned());
         assumptions.push("optional cache TTL starts at each successful logical fill, expires at fill time plus TTL even during outages, and is not extended by hits; expiry is materialized at lookup and observation time without physical traffic".to_owned());
-        assumptions.push("participating writes invalidate their key at cache processing completion before following the origin; intervening writes prevent older reads from filling, and fills during cache outages are discarded; failed, unfinished or hop-limited journeys do not fill; writes bypassing the cache do not invalidate it".to_owned());
+        assumptions.push("participating invalidate and write-through writes invalidate their key at cache processing completion before following the origin; intervening writes prevent older reads from filling, and fills during cache outages are discarded; failed, unfinished or hop-limited journeys do not install pending read/write-through fills; writes bypassing the cache do not invalidate it".to_owned());
     }
     if run.workloads.iter().any(|workload| workload.uses_shards()) {
         assumptions.push("explicit shard study: generic database shards are independent single-worker processing lanes; other storage kinds are not partitioned".to_owned());
@@ -1666,6 +1680,15 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared replication is asynchronous visibility of keyed registers; unkeyed workloads share a default register; updates do not consume replica workers or model physical bandwidth".to_owned());
         assumptions.push("replica staleness is checked against the same key’s committed primary sequence at read service completion; freshness barriers capture only that key’s sequence; same-time updates and reads follow scheduler insertion order".to_owned());
+    }
+    if run.workloads.iter().any(|workload| {
+        workload
+            .cache_rules
+            .iter()
+            .any(|rule| rule.write_policy == CacheWritePolicy::WriteBack)
+    }) {
+        assumptions.push("write-back installs the logical key and acknowledges the producer at cache processing completion, then follows the existing wired origin path using actual workers, queues and link timing; each accepted write remains a separate background job without coalescing, durability or rollback".to_owned());
+        assumptions.push("write-back cache contents may be read before origin completion and remain resident after origin failure until ordinary TTL, invalidation or eviction; TTL and eviction do not cancel already accepted origin jobs; deadlines still bound background jobs and acceptance does not promise persistence".to_owned());
     }
     if run
         .workloads
@@ -1727,7 +1750,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| workload.async_handoff.is_some())
     {
-        assumptions.push("declared asynchronous handoff acknowledges the producer after queue acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
+        assumptions.push("declared asynchronous handoff acknowledges the producer after queue or write-back cache acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
         assumptions.push("producer acceptance is not background completion or durable broker acknowledgement; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; redelivery and consumer-pull acknowledgements are not modelled".to_owned());
     }
     let network = Network {

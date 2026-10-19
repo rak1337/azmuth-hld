@@ -21,7 +21,7 @@
 //! intervals, durable persistence and any cost model. Logical contents and bounded retries are explicit opt-in workload assumptions.
 
 mod cache;
-pub use cache::{CacheMetrics, WriteThroughMetrics};
+pub use cache::{CacheMetrics, WriteBackMetrics, WriteThroughMetrics};
 pub mod circuit;
 pub use circuit::{CircuitMetrics, CircuitPhase};
 mod capacity;

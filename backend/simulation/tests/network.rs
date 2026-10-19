@@ -6367,3 +6367,113 @@ fn visibility_ack_boundary_is_half_open_and_restorable() {
         assert_eq!(clipped.workloads, report.workloads);
     }
 }
+
+#[test]
+fn write_back_acceptance_is_independent_of_real_origin_work() {
+    for mode in ["complete", "outage", "deadline", "ttl"] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Worker, Default::default()),
+                node("cache", NodeKind::Cache, Default::default()),
+                node("db", NodeKind::Service, Default::default()),
+            ],
+            vec![
+                edge("api", Relationship::ReadsFrom, "cache"),
+                edge("cache", Relationship::Calls, "db"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.jitter_ms = 0;
+        inputs.service_ms = vec![
+            (NodeKind::Worker, 0),
+            (NodeKind::Cache, 1),
+            (NodeKind::Service, 10),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([
+            {"id":"write","path":["api","cache","db"],"operation":"write","async_handoff":"cache","deadline_ms":if mode=="deadline" {Some(2)} else {None},"cache_rules":[{"node_id":"cache","capacity_entries":2,"hit_permille":0,"write_policy":"write_back","ttl_ms":if mode=="ttl" {Some(3)}else{None}}],"outages":if mode=="outage" {serde_json::json!([{"node_id":"db","start_ms":0,"end_ms":40}])} else {serde_json::json!([])},"arrival_interval_ms":100,"duration_ms":1},
+            {"id":"read","path":["api","cache","db"],"operation":"read","cache_rules":[{"node_id":"cache","capacity_entries":2,"hit_permille":0,"write_policy":"write_back","ttl_ms":if mode=="ttl" {Some(3)}else{None}}],"arrival_interval_ms":100,"duration_ms":1}
+        ])).unwrap();
+        let model =
+            from_graph(document, inputs).unwrap_or_else(|error| panic!("{mode}: {error:?}"));
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let cache = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "cache")
+            .unwrap()
+            .cache
+            .as_ref()
+            .unwrap();
+        let writes = cache.write_back.as_ref().unwrap();
+        assert_eq!(writes.accepted, 1);
+        assert_eq!(writes.pending, 0);
+        assert_eq!(
+            writes.completed,
+            u64::from(mode == "complete" || mode == "ttl")
+        );
+        assert_eq!(
+            writes.failed,
+            u64::from(mode != "complete" && mode != "ttl")
+        );
+        assert_eq!(
+            cache.hits, 1,
+            "read sees accepted cache contents before origin completion"
+        );
+        assert_eq!(
+            cache.entries,
+            u32::from(mode != "ttl"),
+            "origin failure does not roll back cache acceptance"
+        );
+        let producer = report.workloads[0].async_handoff.as_ref().unwrap();
+        assert_eq!(producer.accepted, 1);
+        assert_eq!(report.network.ingress_arrivals, 2);
+        assert_eq!(report.network.in_system, 0);
+        let accepted = report
+            .trace
+            .iter()
+            .find(|event| event.kind == TraceKind::AsyncHandoff)
+            .unwrap();
+        assert_eq!((&*accepted.station_id, accepted.time_ms), ("cache", 1));
+        assert!(
+            report
+                .trace
+                .iter()
+                .any(|event| event.kind == TraceKind::Route
+                    && event.station_id == "cache"
+                    && event.route_to.as_deref() == Some("db"))
+        );
+        if mode == "complete" {
+            let mut engine = NetworkEngine::new(model.clone()).unwrap();
+            while engine.step().is_some() {
+                let snapshot = engine.report();
+                if snapshot.workloads[1].completed == 1 {
+                    let cache = snapshot
+                        .stations
+                        .iter()
+                        .find(|station| station.station_id == "cache")
+                        .unwrap()
+                        .cache
+                        .as_ref()
+                        .unwrap();
+                    assert_eq!(cache.write_back.as_ref().unwrap().pending, 1);
+                    assert_eq!(snapshot.workloads[0].completed, 0);
+                    assert_eq!(engine.snapshot().restore().run(), report);
+                    break;
+                }
+            }
+        }
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+        let mut invalid = model;
+        invalid.run.workloads[0].async_handoff = None;
+        assert!(
+            NetworkEngine::new(invalid)
+                .unwrap_err()
+                .contains("write-back")
+        );
+    }
+}

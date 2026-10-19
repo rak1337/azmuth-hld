@@ -126,7 +126,7 @@ export interface WorkloadMetrics {
  */
 export interface AsyncHandoffMetrics {
   /**
-   * Queue acceptances that acknowledged the producer.
+   * Queue or write-back cache acceptances that acknowledged the producer.
    */
   accepted: number;
   /**

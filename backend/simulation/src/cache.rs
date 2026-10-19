@@ -18,11 +18,27 @@ pub struct WriteThroughMetrics {
     pub abandoned: u64,
 }
 
+/// Accepted cache writes and the independently observed downstream origin jobs.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct WriteBackMetrics {
+    /// Writes installed and acknowledged at cache processing completion.
+    pub accepted: u64,
+    /// Accepted writes whose downstream job has no terminal outcome.
+    pub pending: u64,
+    /// Accepted writes whose downstream job completed successfully.
+    pub completed: u64,
+    /// Accepted writes whose downstream job failed or was hop-limited.
+    pub failed: u64,
+}
+
 /// Full-state evidence for a declared logical read-through cache.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct CacheMetrics {
     /// Maximum resident logical keys.
     pub capacity_entries: u32,
+    /// Write-back origin jobs; acceptance is not a durability guarantee.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub write_back: Option<WriteBackMetrics>,
     /// Logical write-through population when configured, independent of read-miss accounting.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub write_through: Option<WriteThroughMetrics>,
@@ -83,6 +99,35 @@ impl Contents {
             lru: BTreeSet::new(),
             expiry: BTreeSet::new(),
             generations: BTreeMap::new(),
+        }
+    }
+    pub fn with_write_back(mut self, enabled: bool) -> Self {
+        self.metrics.write_back = enabled.then(WriteBackMetrics::default);
+        self
+    }
+    pub fn accept_write_back(&mut self, key: Key, now: u64) {
+        self.invalidate(&key, now);
+        let generation = self.generation(&key);
+        assert!(self.install(key, generation, true, now));
+        let writes = self
+            .metrics
+            .write_back
+            .as_mut()
+            .expect("validated write-back");
+        writes.accepted += 1;
+        writes.pending += 1;
+    }
+    pub fn finish_write_back(&mut self, success: bool) {
+        let writes = self
+            .metrics
+            .write_back
+            .as_mut()
+            .expect("validated write-back");
+        writes.pending -= 1;
+        if success {
+            writes.completed += 1;
+        } else {
+            writes.failed += 1;
         }
     }
     pub fn generation(&self, key: &Key) -> u64 {

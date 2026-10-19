@@ -6,7 +6,7 @@
  * This interface was referenced by `Workload`'s JSON-Schema
  * via the `definition` "CacheWritePolicy".
  */
-export type CacheWritePolicy = "invalidate" | "write_through";
+export type CacheWritePolicy = "invalidate" | "write_through" | "write_back";
 /**
  * Read freshness requirement within a declared replication group for the request’s logical key.
  *
@@ -31,7 +31,7 @@ export interface Workload {
    */
   arrival_interval_ms: number;
   /**
-   * Queue whose completed acceptance releases producer caller reservations before background work.
+   * Queue or write-back cache whose completed acceptance releases producer caller reservations.
    * The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
    */
   async_handoff?: string | null;
@@ -176,9 +176,9 @@ export interface CacheRule {
    */
   ttl_ms?: number | null;
   /**
-   * Participating-write policy; write-through requires content mode.
+   * Participating-write policy; write-through and write-back require content mode.
    */
-  write_policy?: "invalidate" | "write_through";
+  write_policy?: "invalidate" | "write_through" | "write_back";
 }
 /**
  * Consecutive-failure circuit guard at a caller/dependency boundary.

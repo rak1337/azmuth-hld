@@ -190,6 +190,10 @@ export interface CacheMetrics {
    */
   ttl_ms?: number | null;
   /**
+   * Write-back origin jobs; acceptance is not a durability guarantee.
+   */
+  write_back?: WriteBackMetrics | null;
+  /**
    * Logical write-through population when configured, independent of read-miss accounting.
    */
   write_through?: WriteThroughMetrics | null;
@@ -197,6 +201,30 @@ export interface CacheMetrics {
    * Participating write lookups, including writes to a key not currently cached.
    */
   writes: number;
+}
+/**
+ * Accepted cache writes and the independently observed downstream origin jobs.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "WriteBackMetrics".
+ */
+export interface WriteBackMetrics {
+  /**
+   * Writes installed and acknowledged at cache processing completion.
+   */
+  accepted: number;
+  /**
+   * Accepted writes whose downstream job completed successfully.
+   */
+  completed: number;
+  /**
+   * Accepted writes whose downstream job failed or was hop-limited.
+   */
+  failed: number;
+  /**
+   * Accepted writes whose downstream job has no terminal outcome.
+   */
+  pending: number;
 }
 /**
  * Logical write-through cache population, separate from terminal write outcomes and read misses.

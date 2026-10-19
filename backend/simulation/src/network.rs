@@ -670,7 +670,7 @@ pub struct AsyncHandoffMetrics {
     /// Acknowledgement stages are independent of processing and producer acceptance.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub consumer_ack: Option<ConsumerAckMetrics>,
-    /// Queue acceptances that acknowledged the producer.
+    /// Queue or write-back cache acceptances that acknowledged the producer.
     pub accepted: u64,
     /// Accepted work that completed its final background stage.
     pub completed: u64,
@@ -888,6 +888,7 @@ pub struct NetworkEngine {
     hop_limited_visits: Vec<u64>,
     cache_contents: BTreeMap<usize, crate::cache::Contents>,
     pending_cache_fills: BTreeMap<u64, Vec<PendingCacheFill>>,
+    pending_write_backs: BTreeMap<u64, Vec<usize>>,
     rejections: Vec<u64>,
     station_rejection_counts: Vec<RejectionCounts>,
     station_retries_scheduled: Vec<u64>,
@@ -1065,12 +1066,16 @@ impl NetworkEngine {
                                 capacity,
                                 rule.ttl_ms,
                                 rule.write_policy == crate::model::CacheWritePolicy::WriteThrough,
+                            )
+                            .with_write_back(
+                                rule.write_policy == crate::model::CacheWritePolicy::WriteBack,
                             ),
                         )
                     })
                 })
                 .collect(),
             pending_cache_fills: BTreeMap::new(),
+            pending_write_backs: BTreeMap::new(),
             rejections: vec![0; station_count],
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
@@ -2082,6 +2087,12 @@ impl NetworkEngine {
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
+        for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
+            self.cache_contents
+                .get_mut(&cache)
+                .unwrap()
+                .finish_write_back(false);
+        }
         for fill in self.pending_cache_fills.remove(&root).unwrap_or_default() {
             let cache = self.cache_contents.get_mut(&fill.station).unwrap();
             if fill.write {
@@ -2243,7 +2254,16 @@ impl NetworkEngine {
                 let key = self.storage_key(request);
                 let cache = self.cache_contents.get_mut(&station).unwrap();
                 let hit = if write {
-                    cache.invalidate(&key, self.now.millis());
+                    if rule.write_policy == crate::model::CacheWritePolicy::WriteBack {
+                        cache.accept_write_back(key.clone(), self.now.millis());
+                        let root = self.state[request as usize].root;
+                        self.pending_write_backs
+                            .entry(root)
+                            .or_default()
+                            .push(station);
+                    } else {
+                        cache.invalidate(&key, self.now.millis());
+                    }
                     false
                 } else {
                     cache.lookup(&key, self.now.millis())
@@ -2703,6 +2723,12 @@ impl NetworkEngine {
             return;
         }
         self.state[root as usize].terminal = true;
+        for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
+            self.cache_contents
+                .get_mut(&cache)
+                .unwrap()
+                .finish_write_back(!self.state[request as usize].end_on_arrival);
+        }
         let fills = self.pending_cache_fills.remove(&root).unwrap_or_default();
         for fill in fills {
             let available = !self.unavailable(fill.station);

@@ -79,6 +79,17 @@
             "null"
           ]
         },
+        "write_back": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WriteBackMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Write-back origin jobs; acceptance is not a durability guarantee."
+        },
         "write_through": {
           "anyOf": [
             {
@@ -229,6 +240,42 @@
         "queue_full",
         "queue_timeout",
         "unavailable"
+      ],
+      "type": "object"
+    },
+    "WriteBackMetrics": {
+      "description": "Accepted cache writes and the independently observed downstream origin jobs.",
+      "properties": {
+        "accepted": {
+          "description": "Writes installed and acknowledged at cache processing completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Accepted writes whose downstream job completed successfully.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failed": {
+          "description": "Accepted writes whose downstream job failed or was hop-limited.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Accepted writes whose downstream job has no terminal outcome.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "accepted",
+        "pending",
+        "completed",
+        "failed"
       ],
       "type": "object"
     },

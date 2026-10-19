@@ -11,7 +11,7 @@
       "minimum": 0
     },
     "async_handoff": {
-      "description": "Queue whose completed acceptance releases producer caller reservations before background work.\nThe complete work lifecycle remains one journey; acceptance and background outcomes are separate.",
+      "description": "Queue or write-back cache whose completed acceptance releases producer caller reservations.\nThe complete work lifecycle remains one journey; acceptance and background outcomes are separate.",
       "type": [
         "string",
         "null"
@@ -273,7 +273,7 @@
           "minimum": 0
         },
         "write_policy": {
-          "description": "Participating-write policy; write-through requires content mode.",
+          "description": "Participating-write policy; write-through and write-back require content mode.",
           "$ref": "#/$defs/CacheWritePolicy"
         }
       },
@@ -295,6 +295,11 @@
           "description": "Invalidate before forwarding, then populate only after successful downstream completion.",
           "type": "string",
           "const": "write_through"
+        },
+        {
+          "description": "Populate at cache acceptance, then run the origin write independently of producer acceptance.",
+          "type": "string",
+          "const": "write_back"
         }
       ]
     },
