@@ -33,6 +33,7 @@ const durableBrokerGraph={"schema_version":"0.3.0","graph_id":"durable-broker-re
 const durableBrokerFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/durable-broker-restart.json","utf8"));
 const requests = [
   ["simulate",{ graph:durableBrokerGraph,run:durableBrokerFixture.result.model.run }],
+  ["simulate",{ graph:durableBrokerGraph,run:{ ...durableBrokerFixture.result.model.run,id:"durable-broker-sync",workloads:durableBrokerFixture.result.model.run.workloads.map(workload => ({ ...workload,async_handoff:undefined,consumer_ack_delay_ms:undefined,consumer_visibility_ms:undefined,consumer_redelivery:undefined })) } }],
   ["simulate",{ graph:writeBackGraph,run:writeBackFixture.result.model.run }],
   ["simulate",{ graph:writeBackGraph,run:{ ...writeBackFixture.result.model.run,id:"write-back-entry",workloads:writeBackFixture.result.model.run.workloads.map(workload => ({ ...workload,path:workload.path.slice(1) })) } }],
   ["simulate",{ graph:visibilityGraph,run:visibilityFixture.result.model.run }],
@@ -132,6 +133,12 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === "durable-broker-sync") {
+    assert.equal(browser.outcome,"completed");
+    assert.equal(browser.result.network.completed,1);
+    assert.equal(browser.result.workloads[0].async_handoff,undefined);
+    assert.ok(browser.result.trace.some(event => event.kind==='journey_end' && event.time_ms===3));
+  }
   if (request.run?.id === "durable-broker-restart") {
     assert.equal(browser.outcome,"completed");
     const broker=browser.result.workloads[0].async_handoff;

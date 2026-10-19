@@ -1246,14 +1246,14 @@ impl Network {
                 );
             }
             for restart in &workload.broker_restarts {
-                if workload.async_handoff.as_ref() != Some(&restart.node_id)
+                if !workload.path.contains(&restart.node_id)
                     || self
                         .index_of(&restart.node_id)
                         .is_none_or(|station| self.stations[station].kind != "queue")
                     || restart.start_ms >= restart.end_ms
                     || restart.end_ms > self.run.duration_ms
                 {
-                    return Err("durable broker restart requires the workload's async queue and a positive window within the run".into());
+                    return Err("durable broker restart requires a queue on the workload path and a positive window within the run".into());
                 }
                 restart_windows
                     .entry(restart.node_id.clone())

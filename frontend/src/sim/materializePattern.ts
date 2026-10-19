@@ -1,3 +1,4 @@
+import { collectedBrokerRestarts,validBrokerRestarts } from './brokerRestartSettings';
 import { workloadHops } from './workloadWiring';
 import type { Workload, DependencyOutage, Graph } from '@azmuth-hld/contracts';
 /** Capture shared wire/replica/outage assumptions without borrowing a peer's demand or payload. */
@@ -33,6 +34,8 @@ export function materializePattern(active: readonly Workload[], selected: Worklo
     }
   }
   if (replication.length>32 || outages.length>32) throw new Error('This pattern exceeds the saved replica or outage limit. Simplify its shared assumptions before saving.');
+  const broker_restarts=collectedBrokerRestarts(all,selected.path);
+  if (!validBrokerRestarts(broker_restarts,selected.path)) throw new Error('Resolve overlapping broker restarts before saving this pattern.');
   const sharded=Boolean(selected.sharded || all.some(workload => workload.sharded || workload.partition_key || workload.partition_key_space) && graph?.nodes.some(node => node.kind==='database' && selected.path.includes(node.id)));
-  return { ...selected,sharded,link_delays,replication,outages };
+  return { ...selected,sharded,link_delays,replication,outages,broker_restarts:broker_restarts.length ? broker_restarts : undefined };
 }

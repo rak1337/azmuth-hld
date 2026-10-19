@@ -173,3 +173,24 @@ it('sets write-back acceptance through cache controls and keeps producer complet
   fireEvent.change(screen.getByLabelText('Cache write policy for Cache in Read'),{ target:{ value:'write_through' } });
   expect(state.setSettings.mock.calls.at(-1)![0].workloads[1].async_handoff).toBeUndefined();
 });
+
+it('shares a broker crash calendar and saves it without changing synchronous producer completion', async () => {
+  const { readProfiles }=await import('./workloadProfileStorage');
+  const typedGraph={ ...graph,nodes:[{ id:'api',label:'API',kind:'service',configuration:{} },{ id:'queue',label:'Queue',kind:'queue',configuration:{} },{ id:'worker',label:'Worker',kind:'worker',configuration:{} }],edges:[{ source:'api',target:'queue',relationship:'publishes_to' },{ source:'worker',target:'queue',relationship:'consumes_from' }] } as Graph;
+  state.settings={ ...state.settings,workloads:state.settings.workloads!.map(workload => ({ ...workload,path:['api','queue','worker'] })) };
+  for (const workload of state.settings.workloads!) saveWorkloadProfile(graph.graph_id,workload);
+  const { rerender }=render(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getAllByText('Add durable broker restart')[0]!);
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  expect(state.settings.workloads!.every(workload => workload.broker_restarts?.[0]?.start_ms===250)).toBe(true);
+  rerender(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.change(screen.getByLabelText('Recovery for restart 1 in Read'),{ target:{ value:'1500' } });
+  state.settings=state.setSettings.mock.calls.at(-1)![0];
+  expect(state.settings.durationMs).toBe(1500);
+  expect(state.settings.workloads!.every(workload => workload.duration_ms===1000 && workload.async_handoff==null && workload.broker_restarts?.[0]?.end_ms===1500)).toBe(true);
+  rerender(<WorkloadProfiles graph={typedGraph} />);
+  fireEvent.click(screen.getByLabelText('Save traffic pattern for Read'));
+  expect(readProfiles(graph.graph_id).find(profile => profile.name==='Read')!.brokerRestarts).toEqual([{ node_id:'queue',start_ms:250,end_ms:1500 }]);
+  fireEvent.click(screen.getByLabelText('Remove restart 1 from Read'));
+  expect(state.setSettings.mock.calls.at(-1)![0].workloads.every((workload:import('@azmuth-hld/contracts').Workload) => workload.broker_restarts?.length===0)).toBe(true);
+});

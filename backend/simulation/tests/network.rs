@@ -6685,6 +6685,17 @@ fn durable_broker_restart_preserves_messages_but_interrupts_unaccepted_work() {
                     .contains("durable broker restart")
             );
         }
+        if mode == "retained" {
+            let mut synchronous = model.clone();
+            let workload = &mut synchronous.run.workloads[0];
+            workload.async_handoff = None;
+            workload.consumer_ack_delay_ms = None;
+            workload.consumer_visibility_ms = None;
+            workload.consumer_redelivery = None;
+            let synchronous = NetworkEngine::new(synchronous).unwrap().run();
+            assert_eq!(synchronous.network.completed, 1);
+            assert!(synchronous.workloads[0].async_handoff.is_none());
+        }
         let mut duplicate = model.clone();
         let same = duplicate.run.workloads[0].broker_restarts[0].clone();
         duplicate.run.workloads[0].broker_restarts.push(same);
