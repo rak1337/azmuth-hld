@@ -813,6 +813,8 @@ pub struct NetworkEngine {
     servers_free_at: Vec<Vec<SimTime>>,
     /// Per station, when each server last started the service it holds.
     busy_since: Vec<Vec<Option<SimTime>>>,
+    /// Exact visit holding each worker, including retained caller reservations.
+    server_owners: Vec<Vec<Option<u64>>>,
     /// Per station, waiting requests in arrival order.
     waiting: Vec<VecDeque<u64>>,
     state: Vec<RequestState>,
@@ -913,6 +915,7 @@ impl NetworkEngine {
             .div_ceil(model.run.bucket_ms) as usize;
         let mut servers_free_at = Vec::with_capacity(station_count);
         let mut busy_since = Vec::with_capacity(station_count);
+        let mut server_owners = Vec::with_capacity(station_count);
         let mut waiting = Vec::with_capacity(station_count);
         for station in &model.stations {
             // A pass-through station never queues and never occupies a server, so it is sized as zero
@@ -925,6 +928,7 @@ impl NetworkEngine {
             };
             servers_free_at.push(vec![SimTime::ZERO; capacity]);
             busy_since.push(vec![None; capacity]);
+            server_owners.push(vec![None; capacity]);
             waiting.push(VecDeque::new());
         }
 
@@ -980,6 +984,7 @@ impl NetworkEngine {
             now: SimTime::ZERO,
             servers_free_at,
             busy_since,
+            server_owners,
             waiting,
             state: Vec::new(),
             outage_windows,
@@ -1689,12 +1694,10 @@ impl NetworkEngine {
         if let Some(blocked) = self.blocked_admissions.get_mut(&station) {
             blocked.retain(|&id| id != request);
         }
-        if let Some((owner, server)) = self.state[request as usize].reservation.take() {
-            if let Some(start) = self.busy_since[owner][server].take() {
-                self.account_busy(owner, start.millis(), self.now.millis());
-                self.busy_servers[owner] = self.busy_servers[owner].saturating_sub(1);
-            }
-            self.servers_free_at[owner][server] = self.now;
+        if let Some((owner, server)) = self.state[request as usize].reservation.take()
+            && let Some(start) = self.release_worker(owner, server, request)
+        {
+            self.account_busy(owner, start.millis(), self.now.millis());
             if let Some(slot) = self.state[request as usize].service_slot.as_mut() {
                 slot.3 = self.now.millis();
             }
@@ -2009,6 +2012,7 @@ impl NetworkEngine {
         }
         self.state[request as usize].service_slot =
             Some((station, server, self.now.millis(), end, false));
+        self.server_owners[station][server] = Some(request);
         if let Some(slot) = self.servers_free_at[station].get_mut(server) {
             *slot = SimTime::from_millis(end);
         }
@@ -2028,7 +2032,10 @@ impl NetworkEngine {
     }
 
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
-        if self.state[self.state[request as usize].root as usize].terminal {
+        if self.state[self.state[request as usize].root as usize].terminal
+            || self.state[request as usize].visit_completed
+            || self.server_owners[station][server] != Some(request)
+        {
             return;
         }
         self.state[request as usize].visit_completed = true;
@@ -2065,13 +2072,8 @@ impl NetworkEngine {
             self.servers_free_at[station][server] = SimTime::from_millis(u64::MAX);
             self.busy_since[station][server]
         } else {
-            self.busy_since[station]
-                .get_mut(server)
-                .and_then(Option::take)
+            self.release_worker(station, server, request)
         };
-        if started.is_some() && !hold {
-            self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
-        }
         let station_latency = started.map_or(0, |start| self.now.since(start));
         if let Some(start) = started.filter(|_| !hold) {
             self.account_busy(station, start.millis(), self.now.millis());
@@ -2364,13 +2366,26 @@ impl NetworkEngine {
         }
     }
 
-    fn release_caller_slot(&mut self, station: usize, server: usize, request: u64) {
-        self.admission_holds.remove(&request);
-        if let Some(start) = self.busy_since[station][server].take() {
-            self.account_busy(station, start.millis(), self.now.millis());
+    /// Release a worker only when the exact visit still owns it. Late attempts cannot free reuse.
+    fn release_worker(&mut self, station: usize, server: usize, request: u64) -> Option<SimTime> {
+        if self.server_owners[station][server] != Some(request) {
+            return None;
+        }
+        self.server_owners[station][server] = None;
+        let start = self.busy_since[station][server].take();
+        if start.is_some() {
             self.busy_servers[station] = self.busy_servers[station].saturating_sub(1);
         }
         self.servers_free_at[station][server] = self.now;
+        start
+    }
+
+    fn release_caller_slot(&mut self, station: usize, server: usize, request: u64) {
+        self.admission_holds.remove(&request);
+        let Some(start) = self.release_worker(station, server, request) else {
+            return;
+        };
+        self.account_busy(station, start.millis(), self.now.millis());
         self.emit(station, request, TraceKind::CallerRelease, None, None);
     }
 
@@ -3447,5 +3462,72 @@ fn split_queue(
         area[index] = area[index].saturating_add((until - cursor).saturating_mul(depth));
         maximum[index] = maximum[index].max(depth);
         cursor = until;
+    }
+}
+
+#[cfg(test)]
+mod worker_ownership_tests {
+    use super::*;
+
+    fn engine(hold: bool) -> NetworkEngine {
+        let graph=serde_json::from_value(serde_json::json!({
+            "schema_version":"0.3.0","graph_id":"worker-ownership","revision":"rev-1",
+            "nodes":[{"id":"api","kind":"service","label":"API","configuration":{"replicas":1}},{"id":"db","kind":"database","label":"Database","configuration":{}}],
+            "edges":[{"id":"read","source":"api","target":"db","relationship":"reads_from"}],"provenance":{"sources":[]}
+        })).unwrap();
+        let inputs=serde_json::from_value(serde_json::json!({
+            "id":"ownership","seed":1,"duration_ms":40,"arrival_interval_ms":5,"service_ms":[["service",1],["database",20]],"jitter_ms":0,"queue_capacity":null,"ingress":["api"],"bucket_ms":10,"max_hops":64,"max_events":10000,"max_sim_time_ms":1000,"max_trace_events":1000,
+            "workloads":if hold {serde_json::json!([{"id":"held","path":["api","db"],"arrival_interval_ms":100,"duration_ms":1,"synchronous_callers":["api"]}])}else{serde_json::json!([])}
+        })).unwrap();
+        NetworkEngine::new(crate::from_graph(graph, inputs).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn stale_visit_completion_and_release_cannot_free_a_reused_worker() {
+        let mut engine = engine(false);
+        let api = engine.model.index_of("api").unwrap();
+        while engine.step().is_some() {
+            if engine.now.millis() == 5
+                && engine.server_owners[api][0].is_some_and(|owner| owner != 0)
+            {
+                break;
+            }
+        }
+        assert!(
+            !engine.state[0].terminal,
+            "the first journey is still in its database dependency"
+        );
+        let owner = engine.server_owners[api][0].unwrap();
+        assert_ne!(owner, 0);
+        let report = engine.report();
+        let expected = engine.snapshot().restore().run();
+        engine.handle_service_end(api, 0, 0);
+        engine.release_caller_slot(api, 0, 0);
+        assert_eq!(engine.server_owners[api][0], Some(owner));
+        assert_eq!(engine.report(), report);
+        assert_eq!(engine.run(), expected);
+    }
+
+    #[test]
+    fn duplicate_completion_cannot_duplicate_a_held_reservation_or_its_release() {
+        let mut engine = engine(true);
+        let api = engine.model.index_of("api").unwrap();
+        while engine.step().is_some() {
+            if engine.state[0].visit_completed {
+                break;
+            }
+        }
+        assert_eq!(engine.server_owners[api][0], Some(0));
+        assert_eq!(engine.held_callers[&0].len(), 1);
+        let report = engine.report();
+        engine.handle_service_end(api, 0, 0);
+        assert_eq!(engine.report(), report);
+        assert_eq!(engine.held_callers[&0].len(), 1);
+        while engine.step().is_some() {}
+        let completed = engine.report();
+        assert_eq!(completed.network.completed, 1);
+        assert_eq!(engine.server_owners[api][0], None);
+        engine.release_caller_slot(api, 0, 0);
+        assert_eq!(engine.report(), completed);
     }
 }
