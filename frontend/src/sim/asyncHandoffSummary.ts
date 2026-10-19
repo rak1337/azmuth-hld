@@ -6,5 +6,7 @@ export function asyncHandoffSummary(workload:WorkloadMetrics,hopLimitedRun=false
   const latency=handoff.producer_ack_latency;
   const ack=handoff.consumer_ack;
   const acknowledgement=ack ? ` Consumer acknowledgement: ${ack.acknowledged} recorded, ${ack.pending} pending, ${ack.expired} expired at the workflow deadline.${ack.redeliveries ? ` ${ack.redeliveries} additional deliveries scheduled for retained jobs.` : ''}${ack.timed_out ? ` ${ack.timed_out} acknowledgement attempts exceeded the separate acknowledgement budget after processing.` : ''}` : '';
-  return `Producer accepted: ${handoff.accepted}; acknowledgement p95 ${latency.status==='available' ? `${latency.p95_ms} ms` : 'unavailable'}. Background jobs: ${handoff.completed} ${hopLimitedRun ? 'ended' : 'completed'}, ${handoff.rejected} failed, ${handoff.in_system} active. Journey totals cover the entire job.${acknowledgement}`;
+  const leases=workload.consumer_visibility;
+  const visibility=leases ? ` Receipt visibility: ${leases.active} active, ${leases.expired} expired, ${leases.acknowledged} acknowledged; ${leases.running_expired} expired attempts still processing, ${leases.completed_after_expiry} finished after expiry and ${leases.ignored_acks} old acknowledgements ignored. ${leases.ack_waits_expired} acknowledgement waits lost their lease.` : '';
+  return `Producer accepted: ${handoff.accepted}; acknowledgement p95 ${latency.status==='available' ? `${latency.p95_ms} ms` : 'unavailable'}. Background jobs: ${handoff.completed} ${hopLimitedRun ? 'ended' : 'completed'}, ${handoff.rejected} failed, ${handoff.in_system} active. Journey totals cover the entire job.${acknowledgement}${visibility}`;
 }

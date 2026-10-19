@@ -606,6 +606,10 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::ConsumerAck
                 | TraceKind::ConsumerRedelivery
                 | TraceKind::ConsumerRedeliveryReady => {}
+                TraceKind::ConsumerLeaseStart
+                | TraceKind::ConsumerLeaseExpired
+                | TraceKind::ConsumerDeliveryRejected
+                | TraceKind::ConsumerAckIgnored => panic!("undeclared consumer visibility lease"),
                 TraceKind::WriteAckWait
                 | TraceKind::WriteAck
                 | TraceKind::CallerWait
@@ -1313,6 +1317,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
@@ -1343,6 +1348,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
@@ -1461,6 +1467,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
@@ -1505,6 +1512,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -1602,6 +1610,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
@@ -1657,6 +1666,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            consumer_visibility_ms: None,
             consumer_redelivery: None,
             backpressure: Vec::new(),
             write_ack_copies: None,
@@ -1763,6 +1773,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -1843,6 +1854,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -1957,6 +1969,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2063,6 +2076,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2134,6 +2148,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2193,6 +2208,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2292,6 +2308,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2444,6 +2461,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2626,6 +2644,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2786,6 +2805,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2869,6 +2889,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -2955,6 +2976,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -3115,6 +3137,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -3227,6 +3250,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        consumer_visibility_ms: None,
         consumer_redelivery: None,
         backpressure: Vec::new(),
         write_ack_copies: None,
@@ -3672,6 +3696,12 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::ConsumerAck
                                     | TraceKind::ConsumerRedelivery
                                     | TraceKind::ConsumerRedeliveryReady => {}
+                                    TraceKind::ConsumerLeaseStart
+                                    | TraceKind::ConsumerLeaseExpired
+                                    | TraceKind::ConsumerDeliveryRejected
+                                    | TraceKind::ConsumerAckIgnored => {
+                                        panic!("undeclared consumer visibility lease")
+                                    }
                                     TraceKind::WriteAckWait
                                     | TraceKind::WriteAck
                                     | TraceKind::CallerWait
@@ -6008,4 +6038,248 @@ fn logical_write_through_keeps_read_and_write_fills_separate_and_suppresses_old_
             );
         }
     }
+}
+
+#[test]
+fn visibility_expiry_overlaps_attempts_without_new_ingress_or_stealing_workers() {
+    use azmuth_hld_domain::NodeConfiguration;
+    for (mode, servers, service, completed, rejected, busy, worker_completed, worker_rejected) in [
+        ("overlap", 2, 10, 0, 1, 20, 2, 0),
+        ("queued", 1, 20, 0, 1, 20, 1, 1),
+        ("full", 1, 20, 1, 1, 40, 2, 1),
+        ("deadline", 2, 20, 0, 1, 22, 1, 1),
+        ("ack_recovery", 2, 1, 1, 0, 2, 2, 0),
+    ] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Service, Default::default()),
+                node("queue", NodeKind::Queue, Default::default()),
+                node(
+                    "worker",
+                    NodeKind::Worker,
+                    NodeConfiguration {
+                        concurrency: Some(servers),
+                        ..Default::default()
+                    },
+                ),
+            ],
+            vec![
+                edge("api", Relationship::PublishesTo, "queue"),
+                edge("worker", Relationship::ConsumesFrom, "queue"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 0),
+            (NodeKind::Queue, 0),
+            (NodeKind::Worker, service),
+        ];
+        inputs.queue_capacity = Some(1);
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","consumer_ack_delay_ms":0,"consumer_visibility_ms":5,"consumer_redelivery":{"max_redeliveries":1,"backoff_ms":1},"arrival_interval_ms":100,"duration_ms":1,"deadline_ms":if mode=="deadline" {Some(8)}else{None},"outages":if mode=="ack_recovery" {serde_json::json!([{"node_id":"queue","start_ms":1,"end_ms":6}])}else{serde_json::json!([])}}])).unwrap();
+        if mode == "full" {
+            let mut peer = inputs.workloads[0].clone();
+            peer.id = "peer".into();
+            peer.async_handoff = None;
+            peer.consumer_ack_delay_ms = None;
+            peer.consumer_visibility_ms = None;
+            peer.consumer_redelivery = None;
+            inputs.workloads.push(peer);
+        }
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert_eq!(
+            (
+                report.network.ingress_arrivals,
+                report.network.completed,
+                report.network.rejected,
+                report.network.in_system
+            ),
+            (if mode == "full" { 2 } else { 1 }, completed, rejected, 0),
+            "{mode}"
+        );
+        assert!(report.network.conservation_holds());
+        let worker = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "worker")
+            .unwrap();
+        assert_eq!(
+            (
+                worker.arrivals,
+                worker.completed,
+                worker.rejected,
+                worker.in_system,
+                worker.busy_ms
+            ),
+            (
+                if mode == "full" { 3 } else { 2 },
+                worker_completed,
+                worker_rejected,
+                0,
+                busy
+            ),
+            "{mode}"
+        );
+        let lease = report.workloads[0].consumer_visibility.as_ref().unwrap();
+        assert_eq!(
+            (lease.active, lease.running_expired, lease.acknowledged),
+            (0, 0, u64::from(mode == "ack_recovery")),
+            "{mode}"
+        );
+        assert_eq!(
+            lease.expired,
+            if mode == "deadline" || mode == "ack_recovery" {
+                1
+            } else {
+                2
+            },
+            "{mode}"
+        );
+        assert_eq!(lease.queued_expired, u64::from(mode == "queued"));
+        assert_eq!(lease.cancelled, u64::from(mode == "deadline"));
+        assert_eq!(lease.ack_waits_expired, u64::from(mode == "ack_recovery"));
+        let handoff = report.workloads[0].async_handoff.as_ref().unwrap();
+        assert_eq!(handoff.accepted, 1);
+        let ack = handoff.consumer_ack.as_ref().unwrap();
+        assert_eq!((ack.pending, ack.redeliveries, ack.timed_out), (0, 1, 0));
+        if rejected > 0 {
+            let terminal = report
+                .trace
+                .iter()
+                .find(|event| event.kind == TraceKind::Rejection)
+                .unwrap();
+            assert!(
+                report
+                    .trace
+                    .iter()
+                    .any(|event| event.kind == TraceKind::ServiceEnd
+                        && event.station_id == "worker"
+                        && event.time_ms > terminal.time_ms
+                        && event.delivery_expired == Some(true)),
+                "{mode}"
+            );
+        }
+        let mut clipped = model.clone();
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        while stepping.step().is_some() {
+            if stepping.now().millis() >= 6 {
+                break;
+            }
+        }
+        assert_eq!(stepping.snapshot().restore().run(), report);
+        for invalid in [0, 86400001] {
+            let mut invalid_model = model.clone();
+            invalid_model.run.workloads[0].consumer_visibility_ms = Some(invalid);
+            assert!(NetworkEngine::new(invalid_model).is_err());
+        }
+    }
+}
+
+#[test]
+fn a_valid_new_lease_can_ack_while_an_expired_attempt_finishes_later() {
+    use azmuth_hld_domain::NodeConfiguration;
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("queue", NodeKind::Queue, Default::default()),
+            node(
+                "worker",
+                NodeKind::Worker,
+                NodeConfiguration {
+                    concurrency: Some(2),
+                    ..Default::default()
+                },
+            ),
+        ],
+        vec![
+            edge("api", Relationship::PublishesTo, "queue"),
+            edge("worker", Relationship::ConsumesFrom, "queue"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.seed = 54;
+    inputs.duration_ms = 100;
+    inputs.jitter_ms = 10;
+    inputs.queue_capacity = Some(1);
+    inputs.service_ms = vec![
+        (NodeKind::Service, 0),
+        (NodeKind::Queue, 0),
+        (NodeKind::Worker, 1),
+    ];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","consumer_ack_delay_ms":0,"consumer_visibility_ms":6,"consumer_redelivery":{"max_redeliveries":1,"backoff_ms":1},"arrival_interval_ms":100,"duration_ms":1}])).unwrap();
+    let model = from_graph(document, inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert_eq!(
+        (
+            report.network.ingress_arrivals,
+            report.network.completed,
+            report.network.rejected
+        ),
+        (1, 1, 0)
+    );
+    let lease = report.workloads[0].consumer_visibility.as_ref().unwrap();
+    assert_eq!(
+        (
+            lease.expired,
+            lease.acknowledged,
+            lease.completed_after_expiry,
+            lease.ignored_acks
+        ),
+        (1, 1, 1, 1)
+    );
+    let end = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::JourneyEnd)
+        .unwrap();
+    assert_eq!(end.time_ms, 23);
+    assert!(
+        report
+            .trace
+            .iter()
+            .any(|event| event.kind == TraceKind::ServiceEnd
+                && event.station_id == "worker"
+                && event.time_ms == 25
+                && event.delivery_expired == Some(true))
+    );
+    let worker = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "worker")
+        .unwrap();
+    assert_eq!(
+        (worker.completed, worker.busy_ms, worker.in_system),
+        (2, 11, 0)
+    );
+    let mut engine = NetworkEngine::new(model).unwrap();
+    while engine.step().is_some() {
+        if engine.report().network.completed == 1 {
+            break;
+        }
+    }
+    let snapshot = engine.report();
+    assert_eq!(snapshot.network.in_system, 0);
+    assert_eq!(
+        snapshot.workloads[0]
+            .consumer_visibility
+            .as_ref()
+            .unwrap()
+            .running_expired,
+        1
+    );
+    assert_eq!(
+        snapshot
+            .stations
+            .iter()
+            .find(|station| station.station_id == "worker")
+            .unwrap()
+            .in_system,
+        1
+    );
+    assert_eq!(engine.snapshot().restore().run(), report);
 }

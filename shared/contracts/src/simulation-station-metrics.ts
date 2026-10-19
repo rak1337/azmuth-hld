@@ -235,6 +235,10 @@ export interface RejectionCounts {
    */
   consumer_ack_timeout?: number;
   /**
+   * Terminal visibility-lease exhaustion or expired queued component visits.
+   */
+  consumer_visibility_timeout?: number;
+  /**
    * End-to-end deadline failures.
    */
   deadline?: number;
@@ -257,6 +261,10 @@ export interface RejectionCounts1 {
    * Post-processing consumer acknowledgement deadline failures.
    */
   consumer_ack_timeout?: number;
+  /**
+   * Terminal visibility-lease exhaustion or expired queued component visits.
+   */
+  consumer_visibility_timeout?: number;
   /**
    * End-to-end deadline failures.
    */

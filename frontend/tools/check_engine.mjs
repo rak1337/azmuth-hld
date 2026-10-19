@@ -25,7 +25,10 @@ const contentCacheGraph={ ...graph,schema_version:"0.3.0",nodes:graph.nodes.map(
 const contentCacheOnlyGraph={ ...contentCacheGraph,nodes:contentCacheGraph.nodes.filter(node => ["cdn","api"].includes(node.id)),edges:contentCacheGraph.edges.filter(edge => edge.source==="cdn" && edge.target==="api") };
 const writeThroughFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-write-through.json","utf8"));
 const cacheTtlFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-ttl.json","utf8"));
+const visibilityFixture=JSON.parse(readFileSync("frontend/src/sim/fixtures/consumer-visibility-overlap.json","utf8"));
+const visibilityGraph={ schema_version:"0.3.0",graph_id:"visibility-overlap",revision:"rev-1",nodes:[{ id:"api",kind:"service",label:"api",configuration:{} },{ id:"queue",kind:"queue",label:"queue",configuration:{} },{ id:"worker",kind:"worker",label:"worker",configuration:{ concurrency:2 } }],edges:[{ id:"publish",source:"api",target:"queue",relationship:"publishes_to" },{ id:"consume",source:"worker",target:"queue",relationship:"consumes_from" }],provenance:{ sources:[] } };
 const requests = [
+  ["simulate",{ graph:visibilityGraph,run:visibilityFixture.result.model.run }],
   ...["before","after"].map(phase => ["simulate",{ graph:contentCacheOnlyGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/cache-capacity-${phase}.json`,"utf8")).result.model.run }]),
   ["simulate",{ graph:contentCacheOnlyGraph,run:writeThroughFixture.result.model.run }],
   ["simulate",{ graph:contentCacheGraph,run:JSON.parse(readFileSync("frontend/src/sim/fixtures/content-cache-warm.json","utf8")).result.model.run }],
@@ -122,6 +125,14 @@ for (const [operation, request] of requests) {
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
   const browser = JSON.parse(execute(operation, body));
   assert.deepEqual(browser, native, `${operation} native/browser parity`);
+  if (request.run?.id === "visibility-overlap") {
+    assert.equal(browser.outcome,"completed");
+    const lease=browser.result.workloads[0].consumer_visibility;
+    assert.deepEqual([lease.expired,lease.acknowledged,lease.completed_after_expiry,lease.ignored_acks],[1,1,1,1]);
+    assert.equal(browser.result.trace.find(event => event.kind === "journey_end").time_ms,23);
+    assert.ok(browser.result.trace.some(event => event.kind === "service_end" && event.delivery_expired && event.time_ms === 25));
+  }
+
   if (operation === "simulate" && browser.result?.stations) {
     for (const station of browser.result.stations) {
       assert.equal(Object.values(station.rejection_counts).reduce((sum,count) => sum+count,0),station.rejected,"station failure causes account for actual rejected visits");

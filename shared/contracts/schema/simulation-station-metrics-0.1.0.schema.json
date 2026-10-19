@@ -195,6 +195,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "consumer_visibility_timeout": {
+          "default": 0,
+          "description": "Terminal visibility-lease exhaustion or expired queued component visits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "deadline": {
           "default": 0,
           "description": "End-to-end deadline failures.",
@@ -345,6 +352,7 @@
       "default": {
         "circuit_open": 0,
         "consumer_ack_timeout": 0,
+        "consumer_visibility_timeout": 0,
         "deadline": 0,
         "queue_full": 0,
         "queue_timeout": 0,

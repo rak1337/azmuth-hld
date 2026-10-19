@@ -53,6 +53,12 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Actual consumer receipt lease deadline, when this visit has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visibility_deadline_ms: Option<u64>,
+    /// This delivered attempt has lost acknowledgement rights.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delivery_expired: Option<bool>,
     /// Logical copy requirement for a locally committed write, including its primary.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_write_copies: Option<u32>,
@@ -154,6 +160,14 @@ impl TraceEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
+    /// A consumer receipt started its visibility lease.
+    ConsumerLeaseStart,
+    /// A delivered attempt lost visibility ownership.
+    ConsumerLeaseExpired,
+    /// A delivered attempt failed admission but its retained job remains active.
+    ConsumerDeliveryRejected,
+    /// An expired attempt acknowledged after losing ownership.
+    ConsumerAckIgnored,
     /// Queue acceptance acknowledged the producer; the background lifecycle continues.
     AsyncHandoff,
     /// Arrived transfer waiting outside a full destination queue; sender retains its worker.
@@ -196,6 +210,10 @@ impl TraceKind {
     /// Stable wire name, used by every serialized form of the trace.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::ConsumerLeaseStart => "consumer_lease_start",
+            Self::ConsumerLeaseExpired => "consumer_lease_expired",
+            Self::ConsumerDeliveryRejected => "consumer_delivery_rejected",
+            Self::ConsumerAckIgnored => "consumer_ack_ignored",
             Self::AsyncHandoff => "async_handoff",
             Self::AdmissionWait => "admission_wait",
             Self::ConsumerAckWait => "consumer_ack_wait",
@@ -223,6 +241,9 @@ impl TraceKind {
 struct RequestState {
     async_accepted: bool,
     consumer_ack_pending: bool,
+    consumer_lease_active: bool,
+    consumer_lease_deadline: Option<u64>,
+    consumer_detached: bool,
     consumer_redeliveries: u8,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
@@ -280,6 +301,8 @@ pub enum CacheOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RejectionReason {
+    /// All bounded visibility deliveries expired without a valid acknowledgement.
+    ConsumerVisibilityTimeout,
     /// Consumer processing finished but its logical acknowledgement budget expired.
     ConsumerAckTimeout,
     /// Waiting capacity was exhausted.
@@ -298,6 +321,10 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ConsumerVisibility {
+        station: usize,
+        request: u64,
+    },
     ConsumerRedelivery {
         broker: usize,
         request: u64,
@@ -496,6 +523,9 @@ impl NetworkMetrics {
 /// Rejection causes accumulated independently of retained trace. Scope is the containing metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// Terminal visibility-lease exhaustion or expired queued component visits.
+    #[serde(default)]
+    pub consumer_visibility_timeout: u64,
     /// Post-processing consumer acknowledgement deadline failures.
     #[serde(default)]
     pub consumer_ack_timeout: u64,
@@ -511,7 +541,8 @@ pub struct RejectionCounts {
 }
 impl RejectionCounts {
     fn is_empty(&self) -> bool {
-        self.consumer_ack_timeout == 0
+        self.consumer_visibility_timeout == 0
+            && self.consumer_ack_timeout == 0
             && self.queue_full == 0
             && self.queue_timeout == 0
             && self.unavailable == 0
@@ -520,6 +551,7 @@ impl RejectionCounts {
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::ConsumerVisibilityTimeout => self.consumer_visibility_timeout += 1,
             RejectionReason::ConsumerAckTimeout => self.consumer_ack_timeout += 1,
             RejectionReason::CircuitOpen => self.circuit_open += 1,
             RejectionReason::Deadline => self.deadline += 1,
@@ -594,6 +626,9 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Receipt-lease evidence when enabled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub consumer_visibility: Option<ConsumerVisibilityMetrics>,
     /// Producer acceptance and subsequent background outcomes, when async handoff was declared.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub async_handoff: Option<AsyncHandoffMetrics>,
@@ -647,6 +682,29 @@ pub struct AsyncHandoffMetrics {
     pub producer_ack_latency: LatencyStats,
 }
 
+/// Receipt-lease outcomes, separate from original jobs and post-processing ACK budgets.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ConsumerVisibilityMetrics {
+    /// Delivered attempts retaining valid acknowledgement rights.
+    pub active: u64,
+    /// Receipt leases that expired.
+    pub expired: u64,
+    /// Valid leases acknowledged successfully.
+    pub acknowledged: u64,
+    /// Valid leases cancelled by the overall workflow outcome.
+    pub cancelled: u64,
+    /// Old attempts still occupying workers at the observation boundary.
+    pub running_expired: u64,
+    /// Expired attempts that physically finished processing.
+    pub completed_after_expiry: u64,
+    /// Old acknowledgements actually ignored at the broker.
+    pub ignored_acks: u64,
+    /// Queued visits closed when their lease expired.
+    pub queued_expired: u64,
+    /// Post-processing ACK waits invalidated by receipt-lease expiry.
+    pub ack_waits_expired: u64,
+}
+
 /// Logical broker acknowledgement outcomes, independent of worker occupancy.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ConsumerAckMetrics {
@@ -666,6 +724,7 @@ pub struct ConsumerAckMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    consumer_visibility: ConsumerVisibilityMetrics,
     consumer_ack: ConsumerAckMetrics,
     producer_ack_samples: Vec<u64>,
     async_completed: u64,
@@ -1088,6 +1147,9 @@ impl NetworkEngine {
             rejection_accounted: true,
             async_accepted: false,
             consumer_ack_pending: false,
+            consumer_lease_active: false,
+            consumer_lease_deadline: None,
+            consumer_detached: false,
             consumer_redeliveries: 0,
             write_ack: None,
             freshness_target: None,
@@ -1313,6 +1375,10 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            visibility_deadline_ms: self.state[request as usize].consumer_lease_deadline,
+            delivery_expired: self.state[request as usize]
+                .consumer_lease_deadline
+                .map(|_| self.state[request as usize].consumer_detached),
             circuit_probe: if matches!(kind, TraceKind::Route | TraceKind::Arrival)
                 && (self.state[request as usize].recovery_probe
                     || self.state[request as usize]
@@ -1347,8 +1413,13 @@ impl NetworkEngine {
             } else {
                 None
             },
-            counts_as_station_rejection: if matches!(kind, TraceKind::Rejection | TraceKind::Retry)
-            {
+            counts_as_station_rejection: if matches!(
+                kind,
+                TraceKind::Rejection
+                    | TraceKind::Retry
+                    | TraceKind::ConsumerDeliveryRejected
+                    | TraceKind::ConsumerLeaseExpired
+            ) {
                 Some(self.state[request as usize].rejection_accounted)
             } else {
                 None
@@ -1431,7 +1502,13 @@ impl NetworkEngine {
             } else {
                 None
             },
-            rejection_reason: if matches!(kind, TraceKind::Rejection | TraceKind::Retry) {
+            rejection_reason: if matches!(
+                kind,
+                TraceKind::Rejection
+                    | TraceKind::Retry
+                    | TraceKind::ConsumerDeliveryRejected
+                    | TraceKind::ConsumerLeaseExpired
+            ) {
                 self.state
                     .get(request as usize)
                     .and_then(|state| state.rejection_reason)
@@ -1492,12 +1569,15 @@ impl NetworkEngine {
 
     fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::ConsumerVisibility { station, request } => {
+                self.expire_consumer_visibility(station, request)
+            }
             Scheduled::ConsumerAckTimeout { station, request } => {
                 let root = self.state[request as usize].root;
                 if !self.state[root as usize].terminal
                     && self.state[request as usize].consumer_ack_pending
                 {
-                    if self.redeliver_consumer(station, request) {
+                    if self.redeliver_consumer(station, request, true) {
                         return;
                     }
                     self.reject_request(
@@ -1536,8 +1616,10 @@ impl NetworkEngine {
             }
             Scheduled::ConsumerAck { station, request } => {
                 let root = self.state[request as usize].root;
-                if self.state[root as usize].terminal
-                    || !self.state[request as usize].consumer_ack_pending
+                let detached = self.state[request as usize].consumer_detached;
+                if !detached
+                    && (self.state[root as usize].terminal
+                        || !self.state[request as usize].consumer_ack_pending)
                 {
                     return;
                 }
@@ -1562,6 +1644,21 @@ impl NetworkEngine {
                         .unwrap();
                     self.schedule(recovery, Scheduled::ConsumerAck { station, request });
                     return;
+                }
+                if detached {
+                    self.workload_accounting[index]
+                        .consumer_visibility
+                        .ignored_acks += 1;
+                    self.emit(station, request, TraceKind::ConsumerAckIgnored, None, None);
+                    self.state[request as usize].consumer_detached = false;
+                    return;
+                }
+                if self.state[request as usize].consumer_lease_active {
+                    self.state[request as usize].consumer_lease_active = false;
+                    self.workload_accounting[index].consumer_visibility.active -= 1;
+                    self.workload_accounting[index]
+                        .consumer_visibility
+                        .acknowledged += 1;
                 }
                 self.state[request as usize].consumer_ack_pending = false;
                 self.workload_accounting[index].consumer_ack.pending -= 1;
@@ -1719,6 +1816,20 @@ impl NetworkEngine {
         }
         self.state[root as usize].current_visit = request;
         self.state[request as usize].station = Some(station);
+        if let Some(index) = self.state[request as usize].workload
+            && self.state[root as usize].async_accepted
+            && self.state[request as usize].hops as usize + 1
+                == self.model.run.workloads[index].path.len()
+            && let Some(lease) = self.model.run.workloads[index].consumer_visibility_ms
+        {
+            let deadline = self.now.millis().saturating_add(lease);
+            self.state[request as usize].consumer_lease_active = true;
+            self.state[request as usize].consumer_lease_deadline = Some(deadline);
+            self.workload_accounting[index].consumer_visibility.active += 1;
+            self.schedule(deadline, Scheduled::ConsumerVisibility { station, request });
+            self.emit(station, request, TraceKind::ConsumerLeaseStart, None, None);
+        }
+
         if self.state[request as usize].origin_ingress
             && let Some(deadline) = self.state[request as usize]
                 .workload
@@ -1880,7 +1991,8 @@ impl NetworkEngine {
         ) {
             self.circuit_result(station, request, false);
         }
-        let station_rejection = !self.state[request as usize].visit_completed;
+        let station_rejection = !self.state[request as usize].visit_completed
+            && reason != RejectionReason::ConsumerVisibilityTimeout;
         self.state[request as usize].rejection_accounted = station_rejection;
         self.state[request as usize].rejection_reason = Some(reason);
         if station_rejection {
@@ -1891,6 +2003,22 @@ impl NetworkEngine {
             }
         }
         let workload = self.state[request as usize].workload;
+        if self.state[request as usize].consumer_lease_active
+            && !matches!(
+                reason,
+                RejectionReason::Deadline | RejectionReason::ConsumerVisibilityTimeout
+            )
+        {
+            self.state[request as usize].visit_completed = true;
+            self.emit(
+                station,
+                request,
+                TraceKind::ConsumerDeliveryRejected,
+                None,
+                None,
+            );
+            return;
+        }
         let retry = workload
             .and_then(|index| self.model.run.workloads[index].retry.as_ref())
             .filter(|policy| {
@@ -1943,6 +2071,14 @@ impl NetworkEngine {
             } else {
                 self.workload_accounting[index].consumer_ack.expired += 1;
             }
+        }
+        if self.state[request as usize].consumer_lease_active {
+            self.state[request as usize].consumer_lease_active = false;
+            let index = workload.unwrap();
+            self.workload_accounting[index].consumer_visibility.active -= 1;
+            self.workload_accounting[index]
+                .consumer_visibility
+                .cancelled += 1;
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
@@ -2032,7 +2168,8 @@ impl NetworkEngine {
     }
 
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
-        if self.state[self.state[request as usize].root as usize].terminal
+        if (self.state[self.state[request as usize].root as usize].terminal
+            && !self.state[request as usize].consumer_detached)
             || self.state[request as usize].visit_completed
             || self.server_owners[station][server] != Some(request)
         {
@@ -2147,6 +2284,24 @@ impl NetworkEngine {
             Some(station_latency),
             Some(end_to_end),
         );
+        if self.state[request as usize].consumer_detached {
+            let index = self.state[request as usize].workload.unwrap();
+            self.workload_accounting[index]
+                .consumer_visibility
+                .running_expired -= 1;
+            self.workload_accounting[index]
+                .consumer_visibility
+                .completed_after_expiry += 1;
+            let delay = self.model.run.workloads[index]
+                .consumer_ack_delay_ms
+                .unwrap();
+            self.schedule(
+                self.now.millis().saturating_add(delay),
+                Scheduled::ConsumerAck { station, request },
+            );
+            self.dispatch(station);
+            return;
+        }
         if hold {
             self.emit(station, request, TraceKind::CallerWait, None, None);
         }
@@ -2204,7 +2359,65 @@ impl NetworkEngine {
         self.complete_and_route(station, request, end_to_end);
     }
 
-    fn redeliver_consumer(&mut self, station: usize, request: u64) -> bool {
+    fn expire_consumer_visibility(&mut self, station: usize, request: u64) {
+        let root = self.state[request as usize].root;
+        if self.state[root as usize].terminal || !self.state[request as usize].consumer_lease_active
+        {
+            return;
+        }
+        let index = self.state[request as usize].workload.unwrap();
+        self.state[request as usize].consumer_lease_active = false;
+        self.state[request as usize].consumer_detached = true;
+        self.state[request as usize].rejection_accounted = false;
+        self.workload_accounting[index].consumer_visibility.active -= 1;
+        self.workload_accounting[index].consumer_visibility.expired += 1;
+        if self.state[request as usize].consumer_ack_pending {
+            self.state[request as usize].consumer_ack_pending = false;
+            self.workload_accounting[index].consumer_ack.pending -= 1;
+            self.workload_accounting[index]
+                .consumer_visibility
+                .ack_waits_expired += 1;
+        }
+        if self.state[request as usize].reservation.is_some() {
+            self.workload_accounting[index]
+                .consumer_visibility
+                .running_expired += 1;
+        }
+        if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+            self.account_queue(station);
+            self.waiting[station].remove(position);
+            self.state[request as usize].visit_completed = true;
+            self.state[request as usize].rejection_accounted = true;
+            self.state[request as usize].rejection_reason =
+                Some(RejectionReason::ConsumerVisibilityTimeout);
+            self.rejections[station] += 1;
+            self.station_rejection_counts[station]
+                .record(RejectionReason::ConsumerVisibilityTimeout);
+            let bucket = self.bucket_of(self.now.millis());
+            self.bucket_rejections[station][bucket] += 1;
+            self.workload_accounting[index]
+                .consumer_visibility
+                .queued_expired += 1;
+        }
+        self.emit(
+            station,
+            request,
+            TraceKind::ConsumerLeaseExpired,
+            None,
+            None,
+        );
+        if !self.redeliver_consumer(station, request, false) {
+            self.reject_request(
+                station,
+                request,
+                self.bucket_of(self.now.millis()),
+                RejectionReason::ConsumerVisibilityTimeout,
+            );
+        }
+        self.dispatch(station);
+    }
+
+    fn redeliver_consumer(&mut self, station: usize, request: u64, ack_timeout: bool) -> bool {
         let index = self.state[request as usize].workload.unwrap();
         let Some(policy) = self.model.run.workloads[index].consumer_redelivery.clone() else {
             return false;
@@ -2227,9 +2440,11 @@ impl NetworkEngine {
                     .unwrap(),
             )
             .unwrap();
-        self.state[request as usize].consumer_ack_pending = false;
-        self.workload_accounting[index].consumer_ack.pending -= 1;
-        self.workload_accounting[index].consumer_ack.timed_out += 1;
+        if ack_timeout {
+            self.state[request as usize].consumer_ack_pending = false;
+            self.workload_accounting[index].consumer_ack.pending -= 1;
+            self.workload_accounting[index].consumer_ack.timed_out += 1;
+        }
         self.workload_accounting[index].consumer_ack.redeliveries += 1;
         self.state[root as usize].consumer_redeliveries += 1;
         let next = self.create_request(
@@ -3220,6 +3435,9 @@ impl NetworkEngine {
                 .iter()
                 .enumerate()
                 .map(|(index, totals)| WorkloadMetrics {
+                    consumer_visibility: self.model.run.workloads[index]
+                        .consumer_visibility_ms
+                        .map(|_| totals.consumer_visibility.clone()),
                     async_handoff: self.model.run.workloads[index].async_handoff.as_ref().map(
                         |_| AsyncHandoffMetrics {
                             consumer_ack: self.model.run.workloads[index]

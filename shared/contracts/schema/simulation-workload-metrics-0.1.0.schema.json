@@ -21,6 +21,17 @@
       "format": "uint64",
       "minimum": 0
     },
+    "consumer_visibility": {
+      "description": "Receipt-lease evidence when enabled.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConsumerVisibilityMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "end_to_end_latency": {
       "description": "Latency distribution of completed journeys, including waiting.",
       "$ref": "#/$defs/LatencyStats"
@@ -191,6 +202,77 @@
         "expired"
       ]
     },
+    "ConsumerVisibilityMetrics": {
+      "description": "Receipt-lease outcomes, separate from original jobs and post-processing ACK budgets.",
+      "type": "object",
+      "properties": {
+        "ack_waits_expired": {
+          "description": "Post-processing ACK waits invalidated by receipt-lease expiry.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "acknowledged": {
+          "description": "Valid leases acknowledged successfully.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "active": {
+          "description": "Delivered attempts retaining valid acknowledgement rights.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cancelled": {
+          "description": "Valid leases cancelled by the overall workflow outcome.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "completed_after_expiry": {
+          "description": "Expired attempts that physically finished processing.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "expired": {
+          "description": "Receipt leases that expired.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "ignored_acks": {
+          "description": "Old acknowledgements actually ignored at the broker.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "queued_expired": {
+          "description": "Queued visits closed when their lease expired.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "running_expired": {
+          "description": "Old attempts still occupying workers at the observation boundary.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "active",
+        "expired",
+        "acknowledged",
+        "cancelled",
+        "running_expired",
+        "completed_after_expiry",
+        "ignored_acks",
+        "queued_expired",
+        "ack_waits_expired"
+      ]
+    },
     "LatencyStats": {
       "description": "Latency statistics over completed requests.",
       "oneOf": [
@@ -270,6 +352,13 @@
         },
         "consumer_ack_timeout": {
           "description": "Post-processing consumer acknowledgement deadline failures.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
+        "consumer_visibility_timeout": {
+          "description": "Terminal visibility-lease exhaustion or expired queued component visits.",
           "type": "integer",
           "format": "uint64",
           "default": 0,

@@ -57,9 +57,13 @@ export interface Workload {
    */
   consumer_ack_timeout_ms?: number | null;
   /**
-   * Bounded redelivery after missed post-processing acknowledgement; processing can repeat.
+   * Bounded redelivery after acknowledgement-budget or receipt-lease expiry; processing can repeat.
    */
   consumer_redelivery?: ConsumerRedeliveryPolicy | null;
+  /**
+   * Receipt-based visibility lease covering consumer queueing, processing and acknowledgement.
+   */
+  consumer_visibility_ms?: number | null;
   /**
    * End-to-end budget from ingress arrival; expiration cancels the active visit.
    */

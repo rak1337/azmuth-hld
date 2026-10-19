@@ -47,6 +47,10 @@ export interface WorkloadMetrics {
    */
   completed: number;
   /**
+   * Receipt-lease evidence when enabled.
+   */
+  consumer_visibility?: ConsumerVisibilityMetrics | null;
+  /**
    * Latency distribution of completed journeys, including waiting.
    */
   end_to_end_latency:
@@ -201,6 +205,50 @@ export interface ConsumerAckMetrics {
   timed_out?: number;
 }
 /**
+ * Receipt-lease outcomes, separate from original jobs and post-processing ACK budgets.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "ConsumerVisibilityMetrics".
+ */
+export interface ConsumerVisibilityMetrics {
+  /**
+   * Post-processing ACK waits invalidated by receipt-lease expiry.
+   */
+  ack_waits_expired: number;
+  /**
+   * Valid leases acknowledged successfully.
+   */
+  acknowledged: number;
+  /**
+   * Delivered attempts retaining valid acknowledgement rights.
+   */
+  active: number;
+  /**
+   * Valid leases cancelled by the overall workflow outcome.
+   */
+  cancelled: number;
+  /**
+   * Expired attempts that physically finished processing.
+   */
+  completed_after_expiry: number;
+  /**
+   * Receipt leases that expired.
+   */
+  expired: number;
+  /**
+   * Old acknowledgements actually ignored at the broker.
+   */
+  ignored_acks: number;
+  /**
+   * Queued visits closed when their lease expired.
+   */
+  queued_expired: number;
+  /**
+   * Old attempts still occupying workers at the observation boundary.
+   */
+  running_expired: number;
+}
+/**
  * Terminal failures by reported cause; omitted when all counts are zero.
  */
 export interface RejectionCounts {
@@ -212,6 +260,10 @@ export interface RejectionCounts {
    * Post-processing consumer acknowledgement deadline failures.
    */
   consumer_ack_timeout?: number;
+  /**
+   * Terminal visibility-lease exhaustion or expired queued component visits.
+   */
+  consumer_visibility_timeout?: number;
   /**
    * End-to-end deadline failures.
    */
@@ -235,6 +287,10 @@ export interface RejectionCounts1 {
    * Post-processing consumer acknowledgement deadline failures.
    */
   consumer_ack_timeout?: number;
+  /**
+   * Terminal visibility-lease exhaustion or expired queued component visits.
+   */
+  consumer_visibility_timeout?: number;
   /**
    * End-to-end deadline failures.
    */

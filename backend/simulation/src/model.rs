@@ -143,7 +143,10 @@ pub struct Workload {
     /// Acknowledgement budget after consumer processing ends, separate from the workflow deadline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_ack_timeout_ms: Option<u64>,
-    /// Bounded redelivery after missed post-processing acknowledgement; processing can repeat.
+    /// Receipt-based visibility lease covering consumer queueing, processing and acknowledgement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_visibility_ms: Option<u64>,
+    /// Bounded redelivery after acknowledgement-budget or receipt-lease expiry; processing can repeat.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_redelivery: Option<ConsumerRedeliveryPolicy>,
     /// Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.
@@ -755,14 +758,24 @@ impl Network {
                     }
                 }
             }
+            if workload.consumer_visibility_ms.is_some_and(|lease| {
+                lease == 0
+                    || lease > 86400000
+                    || workload.consumer_ack_delay_ms.is_none()
+                    || workload.consumer_redelivery.is_none()
+                    || workload.consumer_ack_timeout_ms.is_some()
+            }) {
+                return Err("consumer visibility requires 1..86400000 ms, logical acknowledgements and bounded redelivery, without a post-processing ACK timeout".into());
+            }
             if let Some(policy) = &workload.consumer_redelivery
-                && (workload.consumer_ack_timeout_ms.is_none()
+                && ((workload.consumer_ack_timeout_ms.is_none()
+                    && workload.consumer_visibility_ms.is_none())
                     || policy.max_redeliveries == 0
                     || policy.max_redeliveries > 8
                     || policy.backoff_ms == 0
                     || policy.backoff_ms > 86_400_000)
             {
-                return Err("consumer redelivery requires an acknowledgement timeout, one to eight additional attempts, and positive backoff no greater than one day".into());
+                return Err("consumer redelivery requires an acknowledgement timeout or visibility lease, one to eight additional attempts, and positive backoff no greater than one day".into());
             }
             if let Some(timeout) = workload.consumer_ack_timeout_ms
                 && (timeout == 0
@@ -1659,8 +1672,16 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| workload.consumer_redelivery.is_some())
     {
-        assumptions.push("declared consumer redelivery reuses a retained broker message after a post-processing acknowledgement timeout, with bounded backoff and the original job deadline; each delivery traverses the existing broker-to-worker wire without another ingress or publish".to_owned());
-        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durable broker recovery and visibility leases are not modelled".to_owned());
+        assumptions.push("declared consumer redelivery reuses a retained broker message after a post-processing acknowledgement timeout or receipt visibility expiry, with bounded backoff and the original job deadline; each delivery traverses the existing broker-to-worker wire without another ingress or publish".to_owned());
+        assumptions.push("retained broker redelivery does not repeat broker service or admission; broker outages defer delivery; old attempt acknowledgements are ignored; processing can repeat and its side effects are not rolled back or deduplicated; durable broker recovery is not modelled".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
+        .any(|workload| workload.consumer_visibility_ms.is_some())
+    {
+        assumptions.push("consumer visibility starts at final-worker receipt and covers queueing, processing and logical acknowledgement; expiry invalidates that attempt's ACK and permits bounded redelivery of the same job; an expired running attempt keeps its worker until physical completion, even after the job ends".to_owned());
+        assumptions.push("visibility leases are half-open: acknowledgement at the expiry timestamp loses the lease; queued expired attempts leave the waiting line; workflow deadlines cancel the current attempt without rolling back older expired processing".to_owned());
     }
     if run
         .workloads
@@ -1668,7 +1689,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .any(|workload| workload.consumer_ack_delay_ms.is_some())
     {
         assumptions.push("consumer processing frees its worker before logical acknowledgement; accepted jobs remain active until acknowledgement, the configured acknowledgement timeout or the original workflow deadline; a broker admission outage defers acknowledgement until recovery".to_owned());
-        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability, consumer-pull or visibility leases; a workflow timeout does not undo completed consumer processing".to_owned());
+        assumptions.push("consumer acknowledgement delay models a logical broker record without physical ACK traffic, durability or consumer-pull; a workflow timeout does not undo completed consumer processing".to_owned());
     }
     if run
         .workloads

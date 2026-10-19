@@ -44,6 +44,13 @@
         "null"
       ]
     },
+    "delivery_expired": {
+      "description": "This delivered attempt has lost acknowledgement rights.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "end_to_end_latency_ms": {
       "description": "For a service completion or a journey end: how long this request has been in the system.",
       "type": [
@@ -218,6 +225,15 @@
       "format": "uint64",
       "minimum": 0
     },
+    "visibility_deadline_ms": {
+      "description": "Actual consumer receipt lease deadline, when this visit has one.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "visible_read_copies": {
       "description": "Available copies exposing the captured key version at this event, not a future count.",
       "type": [
@@ -288,6 +304,11 @@
       "description": "Reason an attempt or its post-processing acknowledgement failed.",
       "oneOf": [
         {
+          "description": "All bounded visibility deliveries expired without a valid acknowledgement.",
+          "type": "string",
+          "const": "consumer_visibility_timeout"
+        },
+        {
           "description": "Consumer processing finished but its logical acknowledgement budget expired.",
           "type": "string",
           "const": "consumer_ack_timeout"
@@ -322,6 +343,26 @@
     "TraceKind": {
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [
+        {
+          "description": "A consumer receipt started its visibility lease.",
+          "type": "string",
+          "const": "consumer_lease_start"
+        },
+        {
+          "description": "A delivered attempt lost visibility ownership.",
+          "type": "string",
+          "const": "consumer_lease_expired"
+        },
+        {
+          "description": "A delivered attempt failed admission but its retained job remains active.",
+          "type": "string",
+          "const": "consumer_delivery_rejected"
+        },
+        {
+          "description": "An expired attempt acknowledged after losing ownership.",
+          "type": "string",
+          "const": "consumer_ack_ignored"
+        },
         {
           "description": "Queue acceptance acknowledged the producer; the background lifecycle continues.",
           "type": "string",

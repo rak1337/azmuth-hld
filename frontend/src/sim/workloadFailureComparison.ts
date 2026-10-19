@@ -7,6 +7,7 @@ const causes = [
   ['deadline','Workflow deadline'],
   ['circuit_open','Circuit refusal'],
   ['consumer_ack_timeout','Consumer acknowledgement budget'],
+  ['consumer_visibility_timeout','Consumer visibility lease'],
 ] as const;
 type Cause = typeof causes[number][0];
 type Counts = Record<Cause,number>;

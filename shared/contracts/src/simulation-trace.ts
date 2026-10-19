@@ -14,7 +14,13 @@ export type CacheOutcome = "hit" | "bypass" | "miss";
  * via the `definition` "RejectionReason".
  */
 export type RejectionReason =
-  "consumer_ack_timeout" | "queue_full" | "queue_timeout" | "deadline" | "circuit_open" | "unavailable";
+  | "consumer_visibility_timeout"
+  | "consumer_ack_timeout"
+  | "queue_full"
+  | "queue_timeout"
+  | "deadline"
+  | "circuit_open"
+  | "unavailable";
 /**
  * What a trace event records.
  *
@@ -25,6 +31,10 @@ export type RejectionReason =
  * via the `definition` "TraceKind".
  */
 export type TraceKind =
+  | "consumer_lease_start"
+  | "consumer_lease_expired"
+  | "consumer_delivery_rejected"
+  | "consumer_ack_ignored"
   | "async_handoff"
   | "admission_wait"
   | "consumer_ack_wait"
@@ -73,6 +83,10 @@ export interface TraceEvent {
    */
   counts_as_station_rejection?: boolean | null;
   /**
+   * This delivered attempt has lost acknowledgement rights.
+   */
+  delivery_expired?: boolean | null;
+  /**
    * For a service completion or a journey end: how long this request has been in the system.
    */
   end_to_end_latency_ms?: number | null;
@@ -88,6 +102,10 @@ export interface TraceEvent {
    * What happened.
    */
   kind:
+    | "consumer_lease_start"
+    | "consumer_lease_expired"
+    | "consumer_delivery_rejected"
+    | "consumer_ack_ignored"
     | "async_handoff"
     | "admission_wait"
     | "consumer_ack_wait"
@@ -182,6 +200,10 @@ export interface TraceEvent {
    * Scheduled serialization start after waiting for shared wire capacity.
    */
   transmission_start_ms?: number | null;
+  /**
+   * Actual consumer receipt lease deadline, when this visit has one.
+   */
+  visibility_deadline_ms?: number | null;
   /**
    * Available copies exposing the captured key version at this event, not a future count.
    */

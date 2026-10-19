@@ -32,6 +32,7 @@ export function queueExplanation(report: SimulationReport, station: FrameStation
   } else if (report.model.run.workloads?.some(workload => workload.cache_rules?.some(rule => rule.node_id===station.id && rule.capacity_entries!=null))) facts.push('Logical cache-content evidence is unavailable in this report; contents and fills are not inferred from the retained replay.');
   const counts=metrics.rejection_counts;
   if (counts) {
+    if (counts.consumer_visibility_timeout) facts.push(`${counts.consumer_visibility_timeout} delivered visits left the waiting line when their visibility leases expired. This is separate from the retained job's terminal outcome.`);
     if (counts.queue_full) facts.push(`${counts.queue_full} ${counts.queue_full === 1 ? "attempt" : "attempts"} refused by queue capacity. A larger waiting line stores more backlog; it does not add workers or increase their processing capacity.`);
     if (counts.queue_timeout) facts.push(`${counts.queue_timeout} waiting attempts expired before a worker was reserved. A longer waiting deadline changes abandonment, not processing capacity.`);
     if (counts.unavailable) facts.push(`${counts.unavailable} attempts refused during declared outages. More workers do not remove the outage admission window.`);
