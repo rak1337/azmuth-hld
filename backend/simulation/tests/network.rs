@@ -6482,3 +6482,72 @@ fn write_back_acceptance_is_independent_of_real_origin_work() {
         );
     }
 }
+
+#[test]
+fn broker_retention_is_one_message_across_transit_and_overlapping_attempts() {
+    for service in [1, 10] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Service, Default::default()),
+                node("queue", NodeKind::Queue, Default::default()),
+                node("worker", NodeKind::Worker, Default::default()),
+            ],
+            vec![
+                edge("api", Relationship::PublishesTo, "queue"),
+                edge("worker", Relationship::ConsumesFrom, "queue"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 100;
+        inputs.jitter_ms = 0;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 0),
+            (NodeKind::Queue, 0),
+            (NodeKind::Worker, service),
+        ];
+        inputs.workloads=serde_json::from_value(serde_json::json!([{"id":"jobs","path":["api","queue","worker"],"async_handoff":"queue","consumer_ack_delay_ms":0,"consumer_visibility_ms":5,"consumer_redelivery":{"max_redeliveries":1,"backoff_ms":1},"link_delays":[{"from":"queue","to":"worker","latency_ms":10}],"arrival_interval_ms":100,"duration_ms":1}])).unwrap();
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let mut engine = NetworkEngine::new(model).unwrap();
+        let mut observed_transit = false;
+        let mut observed_late_work = false;
+        while engine.step().is_some() {
+            let snapshot = engine.report();
+            let broker = snapshot.workloads[0].async_handoff.as_ref().unwrap();
+            assert_eq!(broker.broker_retained, Some(broker.in_system));
+            assert!(broker.broker_retained.unwrap() <= 1);
+            if broker.accepted == 1
+                && snapshot
+                    .trace
+                    .iter()
+                    .all(|event| event.station_id != "worker")
+            {
+                assert_eq!(broker.broker_retained, Some(1));
+                observed_transit = true;
+            }
+            if snapshot.network.rejected == 1
+                && snapshot.workloads[0]
+                    .consumer_visibility
+                    .as_ref()
+                    .unwrap()
+                    .running_expired
+                    > 0
+            {
+                assert_eq!(broker.broker_retained, Some(0));
+                observed_late_work = true;
+            }
+            assert_eq!(engine.snapshot().restore().run(), report);
+        }
+        assert!(observed_transit);
+        assert_eq!(observed_late_work, service == 10);
+        assert_eq!(report.network.ingress_arrivals, 1);
+        assert_eq!(
+            report.workloads[0]
+                .async_handoff
+                .as_ref()
+                .unwrap()
+                .broker_retained,
+            Some(0)
+        );
+    }
+}

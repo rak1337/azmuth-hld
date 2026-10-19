@@ -117,6 +117,15 @@
           "format": "uint64",
           "minimum": 0
         },
+        "broker_retained": {
+          "description": "Actual accepted broker messages still retained, independent of active delivery attempts.\nAbsent for cache acceptance or older reports; this does not imply crash durability.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
         "completed": {
           "description": "Accepted work that completed its final background stage.",
           "type": "integer",

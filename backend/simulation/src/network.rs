@@ -667,6 +667,10 @@ pub struct WorkloadMetrics {
 /// Background work is a phase of the original lifecycle, not a duplicate ingress request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct AsyncHandoffMetrics {
+    /// Actual accepted broker messages still retained, independent of active delivery attempts.
+    /// Absent for cache acceptance or older reports; this does not imply crash durability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub broker_retained: Option<u64>,
     /// Acknowledgement stages are independent of processing and producer acceptance.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub consumer_ack: Option<ConsumerAckMetrics>,
@@ -839,6 +843,15 @@ impl NetworkSnapshot {
     }
 }
 
+/// One immutable accepted broker message, independent of its delivery attempts.
+#[derive(Debug, Clone)]
+struct RetainedMessage {
+    broker: usize,
+    workload: usize,
+    created_ms: u64,
+    broker_hop: u32,
+}
+
 #[derive(Debug, Clone)]
 struct PendingCacheFill {
     station: usize,
@@ -880,6 +893,7 @@ pub struct NetworkEngine {
     held_callers: BTreeMap<u64, Vec<(usize, usize, u64)>>,
     admission_holds: BTreeSet<u64>,
     blocked_admissions: BTreeMap<usize, VecDeque<u64>>,
+    retained_messages: BTreeMap<u64, RetainedMessage>,
     outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
     link_free_at: BTreeMap<(usize, usize), u64>,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
@@ -1082,6 +1096,7 @@ impl NetworkEngine {
             held_callers: BTreeMap::new(),
             admission_holds: BTreeSet::new(),
             blocked_admissions: BTreeMap::new(),
+            retained_messages: BTreeMap::new(),
             busy_servers: vec![0; station_count],
             bucket_arrivals: vec![vec![0; bucket_count]; station_count],
             bucket_completions: vec![vec![0; bucket_count]; station_count],
@@ -2087,6 +2102,7 @@ impl NetworkEngine {
         }
         self.cancel_write_ack(request);
         self.state[root as usize].terminal = true;
+        self.retained_messages.remove(&root);
         for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
             self.cache_contents
                 .get_mut(&cache)
@@ -2331,6 +2347,18 @@ impl NetworkEngine {
                 == Some(&self.model.stations[station].id)
         }) && !self.state[root as usize].async_accepted
         {
+            if self.model.stations[station].kind == "queue" {
+                let previous = self.retained_messages.insert(
+                    root,
+                    RetainedMessage {
+                        broker: station,
+                        workload: self.state[request as usize].workload.unwrap(),
+                        created_ms: self.state[request as usize].created_ms,
+                        broker_hop: self.state[request as usize].hops,
+                    },
+                );
+                debug_assert!(previous.is_none());
+            }
             self.state[root as usize].async_accepted = true;
             let workload = self.state[request as usize].workload.unwrap();
             self.workload_accounting[workload]
@@ -2451,15 +2479,11 @@ impl NetworkEngine {
             self.stop = Some(StopReason::Bounded);
             return true;
         }
-        let broker = self
-            .model
-            .index_of(
-                self.model.run.workloads[index]
-                    .async_handoff
-                    .as_ref()
-                    .unwrap(),
-            )
-            .unwrap();
+        let Some(message) = self.retained_messages.get(&root).cloned() else {
+            return false;
+        };
+        debug_assert_eq!(message.workload, index);
+        let broker = message.broker;
         if ack_timeout {
             self.state[request as usize].consumer_ack_pending = false;
             self.workload_accounting[index].consumer_ack.pending -= 1;
@@ -2468,8 +2492,8 @@ impl NetworkEngine {
         self.workload_accounting[index].consumer_ack.redeliveries += 1;
         self.state[root as usize].consumer_redeliveries += 1;
         let next = self.create_request(
-            self.state[request as usize].created_ms,
-            self.state[request as usize].hops - 1,
+            message.created_ms,
+            message.broker_hop,
             false,
             false,
             Some(request),
@@ -2723,6 +2747,7 @@ impl NetworkEngine {
             return;
         }
         self.state[root as usize].terminal = true;
+        self.retained_messages.remove(&root);
         for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
             self.cache_contents
                 .get_mut(&cache)
@@ -3465,7 +3490,17 @@ impl NetworkEngine {
                         .consumer_visibility_ms
                         .map(|_| totals.consumer_visibility.clone()),
                     async_handoff: self.model.run.workloads[index].async_handoff.as_ref().map(
-                        |_| AsyncHandoffMetrics {
+                        |station| AsyncHandoffMetrics {
+                            broker_retained: self
+                                .model
+                                .index_of(station)
+                                .filter(|&station| self.model.stations[station].kind == "queue")
+                                .map(|_| {
+                                    self.retained_messages
+                                        .values()
+                                        .filter(|message| message.workload == index)
+                                        .count() as u64
+                                }),
                             consumer_ack: self.model.run.workloads[index]
                                 .consumer_ack_delay_ms
                                 .map(|_| totals.consumer_ack.clone()),

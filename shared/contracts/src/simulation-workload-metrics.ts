@@ -130,6 +130,11 @@ export interface AsyncHandoffMetrics {
    */
   accepted: number;
   /**
+   * Actual accepted broker messages still retained, independent of active delivery attempts.
+   * Absent for cache acceptance or older reports; this does not imply crash durability.
+   */
+  broker_retained?: number | null;
+  /**
    * Accepted work that completed its final background stage.
    */
   completed: number;

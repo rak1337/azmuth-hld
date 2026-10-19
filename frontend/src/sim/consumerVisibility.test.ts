@@ -24,6 +24,8 @@ it('separates expired physical processing from retained job inventory and newer 
   expect(buildFrame(index,25).particles).toHaveLength(0);
   expect(buildFrame(index,25).inSystem).toBe(0);
   expect(asyncHandoffSummary(report.workloads![0]!)).toContain('Receipt visibility');
+  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('Broker retained messages at the observation boundary: 0');
+  expect(asyncHandoffSummary(report.workloads![0]!)).toContain('not crash durability');
 });
 
 it('does not invent detached service when its start was clipped from the retained trace', () => {
