@@ -1,3 +1,4 @@
+import { WriteBackTrial } from './WriteBackTrial';
 /**
  * What is happening inside one component.
  *
@@ -340,6 +341,7 @@ export function StationDrilldown() {
         {metrics?.admission_waiting != null ? <p>{metrics.admission_waiting} arrived transfers waiting outside the local queue at the observation boundary. These retain sender workers and are separate from the waiting-queue limit.</p> : null}
         {queueExplanation(report, selectedStation).map(fact => <p key={fact}>{fact}</p>)}
         <CacheCapacityTrial report={report} previous={previousReport} stationId={selectedStation.id} settings={settings} onSettings={setSettings} stale={state.stale} />
+        <WriteBackTrial report={report} previous={previousReport} stationId={selectedStation.id} settings={settings} onSettings={setSettings} stale={state.stale} />
       </details>
 
       {metrics === null ? (
