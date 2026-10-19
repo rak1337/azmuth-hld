@@ -183,6 +183,8 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly visibilityExpiredMs?:number;
+  readonly physicalServiceEndMs?:number | null;
   readonly processingReported?:boolean;
   readonly hopLimited?:boolean;
   readonly attemptFailed?:boolean;
@@ -368,6 +370,7 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly visibilityExpiredMs?:number;
   readonly asyncAcceptedMs?:number;
   readonly consumerAckStartMs?:number;
   readonly consumerAckEndMs?:number;
@@ -673,6 +676,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (event.kind === "rejection") put(event.request,{ rejectionReason:event.rejection_reason });
     if (event.kind === "arrival") put(event.request,{ requiredReadCopies:event.required_read_copies ?? undefined,visibleReadCopiesAtArrival:event.visible_read_copies ?? undefined });
     if (event.required_replica_version != null) put(event.request,{ requiredReplicaVersion:event.required_replica_version });
+    if (event.kind === 'consumer_lease_expired') put(event.request,{ visibilityExpiredMs:event.time_ms });
     if (event.kind === 'consumer_ack_wait') put(event.request,{ consumerAckStartMs:event.time_ms });
     if (event.kind === 'consumer_ack') put(event.request,{ consumerAckEndMs:event.time_ms });
     if (event.kind === 'admission_wait') put(event.request,{ admissionWaitStartMs:event.time_ms });
@@ -1071,6 +1075,8 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const serviceStartMs = events?.serviceStartMs ?? null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      visibilityExpiredMs:events?.visibilityExpiredMs,
+      physicalServiceEndMs:events?.serviceEndMs,
       processingReported:events?.serviceStartMs!=null || events?.serviceEndMs!=null,
       hopLimited:events?.hopLimited,
       consumerRedelivery:events?.consumerRedelivery,

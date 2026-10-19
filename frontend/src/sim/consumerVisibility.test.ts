@@ -33,3 +33,17 @@ it('does not invent detached service when its start was clipped from the retaine
   expect(frame.particles.some(particle => particle.expiredDelivery)).toBe(false);
   expect(frame.inventoryKnown).toBe(false);
 });
+
+it('paces logical progress at lease expiry while reporting overlapping physical processing', async () => {
+  const { journeyOf }=await import('./frame');
+  const { flowSteps }=await import('./flowReplayPlan');
+  const index=buildFrameIndex(native.result as unknown as SimulationReport);
+  const journey=journeyOf(index,0)!;
+  const steps=flowSteps(journey);
+  expect(journey.totalMs).toBe(23);
+  expect(steps.find(step => step.request===2 && step.kind==='process')).toMatchObject({ timeMs:15,measuredMs:6 });
+  expect(steps.find(step => step.kind==='lease_expired')).toMatchObject({ timeMs:21,expiredProcessing:1 });
+  expect(steps.find(step => step.kind==='redelivery')).toMatchObject({ timeMs:21,measuredMs:1,expiredProcessing:1 });
+  expect(steps.at(-1)).toMatchObject({ kind:'finish',timeMs:23,expiredProcessing:1 });
+  expect(steps.every(step => step.measuredMs===null || step.measuredMs>=0)).toBe(true);
+});
