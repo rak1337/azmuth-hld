@@ -6283,3 +6283,87 @@ fn a_valid_new_lease_can_ack_while_an_expired_attempt_finishes_later() {
     );
     assert_eq!(engine.snapshot().restore().run(), report);
 }
+
+#[test]
+fn visibility_ack_boundary_is_half_open_and_restorable() {
+    for (service_ms, ack_delay_ms) in [(4, 0), (5, 0), (6, 0), (4, 1), (4, 2)] {
+        let document = graph(
+            vec![
+                node("api", NodeKind::Service, Default::default()),
+                node("queue", NodeKind::Queue, Default::default()),
+                node("worker", NodeKind::Worker, Default::default()),
+            ],
+            vec![
+                edge("api", Relationship::PublishesTo, "queue"),
+                edge("worker", Relationship::ConsumesFrom, "queue"),
+            ],
+        );
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 40;
+        inputs.jitter_ms = 0;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 0),
+            (NodeKind::Queue, 0),
+            (NodeKind::Worker, service_ms),
+        ];
+        inputs.workloads = serde_json::from_value(serde_json::json!([{
+            "id":"jobs","path":["api","queue","worker"],"async_handoff":"queue",
+            "backpressure":["queue"],"consumer_ack_delay_ms":ack_delay_ms,"consumer_visibility_ms":5,
+            "consumer_redelivery":{"max_redeliveries":1,"backoff_ms":1},
+            "arrival_interval_ms":100,"duration_ms":1
+        }]))
+        .unwrap();
+        let model = from_graph(document, inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let success = service_ms + ack_delay_ms < 5;
+        assert_eq!(report.network.ingress_arrivals, 1);
+        assert_eq!(report.network.completed, u64::from(success));
+        assert_eq!(report.network.rejected, u64::from(!success));
+        assert_eq!(report.network.in_system, 0);
+        let lease = report.workloads[0].consumer_visibility.as_ref().unwrap();
+        assert_eq!(lease.active, 0);
+        assert_eq!(lease.running_expired, 0);
+        assert_eq!(lease.acknowledged, u64::from(success));
+        assert_eq!(lease.expired, if success { 0 } else { 2 });
+        assert_eq!(lease.ignored_acks, if success { 0 } else { 2 });
+        let worker = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "worker")
+            .unwrap();
+        assert_eq!(worker.completed, if success { 1 } else { 2 });
+        assert_eq!(worker.rejected, 0);
+        assert_eq!(worker.in_system, 0);
+        if service_ms == 5 {
+            let expiry = report
+                .trace
+                .iter()
+                .find(|event| event.kind == TraceKind::ConsumerLeaseExpired)
+                .unwrap();
+            let completed = report
+                .trace
+                .iter()
+                .find(|event| event.kind == TraceKind::ServiceEnd && event.station_id == "worker")
+                .unwrap();
+            assert_eq!(expiry.time_ms, completed.time_ms);
+            assert!(expiry.sequence < completed.sequence);
+        }
+        let mut stepped = NetworkEngine::new(model.clone()).unwrap();
+        while stepped.step().is_some() {
+            assert_eq!(stepped.snapshot().restore().run(), report);
+        }
+        let mut unsupported = model.clone();
+        unsupported.run.workloads[0].backpressure = vec!["worker".into()];
+        assert!(
+            NetworkEngine::new(unsupported)
+                .unwrap_err()
+                .contains("backpressure targets")
+        );
+        let mut clipped = model;
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.network, report.network);
+        assert_eq!(clipped.stations, report.stations);
+        assert_eq!(clipped.workloads, report.workloads);
+    }
+}
