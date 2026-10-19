@@ -952,7 +952,7 @@ pub struct NetworkEngine {
     retained_messages: BTreeMap<u64, RetainedMessage>,
     broker_restarts: BTreeMap<usize, BrokerRestartMetrics>,
     outage_windows: BTreeMap<usize, Vec<(u64, u64)>>,
-    link_free_at: BTreeMap<(usize, usize), u64>,
+    wire_clock: crate::wire::WireClock,
     link_specs: BTreeMap<(usize, usize), crate::LinkDelay>,
     arrivals: Vec<u64>,
     completions: Vec<u64>,
@@ -1129,7 +1129,7 @@ impl NetworkEngine {
             waiting,
             state: Vec::new(),
             outage_windows,
-            link_free_at: BTreeMap::new(),
+            wire_clock: crate::wire::WireClock::default(),
             link_specs,
             arrivals: vec![0; station_count],
             completions: vec![0; station_count],
@@ -3070,26 +3070,21 @@ impl NetworkEngine {
         let delay = physical.map_or(0, |link| {
             link.latency_ms.saturating_add(link.cross_region_ms)
         });
-        let transmission_ms = physical
-            .and_then(|link| link.bandwidth_bytes_per_sec)
-            .map_or(0, |bandwidth| {
-                ((u128::from(local.map_or(0, |link| link.payload_bytes)) * 1000)
-                    .div_ceil(u128::from(bandwidth))) as u64
-            });
-        let start = if physical.is_some_and(|link| link.bandwidth_bytes_per_sec.is_some()) {
-            self.now
-                .millis()
-                .max(*self.link_free_at.get(&(station, successor)).unwrap_or(&0))
-        } else {
-            self.now.millis()
-        };
-        let end = start.saturating_add(transmission_ms);
-        let due = end.saturating_add(delay);
-        if due > MAX_SCHEDULABLE_MS {
+        let Some(timing) = self.wire_clock.reserve(
+            station,
+            successor,
+            self.now.millis(),
+            local.map_or(0, |link| link.payload_bytes),
+            crate::wire::WireSpec {
+                propagation_ms: delay,
+                bandwidth_bytes_per_sec: physical.and_then(|link| link.bandwidth_bytes_per_sec),
+            },
+            MAX_SCHEDULABLE_MS,
+        ) else {
             self.stop = Some(StopReason::Bounded);
             return;
-        }
-        self.link_free_at.insert((station, successor), end);
+        };
+        let (start, end, due) = (timing.start_ms, timing.end_ms, timing.arrival_ms);
         self.state[request as usize].transmission = Some((start, end));
         self.state[request as usize].route_from = Some(station);
         self.state[request as usize].payload_bytes = local.map_or(0, |link| link.payload_bytes);

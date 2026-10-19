@@ -32,6 +32,7 @@ pub mod model;
 mod network;
 mod rng;
 mod scenario;
+mod wire;
 
 pub use capacity::{
     AnalysisInputs, Candidate, CapacityError, CapacityModel, CapacityReport, CapacityRunInputs,
