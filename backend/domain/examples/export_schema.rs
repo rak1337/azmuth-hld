@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 
 use azmuth_hld_domain::{
     MAX_DOCUMENT_BYTES, MAX_EDGES, MAX_ID_BYTES, MAX_LABEL_BYTES, MAX_NESTING_DEPTH, MAX_NODES,
-    MAX_REFERENCE_BYTES, NodeKind, REPORT_VERSION, Relationship, SCHEMA_VERSION, is_allowed,
+    MAX_REFERENCE_BYTES, MAX_SHARDS, NodeKind, REPORT_VERSION, Relationship, SCHEMA_VERSION,
+    is_allowed,
 };
 use serde_json::json;
 
@@ -96,5 +97,6 @@ fn contract_limits() -> serde_json::Value {
         "max_id_bytes": MAX_ID_BYTES,
         "max_label_bytes": MAX_LABEL_BYTES,
         "max_reference_bytes": MAX_REFERENCE_BYTES,
+        "max_shards": MAX_SHARDS,
     })
 }

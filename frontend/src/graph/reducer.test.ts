@@ -430,3 +430,23 @@ describe("system naming", () => {
     expect(editorReducer(named, { type: "system/rename", name: "  " })).toBe(named);
   });
 });
+
+it('edits shard count without dropping imported engine and role declarations, with undo', () => {
+  const graph = threeNodeGraph();
+  const initial = createEditorState({ ...graph, nodes: graph.nodes.map(node => node.id === 'db-users' ? { ...node, configuration: { engine: 'postgres', role: 'primary', shards: 2 } } : node) });
+  const changed = editorReducer(initial, { type: 'node/configure', id: 'db-users', configuration: { shards: '4' } });
+  expect(findNode(changed.document, 'db-users')?.configuration).toEqual({ engine: 'postgres', role: 'primary', shards: 4 });
+  const renamedEngine = editorReducer(changed, { type: 'node/configure', id: 'db-users', configuration: { engine: 'mysql' } });
+  expect(findNode(renamedEngine.document, 'db-users')?.configuration).toEqual({ engine: 'mysql', role: 'primary', shards: 4 });
+  expect(findNode(editorReducer(changed, { type: 'history/undo' }).document, 'db-users')?.configuration).toEqual({ engine: 'postgres', role: 'primary', shards: 2 });
+});
+
+it('accepts only domain-bounded database shard counts and keeps unrelated configuration', () => {
+  const initial = createEditorState(threeNodeGraph());
+  for (const shards of ['0', '1025', '1.5']) {
+    const changed = editorReducer(initial, { type: 'node/configure', id: 'db-users', configuration: { shards } });
+    expect(findNode(changed.document, 'db-users')?.configuration).toEqual({ engine: 'postgres' });
+  }
+  const changed = editorReducer(initial, { type: 'node/configure', id: 'db-users', configuration: { shards: '1024' } });
+  expect(findNode(changed.document, 'db-users')?.configuration).toEqual({ engine: 'postgres', shards: 1024 });
+});

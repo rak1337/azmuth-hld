@@ -261,14 +261,14 @@ function NodeForm({
         <p className="inspector__note">{`The contract declares no configuration keys for ${NODE_KIND_LABELS[node.kind].toLowerCase()}.`}</p>
       ) : null}
       {PERMITTED_CONFIG_KEYS[node.kind].map((key: ConfigKey) => {
-        const isNumeric = key === "replicas" || key === "concurrency";
+        const isNumeric = key === "replicas" || key === "concurrency" || key === "shards";
         if (isNumeric) {
-          const bounds = CONFIG_NUMERIC_BOUNDS[key as "replicas" | "concurrency"];
+          const bounds = CONFIG_NUMERIC_BOUNDS[key as "replicas" | "concurrency" | "shards"];
           const value = node.configuration[key];
           return (
             <TextField
               key={key}
-              label={key === "replicas" ? "Replicas" : "Concurrency"}
+              label={key === "replicas" ? "Replicas" : key === "shards" ? "Shards" : "Concurrency"}
               type="number"
               numeric
               min={bounds.min}

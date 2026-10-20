@@ -179,6 +179,10 @@ export function sanitizeConfiguration(kind: NodeKind, input: NodeConfigurationIn
       result.concurrency = value;
     }
   }
+  if (permitted.includes("shards")) {
+    const value = parseBoundedInteger(input.shards, CONFIG_NUMERIC_BOUNDS.shards);
+    if (value !== null) result.shards = value;
+  }
   if (permitted.includes("engine")) {
     const value = parseEnumValue(input.engine, CONFIG_ENUM_OPTIONS.engine);
     if (value !== null) {
@@ -469,7 +473,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (node === undefined) {
         return state;
       }
-      const configuration = sanitizeConfiguration(node.kind, action.configuration);
+      const configuration = { ...node.configuration };
+      const sanitized = sanitizeConfiguration(node.kind, action.configuration);
+      for (const key of CONFIG_KEYS) {
+        if (!Object.hasOwn(action.configuration, key)) continue;
+        delete configuration[key];
+        if (sanitized[key] != null) Object.assign(configuration, { [key]: sanitized[key] });
+      }
       if (configurationsEqual(node.configuration, configuration)) {
         return state;
       }

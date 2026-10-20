@@ -7,5 +7,6 @@
   "max_nesting_depth": 8,
   "max_nodes": 5000,
   "max_reference_bytes": 2048,
+  "max_shards": 1024,
   "schema_version": "0.3.0"
 }

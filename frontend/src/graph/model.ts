@@ -103,17 +103,18 @@ export const NODE_KIND_LABELS: Record<NodeKind, string> = {
   virtual_network: "Virtual network",
 };
 
-/** Every configuration key in contract v0. */
+/** Configuration keys currently editable in the inspector. */
 export const CONFIG_KEYS = [
   "replicas",
   "concurrency",
+  "shards",
   "engine",
   "eviction",
   "ordering",
   "algorithm",
 ] as const;
 
-/** A configuration key of the v0 contract. */
+/** An editable configuration key. */
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
 /** Configuration keys that carry a value from a closed set rather than a number. */
@@ -128,7 +129,7 @@ export const CONFIG_ENUM_OPTIONS = {
 export type EnumConfigKey = keyof typeof CONFIG_ENUM_OPTIONS;
 
 /** Configuration keys whose value is a bounded integer. */
-export type NumericConfigKey = "replicas" | "concurrency";
+export type NumericConfigKey = "replicas" | "concurrency" | "shards";
 
 /** Inclusive bounds for numeric configuration keys. */
 export const CONFIG_NUMERIC_BOUNDS: Record<NumericConfigKey, { readonly min: number; readonly max: number }> = {
@@ -136,24 +137,25 @@ export const CONFIG_NUMERIC_BOUNDS: Record<NumericConfigKey, { readonly min: num
   // JSON Schema but rejected by the Rust domain, so the editor does not offer it.
   replicas: { min: 1, max: 10_000 },
   concurrency: { min: 1, max: 1_000_000 },
+  shards: { min: 1, max: limits.max_shards },
 };
 
 /**
  * Configuration keys the contract permits for a node kind.
  *
- * Mirrors `NodeConfiguration::permitted_keys` in backend/domain/src/config.rs. The editor uses it to
- * decide what it may offer; it never replaces Rust validation.
+ * Editable subset of `NodeConfiguration::permitted_keys` in backend/domain/src/config.rs.
+ * Rust validation remains authoritative for imported declarations and editor proposals.
  */
 export const PERMITTED_CONFIG_KEYS: Record<NodeKind, readonly ConfigKey[]> = {
   service: ["replicas"],
   worker: ["concurrency"],
-  database: ["engine"],
+  database: ["engine", "shards"],
   cache: ["eviction"],
   queue: ["ordering"],
   load_balancer: ["algorithm"],
   external: [],
   // GRAPH-003 made this map total again. Only the 0.1.0 keys this editor already understands are
-  // listed for the new kinds; the 0.2.0 keys (`role`, `shards`, `record_type`, ...) are not in
+  // listed for the new kinds; other keys (`role`, `record_type`, ...) are not in
   // `ConfigKey`, so offering them is UI-004's work. Rust remains authoritative either way.
   dns: [],
   cdn: [],
@@ -553,6 +555,7 @@ export const BEHAVIOR_BOUNDS = {
   retries: { min: 0, max: 100 },
   backoff_ms: { min: 0, max: 60_000 },
   concurrency: { min: 1, max: 1_000_000 },
+  shards: { min: 1, max: limits.max_shards },
 } as const satisfies Record<string, { readonly min: number; readonly max: number }>;
 
 /** Values the inspector may propose for edge behaviour. `null` clears the key. */
