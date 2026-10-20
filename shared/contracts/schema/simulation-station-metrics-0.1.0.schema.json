@@ -294,6 +294,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "read_quorum_unavailable": {
+          "default": 0,
+          "description": "Logical reads whose successful-reply threshold became impossible.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "unavailable": {
           "format": "uint64",
           "minimum": 0,
@@ -488,6 +495,7 @@
         "deadline": 0,
         "queue_full": 0,
         "queue_timeout": 0,
+        "read_quorum_unavailable": 0,
         "unavailable": 0
       },
       "description": "Component-visit rejection causes, independent of retained trace and terminal journey totals."

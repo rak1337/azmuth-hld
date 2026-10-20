@@ -131,6 +131,10 @@ for (const factor of [0.5,1,2,4]) {
     { id:"mix-write",path:["api","primary"],arrival_interval_ms:Math.ceil(20/factor),duration_ms:1000 },
   ] } }]);
 }
+const physicalReadGraph={schema_version:"0.3.0",graph_id:"physical-read",revision:"rev-1",nodes:["api","primary","replica"].map(id => ({id,label:id,kind:id==="api"?"service":"database",configuration:{}})),edges:[{id:"read-primary",source:"api",target:"primary",relationship:"reads_from"},{id:"read-replica",source:"api",target:"replica",relationship:"reads_from"},{id:"replication",source:"primary",target:"replica",relationship:"replicates_to"}],provenance:{sources:[]}};
+for (const [required,outage,deadline] of [[1,false,null],[2,false,null],[1,true,null],[2,true,null],[2,false,2],[2,false,5],[2,false,7],[2,false,10]]) {
+  requests.push(["simulate",{graph:physicalReadGraph,run:{...fixture.result.model.run,id:"physical-read",duration_ms:30,jitter_ms:0,service_ms:[["service",1],["database",2]],workloads:[{id:"read",path:["api","primary"],operation:"read",arrival_interval_ms:100,duration_ms:1,deadline_ms:deadline,outages:outage?[{node_id:"primary",start_ms:0,end_ms:20}]:[],replication:[{primary:"primary",replica:"replica",lag_ms:0}],physical_read_quorum:{targets:["primary","replica"],required_replies:required,response_payload_bytes:0},link_delays:[{from:"api",to:"primary",latency_ms:3},{from:"api",to:"replica",latency_ms:5}]}]}}]);
+}
 for (const [operation, request] of requests) {
   const body = JSON.stringify(request);
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
@@ -172,6 +176,17 @@ for (const [operation, request] of requests) {
     assert.equal(cache.hits,1);
     assert.equal(browser.result.workloads[0].async_handoff.accepted,1);
     assert.ok(browser.result.trace.some(event => event.kind==='async_handoff' && event.station_id==='cache' && event.time_ms===1));
+  }
+
+  if (request.run?.id === "physical-read") {
+    assert.equal(browser.outcome,"completed");
+    assert.equal(browser.result.network.ingress_arrivals,1);
+    const counters=browser.result.workloads[0].physical_reads;
+    assert.equal(counters.started,1);
+    assert.equal(counters.queries_sent,2);
+    assert.equal(counters.queries_pending,0);
+    assert.equal(counters.pending,0);
+    assert.equal(counters.satisfied+counters.unavailable+counters.deadline,1);
   }
 
   if (request.run?.id === "visibility-overlap") {

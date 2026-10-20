@@ -132,6 +132,9 @@ pub struct RunInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Workload {
+    /// Parallel physical reads with replies on existing read connections; distinct from visibility barriers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub physical_read_quorum: Option<PhysicalReadQuorum>,
     /// Queue or write-back cache whose completed acceptance releases producer caller reservations.
     /// The complete work lifecycle remains one journey; acceptance and background outcomes are separate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -226,6 +229,18 @@ pub struct Workload {
     pub duration_ms: u64,
 }
 
+/// Physical parallel query policy for the final database dependency.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PhysicalReadQuorum {
+    /// Distinct databases in one declared copy group, each directly wired from the caller.
+    pub targets: Vec<String>,
+    /// Successful replies required to complete the logical read, between one and target count.
+    pub required_replies: u32,
+    /// Payload size of each successful or negative response; reverse channels use the read wire's timing.
+    pub response_payload_bytes: u64,
+}
+
 impl Workload {
     /// Possible workload hop pairs; the audit still requires every configured link to be wired.
     pub fn permitted_hops(&self) -> Vec<(String, String)> {
@@ -253,6 +268,17 @@ impl Workload {
                     hops.push((rule.node_id.clone(), destination));
                 }
             }
+        }
+        if let Some(policy) = &self.physical_read_quorum
+            && self.path.len() >= 2
+        {
+            let caller = &self.path[self.path.len() - 2];
+            hops.extend(
+                policy
+                    .targets
+                    .iter()
+                    .map(|target| (caller.clone(), target.clone())),
+            );
         }
         hops
     }
@@ -774,6 +800,60 @@ impl Network {
                 .or_else(|| primaries.contains(&station).then_some(station))
         };
         for workload in &self.run.workloads {
+            if let Some(policy) = &workload.physical_read_quorum {
+                if workload.operation != RequestOperation::Read
+                    || workload.read_quorum_copies.is_some()
+                    || workload.read_consistency != ReadConsistency::Eventual
+                    || workload.async_handoff.is_some()
+                    || workload.retry.is_some()
+                    || !workload.failover.is_empty()
+                    || !workload.circuit_breakers.is_empty()
+                    || !workload.backpressure.is_empty()
+                    || workload.path.len() < 2
+                    || policy.targets.is_empty()
+                    || policy.targets.len() > 8
+                    || policy.required_replies == 0
+                    || policy.required_replies as usize > policy.targets.len()
+                    || policy.response_payload_bytes > 1_073_741_824
+                {
+                    return Err("physical read quorum requires a read-only final database group, 1..8 distinct targets and a valid reply threshold; logical barriers, async handoff, retries, failover, circuits and admission backpressure cannot be combined yet".into());
+                }
+                let caller = self
+                    .index_of(&workload.path[workload.path.len() - 2])
+                    .ok_or("unknown query caller")?;
+                let final_node = self
+                    .index_of(workload.path.last().unwrap())
+                    .ok_or("unknown query target")?;
+                let primary = read_group(final_node).unwrap_or(final_node);
+                if !matches!(self.stations[caller].kind, "service" | "worker")
+                    || workload
+                        .path
+                        .iter()
+                        .filter(|node| **node == self.stations[caller].id)
+                        .count()
+                        != 1
+                    || !policy.targets.contains(workload.path.last().unwrap())
+                {
+                    return Err("physical read quorum needs one service/worker caller directly before its final target".into());
+                }
+                let mut unique = BTreeSet::new();
+                for target in &policy.targets {
+                    let station = self
+                        .index_of(target)
+                        .ok_or("unknown physical query target")?;
+                    if !unique.insert(target)
+                        || self.stations[station].kind != "database"
+                        || read_group(station).unwrap_or(station) != primary
+                        || !self.routes.iter().any(|route| {
+                            route.from == caller
+                                && route.to == station
+                                && route.relationship == "reads_from"
+                        })
+                    {
+                        return Err("physical query targets must be distinct copies of one group with actual caller reads_from wires".into());
+                    }
+                }
+            }
             if workload.read_quorum_copies.is_some()
                 || workload.read_consistency != ReadConsistency::Eventual
             {

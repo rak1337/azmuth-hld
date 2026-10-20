@@ -320,6 +320,10 @@ export interface RejectionCounts {
   deadline?: number;
   queue_full: number;
   queue_timeout: number;
+  /**
+   * Logical reads whose successful-reply threshold became impossible.
+   */
+  read_quorum_unavailable?: number;
   unavailable: number;
 }
 /**
@@ -351,5 +355,9 @@ export interface RejectionCounts1 {
   deadline?: number;
   queue_full: number;
   queue_timeout: number;
+  /**
+   * Logical reads whose successful-reply threshold became impossible.
+   */
+  read_quorum_unavailable?: number;
   unavailable: number;
 }

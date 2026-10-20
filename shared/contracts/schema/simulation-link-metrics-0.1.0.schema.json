@@ -53,6 +53,13 @@
       "format": "uint64",
       "minimum": 0
     },
+    "reply": {
+      "description": "Reverse response channel of a declared caller reads_from connection.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "to": {
       "description": "Destination node.",
       "type": "string"

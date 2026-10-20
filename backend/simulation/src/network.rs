@@ -31,6 +31,9 @@
 //! - **The buckets are a declared reduction** of the same events by the same width: exact counts and
 //!   exact busy time, with queue depth as a declared time-weighted reduction over bucket boundaries.
 
+mod quorum;
+pub use quorum::{PhysicalReadMetrics, QueryTrace};
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use schemars::JsonSchema;
@@ -53,6 +56,12 @@ pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// Coordinator identity for a physical query branch; not another ingress journey.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub query_coordinator: Option<u64>,
+    /// Actual query protocol event/packet evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub query: Option<QueryTrace>,
     /// Actual consumer receipt lease deadline, when this visit has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub visibility_deadline_ms: Option<u64>,
@@ -163,6 +172,18 @@ impl TraceEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
+    /// Physical parallel read started at its caller.
+    ReadQuorumStart,
+    /// Query packet scheduled on an actual caller read connection.
+    ReadQuerySend,
+    /// Branch rejected locally without directly terminating the logical journey.
+    ReadQueryRejected,
+    /// Successful or negative response scheduled back over its read connection.
+    ReadReplySend,
+    /// Response actually received by the caller.
+    ReadReplyReceived,
+    /// Successful-reply threshold reached or proven impossible.
+    ReadQuorumComplete,
     /// A consumer receipt started its visibility lease.
     ConsumerLeaseStart,
     /// A delivered attempt lost visibility ownership.
@@ -213,6 +234,12 @@ impl TraceKind {
     /// Stable wire name, used by every serialized form of the trace.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::ReadQuorumStart => "read_quorum_start",
+            Self::ReadQuerySend => "read_query_send",
+            Self::ReadQueryRejected => "read_query_rejected",
+            Self::ReadReplySend => "read_reply_send",
+            Self::ReadReplyReceived => "read_reply_received",
+            Self::ReadQuorumComplete => "read_quorum_complete",
             Self::ConsumerLeaseStart => "consumer_lease_start",
             Self::ConsumerLeaseExpired => "consumer_lease_expired",
             Self::ConsumerDeliveryRejected => "consumer_delivery_rejected",
@@ -248,6 +275,9 @@ struct RequestState {
     consumer_lease_deadline: Option<u64>,
     consumer_detached: bool,
     consumer_orphaned: bool,
+    query_coordinator: Option<u64>,
+    query_reply_sent: bool,
+    query_cancelled: bool,
     consumer_redeliveries: u8,
     write_ack: Option<(usize, u64, u32)>,
     circuit_caller: Option<usize>,
@@ -305,6 +335,8 @@ pub enum CacheOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RejectionReason {
+    /// Physical read could no longer obtain the required successful replies.
+    ReadQuorumUnavailable,
     /// Accepted broker message record was lost during a volatile restart.
     BrokerMessageLost,
     /// All bounded visibility deliveries expired without a valid acknowledgement.
@@ -327,6 +359,17 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ReadQueryArrival {
+        station: usize,
+        request: u64,
+        packet: usize,
+    },
+    ReadReplyArrival {
+        request: u64,
+        packet: usize,
+        success: bool,
+        version: Option<u64>,
+    },
     BrokerCrash {
         station: usize,
         durable: bool,
@@ -542,6 +585,9 @@ impl NetworkMetrics {
 /// Rejection causes accumulated independently of retained trace. Scope is the containing metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RejectionCounts {
+    /// Logical reads whose successful-reply threshold became impossible.
+    #[serde(default)]
+    pub read_quorum_unavailable: u64,
     /// Accepted jobs whose volatile broker record was lost.
     #[serde(default)]
     pub broker_message_lost: u64,
@@ -563,7 +609,8 @@ pub struct RejectionCounts {
 }
 impl RejectionCounts {
     fn is_empty(&self) -> bool {
-        self.broker_message_lost == 0
+        self.read_quorum_unavailable == 0
+            && self.broker_message_lost == 0
             && self.consumer_visibility_timeout == 0
             && self.consumer_ack_timeout == 0
             && self.queue_full == 0
@@ -574,6 +621,7 @@ impl RejectionCounts {
     }
     fn record(&mut self, reason: RejectionReason) {
         match reason {
+            RejectionReason::ReadQuorumUnavailable => self.read_quorum_unavailable += 1,
             RejectionReason::BrokerMessageLost => self.broker_message_lost += 1,
             RejectionReason::ConsumerVisibilityTimeout => self.consumer_visibility_timeout += 1,
             RejectionReason::ConsumerAckTimeout => self.consumer_ack_timeout += 1,
@@ -650,6 +698,9 @@ pub struct ShardMetrics {
 /// Journey totals for one named workload, independent of retained trace coverage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WorkloadMetrics {
+    /// Physical query protocol evidence, independent of logical visibility barriers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub physical_reads: Option<PhysicalReadMetrics>,
     /// Receipt-lease evidence when enabled.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub consumer_visibility: Option<ConsumerVisibilityMetrics>,
@@ -761,6 +812,7 @@ pub struct ConsumerAckMetrics {
 
 #[derive(Debug, Clone, Default)]
 struct WorkloadAccounting {
+    physical_reads: PhysicalReadMetrics,
     consumer_visibility: ConsumerVisibilityMetrics,
     consumer_ack: ConsumerAckMetrics,
     producer_ack_samples: Vec<u64>,
@@ -782,6 +834,9 @@ struct WorkloadAccounting {
 /// Full-state evidence for a declared physical wire at the observation boundary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct LinkMetrics {
+    /// Reverse response channel of a declared caller reads_from connection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply: Option<bool>,
     /// Source node.
     pub from: String,
     /// Destination node.
@@ -921,6 +976,10 @@ type WriteAckWaiters = BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
+    query_groups: BTreeMap<u64, quorum::ReadGroup>,
+    query_packets: Vec<quorum::QueryPacket>,
+    query_reply_wires: BTreeSet<(usize, usize)>,
+    query_trace: Option<QueryTrace>,
     // Group by copy threshold so resolving one committed key never scans unrelated requests.
     pending_write_acks: WriteAckWaiters,
     circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,
@@ -1074,6 +1133,36 @@ impl NetworkEngine {
                     .or_insert_with(|| link.clone());
             }
         }
+        let mut query_reply_wires = BTreeSet::new();
+        for workload in &model.run.workloads {
+            if let Some(policy) = &workload.physical_read_quorum {
+                let caller = model
+                    .index_of(&workload.path[workload.path.len() - 2])
+                    .unwrap();
+                for target in &policy.targets {
+                    let target = model.index_of(target).unwrap();
+                    let forward = link_specs
+                        .entry((caller, target))
+                        .or_insert_with(|| crate::LinkDelay {
+                            from: model.stations[caller].id.clone(),
+                            to: model.stations[target].id.clone(),
+                            latency_ms: 0,
+                            cross_region_ms: 0,
+                            payload_bytes: 0,
+                            bandwidth_bytes_per_sec: None,
+                        })
+                        .clone();
+                    link_specs
+                        .entry((target, caller))
+                        .or_insert_with(|| crate::LinkDelay {
+                            from: model.stations[target].id.clone(),
+                            to: model.stations[caller].id.clone(),
+                            ..forward
+                        });
+                    query_reply_wires.insert((target, caller));
+                }
+            }
+        }
         let mut outage_windows: BTreeMap<usize, Vec<(u64, u64)>> = BTreeMap::new();
         for workload in &model.run.workloads {
             for (node, start, end) in workload
@@ -1109,6 +1198,10 @@ impl NetworkEngine {
             })
             .collect();
         let mut engine = Self {
+            query_groups: BTreeMap::new(),
+            query_packets: Vec::new(),
+            query_reply_wires,
+            query_trace: None,
             circuits: BTreeMap::new(),
             replication,
             versions: BTreeMap::new(),
@@ -1259,6 +1352,9 @@ impl NetworkEngine {
             consumer_lease_deadline: None,
             consumer_detached: false,
             consumer_orphaned: false,
+            query_coordinator: None,
+            query_reply_sent: false,
+            query_cancelled: false,
             consumer_redeliveries: 0,
             write_ack: None,
             freshness_target: None,
@@ -1484,6 +1580,8 @@ impl NetworkEngine {
             *slot = (*slot).max(depth);
         }
         let event = TraceEvent {
+            query_coordinator: self.state[request as usize].query_coordinator,
+            query: self.query_trace.clone(),
             visibility_deadline_ms: self.state[request as usize].consumer_lease_deadline,
             delivery_orphaned: self.state[request as usize]
                 .consumer_orphaned
@@ -1531,6 +1629,7 @@ impl NetworkEngine {
                     | TraceKind::Retry
                     | TraceKind::ConsumerDeliveryRejected
                     | TraceKind::ConsumerLeaseExpired
+                    | TraceKind::ReadQueryRejected
             ) {
                 Some(self.state[request as usize].rejection_accounted)
             } else {
@@ -1620,6 +1719,7 @@ impl NetworkEngine {
                     | TraceKind::Retry
                     | TraceKind::ConsumerDeliveryRejected
                     | TraceKind::ConsumerLeaseExpired
+                    | TraceKind::ReadQueryRejected
             ) {
                 self.state
                     .get(request as usize)
@@ -1872,6 +1972,17 @@ impl NetworkEngine {
                     self.dispatch_read_quorums();
                 }
             }
+            Scheduled::ReadQueryArrival {
+                station,
+                request,
+                packet,
+            } => self.physical_query_arrival(station, request, packet),
+            Scheduled::ReadReplyArrival {
+                request,
+                packet,
+                success,
+                version,
+            } => self.physical_reply_arrival(request, packet, success, version),
             Scheduled::BrokerCrash { station, durable } => {
                 let interrupted: Vec<_> = self
                     .state
@@ -1947,6 +2058,7 @@ impl NetworkEngine {
         if self.state[root as usize].terminal {
             return;
         }
+        self.cancel_physical_read(root);
         if reason == RejectionReason::Deadline {
             for circuit in self.circuits.values_mut() {
                 if let Some(token) = circuit.probe
@@ -1986,10 +2098,12 @@ impl NetworkEngine {
     fn handle_arrival(&mut self, station: usize, request: u64) {
         self.state[request as usize].arrived = true;
         let root = self.state[request as usize].root;
-        if self.state[root as usize].terminal {
+        if self.state[root as usize].terminal && !self.query_detached(request) {
             return;
         }
-        self.state[root as usize].current_visit = request;
+        if self.state[request as usize].query_coordinator.is_none() {
+            self.state[root as usize].current_visit = request;
+        }
         self.state[request as usize].station = Some(station);
         if let Some(index) = self.state[request as usize].workload
             && self.state[root as usize].async_accepted
@@ -2154,6 +2268,10 @@ impl NetworkEngine {
         bucket: usize,
         reason: RejectionReason,
     ) {
+        if self.state[request as usize].query_coordinator.is_some() {
+            self.reject_physical_query(station, request, bucket, reason);
+            return;
+        }
         let root = self.state[request as usize].root;
         if self.state[root as usize].terminal {
             if self.state[request as usize].consumer_orphaned
@@ -2188,7 +2306,9 @@ impl NetworkEngine {
         let station_rejection = !self.state[request as usize].visit_completed
             && !matches!(
                 reason,
-                RejectionReason::ConsumerVisibilityTimeout | RejectionReason::BrokerMessageLost
+                RejectionReason::ConsumerVisibilityTimeout
+                    | RejectionReason::BrokerMessageLost
+                    | RejectionReason::ReadQuorumUnavailable
             );
         self.state[request as usize].rejection_accounted = station_rejection;
         self.state[request as usize].rejection_reason = Some(reason);
@@ -2344,6 +2464,7 @@ impl NetworkEngine {
     fn handle_service_start(&mut self, station: usize, request: u64, server: usize) {
         if self.state[self.state[request as usize].root as usize].terminal
             && !self.state[request as usize].consumer_orphaned
+            && !self.query_detached(request)
         {
             return;
         }
@@ -2380,7 +2501,8 @@ impl NetworkEngine {
     fn handle_service_end(&mut self, station: usize, request: u64, server: usize) {
         if (self.state[self.state[request as usize].root as usize].terminal
             && !self.state[request as usize].consumer_detached
-            && !self.state[request as usize].consumer_orphaned)
+            && !self.state[request as usize].consumer_orphaned
+            && !self.query_detached(request))
             || self.state[request as usize].visit_completed
             || self.server_owners[station][server] != Some(request)
         {
@@ -2911,6 +3033,16 @@ impl NetworkEngine {
     /// completion frees a server, so the next waiting request is dispatched — a terminal station's
     /// backlog must drain exactly like any other station's.
     fn complete_and_route(&mut self, station: usize, request: u64, end_to_end: u64) {
+        if self.state[request as usize].query_coordinator.is_some() {
+            self.physical_query_reply(station, request, true);
+            self.dispatch(station);
+            return;
+        }
+        if self.begin_physical_read(station, request) {
+            self.dispatch(station);
+            return;
+        }
+
         let hit_return = self.state.get(request as usize).and_then(|state| {
             if state.cache_outcome != Some(CacheOutcome::Hit) {
                 return None;
@@ -3721,6 +3853,10 @@ impl NetworkEngine {
                 .iter()
                 .enumerate()
                 .map(|(index, totals)| WorkloadMetrics {
+                    physical_reads: self.model.run.workloads[index]
+                        .physical_read_quorum
+                        .as_ref()
+                        .map(|_| totals.physical_reads.clone()),
                     consumer_visibility: self.model.run.workloads[index]
                         .consumer_visibility_ms
                         .map(|_| totals.consumer_visibility.clone()),
@@ -3786,6 +3922,7 @@ impl NetworkEngine {
                 (
                     (from, to),
                     LinkMetrics {
+                        reply: self.query_reply_wires.contains(&(from, to)).then_some(true),
                         from: self.model.stations[from].id.clone(),
                         to: self.model.stations[to].id.clone(),
                         bandwidth_bytes_per_sec: spec.bandwidth_bytes_per_sec,
@@ -3830,6 +3967,31 @@ impl NetworkEngine {
                 if covered < due {
                     link.propagating += 1;
                 } else if !delivered {
+                    link.arrival_pending += 1;
+                }
+            }
+        }
+        for packet in &self.query_packets {
+            let Some(link) = links.get_mut(&(packet.from, packet.to)) else {
+                continue;
+            };
+            link.departures += 1;
+            link.deliveries += u64::from(packet.delivered);
+            link.busy_ms += packet
+                .timing
+                .end_ms
+                .min(covered)
+                .saturating_sub(packet.timing.start_ms.min(covered));
+            if covered < packet.timing.start_ms {
+                link.waiting += 1;
+            } else if covered < packet.timing.end_ms {
+                link.transmitting += 1;
+            } else {
+                link.transmissions_completed += 1;
+                link.completed_payload_bytes += packet.bytes;
+                if covered < packet.timing.arrival_ms {
+                    link.propagating += 1;
+                } else if !packet.delivered {
                     link.arrival_pending += 1;
                 }
             }

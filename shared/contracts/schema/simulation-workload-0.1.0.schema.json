@@ -161,6 +161,17 @@
         "type": "string"
       }
     },
+    "physical_read_quorum": {
+      "description": "Parallel physical reads with replies on existing read connections; distinct from visibility barriers.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PhysicalReadQuorum"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "queue_timeout_ms": {
       "description": "Maximum waiting time at each component queue; service time is excluded.",
       "type": [
@@ -487,6 +498,37 @@
         "from",
         "to",
         "latency_ms"
+      ]
+    },
+    "PhysicalReadQuorum": {
+      "description": "Physical parallel query policy for the final database dependency.",
+      "type": "object",
+      "properties": {
+        "required_replies": {
+          "description": "Successful replies required to complete the logical read, between one and target count.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "response_payload_bytes": {
+          "description": "Payload size of each successful or negative response; reverse channels use the read wire's timing.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "targets": {
+          "description": "Distinct databases in one declared copy group, each directly wired from the caller.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "targets",
+        "required_replies",
+        "response_payload_bytes"
       ]
     },
     "ReadConsistency": {

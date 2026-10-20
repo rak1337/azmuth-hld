@@ -94,6 +94,26 @@
       "format": "uint64",
       "minimum": 0
     },
+    "query": {
+      "description": "Actual query protocol event/packet evidence.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QueryTrace"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "query_coordinator": {
+      "description": "Coordinator identity for a physical query branch; not another ingress journey.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "queue_depth": {
       "description": "Waiting requests at this station after the event.",
       "type": "integer",
@@ -307,9 +327,95 @@
         }
       ]
     },
+    "QueryTrace": {
+      "description": "Protocol evidence accompanying query/response trace events.",
+      "type": "object",
+      "properties": {
+        "arrival_due_ms": {
+          "description": "Scheduled packet arrival, distinct from a reported receipt.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "branch": {
+          "description": "Physical branch identity, absent for group-level events.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "peer": {
+          "description": "Other endpoint of a packet or reply, absent for group-level events.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "required_replies": {
+          "description": "Required successful replies.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "success": {
+          "description": "Whether this reply or group succeeded.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "successful_replies": {
+          "description": "Successful replies observed at this event.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "transmission_end_ms": {
+          "description": "Scheduled serialization end, absent without a packet.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "transmission_start_ms": {
+          "description": "Scheduled serialization start, absent without a packet.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "version": {
+          "description": "Actual sampled or selected logical register version; not a stored value.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "required_replies",
+        "successful_replies"
+      ]
+    },
     "RejectionReason": {
       "description": "Reason an attempt or its post-processing acknowledgement failed.",
       "oneOf": [
+        {
+          "description": "Physical read could no longer obtain the required successful replies.",
+          "type": "string",
+          "const": "read_quorum_unavailable"
+        },
         {
           "description": "Accepted broker message record was lost during a volatile restart.",
           "type": "string",
@@ -355,6 +461,36 @@
     "TraceKind": {
       "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
       "oneOf": [
+        {
+          "description": "Physical parallel read started at its caller.",
+          "type": "string",
+          "const": "read_quorum_start"
+        },
+        {
+          "description": "Query packet scheduled on an actual caller read connection.",
+          "type": "string",
+          "const": "read_query_send"
+        },
+        {
+          "description": "Branch rejected locally without directly terminating the logical journey.",
+          "type": "string",
+          "const": "read_query_rejected"
+        },
+        {
+          "description": "Successful or negative response scheduled back over its read connection.",
+          "type": "string",
+          "const": "read_reply_send"
+        },
+        {
+          "description": "Response actually received by the caller.",
+          "type": "string",
+          "const": "read_reply_received"
+        },
+        {
+          "description": "Successful-reply threshold reached or proven impossible.",
+          "type": "string",
+          "const": "read_quorum_complete"
+        },
         {
           "description": "A consumer receipt started its visibility lease.",
           "type": "string",

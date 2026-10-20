@@ -1403,6 +1403,7 @@ export function nextSaturation(index: FrameIndex, position: number): TimelineIte
 /** Counts of trace events by kind, for the diagnostics drawer and the evidence record. */
 export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, number>> {
   const counts: Record<TraceKind, number> = {
+    read_quorum_start:0,read_query_send:0,read_query_rejected:0,read_reply_send:0,read_reply_received:0,read_quorum_complete:0,
     consumer_lease_start:0,consumer_lease_expired:0,consumer_delivery_rejected:0,consumer_ack_ignored:0,
     write_ack_wait:0,
     consumer_redelivery:0,

@@ -606,6 +606,12 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::ConsumerAck
                 | TraceKind::ConsumerRedelivery
                 | TraceKind::ConsumerRedeliveryReady => {}
+                TraceKind::ReadQuorumStart
+                | TraceKind::ReadQuerySend
+                | TraceKind::ReadQueryRejected
+                | TraceKind::ReadReplySend
+                | TraceKind::ReadReplyReceived
+                | TraceKind::ReadQuorumComplete => panic!("undeclared physical read quorum"),
                 TraceKind::ConsumerLeaseStart
                 | TraceKind::ConsumerLeaseExpired
                 | TraceKind::ConsumerDeliveryRejected
@@ -1317,6 +1323,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            physical_read_quorum: None,
             broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
@@ -1349,6 +1356,7 @@ fn concurrent_workloads_share_workers_and_keep_their_declared_paths() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            physical_read_quorum: None,
             broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
@@ -1469,6 +1477,7 @@ fn invalid_workload_paths_and_timing_are_refused_before_scheduling() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            physical_read_quorum: None,
             broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
@@ -1515,6 +1524,7 @@ fn a_burst_changes_offered_traffic_and_builds_a_real_shared_queue() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -1614,6 +1624,7 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            physical_read_quorum: None,
             broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
@@ -1671,6 +1682,7 @@ fn cdn_hits_finish_locally_and_misses_reach_the_wired_origin() {
             async_handoff: None,
             consumer_ack_delay_ms: None,
             consumer_ack_timeout_ms: None,
+            physical_read_quorum: None,
             broker_restarts: Vec::new(),
             consumer_visibility_ms: None,
             consumer_redelivery: None,
@@ -1779,6 +1791,7 @@ fn link_delay_changes_journey_latency_without_occupying_workers() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -1861,6 +1874,7 @@ fn concurrent_workloads_share_wire_bandwidth_and_add_regional_propagation() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -1977,6 +1991,7 @@ fn outages_reject_arrivals_pause_queues_and_resume_without_new_traffic() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2085,6 +2100,7 @@ fn a_link_beyond_the_scheduler_range_stops_instead_of_arriving_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2158,6 +2174,7 @@ fn service_beyond_scheduler_range_never_completes_early() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2219,6 +2236,7 @@ fn queue_timeouts_reject_only_requests_still_waiting() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2320,6 +2338,7 @@ fn application_cache_hits_return_on_declared_wire_and_misses_visit_origin() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2474,6 +2493,7 @@ fn hot_partition_cannot_borrow_idle_shard_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2658,6 +2678,7 @@ fn replica_reads_observe_commits_after_the_declared_visibility_lag() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2820,6 +2841,7 @@ fn journey_deadline_cancels_service_without_ending_a_reused_worker() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2905,6 +2927,7 @@ fn transit_deadline_never_admits_a_late_packet_as_a_new_station_visit() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -2993,6 +3016,7 @@ fn read_retries_share_a_journey_budget_and_original_deadline() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -3155,6 +3179,7 @@ fn failover_uses_real_backup_wires_and_shares_backup_capacity() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -3269,6 +3294,7 @@ fn caller_circuit_skips_calls_then_admits_a_single_recovery_probe() {
         async_handoff: None,
         consumer_ack_delay_ms: None,
         consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
         broker_restarts: Vec::new(),
         consumer_visibility_ms: None,
         consumer_redelivery: None,
@@ -3716,6 +3742,14 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::ConsumerAck
                                     | TraceKind::ConsumerRedelivery
                                     | TraceKind::ConsumerRedeliveryReady => {}
+                                    TraceKind::ReadQuorumStart
+                                    | TraceKind::ReadQuerySend
+                                    | TraceKind::ReadQueryRejected
+                                    | TraceKind::ReadReplySend
+                                    | TraceKind::ReadReplyReceived
+                                    | TraceKind::ReadQuorumComplete => {
+                                        panic!("undeclared physical read quorum")
+                                    }
                                     TraceKind::ConsumerLeaseStart
                                     | TraceKind::ConsumerLeaseExpired
                                     | TraceKind::ConsumerDeliveryRejected
@@ -6957,4 +6991,228 @@ fn volatile_broker_loss_cancels_copy_wait_without_undoing_the_origin_commit() {
             .completed,
         1
     );
+}
+
+#[test]
+fn physical_read_quorum_waits_for_replies_and_preserves_late_work() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::ReadsFrom, "primary"),
+            edge("api", Relationship::ReadsFrom, "replica"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+        ],
+    );
+    for (required, outage, deadline) in [
+        (1, false, None),
+        (2, false, None),
+        (1, true, None),
+        (2, true, None),
+        (2, false, Some(2)),
+        (2, false, Some(5)),
+        (2, false, Some(7)),
+        (2, false, Some(10)),
+    ] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 30;
+        inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 2)];
+        inputs.workloads = serde_json::from_value(serde_json::json!([{
+            "id":"read", "path":["api","primary"], "operation":"read",
+            "arrival_interval_ms":100, "duration_ms":1, "deadline_ms":deadline,
+            "outages": if outage {serde_json::json!([{"node_id":"primary","start_ms":0,"end_ms":20}])} else {serde_json::json!([])},
+            "replication":[{"primary":"primary","replica":"replica","lag_ms":0}],
+            "physical_read_quorum":{"targets":["primary","replica"],"required_replies":required,"response_payload_bytes":0},
+            "link_delays":[{"from":"api","to":"primary","latency_ms":3},{"from":"api","to":"replica","latency_ms":5}]
+        }])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        if required == 1 && !outage && deadline.is_none() {
+            for (targets, replies) in [
+                (vec!["primary", "primary"], 1),
+                (vec!["primary", "api"], 1),
+                (vec!["replica"], 1),
+                (vec!["primary", "replica"], 0),
+                (vec!["primary", "replica"], 3),
+            ] {
+                let mut invalid = model.clone();
+                let policy = invalid.run.workloads[0]
+                    .physical_read_quorum
+                    .as_mut()
+                    .unwrap();
+                policy.targets = targets.into_iter().map(str::to_owned).collect();
+                policy.required_replies = replies;
+                assert!(NetworkEngine::new(invalid).is_err());
+            }
+        }
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        while stepping.step().is_some() {
+            assert_eq!(stepping.snapshot().restore().run(), report);
+        }
+        let mut clipped_model = model;
+        clipped_model.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped_model).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+        assert_eq!(clipped.links, report.links);
+        let counts = report.workloads[0].physical_reads.as_ref().unwrap();
+        assert_eq!(counts.started, 1);
+        assert_eq!(counts.queries_sent, 2);
+        assert_eq!(counts.queries_pending, 0);
+        if let Some(deadline) = deadline {
+            assert_eq!(counts.deadline, 1);
+            assert_eq!(counts.satisfied, 0);
+            assert_eq!(
+                counts.queries_cancelled,
+                if deadline <= 5 {
+                    2
+                } else if deadline == 7 {
+                    1
+                } else {
+                    0
+                }
+            );
+        } else {
+            let complete = report
+                .trace
+                .iter()
+                .find(|event| event.kind == TraceKind::ReadQuorumComplete)
+                .unwrap();
+            assert_eq!(
+                complete.time_ms,
+                if outage && required == 2 {
+                    7
+                } else if required == 1 && !outage {
+                    9
+                } else {
+                    13
+                }
+            );
+            assert_eq!(counts.satisfied, u64::from(!outage || required == 1));
+            assert_eq!(counts.unavailable, u64::from(outage && required == 2));
+            assert_eq!(counts.replies_received, 2);
+            assert_eq!(counts.negative_replies, u64::from(outage));
+            assert_eq!(
+                counts.late_replies,
+                u64::from((!outage && required == 1) || (outage && required == 2))
+            );
+        }
+    }
+}
+
+#[test]
+fn physical_read_packets_pay_serialization_and_propagation_in_each_direction() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![edge("api", Relationship::ReadsFrom, "db")],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 50;
+    inputs.service_ms = vec![(NodeKind::Service, 1), (NodeKind::Database, 2)];
+    inputs.workloads = serde_json::from_value(serde_json::json!([{
+        "id":"read", "path":["api","db"], "operation":"read", "arrival_interval_ms":100,"duration_ms":1,
+        "physical_read_quorum":{"targets":["db"],"required_replies":1,"response_payload_bytes":10},
+        "link_delays":[{"from":"api","to":"db","latency_ms":3,"payload_bytes":5,"bandwidth_bytes_per_sec":1000}]
+    }])).unwrap();
+    let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
+        .unwrap()
+        .run();
+    // Caller ends at 1; query serializes 1..6 and arrives 9; database ends 11;
+    // reply serializes 11..21 and arrives 24. Neither propagation occupies the wire.
+    let end = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::ReadQuorumComplete)
+        .unwrap();
+    assert_eq!(end.time_ms, 24);
+    let query = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::ReadQuerySend)
+        .unwrap()
+        .query
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        (
+            query.transmission_start_ms,
+            query.transmission_end_ms,
+            query.arrival_due_ms
+        ),
+        (Some(1), Some(6), Some(9))
+    );
+    let reply = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::ReadReplySend)
+        .unwrap()
+        .query
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        (
+            reply.transmission_start_ms,
+            reply.transmission_end_ms,
+            reply.arrival_due_ms
+        ),
+        (Some(11), Some(21), Some(24))
+    );
+    assert_eq!(report.network.ingress_arrivals, 1);
+    assert_eq!(report.network.completed, 1);
+}
+
+#[test]
+fn physical_quorum_can_return_stale_replica_without_claiming_strong_consistency() {
+    let document = graph(
+        vec![
+            node("writer", NodeKind::Worker, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("writer", Relationship::WritesTo, "primary"),
+            edge("api", Relationship::ReadsFrom, "primary"),
+            edge("api", Relationship::ReadsFrom, "replica"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 60;
+    inputs.service_ms = vec![
+        (NodeKind::Service, 3),
+        (NodeKind::Worker, 0),
+        (NodeKind::Database, 2),
+    ];
+    inputs.workloads=serde_json::from_value(serde_json::json!([
+        {"id":"write","path":["writer","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"replica","lag_ms":20}]},
+        {"id":"read","path":["api","primary"],"operation":"read","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"physical_read_quorum":{"targets":["primary","replica"],"required_replies":1,"response_payload_bytes":0},"link_delays":[{"from":"api","to":"primary","latency_ms":10},{"from":"api","to":"replica","latency_ms":3}]}
+    ])).unwrap();
+    let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
+        .unwrap()
+        .run();
+    let start = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::ReadQuorumStart)
+        .unwrap();
+    assert_eq!(start.time_ms, 3);
+    assert_eq!(start.query.as_ref().unwrap().version, Some(1));
+    let end = report
+        .trace
+        .iter()
+        .find(|event| event.kind == TraceKind::ReadQuorumComplete)
+        .unwrap();
+    assert_eq!(end.time_ms, 11);
+    assert_eq!(end.query.as_ref().unwrap().version, Some(0));
+    let counts = report.workloads[1].physical_reads.as_ref().unwrap();
+    assert_eq!(counts.stale_at_start, 1);
+    assert_eq!(counts.satisfied, 1);
+    assert_eq!(counts.late_replies, 1);
 }

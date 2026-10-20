@@ -97,6 +97,10 @@ export interface WorkloadMetrics {
    */
   ingress_arrivals: number;
   /**
+   * Physical query protocol evidence, independent of logical visibility barriers.
+   */
+  physical_reads?: PhysicalReadMetrics | null;
+  /**
    * Journeys rejected by queue limits, deadlines or unavailability.
    */
   rejected: number;
@@ -302,6 +306,62 @@ export interface ConsumerVisibilityMetrics {
   running_expired: number;
 }
 /**
+ * Observed physical query protocol counters, independent of retained trace coverage.
+ *
+ * This interface was referenced by `WorkloadMetrics`'s JSON-Schema
+ * via the `definition` "PhysicalReadMetrics".
+ */
+export interface PhysicalReadMetrics {
+  /**
+   * Groups cancelled by their original workflow deadline.
+   */
+  deadline: number;
+  /**
+   * Replies received after the logical journey ended.
+   */
+  late_replies: number;
+  /**
+   * Received rejection replies.
+   */
+  negative_replies: number;
+  /**
+   * Logical groups still awaiting a result.
+   */
+  pending: number;
+  /**
+   * Queries cancelled by workflow expiration before a reply was sent.
+   */
+  queries_cancelled: number;
+  /**
+   * Queries still awaiting replies, excluding explicit deadline cancellations.
+   */
+  queries_pending: number;
+  /**
+   * Query packets actually sent, not new ingress journeys.
+   */
+  queries_sent: number;
+  /**
+   * Reply packets actually received, including late and negative replies.
+   */
+  replies_received: number;
+  /**
+   * Groups satisfied by actual successful replies.
+   */
+  satisfied: number;
+  /**
+   * Successful results older than their primary version captured at fan-out start.
+   */
+  stale_at_start: number;
+  /**
+   * Logical fan-out groups actually started.
+   */
+  started: number;
+  /**
+   * Groups whose reply threshold became impossible.
+   */
+  unavailable: number;
+}
+/**
  * Terminal failures by reported cause; omitted when all counts are zero.
  */
 export interface RejectionCounts {
@@ -327,6 +387,10 @@ export interface RejectionCounts {
   deadline?: number;
   queue_full: number;
   queue_timeout: number;
+  /**
+   * Logical reads whose successful-reply threshold became impossible.
+   */
+  read_quorum_unavailable?: number;
   unavailable: number;
 }
 /**
@@ -358,5 +422,9 @@ export interface RejectionCounts1 {
   deadline?: number;
   queue_full: number;
   queue_timeout: number;
+  /**
+   * Logical reads whose successful-reply threshold became impossible.
+   */
+  read_quorum_unavailable?: number;
   unavailable: number;
 }

@@ -114,6 +114,10 @@ export interface Workload {
    */
   path: string[];
   /**
+   * Parallel physical reads with replies on existing read connections; distinct from visibility barriers.
+   */
+  physical_read_quorum?: PhysicalReadQuorum | null;
+  /**
    * Maximum waiting time at each component queue; service time is excluded.
    */
   queue_timeout_ms?: number | null;
@@ -312,6 +316,26 @@ export interface DependencyOutage {
    * Inclusive outage start.
    */
   start_ms: number;
+}
+/**
+ * Physical parallel query policy for the final database dependency.
+ *
+ * This interface was referenced by `Workload`'s JSON-Schema
+ * via the `definition` "PhysicalReadQuorum".
+ */
+export interface PhysicalReadQuorum {
+  /**
+   * Successful replies required to complete the logical read, between one and target count.
+   */
+  required_replies: number;
+  /**
+   * Payload size of each successful or negative response; reverse channels use the read wire's timing.
+   */
+  response_payload_bytes: number;
+  /**
+   * Distinct databases in one declared copy group, each directly wired from the caller.
+   */
+  targets: string[];
 }
 /**
  * Logical asynchronous replication of keyed registers between databases.

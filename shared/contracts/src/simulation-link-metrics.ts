@@ -37,6 +37,10 @@ export interface LinkMetrics {
    */
   propagating: number;
   /**
+   * Reverse response channel of a declared caller reads_from connection.
+   */
+  reply?: boolean | null;
+  /**
    * Destination node.
    */
   to: string;

@@ -59,6 +59,17 @@
       "format": "uint64",
       "minimum": 0
     },
+    "physical_reads": {
+      "description": "Physical query protocol evidence, independent of logical visibility barriers.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PhysicalReadMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "rejected": {
       "description": "Journeys rejected by queue limits, deadlines or unavailability.",
       "type": "integer",
@@ -430,6 +441,98 @@
         }
       ]
     },
+    "PhysicalReadMetrics": {
+      "description": "Observed physical query protocol counters, independent of retained trace coverage.",
+      "type": "object",
+      "properties": {
+        "deadline": {
+          "description": "Groups cancelled by their original workflow deadline.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "late_replies": {
+          "description": "Replies received after the logical journey ended.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "negative_replies": {
+          "description": "Received rejection replies.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pending": {
+          "description": "Logical groups still awaiting a result.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "queries_cancelled": {
+          "description": "Queries cancelled by workflow expiration before a reply was sent.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "queries_pending": {
+          "description": "Queries still awaiting replies, excluding explicit deadline cancellations.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "queries_sent": {
+          "description": "Query packets actually sent, not new ingress journeys.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "replies_received": {
+          "description": "Reply packets actually received, including late and negative replies.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "satisfied": {
+          "description": "Groups satisfied by actual successful replies.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "stale_at_start": {
+          "description": "Successful results older than their primary version captured at fan-out start.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "started": {
+          "description": "Logical fan-out groups actually started.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "unavailable": {
+          "description": "Groups whose reply threshold became impossible.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "started",
+        "satisfied",
+        "unavailable",
+        "deadline",
+        "pending",
+        "queries_sent",
+        "queries_pending",
+        "queries_cancelled",
+        "replies_received",
+        "negative_replies",
+        "late_replies",
+        "stale_at_start"
+      ]
+    },
     "RejectionCounts": {
       "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
       "type": "object",
@@ -477,6 +580,13 @@
         "queue_timeout": {
           "type": "integer",
           "format": "uint64",
+          "minimum": 0
+        },
+        "read_quorum_unavailable": {
+          "description": "Logical reads whose successful-reply threshold became impossible.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
           "minimum": 0
         },
         "unavailable": {

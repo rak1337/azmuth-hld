@@ -14,6 +14,7 @@ export type CacheOutcome = "hit" | "bypass" | "miss";
  * via the `definition` "RejectionReason".
  */
 export type RejectionReason =
+  | "read_quorum_unavailable"
   | "broker_message_lost"
   | "consumer_visibility_timeout"
   | "consumer_ack_timeout"
@@ -32,6 +33,12 @@ export type RejectionReason =
  * via the `definition` "TraceKind".
  */
 export type TraceKind =
+  | "read_quorum_start"
+  | "read_query_send"
+  | "read_query_rejected"
+  | "read_reply_send"
+  | "read_reply_received"
+  | "read_quorum_complete"
   | "consumer_lease_start"
   | "consumer_lease_expired"
   | "consumer_delivery_rejected"
@@ -107,6 +114,12 @@ export interface TraceEvent {
    * What happened.
    */
   kind:
+    | "read_quorum_start"
+    | "read_query_send"
+    | "read_query_rejected"
+    | "read_reply_send"
+    | "read_reply_received"
+    | "read_quorum_complete"
     | "consumer_lease_start"
     | "consumer_lease_expired"
     | "consumer_delivery_rejected"
@@ -133,6 +146,14 @@ export interface TraceEvent {
    * Previous station visit that created this routed visit; null for ingress.
    */
   parent_request?: number | null;
+  /**
+   * Actual query protocol event/packet evidence.
+   */
+  query?: QueryTrace | null;
+  /**
+   * Coordinator identity for a physical query branch; not another ingress journey.
+   */
+  query_coordinator?: number | null;
   /**
    * Waiting requests at this station after the event.
    */
@@ -225,4 +246,48 @@ export interface TraceEvent {
    * Primary commit sequence whose visibility this write is awaiting.
    */
   write_version?: number | null;
+}
+/**
+ * Protocol evidence accompanying query/response trace events.
+ *
+ * This interface was referenced by `TraceEvent`'s JSON-Schema
+ * via the `definition` "QueryTrace".
+ */
+export interface QueryTrace {
+  /**
+   * Scheduled packet arrival, distinct from a reported receipt.
+   */
+  arrival_due_ms?: number | null;
+  /**
+   * Physical branch identity, absent for group-level events.
+   */
+  branch?: number | null;
+  /**
+   * Other endpoint of a packet or reply, absent for group-level events.
+   */
+  peer?: string | null;
+  /**
+   * Required successful replies.
+   */
+  required_replies: number;
+  /**
+   * Whether this reply or group succeeded.
+   */
+  success?: boolean | null;
+  /**
+   * Successful replies observed at this event.
+   */
+  successful_replies: number;
+  /**
+   * Scheduled serialization end, absent without a packet.
+   */
+  transmission_end_ms?: number | null;
+  /**
+   * Scheduled serialization start, absent without a packet.
+   */
+  transmission_start_ms?: number | null;
+  /**
+   * Actual sampled or selected logical register version; not a stored value.
+   */
+  version?: number | null;
 }
