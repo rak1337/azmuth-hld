@@ -135,6 +135,10 @@ const physicalReadGraph={schema_version:"0.3.0",graph_id:"physical-read",revisio
 for (const [required,outage,deadline] of [[1,false,null],[2,false,null],[1,true,null],[2,true,null],[2,false,2],[2,false,5],[2,false,7],[2,false,10]]) {
   requests.push(["simulate",{graph:physicalReadGraph,run:{...fixture.result.model.run,id:"physical-read",duration_ms:30,jitter_ms:0,service_ms:[["service",1],["database",2]],workloads:[{id:"read",path:["api","primary"],operation:"read",arrival_interval_ms:100,duration_ms:1,deadline_ms:deadline,outages:outage?[{node_id:"primary",start_ms:0,end_ms:20}]:[],replication:[{primary:"primary",replica:"replica",lag_ms:0}],physical_read_quorum:{targets:["primary","replica"],required_replies:required,response_payload_bytes:0},link_delays:[{from:"api",to:"primary",latency_ms:3},{from:"api",to:"replica",latency_ms:5}]}]}}]);
 }
+const mixedReadPolicies=JSON.parse(JSON.stringify(requests.find(([,request]) => request.run?.id==='physical-read' && request.run.workloads[0].physical_read_quorum.required_replies===1 && !request.run.workloads[0].deadline_ms && !request.run.workloads[0].outages.length)[1]));
+mixedReadPolicies.run.id='mixed-read-policies';
+mixedReadPolicies.run.workloads.push({id:'logical-barrier',path:['api','primary'],operation:'read',read_quorum_copies:1,arrival_interval_ms:100,duration_ms:1});
+requests.push(['simulate',mixedReadPolicies]);
 const sharedQuorumGraph={...physicalReadGraph,graph_id:"quorum-shared-workers",nodes:[...physicalReadGraph.nodes,{id:"blocker",label:"blocker",kind:"worker",configuration:{}}],edges:[...physicalReadGraph.edges,{id:"blocker-read",source:"blocker",target:"replica",relationship:"reads_from"}]};
 for (const name of ["quorum-overlap","quorum-overlap-deadline","quorum-two-replies"]) {
   requests.push(["simulate",{graph:sharedQuorumGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run}]);
@@ -203,9 +207,18 @@ for (const [operation, request] of requests) {
     assert.equal(reply.deliveries,doubled?1:0);
     assert.equal(browser.result.network.completed,doubled?1:0);
   }
+  if (request.run?.id === 'mixed-read-policies') {
+    assert.equal(browser.outcome,'completed');
+    assert.equal(browser.result.network.completed,2);
+    assert.equal(browser.result.workloads[0].physical_reads.satisfied,1);
+    assert.equal(browser.result.workloads[1].physical_reads,undefined);
+    assert.ok(browser.result.model.assumptions.some(assumption => assumption.includes('physical read queries are a separate workload policy')));
+  }
   if (request.run?.id === "physical-read") {
     assert.equal(browser.outcome,"completed");
     assert.equal(browser.result.network.ingress_arrivals,1);
+    assert.ok(browser.result.model.assumptions.some(assumption => assumption.includes('only received successful replies')));
+    assert.ok(!browser.not_modelled.some(limit => limit.includes('quorum protocols') || limit.includes('round-trip time between stations is not modelled')));
     const counters=browser.result.workloads[0].physical_reads;
     assert.equal(counters.started,1);
     assert.equal(counters.queries_sent,2);

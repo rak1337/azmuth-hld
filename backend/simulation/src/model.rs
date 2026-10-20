@@ -79,8 +79,8 @@ pub const NOT_MODELLED: &[&str] = &[
     "declared edge timeout_ms is carried into the model but not executed",
     "declared edge retries and backoff_ms are carried into the model but not executed",
     "cache values, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents and fixed TTL are supported",
-    "database internals, quorum protocols and physical replication throughput are not modelled; declared keyed-register visibility lag is supported",
-    "network round-trip time between stations is not modelled",
+    "database internals, consensus, replica repair and physical replication throughput are not modelled; declared keyed-register visibility and explicit physical read queries are supported",
+    "automatic request/response round trips are not inferred; timing is declared per directed wire, including explicit returns and physical read replies",
     "autoscaling is not modelled",
     "payload size has no effect on service time",
     "no cost model exists",
@@ -1835,6 +1835,16 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     if run
         .workloads
         .iter()
+        .any(|workload| workload.physical_read_quorum.is_some())
+    {
+        assumptions.push("physical read quorum fans out over actual caller reads_from wires to one to eight declared database copies; branch visits consume ordinary database queues and workers, and only received successful replies count toward the requested threshold".to_owned());
+        assumptions.push("physical query replies use the reverse channel of the read connection, inheriting forward propagation and bandwidth unless an explicit reverse declaration exists; directions serialize independently, and positive and negative replies use the declared response payload size".to_owned());
+        assumptions.push("issued queries continue consuming physical capacity after quorum succeeds or becomes impossible; workflow deadlines cancel unfinished query work but do not erase packets already sent, and late replies cannot change a terminal journey outcome".to_owned());
+        assumptions.push("a physical quorum result selects the maximum logical register version among its first sufficient successful replies and compares it with the same key's primary version captured at fan-out start; quorum can return stale data and does not establish strong consistency, consensus, stored values or replica repair".to_owned());
+    }
+    if run
+        .workloads
+        .iter()
         .any(|workload| !workload.broker_restarts.is_empty())
     {
         assumptions.push("declared broker restarts interrupt unaccepted broker visits and reject admission until recovery; durable restarts preserve accepted messages and receipt lease clocks, while volatile restarts lose retained records from explicit queue handoffs and fail those jobs once; already delivered consumer processing is not rolled back".to_owned());
@@ -1885,7 +1895,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         .iter()
         .any(|workload| workload.read_quorum_copies.is_some())
     {
-        assumptions.push("logical read quorum waits for the arrival-captured key version on the selected group member and the declared number of available copies, primary included; later writes do not move the target; physical query fan-out, response latency, repair and consensus are not modelled".to_owned());
+        assumptions.push("logical read quorum waits for the arrival-captured key version on the selected group member and the declared number of available copies, primary included; later writes do not move the target; this barrier adds no physical query traffic or response latency and guarantees neither repair nor consensus; physical read queries are a separate workload policy".to_owned());
     }
     if run
         .workloads

@@ -7031,6 +7031,31 @@ fn physical_read_quorum_waits_for_replies_and_preserves_late_work() {
             "link_delays":[{"from":"api","to":"primary","latency_ms":3},{"from":"api","to":"replica","latency_ms":5}]
         }])).unwrap();
         let model = from_graph(document.clone(), inputs).unwrap();
+        assert!(
+            model
+                .assumptions
+                .iter()
+                .any(|assumption| assumption.contains("only received successful replies"))
+        );
+        assert!(
+            model
+                .assumptions
+                .iter()
+                .any(|assumption| assumption.contains("directions serialize independently"))
+        );
+        assert!(
+            model
+                .assumptions
+                .iter()
+                .any(|assumption| assumption.contains("quorum can return stale data"))
+        );
+        assert!(
+            !azmuth_hld_simulation::NOT_MODELLED
+                .iter()
+                .any(|limit| limit.contains("quorum protocols")
+                    || limit.contains("round-trip time between stations is not modelled"))
+        );
+
         if required == 1 && !outage && deadline.is_none() {
             for (targets, replies) in [
                 (vec!["primary", "primary"], 1),
@@ -7194,11 +7219,17 @@ fn physical_quorum_can_return_stale_replica_without_claiming_strong_consistency(
     ];
     inputs.workloads=serde_json::from_value(serde_json::json!([
         {"id":"write","path":["writer","primary"],"operation":"write","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"replication":[{"primary":"primary","replica":"replica","lag_ms":20}]},
-        {"id":"read","path":["api","primary"],"operation":"read","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"physical_read_quorum":{"targets":["primary","replica"],"required_replies":1,"response_payload_bytes":0},"link_delays":[{"from":"api","to":"primary","latency_ms":10},{"from":"api","to":"replica","latency_ms":3}]}
+        {"id":"read","path":["api","primary"],"operation":"read","partition_key":"A","arrival_interval_ms":100,"duration_ms":1,"physical_read_quorum":{"targets":["primary","replica"],"required_replies":1,"response_payload_bytes":0},"link_delays":[{"from":"api","to":"primary","latency_ms":10},{"from":"api","to":"replica","latency_ms":3}]},
+        {"id":"barrier","path":["api","primary"],"operation":"read","partition_key":"A","read_quorum_copies":1,"arrival_interval_ms":100,"duration_ms":1}
     ])).unwrap();
     let report = NetworkEngine::new(from_graph(document, inputs).unwrap())
         .unwrap()
         .run();
+    assert_eq!(report.workloads[2].completed, 1);
+    assert!(report.workloads[2].physical_reads.is_none());
+    assert!(report.model.assumptions.iter().any(|assumption| {
+        assumption.contains("physical read queries are a separate workload policy")
+    }));
     let start = report
         .trace
         .iter()
