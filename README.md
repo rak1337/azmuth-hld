@@ -106,12 +106,13 @@ Unit tests live beside the modules they cover. Browser configs live under `front
 
 ```sh
 pnpm exec playwright install chromium
+pnpm e2e:browser        # Production bundle + WASM; API calls blocked, no backend process
 pnpm e2e:functional     # Browser journeys against the real API and dev server
 pnpm e2e:performance   # Timing journeys against a fresh production build in HTTP mode
 pnpm --filter @azmuth-hld/web benchmark
 ```
 
-These browser suites explicitly exercise the optional HTTP transport; their API dependency does not apply to the deployed browser engine. `pnpm engine:check` compares native and WebAssembly simulation/capacity responses. Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
+The browser-only suite serves a production bundle on `5174`, blocks validation/simulation/capacity HTTP calls, and checks empty-canvas startup, example validation, simulation conservation, both replay views and capacity analysis using browser workers. It writes traces outside the checkout under the system temporary directory. This suite is authored and statically checked; execution remains pending the existing browser URL-policy restriction. The functional/performance suites explicitly exercise the optional HTTP transport; their API dependency does not apply to the deployed browser engine. `pnpm engine:check` compares native and WebAssembly simulation/capacity responses. Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
 
 ## Production hosting
 
@@ -176,17 +177,18 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 
 ## System-design enhancement tracker
 
-| Enhancement | Status | Next deliverable |
+| Enhancement | Implemented | Remaining verification |
 | --- | --- | --- |
-| Simulation correctness and visual integrity | Priority 0: routing and stale-result isolation implemented; audit in progress | Verify routing, instantaneous pressure, playback and overlay containment across representative systems; live browser audit remains |
-| Distinct request paths | In progress: saved profiles and canonical concurrent workload engine implemented | Controlled doubled-worker trial implemented; browser verification remains |
-| Branching and cache behaviour | In progress: probabilistic/read-through LRU/TTL caches, wired returns and caller reservations | Browser audit remains |
-| Network behaviour | In progress: scheduled one-way link delay and truthful in-flight state | Browser verification |
-| Failure scenarios | In progress: outages, deadlines, retries, failover, circuits and acknowledgement/reservation audits | Mixed async/read-copy outage and deadline regression implemented; broader interactions and browser verification remain |
-| Traffic patterns | In progress: per-path demand, explicit burst windows and seeded hot-key traffic | Browser verification of key studies |
-| Queues and backpressure | In progress: queue limits, observed throughput and rejection explanations | Stop-and-wait admission backpressure implemented; logical consumer acknowledgements implemented; bounded post-processing redelivery implemented; browser verification remains |
-| Storage trade-offs | In progress: shard contention, keyed visibility and write-copy thresholds | Native physical quorum queries implemented; Saved/mixed quorum controls and Full run packet replay implemented; browser verification remains |
-| Evidence-based design feedback | In progress: component failure causes, wire constraints and bandwidth, replica-lag, fixed-key and hot-key distribution trials | Controlled doubled-worker/cache-capacity/write-back and mixed-load quorum-threshold trials implemented, with per-workload terminal failure comparisons; browser verification remains |
+| Simulation correctness and visual integrity | Routing, stale-result isolation, logical/physical inventory and instantaneous pressure; native and frame regressions | Live browser audit of routing, playback, pressure and overlay containment across representative systems |
+| Distinct request paths | Saved profiles, edited wired routes, concurrent mixed workloads and controlled doubled-worker trial | Browser save/load/mix and route-edit journeys |
+| Branching and cache behaviour | Probabilistic/read-through LRU/TTL, write-through/write-back, wired returns and caller reservations | Browser cache, caller-hold and cache-policy trial journeys |
+| Network behaviour | Directed propagation, regional delay, shared bandwidth, physical queries/replies and wire trials | Browser transmission/queue presentation and wire-evidence journeys |
+| Failure scenarios | Outages, deadlines, retries, failover, circuits and broker restarts; native failure matrix plus async/copy, cache and quorum interaction regressions | Browser verification of those failure interactions; tested cases do not imply every policy combination |
+| Traffic patterns | Per-path demand, bursts, seeded finite keys and hot-key traffic | Browser key-study and pressure journeys |
+| Queues and backpressure | Queue limits, stop-and-wait admission, producer acceptance, consumer acknowledgements, leases, redelivery and retained/volatile restart assumptions | Browser delivery, backpressure and restart journeys |
+| Storage trade-offs | Shard contention, keyed visibility, write-copy acknowledgement, logical read barriers and physical quorum controls/replay | Browser saved/mixed storage-policy and reply-threshold journeys |
+| Evidence-based design feedback | Component causes and controlled worker, cache, wire, replica-lag, key-distribution, write-back and quorum-threshold trials | Browser trial execution and conservative comparison presentation |
+
 
 For an async queue immediately before a final worker, **Request route → Wait for consumer acknowledgement** adds an optional logical acknowledgement delay after worker processing. Processing frees the worker; the job remains active until acknowledgement or the original workflow deadline. A broker outage defers acknowledgement until recovery. Run details separately report recorded, pending and expired acknowledgements, and replay shows the wait after processing. An optional **Acknowledgement budget after processing** starts at consumer processing completion, independently of the overall workflow deadline. Missing this budget reports a consumer acknowledgement deadline, not a queue or workflow timeout; the job fails and late acknowledgements are ignored. With an acknowledgement budget enabled, **Redeliver after acknowledgement timeout** can schedule up to eight additional deliveries with fixed backoff. The broker retains the same job, so producer acceptance, ingress and initial broker processing are counted once. Each new attempt uses the existing consumer wire; a broker outage delays its readiness. Old acknowledgements cannot complete a later attempt. The original workflow deadline remains fixed, and processing can repeat without rollback or deduplication. These browser controls cover missed post-processing acknowledgements. Receipt visibility is a separate policy described below. The final consumer’s component details distinguish whole-run acknowledgement waits and missed attempts from local queue pressure and failed-job totals, including recovered redeliveries. Missing acknowledgement timing stays unknown. Expiration does not undo processing or release a worker already reused by another job. Physical ACK traffic and consumer-pull remain unmodelled. Broker persistence and volatile-loss assumptions are described below.
 

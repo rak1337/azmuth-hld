@@ -26,7 +26,8 @@
     "check:repo": "python3 tools/check_repo.py",
     "engine:build": "node frontend/tools/build_engine.mjs",
     "build:production": "pnpm engine:build && pnpm build",
-    "engine:check": "node frontend/tools/check_engine.mjs"
+    "engine:check": "node frontend/tools/check_engine.mjs",
+    "e2e:browser": "playwright test --config frontend/tests/playwright.browser.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
