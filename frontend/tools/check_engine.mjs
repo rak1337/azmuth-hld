@@ -135,6 +135,10 @@ const physicalReadGraph={schema_version:"0.3.0",graph_id:"physical-read",revisio
 for (const [required,outage,deadline] of [[1,false,null],[2,false,null],[1,true,null],[2,true,null],[2,false,2],[2,false,5],[2,false,7],[2,false,10]]) {
   requests.push(["simulate",{graph:physicalReadGraph,run:{...fixture.result.model.run,id:"physical-read",duration_ms:30,jitter_ms:0,service_ms:[["service",1],["database",2]],workloads:[{id:"read",path:["api","primary"],operation:"read",arrival_interval_ms:100,duration_ms:1,deadline_ms:deadline,outages:outage?[{node_id:"primary",start_ms:0,end_ms:20}]:[],replication:[{primary:"primary",replica:"replica",lag_ms:0}],physical_read_quorum:{targets:["primary","replica"],required_replies:required,response_payload_bytes:0},link_delays:[{from:"api",to:"primary",latency_ms:3},{from:"api",to:"replica",latency_ms:5}]}]}}]);
 }
+const sharedQuorumGraph={...physicalReadGraph,graph_id:"quorum-shared-workers",nodes:[...physicalReadGraph.nodes,{id:"blocker",label:"blocker",kind:"worker",configuration:{}}],edges:[...physicalReadGraph.edges,{id:"blocker-read",source:"blocker",target:"replica",relationship:"reads_from"}]};
+for (const name of ["quorum-overlap","quorum-overlap-deadline"]) {
+  requests.push(["simulate",{graph:sharedQuorumGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run}]);
+}
 for (const [operation, request] of requests) {
   const body = JSON.stringify(request);
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
@@ -178,6 +182,15 @@ for (const [operation, request] of requests) {
     assert.ok(browser.result.trace.some(event => event.kind==='async_handoff' && event.station_id==='cache' && event.time_ms===1));
   }
 
+  if (request.run?.id === "quorum-overlap" || request.run?.id === "quorum-overlap-deadline") {
+    assert.equal(browser.outcome,"completed");
+    const cancelled=request.run.id==="quorum-overlap-deadline";
+    assert.equal(browser.result.network.ingress_arrivals,4);
+    assert.equal(browser.result.network.rejected,cancelled?1:0);
+    assert.equal(browser.result.stations.find(station => station.station_id==="api").busy_ms,cancelled?17:22);
+    assert.equal(browser.result.workloads[1].physical_reads.late_replies,cancelled?1:2);
+    assert.equal(browser.result.workloads[1].physical_reads.queries_pending,0);
+  }
   if (request.run?.id === "physical-read") {
     assert.equal(browser.outcome,"completed");
     assert.equal(browser.result.network.ingress_arrivals,1);
@@ -352,7 +365,9 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.stations.find(station => station.station_id === "primary").servers,2);
     assert.ok(browser.result.shards.filter(lane => lane.station_id === "primary").every(lane => lane.busy_ms>0),"unkeyed shard study keeps pooled demand");
   }
-  if (request.run?.workloads?.some(workload => workload.deadline_ms && workload.consumer_ack_delay_ms==null)) {
+  // These single-journey fixtures deliberately expire before their terminal boundary.
+  // A deadline on one stream does not imply that other journeys or workloads failed.
+  if (request.run?.workloads?.length===1 && request.run.workloads.some(workload => workload.deadline_ms && (['transit-deadline','service-deadline','read-retry','write-copy'].includes(workload.id) || request.run.id==='physical-read'))) {
     assert.equal(browser.result.network.completed,0,"expired journey never completes in WASM");
     assert.equal(browser.result.network.rejected,1);
     assert.equal(browser.result.workloads[0].rejection_counts.deadline,1);

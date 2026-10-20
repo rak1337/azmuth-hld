@@ -62,3 +62,29 @@ it('reports whole-run protocol evidence independently of replay retention', () =
   expect(physicalReadSummary(workload)).toContain('1 late');
   expect(physicalReadSummary({...workload,physical_reads:undefined})).toBe('Physical read evidence unavailable.');
 });
+
+it('keeps late queued and processing branches out of logical inventory while preserving shared-worker pressure', async () => {
+  const {default:overlap}=await import('./fixtures/quorum-overlap.json');
+  const index=buildFrameIndex(overlap.result as unknown as SimulationReport);
+  const pending=buildFrame(index,16);
+  expect(pending.inSystem).toBe(2);
+  expect(pending.stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:2});
+  const expiredQueue=buildFrame(index,18);
+  expect(expiredQueue.stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:1,rejectionsSeen:1});
+  const detached=buildFrame(index,23);
+  expect(detached.inSystem).toBe(0);
+  expect(detached.particles).toContainEqual(expect.objectContaining({stationId:'replica',stage:'serving',queryBranch:true,onEdge:false}));
+  expect(detached.stations.find(station => station.id==='api')).toMatchObject({busyServers:0,queueDepth:0});
+  expect(buildFrame(index,32).particles).toHaveLength(0);
+});
+it('cancels a newer read without erasing an older query that times out later', async () => {
+  const {default:overlap}=await import('./fixtures/quorum-overlap-deadline.json');
+  const index=buildFrameIndex(overlap.result as unknown as SimulationReport);
+  const cancelled=buildFrame(index,17);
+  expect(cancelled.inSystem).toBe(1);
+  expect(cancelled.stations.find(station => station.id==='api')).toMatchObject({busyServers:0,queueDepth:0});
+  expect(cancelled.stations.find(station => station.id==='primary')).toMatchObject({busyServers:0});
+  expect(cancelled.stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:1});
+  expect(buildFrame(index,18).stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:0,rejectionsSeen:2});
+  expect(buildFrame(index,20).particles).toHaveLength(0);
+});

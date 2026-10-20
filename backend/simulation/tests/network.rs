@@ -7218,3 +7218,147 @@ fn physical_quorum_can_return_stale_replica_without_claiming_strong_consistency(
     assert_eq!(counts.satisfied, 1);
     assert_eq!(counts.late_replies, 1);
 }
+
+#[test]
+fn overlapping_quorum_reads_preserve_held_callers_and_detached_queue_timeouts() {
+    let document = graph(
+        vec![
+            node("api", NodeKind::Service, Default::default()),
+            node("blocker", NodeKind::Worker, Default::default()),
+            node("primary", NodeKind::Database, Default::default()),
+            node("replica", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("api", Relationship::ReadsFrom, "primary"),
+            edge("api", Relationship::ReadsFrom, "replica"),
+            edge("blocker", Relationship::ReadsFrom, "replica"),
+            edge("primary", Relationship::ReplicatesTo, "replica"),
+        ],
+    );
+    for deadline in [None, Some(15)] {
+        let mut inputs = run_inputs();
+        inputs.duration_ms = 50;
+        inputs.service_ms = vec![
+            (NodeKind::Service, 1),
+            (NodeKind::Worker, 0),
+            (NodeKind::Database, 10),
+        ];
+        inputs.workloads = serde_json::from_value(serde_json::json!([
+            {"id":"blocker","path":["blocker","replica"],"operation":"read","arrival_interval_ms":1,"duration_ms":2},
+            {"id":"read","path":["api","primary"],"operation":"read","arrival_interval_ms":2,"duration_ms":3,"synchronous_callers":["api"],"queue_timeout_ms":15,"deadline_ms":deadline,
+             "replication":[{"primary":"primary","replica":"replica","lag_ms":0}],
+             "physical_read_quorum":{"targets":["primary","replica"],"required_replies":1,"response_payload_bytes":0},
+             "link_delays":[{"from":"api","to":"replica","latency_ms":2}]}
+        ])).unwrap();
+        let model = from_graph(document.clone(), inputs).unwrap();
+        let report = NetworkEngine::new(model.clone()).unwrap().run();
+        assert!(report.network.conservation_holds());
+        assert_eq!(report.network.ingress_arrivals, 4);
+        assert_eq!(
+            report.network.completed,
+            if deadline.is_some() { 3 } else { 4 }
+        );
+        assert_eq!(report.network.rejected, u64::from(deadline.is_some()));
+        let api = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "api")
+            .unwrap();
+        assert_eq!(api.busy_ms, if deadline.is_some() { 17 } else { 22 });
+        let replica = report
+            .stations
+            .iter()
+            .find(|station| station.station_id == "replica")
+            .unwrap();
+        assert_eq!(replica.busy_ms, if deadline.is_some() { 20 } else { 30 });
+        assert_eq!(replica.rejection_counts.queue_timeout, 1);
+        let counts = report.workloads[1].physical_reads.as_ref().unwrap();
+        assert_eq!(counts.started, 2);
+        assert_eq!(counts.satisfied, if deadline.is_some() { 1 } else { 2 });
+        assert_eq!(counts.deadline, u64::from(deadline.is_some()));
+        assert_eq!(
+            counts.queries_cancelled,
+            if deadline.is_some() { 2 } else { 0 }
+        );
+        assert_eq!(counts.negative_replies, 1);
+        assert_eq!(counts.late_replies, if deadline.is_some() { 1 } else { 2 });
+        assert_eq!(counts.queries_pending, 0);
+        let local_timeout = report
+            .trace
+            .iter()
+            .find(|event| {
+                event.kind == TraceKind::ReadQueryRejected
+                    && event.rejection_reason
+                        == Some(azmuth_hld_simulation::RejectionReason::QueueTimeout)
+            })
+            .unwrap();
+        assert_eq!(local_timeout.time_ms, 18);
+        let mut stepping = NetworkEngine::new(model.clone()).unwrap();
+        while stepping.step().is_some() {
+            assert_eq!(stepping.snapshot().restore().run(), report);
+        }
+        let mut clipped = model;
+        clipped.run.max_trace_events = 1;
+        let clipped = NetworkEngine::new(clipped).unwrap().run();
+        assert_eq!(clipped.workloads, report.workloads);
+        assert_eq!(clipped.stations, report.stations);
+    }
+}
+
+#[test]
+fn read_through_cache_fills_after_physical_quorum_and_later_hits_skip_fanout() {
+    let document = graph(
+        vec![
+            node("cache", NodeKind::Cache, Default::default()),
+            node("api", NodeKind::Service, Default::default()),
+            node("db", NodeKind::Database, Default::default()),
+        ],
+        vec![
+            edge("cache", Relationship::Calls, "api"),
+            edge("api", Relationship::ReadsFrom, "db"),
+        ],
+    );
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 50;
+    inputs.service_ms = vec![
+        (NodeKind::Cache, 1),
+        (NodeKind::Service, 1),
+        (NodeKind::Database, 2),
+    ];
+    inputs.workloads=serde_json::from_value(serde_json::json!([{
+        "id":"read","path":["cache","api","db"],"operation":"read","partition_key":"A","arrival_interval_ms":20,"duration_ms":21,
+        "cache_rules":[{"node_id":"cache","hit_permille":0,"capacity_entries":1}],
+        "physical_read_quorum":{"targets":["db"],"required_replies":1,"response_payload_bytes":0},
+        "link_delays":[{"from":"api","to":"db","latency_ms":3}]
+    }])).unwrap();
+    let model = from_graph(document, inputs).unwrap();
+    let report = NetworkEngine::new(model.clone()).unwrap().run();
+    assert!(report.network.conservation_holds());
+    assert_eq!(report.network.ingress_arrivals, 2);
+    assert_eq!(report.network.completed, 2);
+    let ends: Vec<_> = report
+        .trace
+        .iter()
+        .filter(|event| event.kind == TraceKind::JourneyEnd)
+        .map(|event| event.time_ms)
+        .collect();
+    assert_eq!(ends, [10, 21]);
+    let counts = report.workloads[0].physical_reads.as_ref().unwrap();
+    assert_eq!(counts.started, 1);
+    assert_eq!(counts.satisfied, 1);
+    assert_eq!(counts.queries_sent, 1);
+    let cache = report
+        .stations
+        .iter()
+        .find(|station| station.station_id == "cache")
+        .unwrap()
+        .cache
+        .as_ref()
+        .unwrap();
+    assert_eq!(cache.hits, 1);
+    assert_eq!(cache.misses, 1);
+    let mut stepping = NetworkEngine::new(model).unwrap();
+    while stepping.step().is_some() {
+        assert_eq!(stepping.snapshot().restore().run(), report);
+    }
+}
