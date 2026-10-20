@@ -369,7 +369,14 @@
 .workload-profiles button { background:var(--color-surface); border:1px solid var(--color-border-strong); color:var(--color-text); padding:7px 10px; border-radius:6px; cursor:pointer; font:inherit; font-size:12px; }
 .workload-profiles button:disabled { opacity:.4; cursor:default; }
 .workload-profiles ul { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
-.workload-profiles li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; font-size:11px; }
+.workload-profiles li { display:grid; min-width:0; gap:10px; padding:12px 0; border-bottom:1px solid var(--color-border); font-size:11px; }
+.workload-profiles__header { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; min-width:0; }
+.workload-profiles__header > button:first-child { grid-area:1 / 1; text-align:start; overflow-wrap:anywhere; }
+.workload-profiles__header > button[aria-label^="Save traffic pattern"] { grid-area:2 / 1; justify-self:start; }
+.workload-profiles__header > span { grid-area:2 / 2 / 3 / 4; justify-self:end; color:var(--color-text-muted); }
+.workload-profiles__header > button:last-child { grid-area:1 / 3; }
+.workload-profiles__mix { grid-area:1 / 2; display:inline-flex; align-items:center; gap:5px; }
+.workload-profiles li > details { min-width:0; width:100%; }
 .workload-profiles small { color:var(--color-text-muted); font-size:11px; line-height:1.5; }
 .app .graph-node__detail--queue { color:var(--color-warn); }
 /* The status strip itself is passive, but its details disclosure must accept input. */
