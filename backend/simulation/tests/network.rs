@@ -608,6 +608,7 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::ConsumerRedeliveryReady => {}
                 TraceKind::ReadQuorumStart
                 | TraceKind::ReadQuerySend
+                | TraceKind::ReadQueryReceived
                 | TraceKind::ReadQueryRejected
                 | TraceKind::ReadReplySend
                 | TraceKind::ReadReplyReceived
@@ -3744,6 +3745,7 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::ConsumerRedeliveryReady => {}
                                     TraceKind::ReadQuorumStart
                                     | TraceKind::ReadQuerySend
+                                    | TraceKind::ReadQueryReceived
                                     | TraceKind::ReadQueryRejected
                                     | TraceKind::ReadReplySend
                                     | TraceKind::ReadReplyReceived

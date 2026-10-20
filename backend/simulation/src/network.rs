@@ -176,6 +176,8 @@ pub enum TraceKind {
     ReadQuorumStart,
     /// Query packet scheduled on an actual caller read connection.
     ReadQuerySend,
+    /// Query packet reached its database, including queries cancelled before arrival.
+    ReadQueryReceived,
     /// Branch rejected locally without directly terminating the logical journey.
     ReadQueryRejected,
     /// Successful or negative response scheduled back over its read connection.
@@ -236,6 +238,7 @@ impl TraceKind {
         match self {
             Self::ReadQuorumStart => "read_quorum_start",
             Self::ReadQuerySend => "read_query_send",
+            Self::ReadQueryReceived => "read_query_received",
             Self::ReadQueryRejected => "read_query_rejected",
             Self::ReadReplySend => "read_reply_send",
             Self::ReadReplyReceived => "read_reply_received",

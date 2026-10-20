@@ -222,6 +222,11 @@ impl NetworkEngine {
     }
     pub(super) fn physical_query_arrival(&mut self, station: usize, request: u64, packet: usize) {
         self.query_packets[packet].delivered = true;
+        let root = self.state[request as usize].root;
+        let caller = self.query_groups[&root].caller;
+        let observation =
+            self.query_observation(root, Some(request), Some(caller), Some(packet), None, None);
+        self.query_emit(station, request, TraceKind::ReadQueryReceived, observation);
         if !self.state[request as usize].query_cancelled {
             self.handle_arrival(station, request);
         }

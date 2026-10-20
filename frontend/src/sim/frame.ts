@@ -8,9 +8,10 @@
  *
  * The three rules this module exists to obey:
  *
- * 1. **Nothing is animated that the engine did not report.** Every particle is a `route` event joined to
+ * 1. **Nothing is animated that the engine did not report.** Ordinary traffic uses a `route` event joined to
  *    the `arrival` event it caused, so its edge and its time window are the trace's own. Every gauge
- *    value is a `queue_depth` or `busy_servers` field the engine published on an event.
+ *    value is a `queue_depth` or `busy_servers` field the engine published on an event. Parallel
+ *    query packets use their explicit send/receipt evidence and remain separate from logical jobs.
  * 2. **Aggregates are authoritative.** A station's totals, its bucketed series and its latency
  *    distribution are read from the report and never recomputed here. Frame-derived values are labelled
  *    as frame state wherever they could be mistaken for a total.
@@ -47,6 +48,7 @@ export type RequestStage =
   | "admission_wait"
   | "awaiting_consumer_ack"
   | "awaiting_ack"
+  | "awaiting_read_quorum"
   | "redelivery_backoff"
   | "backoff"
   | "arrived"
@@ -59,6 +61,8 @@ export type RequestStage =
 
 /** A request present on an edge or at the position the playhead sits on. */
 export interface FrameParticle {
+  readonly queryBranch?: boolean;
+  readonly queryReply?: boolean;
   /** Delivered physical work continuing after volatile broker record loss. */
   readonly orphanedDelivery?:boolean;
   /** Physical processing whose delivery lease expired; excluded from live-job inventory. */
@@ -185,6 +189,7 @@ export interface SimulationFrame {
  * difference between two of the trace's own timestamps.
  */
 export interface JourneyVisit {
+  readonly readQuorumPhase?: {startMs:number;endMs:number | null;required:number | null};
   readonly visibilityExpiredMs?:number;
   readonly physicalServiceEndMs?:number | null;
   readonly processingReported?:boolean;
@@ -241,6 +246,9 @@ export interface RequestJourney {
 }
 
 export interface FrameIndex {
+  readonly queryCoordinator: ReadonlyMap<number,number>;
+  readonly queryBranches: ReadonlySet<number>;
+  readonly queryPackets: readonly { branch:number;from:string;to:string;startMs:number;movementStartMs:number;dueMs:number;receivedMs:number | null;reply:boolean }[];
   readonly orphanedProcessing: readonly { request:number;stationId:string;stationIndex:number;startMs:number;serviceStartMs:number | null;endMs:number | null;queuedSinceMs:number | null }[];
   readonly expiredProcessing: readonly { request:number; stationId:string; stationIndex:number; startMs:number; endMs:number | null; serviceStartMs:number }[];
   /** Physical outage assumptions from the run, merged once rather than scanned every frame. */
@@ -373,6 +381,9 @@ export function lifeSegmentAt(life: RequestLife, position: number): LifeSegment 
 
 /** The trace's own timestamps for one visit id. */
 export interface VisitEvents {
+  readonly readQuorumStartMs?:number;
+  readonly readQuorumEndMs?:number;
+  readonly readQuorumRequired?:number;
   readonly visibilityExpiredMs?:number;
   readonly asyncAcceptedMs?:number;
   readonly consumerAckStartMs?:number;
@@ -537,6 +548,24 @@ export function derivedIngress(document: Graph): readonly NodeId[] {
  */
 export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const trace = report.trace;
+  const queryCoordinator=new Map(trace.filter(event => event.query_coordinator!=null).map(event => [event.request,event.query_coordinator!]));
+  const queryBranches=new Set(trace.filter(event => event.query_coordinator!=null).map(event => event.request));
+  const queryReceipts=new Map<number,number>(),replyReceipts=new Map<number,number>();
+  for (const event of trace) {
+    if (event.kind==='read_query_received' && event.query?.branch!=null) queryReceipts.set(event.query.branch,event.time_ms);
+    if (event.kind==='read_reply_received' && event.query?.branch!=null) replyReceipts.set(event.query.branch,event.time_ms);
+  }
+  const queryPackets:FrameIndex['queryPackets'][number][]=[];
+  for (const event of trace) {
+    if (event.kind!=="read_query_send" && event.kind!=="read_reply_send") continue;
+    const query=event.query;
+    if (query?.branch==null || query.peer==null || query.arrival_due_ms==null) continue;
+    queryBranches.add(query.branch);
+    if (event.kind==='read_query_send') queryCoordinator.set(query.branch,event.request);
+    const reply=event.kind==="read_reply_send";
+    const receivedMs=(reply?replyReceipts:queryReceipts).get(query.branch) ?? null;
+    queryPackets.push({branch:query.branch,from:event.station_id,to:query.peer,startMs:event.time_ms,movementStartMs:query.transmission_start_ms ?? event.time_ms,dueMs:query.arrival_due_ms,receivedMs,reply});
+  }
   const stationIds = report.model.stations.map((station) => station.id);
   const stationIndexById = new Map<string, number>();
   report.model.stations.forEach((station, index) => {
@@ -672,6 +701,8 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   };
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
+    if (event.kind==='read_quorum_start') put(event.request,{readQuorumStartMs:event.time_ms,readQuorumRequired:event.query?.required_replies});
+    if (event.kind==='read_quorum_complete') put(event.request,{readQuorumEndMs:event.time_ms});
     put(event.request, { stationId: event.station_id, stationIndex: event.station, parentRequest: event.parent_request, firstObservedMs: visitEvents.get(event.request)?.firstObservedMs ?? event.time_ms, lastObservedMs: event.time_ms });
     if (event.kind === "service_end" && event.cache_outcome != null) put(event.request,{ cacheOutcome:event.cache_outcome });
     if (event.kind === "route") put(event.request,{ routeCircuitProbe:event.circuit_probe === true,failoverFrom:event.failover_from ?? undefined });
@@ -754,7 +785,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       continue;
     }
     const rejections =
-      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "rejection" || event.kind === "retry" || event.kind === "consumer_delivery_rejected" || event.kind === "consumer_lease_expired") && event.counts_as_station_rejection !== false ? 1 : 0);
+      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "read_query_rejected" || event.kind === "rejection" || event.kind === "retry" || event.kind === "consumer_delivery_rejected" || event.kind === "consumer_lease_expired") && event.counts_as_station_rejection !== false ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
     let dependencyWaiters=callerCounts.has(event.station) ? callerCounts.get(event.station)! : report.truncation.dropped === 0 ? 0 : null;
     if (dependencyWaiters !== null) {
@@ -790,6 +821,10 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     if (starts === undefined) edgeStarts.set(key, [event.time_ms]);
     else starts.push(event.time_ms);
   }
+  for (const packet of queryPackets) {
+    const key=`${packet.from}->${packet.to}`,starts=edgeStarts.get(key) ?? [];
+    starts.push(packet.startMs);edgeStarts.set(key,starts);
+  }
   for (const starts of edgeStarts.values()) {
     starts.sort((left, right) => left - right);
   }
@@ -822,6 +857,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   return {
     report,
     trace,
+    queryCoordinator,queryBranches,queryPackets,
     outageWindows,
     rejectionTimes:trace.filter(event => event.kind === "rejection").map(event => event.time_ms),
     retryByVisit,retryByArrival,
@@ -909,6 +945,13 @@ function foldLife(
     if (event.delivery_orphaned && (event.kind==='service_start' || event.kind==='service_end' || event.kind==='consumer_ack_ignored')) continue;
     if (event.delivery_expired && (event.kind==='service_end' || event.kind==='consumer_ack_ignored')) continue;
     switch (event.kind) {
+      case "read_quorum_start":
+        begin({stage:"awaiting_read_quorum",...at(event),...place(),startMs:event.time_ms,endMs:null,terminal:null});
+        break;
+      case "read_query_rejected":
+      case "read_reply_send":
+        begin({stage:"completed",...at(event),...place(),startMs:event.time_ms,endMs:event.time_ms,terminal:"journey_end"});
+        break;
       case "consumer_redelivery": {
         const broker=event.redelivery_broker ?? '';
         begin({ stage:'redelivery_backoff',stationId:broker,stationIndex:stationIndexes.get(broker) ?? -1,...place(),startMs:event.time_ms,endMs:retries.get(request)?.arrivalMs ?? null,terminal:null });
@@ -1053,6 +1096,7 @@ function countAtOrBefore(sorted: readonly number[], position: number): number {
  * cost, which is what makes the total checkable rather than asserted.
  */
 export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | null {
+  visitId=index.queryCoordinator.get(visitId) ?? visitId;
   if (!index.visitEvents.has(visitId) && !index.hopByArrival.has(visitId) && !index.hopByVisit.has(visitId)) {
     return null;
   }
@@ -1084,10 +1128,11 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
     const stationId = outgoing?.fromStationId ?? incoming?.toStationId ?? events?.stationId ?? "";
     const stationIndex = outgoing?.fromIndex ?? incoming?.toIndex ?? events?.stationIndex ?? -1;
     const arrivalMs = events?.arrivalMs ?? incoming?.endMs ?? events?.firstObservedMs ?? 0;
-    const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.journeyEndMs ?? events?.consumerAckEndMs ?? (events?.consumerAckStartMs != null ? index.coveredMs : undefined) ?? events?.writeAckEndMs ?? (events?.writeAckStartMs != null ? index.coveredMs : undefined) ?? events?.serviceEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
+    const serviceEndMs = events?.rejectionMs ?? events?.retryAtMs ?? outgoing?.startMs ?? events?.journeyEndMs ?? events?.consumerAckEndMs ?? (events?.consumerAckStartMs != null ? index.coveredMs : undefined) ?? events?.writeAckEndMs ?? (events?.writeAckStartMs != null ? index.coveredMs : undefined) ?? (events?.readQuorumStartMs!=null ? events.readQuorumEndMs ?? index.coveredMs : undefined) ?? events?.serviceEndMs ?? events?.rejectionMs ?? events?.lastObservedMs ?? arrivalMs;
     const serviceStartMs = events?.serviceStartMs!=null && (events.rejectionMs==null || events.serviceStartMs<=events.rejectionMs) ? events.serviceStartMs : null;
     const cancelledRoute=originalHop ? { to:originalHop.toStationId,start:originalHop.startMs,due:originalHop.endMs } : events?.routeTo != null && events.routeDueMs != null && events.routeStartMs != null ? { to:events.routeTo,start:events.routeStartMs,due:events.routeDueMs } : null;
     visits.push({
+      readQuorumPhase:events?.readQuorumStartMs!=null ? {startMs:events.readQuorumStartMs,endMs:events.readQuorumEndMs ?? events.rejectionMs ?? null,required:events.readQuorumRequired ?? null} : undefined,
       visibilityExpiredMs:events?.visibilityExpiredMs,
       physicalServiceEndMs:events?.serviceEndMs,
       processingReported:events?.serviceStartMs!=null || events?.serviceEndMs!=null,
@@ -1104,7 +1149,7 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
       writeAckPhase:events?.writeAckStartMs != null ? { startMs:events.writeAckStartMs,endMs:events.writeAckEndMs ?? events.rejectionMs ?? null,requiredCopies:events.writeAckCopies ?? null,version:events.writeVersion ?? null } : undefined,
       request: current,
       arrivalKnown: events?.arrivalMs !== null && events?.arrivalMs !== undefined || incoming !== undefined,
-      completionKnown: events?.consumerAckStartMs != null && events.consumerAckEndMs == null && events.rejectionMs == null ? false : events?.writeAckStartMs != null && events.writeAckEndMs == null && events.rejectionMs == null ? false : events?.retryAtMs != null || outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
+      completionKnown: events?.readQuorumStartMs!=null && events.readQuorumEndMs==null && events.rejectionMs==null ? false : events?.consumerAckStartMs != null && events.consumerAckEndMs == null && events.rejectionMs == null ? false : events?.writeAckStartMs != null && events.writeAckEndMs == null && events.rejectionMs == null ? false : events?.retryAtMs != null || outgoing !== undefined || events?.serviceEndMs != null || events?.journeyEndMs != null,
       rejected: events?.rejectionMs != null,
       stationId,
       stationIndex,
@@ -1182,7 +1227,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       stateSequence: last?.sequence ?? -1,
       lowerBound: index.truncated && last === null,
       rejectionsSeen: last?.rejections ?? 0,
-      rejecting: (last?.kind === "rejection" || last?.kind === "consumer_delivery_rejected" || last?.kind === "consumer_lease_expired") && last.stationRejection !== false,
+      rejecting: (last?.kind === "read_query_rejected" || last?.kind === "rejection" || last?.kind === "consumer_delivery_rejected" || last?.kind === "consumer_lease_expired") && last.stationRejection !== false,
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
     });
   }
@@ -1243,10 +1288,12 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
       // The trace ended this request's life before the position: journey_end or rejection.
       continue;
     }
-    inSystem += 1;
+    const queryBranch=index.queryBranches.has(life.request);
+    if (!queryBranch) inSystem += 1;
     // Where the trace last reported the request, which is where the card's own figures are reported.
     if (segment.stage !== "routing") {
     particles.push({
+      queryBranch,
       request: life.request,
       stationId: segment.stationId,
       stationIndex: segment.stationIndex,
@@ -1288,6 +1335,17 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
         });
       }
     }
+  }
+
+  for (const packet of index.queryPackets) {
+    if (clamped<packet.startMs || packet.receivedMs!==null && clamped>=packet.receivedMs) continue;
+    const from=index.stationIndexById.get(packet.from),to=index.stationIndexById.get(packet.to);
+    if (from===undefined || to===undefined) continue;
+    const waitingForLink=clamped<packet.movementStartMs;
+    const dwell=Math.max(0,packet.dueMs-packet.movementStartMs);
+    const key=`${packet.from}->${packet.to}`,counts=waitingForLink?waitingByEdge:inFlightByEdge;
+    counts.set(key,(counts.get(key) ?? 0)+1);
+    particles.push({request:packet.branch,stationId:packet.from,stationIndex:from,toStationId:packet.to,toStationIndex:to,dwellMs:dwell,sinceMs:packet.startMs,untilMs:packet.receivedMs,progress:waitingForLink?0:dwell>0?Math.min(1,Math.max(0,(clamped-packet.movementStartMs)/dwell)):null,waitingForLink,stage:"routing",elapsedMs:Math.max(0,clamped-packet.startMs),onEdge:true,queryBranch:true,queryReply:packet.reply});
   }
 
   for (const attempt of index.expiredProcessing) {
@@ -1403,7 +1461,7 @@ export function nextSaturation(index: FrameIndex, position: number): TimelineIte
 /** Counts of trace events by kind, for the diagnostics drawer and the evidence record. */
 export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, number>> {
   const counts: Record<TraceKind, number> = {
-    read_quorum_start:0,read_query_send:0,read_query_rejected:0,read_reply_send:0,read_reply_received:0,read_quorum_complete:0,
+    read_query_received:0,read_quorum_start:0,read_query_send:0,read_query_rejected:0,read_reply_send:0,read_reply_received:0,read_quorum_complete:0,
     consumer_lease_start:0,consumer_lease_expired:0,consumer_delivery_rejected:0,consumer_ack_ignored:0,
     write_ack_wait:0,
     consumer_redelivery:0,

@@ -156,9 +156,9 @@ export function particlePoint(
   if (!particle.onEdge || particle.toStationId === null) {
     return stationAnchor(layout, particle.stationId);
   }
-  const points = hopPoints(hopRoutes, particle.stationId, particle.toStationId);
+  const points = particle.queryReply ? hopPoints(hopRoutes, particle.toStationId, particle.stationId) : hopPoints(hopRoutes, particle.stationId, particle.toStationId);
   if (points.length < 2) return null;
-  return pointAlongRoute(points, reducedMotion ? 0.5 : (particle.progress ?? 0));
+  return pointAlongRoute(points, reducedMotion ? 0.5 : particle.queryReply ? 1-(particle.progress ?? 0) : (particle.progress ?? 0));
 }
 
 /**
@@ -231,6 +231,7 @@ function particleColour(particle: FrameParticle, palette: CanvasPalette): string
       return palette.accent;
     case "admission_wait":
     case "awaiting_consumer_ack":
+    case "awaiting_read_quorum":
     case "awaiting_ack":
     case "redelivery_backoff":
     case "backoff":

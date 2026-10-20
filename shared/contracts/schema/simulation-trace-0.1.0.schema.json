@@ -472,6 +472,11 @@
           "const": "read_query_send"
         },
         {
+          "description": "Query packet reached its database, including queries cancelled before arrival.",
+          "type": "string",
+          "const": "read_query_received"
+        },
+        {
           "description": "Branch rejected locally without directly terminating the logical journey.",
           "type": "string",
           "const": "read_query_rejected"

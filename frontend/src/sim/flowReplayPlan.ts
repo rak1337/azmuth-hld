@@ -4,7 +4,7 @@ export interface FlowStep {
   request: number;
   stationId: string;
   toStationId: string | null;
-  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff' | 'admission' | 'consumer_ack' | 'redelivery' | 'limited' | 'lease_expired';
+  kind: 'wait' | 'process' | 'transfer' | 'finish' | 'unknown' | 'reject' | 'retry' | 'ack' | 'handoff' | 'admission' | 'consumer_ack' | 'redelivery' | 'limited' | 'lease_expired' | 'read_quorum';
   /** Actual expired attempts still processing at this step timestamp. */
   expiredProcessing?: number;
   measuredMs: number | null;
@@ -25,6 +25,7 @@ export function flowSteps(journey: RequestJourney): FlowStep[] {
     if (!visit.hopLimited && !visit.retainedBroker && ((!visit.rejected && !visit.attemptFailed) || visit.serviceStartMs !== null)) steps.push({ ...base, kind: processingUnknown ? 'unknown' : visit.consumerAckPhase && visit.servedMs!==null ? 'process' : visit.rejected && visit.servedMs !== null ? 'process' : visit.completionKnown === false || visit.arrivalKnown === false && visit.servedMs === null ? 'unknown' : 'process', measuredMs: processingUnknown ? null : visit.consumerAckPhase && visit.servedMs!==null ? visit.servedMs : visit.rejected && visit.servedMs !== null ? visit.servedMs : visit.completionKnown === false ? null : visit.servedMs ?? (visit.arrivalKnown === false ? null : visit.dwellMs), timeMs: visit.serviceStartMs ?? visit.arrivalMs, durationMs: 1100 });
     if (visit.asyncAcceptedMs != null) steps.push({ ...base,kind:'handoff',measuredMs:0,timeMs:visit.asyncAcceptedMs,durationMs:1100 });
     if (visit.consumerAckPhase) steps.push({ ...base,kind:'consumer_ack',measuredMs:visit.consumerAckPhase.endMs===null ? null : visit.consumerAckPhase.endMs-visit.consumerAckPhase.startMs,timeMs:visit.consumerAckPhase.startMs,durationMs:1300 });
+    if (visit.readQuorumPhase) steps.push({ ...base,kind:'read_quorum',measuredMs:visit.readQuorumPhase.endMs===null?null:visit.readQuorumPhase.endMs-visit.readQuorumPhase.startMs,timeMs:visit.readQuorumPhase.startMs,durationMs:1300 });
     if (visit.writeAckPhase) steps.push({ ...base,kind:'ack',measuredMs:visit.writeAckPhase.endMs === null ? null : visit.writeAckPhase.endMs-visit.writeAckPhase.startMs,timeMs:visit.writeAckPhase.startMs,durationMs:1300 });
     if (visit.cancelledTransfer) steps.push({ ...base,toStationId:visit.cancelledTransfer.toStationId,kind:'transfer',measuredMs:visit.cancelledTransfer.endMs-visit.cancelledTransfer.startMs,timeMs:visit.cancelledTransfer.startMs,durationMs:1000,endProgress:visit.cancelledTransfer.progress });
     if (visit.visibilityExpiredMs != null) {

@@ -204,7 +204,7 @@ function InsideList({
                 {particle.request}
               </button>
             </th>
-            <td>{particle.stage === "redelivery_backoff" ? "retained by broker; redelivery pending" : particle.stage === "awaiting_consumer_ack" ? "processed; awaiting consumer acknowledgement" : particle.stage === "admission_wait" ? "waiting outside queue; sender blocked" : particle.stage === "awaiting_ack" ? "waiting for visible copies" : particle.stage}{particle.orphanedDelivery ? " (broker record lost)" : particle.expiredDelivery ? " (lease expired)" : ""}</td>
+            <td>{particle.stage === "redelivery_backoff" ? "retained by broker; redelivery pending" : particle.stage === "awaiting_consumer_ack" ? "processed; awaiting consumer acknowledgement" : particle.stage === "admission_wait" ? "waiting outside queue; sender blocked" : particle.stage === "awaiting_read_quorum" ? "waiting for database replies" : particle.stage === "awaiting_ack" ? "waiting for visible copies" : particle.stage}{particle.queryBranch ? " (parallel query)" : particle.orphanedDelivery ? " (broker record lost)" : particle.expiredDelivery ? " (lease expired)" : ""}</td>
             <td>{particle.onEdge ? `→ ${particle.toStationId ?? ""}` : particle.stationId}</td>
             <td className="ui-tabular">
               {particle.onEdge && particle.untilMs !== null

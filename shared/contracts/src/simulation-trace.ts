@@ -35,6 +35,7 @@ export type RejectionReason =
 export type TraceKind =
   | "read_quorum_start"
   | "read_query_send"
+  | "read_query_received"
   | "read_query_rejected"
   | "read_reply_send"
   | "read_reply_received"
@@ -116,6 +117,7 @@ export interface TraceEvent {
   kind:
     | "read_quorum_start"
     | "read_query_send"
+    | "read_query_received"
     | "read_query_rejected"
     | "read_reply_send"
     | "read_reply_received"
