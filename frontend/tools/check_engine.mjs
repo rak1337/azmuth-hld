@@ -139,6 +139,9 @@ const sharedQuorumGraph={...physicalReadGraph,graph_id:"quorum-shared-workers",n
 for (const name of ["quorum-overlap","quorum-overlap-deadline","quorum-two-replies"]) {
   requests.push(["simulate",{graph:sharedQuorumGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run}]);
 }
+for (const phase of ["before","after"]) {
+  requests.push(["simulate",{graph:physicalReadGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/reply-bandwidth-${phase}.json`,"utf8")).result.model.run}]);
+}
 for (const [operation, request] of requests) {
   const body = JSON.stringify(request);
   const native = JSON.parse(execFileSync("cargo", ["run", "--quiet", "-p", "azmuth-hld-engine", "--example", "execute", "--", operation], { input: body, maxBuffer: 20_000_000 }).toString());
@@ -191,6 +194,14 @@ for (const [operation, request] of requests) {
     assert.equal(browser.result.stations.find(station => station.station_id==="api").busy_ms,twoReplies?20:cancelled?17:22);
     assert.equal(browser.result.workloads[1].physical_reads.late_replies,twoReplies?0:cancelled?1:2);
     assert.equal(browser.result.workloads[1].physical_reads.queries_pending,0);
+  }
+  if (request.run?.id === "physical-reply-bandwidth") {
+    assert.equal(browser.outcome,"completed");
+    const doubled=request.run.workloads[0].link_delays[0].bandwidth_bytes_per_sec===2000;
+    const reply=browser.result.links.find(link => link.reply);
+    assert.equal(reply.waiting,doubled?0:1);
+    assert.equal(reply.deliveries,doubled?1:0);
+    assert.equal(browser.result.network.completed,doubled?1:0);
   }
   if (request.run?.id === "physical-read") {
     assert.equal(browser.outcome,"completed");

@@ -125,6 +125,8 @@ export type UtilisationBand = "idle" | "busy" | "hot" | "saturated" | "unavailab
 
 /** One edge's frame state: the traffic the trace reports crossing it. */
 export interface FrameEdge {
+  /** Reverse channel of an existing read wire, not another graph edge. */
+  readonly queryReply?: boolean;
   readonly waitingForLink?: number;
   readonly id: string;
   readonly fromStationId: string;
@@ -1261,6 +1263,14 @@ function buildEdges(index: FrameIndex, position: number): FrameEdge[] {
     });
   }
 
+  for (const packet of index.queryPackets) {
+    const key=`${packet.from}->${packet.to}`;
+    if (!packet.reply || seen.has(key)) continue;
+    const from=index.stationIndexById.get(packet.from),to=index.stationIndexById.get(packet.to);
+    if (from===undefined || to===undefined) continue;
+    seen.add(key);
+    edges.push({id:key,fromStationId:packet.from,toStationId:packet.to,fromIndex:from,toIndex:to,crossings:countAtOrBefore(index.edgeStarts.get(key) ?? [],position),inFlight:0,relationship:null,queryReply:true});
+  }
   return edges;
 }
 

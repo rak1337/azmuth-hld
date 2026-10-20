@@ -41,3 +41,19 @@ it('compares two actual native runs after a bandwidth trial', () => {
   expect(wireComparison({ ...changed,network:{ ...changed.network,truncated_journeys:1 } },baseline,'cdn','api')).toBeNull();
   expect(wireComparison({ ...changed,stop:'event_budget_exhausted' },baseline,'cdn','api')).toBeNull();
 });
+
+it('changes inherited reply bandwidth through the real read connection and states both directional effects', async () => {
+  const {default:a}=await import('./fixtures/reply-bandwidth-before.json');
+  const {default:b}=await import('./fixtures/reply-bandwidth-after.json');
+  const before=a.result as unknown as SimulationReport,after=b.result as unknown as SimulationReport;
+  const reply=before.links!.find(link => link.reply)!;
+  expect(reply.waiting).toBe(1);
+  const next=doubledWireSettings({...defaultRunSettings(),workloads:before.model.run.workloads},reply)!;
+  expect(next.workloads).toEqual(after.model.run.workloads);
+  expect(next.workloads![0]!.link_delays).toEqual([expect.objectContaining({from:'api',to:'primary',bandwidth_bytes_per_sec:2000,payload_bytes:5})]);
+  const evidence=wireComparison(after,before,'primary','api');
+  expect(evidence).toContain('wire waiting 1 → 0');
+  expect(evidence).toContain('processed deliveries 0 → 1');
+  expect(evidence).toContain('reply channel inherits that bandwidth');
+  expect(wireComparison(after,before,'api','primary')).toContain('Directions serialize independently');
+});

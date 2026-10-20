@@ -20,6 +20,8 @@ it('shows parallel queries and replies while counting one logical journey', () =
   expect(processing.stations.find(station => station.id==='primary')?.busyServers).toBe(1);
   const late=buildFrame(index,10);
   expect(late.inSystem).toBe(0);
+  expect(late.edges.find(edge => edge.id==='replica->api')).toMatchObject({queryReply:true,crossings:1,inFlight:1});
+  expect(buildFrame(index,13).edges.find(edge => edge.id==='replica->api')).toMatchObject({crossings:1,inFlight:0});
   expect(late.particles).toHaveLength(1);
   expect(late.particles[0]).toMatchObject({stationId:'replica',toStationId:'api',queryReply:true,onEdge:true});
   expect(buildFrame(index,13).particles).toHaveLength(0);
@@ -87,4 +89,15 @@ it('cancels a newer read without erasing an older query that times out later', a
   expect(cancelled.stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:1});
   expect(buildFrame(index,18).stations.find(station => station.id==='replica')).toMatchObject({busyServers:1,queueDepth:0,rejectionsSeen:2});
   expect(buildFrame(index,20).particles).toHaveLength(0);
+});
+
+it('reports reply serialization queues on the reverse channel of the existing read wire', async () => {
+  const {default:a}=await import('./fixtures/reply-bandwidth-before.json');
+  const {default:b}=await import('./fixtures/reply-bandwidth-after.json');
+  const queued=buildFrame(buildFrameIndex(a.result as unknown as SimulationReport),18);
+  const faster=buildFrame(buildFrameIndex(b.result as unknown as SimulationReport),18);
+  expect(queued.edges.find(edge => edge.id==='primary->api')).toMatchObject({queryReply:true,crossings:2,inFlight:1,waitingForLink:1});
+  expect(faster.edges.find(edge => edge.id==='primary->api')).toMatchObject({queryReply:true,crossings:2,inFlight:1,waitingForLink:0});
+  expect(queued.inSystem).toBe(2);
+  expect(faster.inSystem).toBe(1);
 });

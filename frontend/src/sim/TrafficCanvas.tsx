@@ -354,7 +354,7 @@ export function TrafficCanvas({
       // Edge bands: width and colour by the traffic the trace reports crossing them, drawn along the
       // same orthogonal route the relationship edge uses.
       for (const edge of frame.edges) {
-        const points = hopPoints(hopRoutes, edge.fromStationId, edge.toStationId);
+        const points = edge.queryReply ? hopPoints(hopRoutes, edge.toStationId, edge.fromStationId) : hopPoints(hopRoutes, edge.fromStationId, edge.toStationId);
         if (points.length < 2) {
           continue;
         }
