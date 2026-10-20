@@ -1,3 +1,4 @@
+import { physicalReadSummary } from './physicalReadSummary';
 import { expect,it } from 'vitest';
 import fixture from './fixtures/physical-read-quorum.json';
 import deadline from './fixtures/physical-read-deadline.json';
@@ -53,4 +54,11 @@ it('keeps cancelled query packets until their actual receipt without resurrectin
   expect(buildFrame(index,4).particles.filter(particle => particle.onEdge)).toHaveLength(1);
   expect(buildFrame(index,6).particles).toHaveLength(0);
   expect(index.trace.filter(event => event.kind==='arrival').map(event => event.station_id)).toEqual(['api']);
+});
+
+it('reports whole-run protocol evidence independently of replay retention', () => {
+  const workload=report.workloads![0]!;
+  expect(physicalReadSummary(workload)).toContain('1 satisfied');
+  expect(physicalReadSummary(workload)).toContain('1 late');
+  expect(physicalReadSummary({...workload,physical_reads:undefined})).toBe('Physical read evidence unavailable.');
 });

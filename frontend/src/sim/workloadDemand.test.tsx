@@ -194,3 +194,16 @@ it('shares a broker crash calendar and saves it without changing synchronous pro
   fireEvent.click(screen.getByLabelText('Remove restart 1 from Read'));
   expect(state.setSettings.mock.calls.at(-1)![0].workloads.every((workload:import('@azmuth-hld/contracts').Workload) => workload.broker_restarts?.length===0)).toBe(true);
 });
+it('mixes saved parallel reads with their branch wires and adopts active wire timing', () => {
+  const topology={ ...graph,nodes:[{id:'api',label:'API',kind:'service'},{id:'db',label:'Database',kind:'database'},{id:'replica',label:'Replica',kind:'database'}],edges:[{source:'api',target:'db',relationship:'reads_from'},{source:'api',target:'replica',relationship:'reads_from'},{source:'db',target:'replica',relationship:'replicates_to'}] } as Graph;
+  const policy={targets:['db','replica'],required_replies:2,response_payload_bytes:128};
+  saveWorkloadProfile(graph.graph_id,{id:'Quorum',path:['api','db'],operation:'read',arrival_interval_ms:20,duration_ms:100,physical_read_quorum:policy,replication:[{primary:'db',replica:'replica',lag_ms:5}],link_delays:[{from:'api',to:'replica',latency_ms:3,payload_bytes:64}]});
+  state.settings={...state.settings,workloads:[{id:'Existing',path:['api','replica'],arrival_interval_ms:100,duration_ms:100,link_delays:[{from:'api',to:'replica',latency_ms:9,payload_bytes:256}]}]};
+  const view=render(<WorkloadProfiles graph={topology} />);
+  fireEvent.click(screen.getByLabelText('Include Quorum in traffic mix'));
+  const mixed=state.setSettings.mock.calls.at(-1)![0].workloads;
+  expect(mixed.find((item:{id:string}) => item.id==='Quorum')).toMatchObject({physical_read_quorum:policy,link_delays:[{from:'api',to:'replica',latency_ms:9,payload_bytes:64}]});
+  expect(mixed[0]).toEqual(state.settings.workloads![0]);
+  view.rerender(<WorkloadProfiles graph={{...topology,edges:topology.edges.filter(edge => edge.target!=='replica' || edge.relationship==='replicates_to')}} />);
+  expect((screen.getByLabelText('Include Quorum in traffic mix') as HTMLInputElement).disabled).toBe(true);
+});

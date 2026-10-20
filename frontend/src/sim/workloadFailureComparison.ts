@@ -1,6 +1,7 @@
 import type { WorkloadMetrics } from '@azmuth-hld/contracts';
 
 const causes = [
+  ['read_quorum_unavailable','Read quorum unavailable'],
   ['broker_message_lost','Broker message loss'],
   ['queue_full','Queue capacity'],
   ['queue_timeout','Queue waiting deadline'],
