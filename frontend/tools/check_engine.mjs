@@ -136,7 +136,7 @@ for (const [required,outage,deadline] of [[1,false,null],[2,false,null],[1,true,
   requests.push(["simulate",{graph:physicalReadGraph,run:{...fixture.result.model.run,id:"physical-read",duration_ms:30,jitter_ms:0,service_ms:[["service",1],["database",2]],workloads:[{id:"read",path:["api","primary"],operation:"read",arrival_interval_ms:100,duration_ms:1,deadline_ms:deadline,outages:outage?[{node_id:"primary",start_ms:0,end_ms:20}]:[],replication:[{primary:"primary",replica:"replica",lag_ms:0}],physical_read_quorum:{targets:["primary","replica"],required_replies:required,response_payload_bytes:0},link_delays:[{from:"api",to:"primary",latency_ms:3},{from:"api",to:"replica",latency_ms:5}]}]}}]);
 }
 const sharedQuorumGraph={...physicalReadGraph,graph_id:"quorum-shared-workers",nodes:[...physicalReadGraph.nodes,{id:"blocker",label:"blocker",kind:"worker",configuration:{}}],edges:[...physicalReadGraph.edges,{id:"blocker-read",source:"blocker",target:"replica",relationship:"reads_from"}]};
-for (const name of ["quorum-overlap","quorum-overlap-deadline"]) {
+for (const name of ["quorum-overlap","quorum-overlap-deadline","quorum-two-replies"]) {
   requests.push(["simulate",{graph:sharedQuorumGraph,run:JSON.parse(readFileSync(`frontend/src/sim/fixtures/${name}.json`,"utf8")).result.model.run}]);
 }
 for (const [operation, request] of requests) {
@@ -185,10 +185,11 @@ for (const [operation, request] of requests) {
   if (request.run?.id === "quorum-overlap" || request.run?.id === "quorum-overlap-deadline") {
     assert.equal(browser.outcome,"completed");
     const cancelled=request.run.id==="quorum-overlap-deadline";
+    const twoReplies=request.run.workloads[1].physical_read_quorum.required_replies===2;
     assert.equal(browser.result.network.ingress_arrivals,4);
-    assert.equal(browser.result.network.rejected,cancelled?1:0);
-    assert.equal(browser.result.stations.find(station => station.station_id==="api").busy_ms,cancelled?17:22);
-    assert.equal(browser.result.workloads[1].physical_reads.late_replies,cancelled?1:2);
+    assert.equal(browser.result.network.rejected,twoReplies?2:cancelled?1:0);
+    assert.equal(browser.result.stations.find(station => station.station_id==="api").busy_ms,twoReplies?20:cancelled?17:22);
+    assert.equal(browser.result.workloads[1].physical_reads.late_replies,twoReplies?0:cancelled?1:2);
     assert.equal(browser.result.workloads[1].physical_reads.queries_pending,0);
   }
   if (request.run?.id === "physical-read") {
