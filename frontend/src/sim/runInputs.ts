@@ -175,7 +175,9 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       value: settings.queueCapacity,
       // No version of the contract declares a queue capacity, so this cannot come from a document: it is
       // the engine's default of an unbounded queue unless the run bounds it.
-      source: { kind: "default", detail: "the engine's default is an unbounded queue; the document declares none" },
+      source: settings.queueCapacity === null
+        ? { kind: "default", detail: "the engine's default is an unbounded queue; the document declares none" }
+        : { kind: "assumption", detail: "this run bounds every component waiting line; busy workers and retained broker messages are separate" },
     },
     ingress: {
       value: mixedIngress ?? (settings.pathTarget ? [settings.pathSource] : explicit ? settings.ingress : ingress),

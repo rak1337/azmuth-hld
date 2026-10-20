@@ -270,6 +270,24 @@ export function RunPanel({ document }: RunPanelProps) {
       </div>
 
       <details className="sim-panel__budgets">
+        <summary>Queue limits</summary>
+        <label className="workload-profiles__mix">
+          <input type="checkbox" aria-label="Limit waiting queues" checked={settings.queueCapacity !== null} onChange={event => updateSettings({ queueCapacity:event.target.checked ? 10 : null })} />
+          Limit waiting queues
+        </label>
+        {settings.queueCapacity !== null ? <div className="sim-panel__grid"><NumberField
+          id="run-queue-capacity"
+          label="Waiting places per component"
+          value={settings.queueCapacity}
+          minimum={1}
+          hint="waiting requests only; busy workers do not use these places"
+          testId="run-queue-capacity"
+          onChange={queueCapacity => { if (queueCapacity <= 4294967295) updateSettings({ queueCapacity }); }}
+        /></div> : null}
+        <p>This run-wide limit applies to each component’s waiting line, not the broker’s retained messages. Unchecked means unbounded. A full line rejects incoming work unless that path waits for admission; blocked transfers retain their sending worker outside the destination’s line. Deadlines and queue timeouts still apply.</p>
+      </details>
+
+      <details className="sim-panel__budgets">
         <summary>Engine budgets</summary>
         <div className="sim-panel__grid">
           <NumberField

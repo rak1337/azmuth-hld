@@ -36,4 +36,4 @@
 .flow-replay__halo--unknown { stroke:var(--color-text-muted); stroke-dasharray:4 4; }
 .flow-replay__halo--reject { stroke:var(--color-error); }
 
-.sim-workload-facts p { max-width:220px; white-space:normal; font-weight:400; line-height:1.5; }
+.sim-workload-facts p { max-width:none; white-space:normal; font-weight:400; line-height:1.5; }

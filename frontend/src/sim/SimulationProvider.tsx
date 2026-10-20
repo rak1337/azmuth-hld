@@ -1,3 +1,4 @@
+import { SimulationContext } from "./simulationContext";
 import { supportsOutcomeComparison } from './outcomeComparison';
 /**
  * The simulation provider.
@@ -17,7 +18,6 @@ import { supportsOutcomeComparison } from './outcomeComparison';
  */
 
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -144,8 +144,6 @@ export interface SimulationContextValue {
   readonly capacityPhase: "idle" | "running" | "completed" | "refused" | "unreachable";
   readonly runSweep: () => void;
 }
-
-const SimulationContext = createContext<SimulationContextValue | null>(null);
 
 /** Reads the reduced-motion preference, and keeps reading it while it changes. */
 function useReducedMotion(): boolean {
