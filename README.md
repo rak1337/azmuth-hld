@@ -121,6 +121,7 @@ Manual browser verification covered the journeys below. Static production checks
 | Static production | Empty startup, validated example, Data flow stepping, Full run seeking/restarting and all 10 capacity-sweep points. 100 ingress = 92 completed + 0 rejected + 8 active. |
 | Saved and mixed paths | Created/restored a profile and caller reservation; edited an alternate wired path; mixed profiles reconciled 100 = 80 completed + 20 active. |
 | Physical read timing | 25 ms propagation each way increased median latency from 200 to 250 ms. |
+| Mixed copy visibility | Ten writes with a 200 ms replica delay: 8 two-copy ACKs satisfied, 2 pending; all 10 eventual reads completed stale. Halving delay to 100 ms increased write completions 8→9 but kept stale reads 10/10. The arrival-version barrier raised read p95 50→80 ms; replay showed the required version waiting without occupying a replica worker. Saved patterns retained the policies. |
 | Physical reply threshold | Two wired copies: 10 ingress, 20 queries and 20 replies. Threshold 1→2 kept 10 successes, changed p95 50→90 ms and late replies 10→0. The comparison explicitly limits freshness claims. |
 | Reply bandwidth | 5000→10000 bytes/s on the read connection: reverse-channel waiting 5→0, processed replies 4→8 and completed journeys 4→8 under equal traffic/coverage. After the change, one reply serialized and one propagated at the boundary; replay followed the real return wire. |
 | Failure policies | Primary outage: 24 completed / 12 rejected / 14 active. Wired replica backup: 36 / 0 / 14. Two read retries: 24 / 7 / 19 with 22 retry attempts. A 100 ms deadline: 9 / 37 / 4; all 37 failures identified as workflow deadlines. |
@@ -131,7 +132,7 @@ Manual browser verification covered the journeys below. Static production checks
 | Broker persistence | Retained restart: 30 completed / 12 unavailable / 8 active. Volatile restart: 22 completed / 20 rejected / 8 active, distinguishing 12 unavailable from 8 lost accepted messages. Late completions and ignored ACKs remained visible. |
 | Bounded backpressure | One waiting place and 100 ms broker service: 8 completed / 39 rejected / 3 active. Waiting for admission: 8 / 35 / 7, with 3 transfers outside the broker line retaining 3 sender workers. |
 
-These journeys do not establish the remaining interactions in the enhancement tracker.
+Component inspectors repopulate after a new simulation report while still allowing the current detail to be closed. These journeys do not establish the remaining interactions in the enhancement tracker.
 
 The functional/performance suites explicitly exercise the optional HTTP transport; their API dependency does not apply to the deployed browser engine. `pnpm engine:check` compares native and WebAssembly simulation/capacity responses. Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
 
@@ -207,7 +208,7 @@ The two vendored skills are [frontend-design](https://skills.sh/anthropics/skill
 | Failure scenarios | Outages, deadlines, retries, failover, circuits and broker restarts; native failure matrix plus async/copy, cache and quorum interaction regressions | Browser circuit interactions; outages, wired failover, retries, deadlines and retained/volatile broker restarts checked |
 | Traffic patterns | Per-path demand, bursts, seeded finite keys and hot-key traffic | Browser burst and shard-pressure journeys; finite four-key and 75% hot-key cache traffic checked |
 | Queues and backpressure | Queue limits, stop-and-wait admission, producer acceptance, consumer acknowledgements, leases, redelivery and retained/volatile restart assumptions | Waiting limits, stop-and-wait admission, delayed ACKs, redelivery, expired physical attempts and retained/volatile restarts checked; no known implementation gap |
-| Storage trade-offs | Shard contention, keyed visibility, write-copy acknowledgement, logical read barriers and physical quorum controls/replay | Browser mixed visibility, write-copy and shard journeys; saved physical fan-out and controlled reply-threshold trial checked |
+| Storage trade-offs | Shard contention, keyed visibility, write-copy acknowledgement, logical read barriers and physical quorum controls/replay | Browser shard journey; saved/mixed visibility, write-copy acknowledgements, arrival-version replay and physical reply thresholds checked |
 | Evidence-based design feedback | Component causes and controlled worker, cache, wire, replica-lag, key-distribution, write-back and quorum-threshold trials | Browser trial execution and conservative comparison presentation |
 
 

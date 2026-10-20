@@ -288,6 +288,18 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     dispatch({ type: "node/select", id: station });
   }, [editor.selection, simulationState.selectedStationId, viewMode]);
 
+  // Restore an open inspector for a new report or view, while respecting its close action.
+  const inspectorRunRef = useRef({ report: simulation.report, viewMode });
+  useEffect(() => {
+    const previous = inspectorRunRef.current;
+    const newReport = simulation.report !== null && previous.report !== simulation.report;
+    const enteredSimulation = previous.viewMode !== viewMode && viewMode === "simulate";
+    inspectorRunRef.current = { report: simulation.report, viewMode };
+    if ((newReport || enteredSimulation) && viewMode === "simulate" && frame !== null && simulationState.selectedStationId === null && editor.selection?.kind === "node" && frame.stations.some(station => station.id === editor.selection?.id)) {
+      selectStation(editor.selection.id);
+    }
+  }, [editor.selection, frame, selectStation, simulation.report, simulationState.selectedStationId, viewMode]);
+
   const handleAddNode = useCallback(
     (kind: NodeKind, dropPosition?: Point) => {
       setDetailsOpen(false);
