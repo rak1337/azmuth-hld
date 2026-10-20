@@ -3927,7 +3927,8 @@ p {
 
 .sim-run-details table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .sim-run-details th, .sim-run-details td { padding: var(--space-2); text-align: end; }
-.sim-run-details th:first-child { text-align: start; overflow-wrap: anywhere; }
+.sim-run-details th:first-child { text-align: start; overflow-wrap: anywhere; min-width:110px; }
+.sim-run-details td { white-space:nowrap; }
 
 .workload-burst { flex-basis: 100%; font-size: var(--text-sm); }
 .workload-burst summary { cursor: pointer; }
