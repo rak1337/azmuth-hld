@@ -30,7 +30,7 @@ import type { Graph, NodeId, NodeKind, Relationship } from "@azmuth-hld/contract
 import { Drawer, Icon, ToastViewport, useToasts } from "@azmuth-hld/ui";
 
 import { CausalTimeline } from "./sim/CausalTimeline";
-import { RunPanel } from "./sim/RunPanel";
+import { RunPanel } from "./sim/settings/RunPanel";
 
 import { EXPORT_LABELS } from "./export";
 
@@ -204,7 +204,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, [document, onDocumentChange]);
 
   useEffect(() => {
-    applyTheme("dark");
+    applyTheme();
   }, []);
 
   /**

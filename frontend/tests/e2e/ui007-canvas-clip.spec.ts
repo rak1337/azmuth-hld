@@ -53,12 +53,8 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   // An unreachable validator is offered as a choice, exactly as a person would be offered it.
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 60_000 })
     .toBe(expected);
@@ -71,11 +67,6 @@ async function loadTemplate(page: Page, id: string, nodes: number): Promise<void
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await selectReferenceTemplate(page, id);
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 90_000 })
     .toBe(nodes);
@@ -311,8 +302,8 @@ test.describe("the ribbon", () => {
     await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("ribbon")).toHaveCount(0);
     // The instruction is still on the surface, on the bar's own "no request followed" state.
-    await expect(page.getByTestId("bar-follow")).toContainText("no request followed");
-    await expect(page.getByTestId("bar-follow")).toContainText("press T, F or X");
+    await expect(page.getByTestId("bar-follow")).toContainText("All traffic in measured time");
+    await expect(page.getByTestId("bar-follow")).toContainText("scrub to inspect queues");
 
     // Nothing painted outside the canvas covers the bottom card while the canvas is at rest either: the
     // band is gone, not hidden behind a card. Measured, because a strip that covers the bottom card is the

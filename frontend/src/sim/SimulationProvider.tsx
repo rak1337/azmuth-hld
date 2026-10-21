@@ -1,5 +1,5 @@
 import { SimulationContext } from "./simulationContext";
-import { supportsOutcomeComparison } from './outcomeComparison';
+import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
 /**
  * The simulation provider.
  *
@@ -31,7 +31,7 @@ import {
 import type { Graph } from "@azmuth-hld/contracts";
 
 import { capacity } from "./capacityClient";
-import { DEFAULT_CAPACITY_SETTINGS, analysisOf, sweepOf } from "./CapacityPanel";
+import { DEFAULT_CAPACITY_SETTINGS, analysisOf, sweepOf } from "./capacity/CapacityPanel";
 import type { CapacityReport } from "./capacityTypes";
 import { simulate } from "./client";
 import { attachFrameProbe, createFrameProbe, type FrameProbeWindow } from "./frameProbe";

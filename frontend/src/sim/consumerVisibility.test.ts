@@ -75,7 +75,7 @@ it('counts queued lease expiry as a local failed visit without duplicating termi
 
 it('compares exhausted jobs by terminal lease cause rather than expired-attempt counts', async () => {
   const { default:queued }=await import('./fixtures/consumer-visibility-queued.json');
-  const { workloadFailureComparison }=await import('./workloadFailureComparison');
+  const { workloadFailureComparison }=await import('./comparisons/workloadFailureComparison');
   const failed=(queued.result as unknown as SimulationReport).workloads![0]!;
   const recovered=(native.result as unknown as SimulationReport).workloads![0]!;
   expect(workloadFailureComparison(failed,recovered)).toContain('Consumer visibility lease: 1 → 0');

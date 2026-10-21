@@ -1,5 +1,5 @@
 import type { WorkloadMetrics } from '@azmuth-hld/contracts';
-import { failureCauses, failureLabels, terminalFailureCounts } from './failureEvidence';
+import { failureCauses, failureLabels, terminalFailureCounts } from './evidence/failureEvidence';
 /** Never reconstruct full-run causes from a retained trace suffix. */
 export function workloadFailures(workload: WorkloadMetrics): string {
   const counts = terminalFailureCounts(workload);

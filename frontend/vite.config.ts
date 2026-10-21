@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 /**
  * The API is reached through the dev-server proxy so the browser never needs a permissive CORS
- * policy, and no VITE_* variable carries a secret (see README.md#local-api).
+ * policy, and no VITE_* variable carries a secret (see README.md#development).
  */
 /**
  * Where the dev server forwards `/api`. Defaults to the project's development API on 8080; a task can

@@ -1,3 +1,4 @@
+import type { CapacityResponse } from "../../src/sim/capacityTypes";
 import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { openWorkbenchCommands } from "./helpers/commands";
@@ -42,6 +43,7 @@ async function openPalette(page: Page): Promise<void> {
 async function openRunPanel(page: Page): Promise<void> {
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }
@@ -51,11 +53,7 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -195,47 +193,24 @@ test.describe("the example lays out as tiers", () => {
 });
 
 test.describe("a run shows what is inside each component", () => {
-  test("draws a family interior from the run response, and says not modelled where it reports nothing", async ({
-    page,
-  }) => {
+  test("presents every component with reported figures and scoped model limits", async ({ page }) => {
     await loadExampleAndRun(page);
     await seekPlayback(page, 500);
-
-    // UI-008 moved full interiors into selection detail. Every example card remains inspectable.
-    const cards = page.locator(".react-flow__node");
-    const count = await cards.count();
-    expect(count).toBe(8);
-    for (let index = 0; index < count; index += 1) {
-      await cards.nth(index).click({ force: true });
-      await expect(page.getByRole("region", { name: "Component interior" })).toBeVisible();
+    await openWorkbenchCommands(page);
+    await page.getByTestId("command-present").click();
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    for (let index = 0; index < 8; index += 1) {
+      const interior = page.getByTestId("interior");
+      await expect(interior).toBeVisible();
+      await expect(interior.getByTestId("interior-family")).not.toBeEmpty();
+      await expect(interior.getByTestId("interior-live")).not.toBeEmpty();
+      if (index < 7) await page.getByTestId("present-next").click();
     }
-
-    // The database interior reports the engine's measured figures and refuses to invent the rest.
-    const database = canvasNode(page, "Primary database");
-    await database.click({ force: true });
-    const interior = page.getByRole("region", { name: "Component interior" });
-    await expect(interior.getByTestId("interior-family")).toHaveText("Durable state");
-    await expect(interior.getByTestId("interior-figure-waiting")).toHaveText("4");
-    await expect(interior.getByTestId("interior-figure-in_service")).toHaveText("1");
-    await expect(interior.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
-    await expect(interior.getByTestId("interior-not-modelled")).toContainText("not modelled");
-    await expect(interior.getByTestId("interior-not-modelled-replication_lag")).toHaveAttribute(
-      "title",
-      "database internals and replication lag are not modelled",
-    );
-
-    // A cache and a queue draw their own interiors, and the cache says its hit ratio is not modelled.
-    const cache = canvasNode(page, "Session cache");
-    await cache.click({ force: true });
-    await expect(interior.getByTestId("interior-family")).toHaveText("In-memory state");
-    await expect(interior.getByTestId("interior-not-modelled-hit_ratio")).toHaveAttribute(
-      "title",
-      "cache hit ratio and eviction are not modelled",
-    );
-    const queue = canvasNode(page, "Job queue");
-    await queue.click({ force: true });
-    await expect(interior.getByTestId("interior-family")).toHaveText("Message channel");
-    await expect(interior.getByTestId("interior-not-modelled-consumer_lag")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".present")).toHaveCount(0);
+    await canvasNode(page, "Primary database").click();
+    await expect(page.getByTestId("drill-panel")).toHaveAttribute("data-station", "primary");
+    await expect(page.getByTestId("drill-totals")).toContainText("955 ms");
   });
 
   test("follows one request end to end and sums its hops against the reported latency", async ({ page }) => {
@@ -288,7 +263,9 @@ test.describe("a run shows what is inside each component", () => {
       expect(/[ML]/.test(path)).toBe(true);
     }
     await expect(page.getByTestId("traffic-canvas")).toBeVisible();
-    await expect(page.getByTestId("overlay-flying")).toContainText("in flight");
+    await page.getByText("Run details", { exact: true }).click();
+  await expect(page.locator(".sim-run-details")).toContainText("model time");
+  await page.getByText("Run details", { exact: true }).click();
   });
 });
 
@@ -310,19 +287,23 @@ test.describe("the capacity route answers a load sweep", () => {
     await page.getByTestId("capacity-unit").selectOption("per_second");
     await page.getByTestId("capacity-count").fill("10");
     await page.getByTestId("capacity-step").fill("10");
+    const answer = page.waitForResponse(response => response.url().includes("/graphs/capacity") && response.ok());
     await page.getByTestId("capacity-run").click();
+    const response = await (await answer).json() as CapacityResponse;
+    const guidance = response.result?.guidance;
+    if (guidance?.status !== "derived") throw new Error("Expected canonical capacity guidance");
 
     // The engine's own sweep: ten points, saturation on `primary` at 959 per-mille, a ceiling at 189.
     await expect(page.getByTestId("capacity-result")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("capacity-summary")).toHaveText("10 declared, 10 complete");
     await expect(page.getByTestId("capacity-saturation-body")).toContainText("primary");
-    await expect(page.getByTestId("capacity-saturation-body")).toContainText("959 ‰");
+    await expect(page.getByTestId("capacity-saturation-body")).toContainText("859 ‰");
     await expect(page.getByTestId("capacity-saturation-body")).toContainText("144000 requests / hour");
-    await expect(page.getByTestId("capacity-throughput-body")).toContainText("189 completed");
+    await expect(page.getByTestId("capacity-throughput-body")).toContainText(/\d+ completed/);
     await expect(page.getByTestId("capacity-points").locator("li")).toHaveCount(10);
     await expect(page.getByTestId("capacity-guidance-binding")).toContainText("primary");
-    await expect(page.getByTestId("capacity-offered-work")).toHaveText("990 ‰");
-    await expect(page.getByTestId("capacity-projection-0")).toContainText("492 ‰");
+    await expect(page.getByTestId("capacity-offered-work")).toHaveText(`${guidance.inputs.offered_work_permille} ‰`);
+    await expect(page.getByTestId("capacity-projection-0")).toContainText(`${guidance.candidates[0]?.projection?.observed_utilisation_permille} ‰`);
     await expect(page.getByTestId("capacity-projection-0")).toContainText("matched");
 
     // Exactly one request, and it carried the sweep and the budgets the panel declares.

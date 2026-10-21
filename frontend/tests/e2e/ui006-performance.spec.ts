@@ -55,6 +55,7 @@ async function installProbes(page: Page): Promise<void> {
 async function loadExampleAndRun(page: Page): Promise<void> {
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
@@ -143,10 +144,13 @@ test.describe("perceived smoothness", () => {
     }
     // Share is a palette command now; running it is the third panel change, and Escape leaves the walk.
     await runCommand(page, "share");
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".present")).toHaveCount(0);
+    // Clipboard rejection settles asynchronously; wait for the fallback before dismissing it.
     const shareFallback = page.getByRole("dialog", { name: "Share link" });
-    if (await shareFallback.isVisible()) await page.keyboard.press("Escape");
+    await expect(shareFallback).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(shareFallback).toHaveCount(0);
+    if (await page.locator(".present").isVisible()) await page.keyboard.press("Escape");
+    await expect(page.locator(".present")).toHaveCount(0);
 
     const panel = await page.evaluate(() => {
       const state = (window as unknown as { __ui006: { shifts: number[]; longTasks: number[] } }).__ui006;

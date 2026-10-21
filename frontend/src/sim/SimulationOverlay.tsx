@@ -1,10 +1,10 @@
-import { ReadQuorumTrial } from './ReadQuorumTrial';
+import { ReadQuorumTrial } from './comparisons/ReadQuorumTrial';
 import { physicalReadSummary } from './physicalReadSummary';
 import { asyncHandoffSummary } from './asyncHandoffSummary';
 import { writeAckSummary } from './writeAckSummary';
-import { CircuitEvidence } from './CircuitEvidence';
-import { ReplicationEvidence } from './ReplicationEvidence';
-import { ShardEvidence } from './ShardEvidence';
+import { CircuitEvidence } from './evidence/CircuitEvidence';
+import { ReplicationEvidence } from './evidence/ReplicationEvidence';
+import { ShardEvidence } from './evidence/ShardEvidence';
 import { workloadFailures } from './workloadFailures';
 /**
  * The run's state, on the canvas.
@@ -22,7 +22,7 @@ import { workloadFailures } from './workloadFailures';
  * flight, how many the drawing cap left out, and whether the trace is a retained suffix.
  */
 
-import { doubledWireSettings, wireComparison } from "./wireComparison";
+import { doubledWireSettings, wireComparison } from "./comparisons/wireComparison";
 import type { RunSettings } from "./runInputs";
 import { memo } from "react";
 import type { SimulationReport } from "./types";

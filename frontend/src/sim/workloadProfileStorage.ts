@@ -1,5 +1,5 @@
-import { validPhysicalReadShape } from './physicalReadSettings';
-import { validBrokerRestarts } from './brokerRestartSettings';
+import { validPhysicalReadShape } from './settings/physicalReadSettings';
+import { validBrokerRestarts } from './settings/brokerRestartSettings';
 import { workloadHops } from './workloadWiring';
 import type { Workload, TrafficWindow, CacheRule, LinkDelay, DependencyOutage } from "@azmuth-hld/contracts";
 import type { RunSettings } from './runInputs';

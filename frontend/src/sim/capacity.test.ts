@@ -18,7 +18,7 @@ import {
   type CapacityRequest,
   type CapacityResponse,
 } from "./capacityTypes";
-import { analysisOf, DEFAULT_CAPACITY_SETTINGS, sweepOf, LOAD_UNITS } from "./CapacityPanel";
+import { analysisOf, DEFAULT_CAPACITY_SETTINGS, sweepOf, LOAD_UNITS } from "./capacity/CapacityPanel";
 import { defaultRunSettings, toCapacityRunInputs } from "./runInputs";
 import { exampleGraph } from "../graph/example";
 

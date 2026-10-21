@@ -18,7 +18,7 @@
     "contracts:gen": "pnpm --filter @azmuth-hld/contracts gen",
     "contracts:check": "pnpm --filter @azmuth-hld/contracts check",
     "e2e": "pnpm e2e:functional && pnpm e2e:performance",
-    "e2e:functional": "playwright test --config frontend/tests/playwright.config.ts --project chromium",
+    "e2e:functional": "playwright test --config frontend/tests/playwright.config.ts --project=chromium",
     "e2e:performance": "VITE_ENGINE_TRANSPORT=http pnpm --filter @azmuth-hld/web build && playwright test --config frontend/tests/playwright.performance.config.ts",
     "e2e:dev": "playwright test --config frontend/tests/playwright.config.ts",
     "validators:gen": "node frontend/tools/generate_web_validators.mjs",

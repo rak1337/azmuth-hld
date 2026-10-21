@@ -34,6 +34,7 @@ for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
       await page.getByTestId("library-search").fill("");
       await page.screenshot({ path: info.outputPath(`library-${width}-${theme}.png`) });
       await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
       await expect(page.getByTestId("transport-play")).toBeVisible();
       await page.screenshot({ path: info.outputPath(`simulate-${width}-${theme}.png`) });
       await expect(library).toBeHidden();

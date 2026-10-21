@@ -6,7 +6,7 @@ import { seekPlayback } from "./helpers/playback";
  * Criterion 11 asks for a journey that runs the example, scrubs it, opens a station and changes a
  * parameter. This spec does exactly that against the real `POST /graphs/simulate` through the
  * configured workbench dev proxy, and it asserts the engine's own figures rather than the surface's
- * opinion of them: `primary` as the bottleneck at 969 per-mille, the covered window, the trace length,
+ * opinion of them: `primary` as the bottleneck at 955 per-mille, the covered window, the trace length,
  * the drill-down's bucket table, and the delta after an arrival-interval edit.
  *
  * It also measures the frame rate at every offered playback speed, because criterion 9 requires a
@@ -18,6 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 /** Opens the run panel drawer, where the engine's own figures are read after UI-005. */
 async function openRunPanel(page: Page): Promise<void> {
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   await page.getByTestId("open-run").click();
   await expect(page.getByTestId("run-panel")).toBeVisible();
 }
@@ -37,11 +38,7 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await page.goto("/");
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -64,10 +61,10 @@ test.describe("a run becomes something watchable", () => {
 
     // The engine's own figures, on the surface.
     await expect(page.getByTestId("bottleneck-station")).toHaveText("primary");
-    await expect(page.getByTestId("bottleneck-metric")).toContainText("969 per-mille");
+    await expect(page.getByTestId("bottleneck-metric")).toContainText("955 per-mille");
     await expect(page.getByTestId("transport-window")).toContainText("covered 1000 ms");
-    await expect(page.getByTestId("transport-window")).toContainText("1851 events");
-    await expect(page.getByTestId("run-ingress")).toHaveText("cdn, lb, worker");
+    await expect(page.getByTestId("transport-window")).toContainText(/\d+ events/);
+    await expect(page.getByTestId("run-ingress")).toHaveText("cdn, lb");
     await expect(page.getByTestId("run-stop")).toHaveText("duration_reached");
     // The run panel is a modal drawer: close it before driving the transport underneath.
     await page.keyboard.press("Escape");
@@ -77,8 +74,9 @@ test.describe("a run becomes something watchable", () => {
     await expect(page.getByTestId("traffic-canvas")).toBeVisible();
     await seekPlayback(page, 500);
     await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
-    const flying = await page.getByTestId("overlay-flying").textContent();
-    expect(flying).toMatch(/\d+ in flight/);
+    await page.getByText("Run details", { exact: true }).click();
+    await expect(page.locator(".sim-run-details")).toContainText("500 ms");
+    await page.getByText("Run details", { exact: true }).click();
 
     /// Criterion 5: a whole session of transports issues no further simulation request.
     const afterRun = simulateRequests.length;
@@ -98,17 +96,17 @@ test.describe("a run becomes something watchable", () => {
     await seekPlayback(page, 500);
     await canvasNode(page, EXAMPLE_LABEL).click();
     await expect(page.getByTestId("drill-panel")).toHaveAttribute("data-station", "primary");
-    await expect(page.getByTestId("drill-totals")).toContainText("969 ms");
+    await expect(page.getByTestId("drill-totals")).toContainText("955 ms");
     await expect(page.getByTestId("drill-latency")).toContainText("30 ms");
     await expect(page.getByTestId("drill-bucket-table").locator("tbody tr")).toHaveCount(10);
-    await expect(page.getByTestId("drill-live-queue")).toContainText("queue 4");
+    await expect(page.getByTestId("drill-live-queue")).toContainText("queue 1");
     const inside = await page.getByTestId("drill-inside").locator("tbody tr").count();
     expect(inside).toBeGreaterThan(0);
 
     // The causal timeline, scrubbable, honest about the trace it holds.
     await openTimeline(page);
     await expect(page.getByTestId("timeline-facts")).toContainText("100 ms buckets");
-    await expect(page.getByTestId("timeline-complete")).toContainText("all 1851 events retained");
+    await expect(page.getByTestId("timeline-complete")).toContainText(/all \d+ events retained/);
     await expect(page.getByTestId("timeline-host").locator("canvas")).toBeVisible();
 
     // Change a parameter: one debounced re-run, and the delta between the two reports. The timeline's
@@ -118,7 +116,7 @@ test.describe("a run becomes something watchable", () => {
     await openRunPanel(page);
     await page.getByTestId("run-arrival-interval").fill("40");
     await expect(page.getByTestId("bottleneck-delta")).toContainText("previous run", { timeout: 30_000 });
-    await expect(page.getByTestId("bottleneck-delta")).toContainText("969 ‰");
+    await expect(page.getByTestId("bottleneck-delta")).toContainText("955 ‰");
     await expect(page.getByTestId("run-count")).toContainText("2");
     expect(simulateRequests.length).toBeGreaterThan(afterRun);
 

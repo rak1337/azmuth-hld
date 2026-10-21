@@ -54,7 +54,7 @@
 .app .start-choice:first-child { background:var(--color-accent); border-color:var(--color-accent); }
 .app .start-choice:hover { filter:brightness(1.12); }
 .app .start-choice:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:4px; }
-.app .start-choice:first-child strong { color:var(--color-drawing-eceef3); }
+.app .start-choice:first-child strong { color:var(--color-canvas); }
 .app .start-choice strong { font-size:13px; font-weight:600; color:var(--color-drawing-eceef3); }
 .app .start-choice small,.app .start-choice > svg,.app .canvas-host__empty-card .templates { display:none; }
 .app .canvas-group { border-radius:16px; background:var(--color-drawing-24293620); border:1px dashed var(--color-drawing-3a425340); }
@@ -262,7 +262,18 @@
 .app .bar__simulation-tools .bar__run { border-radius:7px; padding:8px 12px; }
 .app .bar__row--transport { background:var(--color-surface-raised); border-radius:14px; }
 .app[data-view="simulate"] .canvas-toolbar { position:absolute; z-index:12; top:auto; bottom:120px; left:20px; margin:0; border-radius:12px; }
-.app[data-view="simulate"] .graph-node__summary { padding-block-start:6px; border-block-start:1px solid var(--color-border); }
+/* Keep identity and live state inside the same fixed-size component card. */
+.app[data-view="simulate"] .graph-node { padding:8px; gap:3px; }
+.app[data-view="simulate"] .graph-node__head,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__head { grid-template-rows:18px 30px; gap:3px 10px; }
+.app[data-view="simulate"] .graph-node__icon,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__icon { height:18px; }
+.app[data-view="simulate"] .graph-node__icon svg { height:18px; }
+.app[data-view="simulate"] .graph-node__label,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__label { font-size:13px; line-height:15px; max-height:30px; -webkit-line-clamp:2; }
+.app[data-view="simulate"] .graph-node__summary { padding-block-start:4px; border-block-start:1px solid var(--color-border); }
+.app[data-view="simulate"] .graph-node[data-thumbnail="true"] .graph-node__head { grid-template-rows:1fr; }
+
 .app[data-view="simulate"] .graph-node[data-thumbnail="true"] .graph-node__summary { display:none; }
 .app[data-view="simulate"] .react-flow__background { opacity:0; }
 @media(max-width:700px) {

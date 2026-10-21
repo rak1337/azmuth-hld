@@ -1,4 +1,4 @@
-import { joinSharedReplication } from './sharedWireSettings';
+import { joinSharedReplication } from './settings/sharedWireSettings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defaultRunSettings } from './runInputs';
 import { applyProfile, readProfiles, removeProfile, saveProfile, saveWorkloadProfile } from './workloadProfileStorage';

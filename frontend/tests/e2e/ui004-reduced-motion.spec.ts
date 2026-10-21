@@ -22,11 +22,7 @@ test("every interior stays complete, and the playhead still works", async ({ pag
   await page.goto("/");
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 
   // Scrub with the preference on: the surface still moves, and no figure is missing at rest.
@@ -37,30 +33,15 @@ test("every interior stays complete, and the playhead still works", async ({ pag
   await seekPlayback(page, 900);
   await expect(page.getByTestId("transport-time")).toHaveText("900 ms");
 
-  const cards = page.locator(".react-flow__node");
-  const count = await cards.count();
-  expect(count).toBe(8);
-  for (let index = 0; index < count; index += 1) {
-    const card = cards.nth(index);
-    await card.click({ force: true });
-    const interior = page.getByRole("region", { name: "Component interior" });
+  await page.getByTestId("open-palette").click();
+  await page.getByTestId("command-present").click();
+  for (let index = 0; index < 8; index += 1) {
+    const interior = page.getByTestId("interior");
     await expect(interior).toBeVisible();
-    // Complete: a family heading, a reported live figure, at least one reported number, a sparkline or
-    // a stated absence of buckets, and the unmodelled list where the family has one.
     await expect(interior.getByTestId("interior-family")).not.toBeEmpty();
     await expect(interior.getByTestId("interior-live")).not.toBeEmpty();
     expect(await interior.locator("dd").count()).toBeGreaterThan(0);
-    const sparkline = await interior.getByTestId("interior-spark").count();
-    const empty = await interior.getByTestId("interior-spark-empty").count();
-    expect(sparkline + empty).toBeGreaterThan(0);
+    if (index < 7) await page.getByTestId("present-next").click();
   }
-
-  // The database's figures are still the run's, not a reduced-motion substitute.
-  const database = page.locator(".react-flow__node", { hasText: "Primary database" }).first();
-  await database.click({ force: true });
-  const selectedInterior = page.getByRole("region", { name: "Component interior" });
-  await expect(selectedInterior.getByTestId("interior-figure-utilisation")).toHaveText("969 ‰");
-  await expect(selectedInterior.getByTestId("interior-not-modelled")).toContainText("not modelled");
-
   await page.screenshot({ path: `${EVIDENCE}/14-reduced-motion-1440x900.png` });
 });

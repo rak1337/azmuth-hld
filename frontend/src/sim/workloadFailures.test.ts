@@ -1,4 +1,4 @@
-import { rejectionExplanation } from './failureEvidence';
+import { rejectionExplanation } from './evidence/failureEvidence';
 import broker from './fixtures/volatile-broker-queued.json';
 import visibility from './fixtures/consumer-visibility-queued.json';
 import quorum from './fixtures/quorum-two-replies.json';

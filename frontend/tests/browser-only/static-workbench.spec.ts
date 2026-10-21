@@ -44,6 +44,17 @@ test('validates, simulates, replays and analyzes capacity with every API call bl
   await expect(page.getByTestId('traffic-canvas')).toBeVisible();
   await page.getByTestId('lens-flow').click();
   await expect(page.getByTestId('flow-replay')).toBeVisible();
+  const contour = await page.evaluate(() => {
+    const card = document.querySelector('.graph-node');
+    const halo = document.querySelector('.flow-replay__halo');
+    if (!card || !halo) throw new Error('Replay must highlight an actual component');
+    return {
+      card: parseFloat(getComputedStyle(card).borderTopLeftRadius),
+      halo: parseFloat(getComputedStyle(halo).rx),
+    };
+  });
+  expect(contour.halo).toBe(contour.card - 2); // The outline is inset two canvas pixels.
+
 
   await page.getByTestId('open-run').click();
   await page.getByTestId('capacity-shell').locator('summary').click();

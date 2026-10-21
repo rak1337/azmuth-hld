@@ -1695,7 +1695,6 @@ p {
 .graph-node__live[data-band="unknown"] .graph-node__dot { background: var(--color-text-faint); }
 .graph-node__live[data-outage="true"] .graph-node__dot { background: var(--color-error); }
 .graph-node__detail[data-outage="true"] { color: var(--color-error); }
-.selected-interior { padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); }
 
 /*
  * The interior.

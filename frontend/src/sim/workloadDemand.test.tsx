@@ -3,7 +3,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import type { Graph } from '@azmuth-hld/contracts';
 import { defaultRunSettings } from './runInputs';
 import { saveWorkloadProfile } from './workloadProfileStorage';
-import { WorkloadProfiles } from './SavedWorkloads';
+import { WorkloadProfiles } from './settings/SavedWorkloads';
 const state = vi.hoisted(() => ({ settings: {} as ReturnType<typeof defaultRunSettings>,setSettings:vi.fn() }));
 vi.mock('./SimulationProvider',() => ({ useSimulation:() => state }));
 const graph = { graph_id:'demand',nodes:[{ id:'api',label:'API' },{ id:'db',label:'Database' }],edges:[{ source:'api',target:'db' }] } as Graph;

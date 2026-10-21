@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "
 async function loadExample(page: Page): Promise<void> {
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 }
@@ -45,9 +46,10 @@ test.describe("reduced motion", () => {
     await expect(page.locator(".graph-node")).toHaveCount(8);
     await seekPlayback(page, 500);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
-    const interior = page.getByRole("region", { name: "Component interior" });
+    await page.getByTestId("selection-present").click();
+    const interior = page.getByTestId("interior");
     await expect(interior).toBeVisible();
-    await expect(page.getByTestId("interior-figure-waiting")).toHaveText("4");
+    await expect(page.getByTestId("interior-figure-waiting")).toHaveText("1");
   });
 
   test("walks the document with the dimming intact and every duration collapsed", async ({ page }) => {
@@ -113,6 +115,7 @@ test.describe("reduced motion", () => {
     // The canvas keeps every card and every interior in the supported theme.
     await expect(page.locator(".graph-node")).toHaveCount(8);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
-    await expect(page.getByRole("region", { name: "Component interior" }).locator(".interior__family")).toBeVisible();
+    await expect(page.getByTestId("drill-panel")).toHaveAttribute("data-station", "primary");
+    await expect(page.getByTestId("drill-totals")).toBeVisible();
   });
 });

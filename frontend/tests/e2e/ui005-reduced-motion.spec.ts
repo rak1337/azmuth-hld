@@ -22,11 +22,7 @@ test("the ribbon and the chip stacks stay complete, and the playhead still works
   await page.goto("/");
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
 
   // The scrubber still moves the surface, and no figure is missing at rest.

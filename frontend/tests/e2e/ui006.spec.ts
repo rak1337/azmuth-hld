@@ -25,6 +25,7 @@ test.beforeAll(() => {
 async function loadExample(page: Page): Promise<void> {
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 })
@@ -93,6 +94,7 @@ test.describe("the first-run state", () => {
     // the palette the one command surface), so the assertion moved to the closest surviving surface: the
     // palette command's own disabled state and its hint, which is now where the reason is rendered.
     await page.getByTestId("view-simulate").click();
+  await page.getByTestId("lens-trace").click();
     await openPalette(page);
     await expect(page.getByTestId("command-export-png")).toBeDisabled();
     await expect(page.getByTestId("command-export-svg")).toBeDisabled();
@@ -276,9 +278,9 @@ test.describe("the canvas at 1440x900", () => {
           // The first-run state is audited on its own pass below, before a document exists.
           [".first-run__title", "empty title"],
           [".first-run__body", "empty body"],
-          [".starter-parts span", "starter component name"],
-          [".starter-parts small", "starter action hint"],
-          [".first-run__actions strong", "starter browse action"],
+          ['.first-run__actions .start-choice:first-child strong', "add components action"],
+
+          ['[data-testid="load-example"]', "starter browse action"],
         ] as [string, string][]) {
           const element = document.querySelector(selector);
           if (element === null || element.getBoundingClientRect().width === 0 || element.getBoundingClientRect().height === 0) continue;
@@ -307,7 +309,7 @@ test.describe("the canvas at 1440x900", () => {
       await page.reload();
       await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
       const empty = await audit();
-      for (const required of ["empty title", "empty body", "starter component name", "starter action hint", "starter browse action"]) {
+      for (const required of ["empty title", "empty body", "add components action", "starter browse action"]) {
         expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);
       }
       await loadExample(page);
@@ -329,6 +331,7 @@ test.describe("the canvas at 1440x900", () => {
     await page.goto("/");
     await loadExample(page);
     await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
+    await page.getByTestId("selection-present").click();
     const figures = await page.locator(".interior__figure dd").all();
     expect(figures.length).toBeGreaterThanOrEqual(4);
     for (const figure of figures) {

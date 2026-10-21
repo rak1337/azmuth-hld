@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import fixture from './fixtures/circuit-breaker.json';
 import type { SimulationReport } from './types';
-import { CircuitEvidence } from './CircuitEvidence';
+import { CircuitEvidence } from './evidence/CircuitEvidence';
 import { buildFrame, buildFrameIndex, journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
 import validateCircuitMetrics from '../graph/generated/circuitMetrics';

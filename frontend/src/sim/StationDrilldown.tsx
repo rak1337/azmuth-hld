@@ -1,4 +1,4 @@
-import { WriteBackTrial } from './WriteBackTrial';
+import { WriteBackTrial } from './comparisons/WriteBackTrial';
 /**
  * What is happening inside one component.
  *
@@ -27,7 +27,7 @@ import {
   type RequestJourney,
   type SimulationFrame,
 } from "./frame";
-import { CacheCapacityTrial } from "./CacheCapacityTrial";
+import { CacheCapacityTrial } from "./comparisons/CacheCapacityTrial";
 import { queueExplanation } from "./queueExplanation";
 import { useSimulation } from "./SimulationProvider";
 import { formatMs, formatPermille } from "./runInputs";

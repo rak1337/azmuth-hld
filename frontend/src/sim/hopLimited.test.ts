@@ -4,7 +4,7 @@ import ordinary from './fixtures/ui-002-example-simulate.json';
 import type { SimulationReport } from './types';
 import { buildFrame,buildFrameIndex,journeyOf } from './frame';
 import { flowSteps } from './flowReplayPlan';
-import { supportsOutcomeComparison } from './outcomeComparison';
+import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
 import validateTraceEvent from '../graph/generated/traceEvent';
 import { queueExplanation } from './queueExplanation';
 it('marks a hop-limited ending without inventing terminal processing or successful completion', () => {

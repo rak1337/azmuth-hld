@@ -1332,7 +1332,7 @@ export function Canvas({
           if (edge === undefined) return null;
           const source = nodes.find(node => node.id === edge.source)?.label ?? edge.source;
           const target = nodes.find(node => node.id === edge.target)?.label ?? edge.target;
-          return <button key={id} type="button" onClick={() => { onSelect({ kind: "edge", id }); closeWirePicker(id); }}>
+          return <button key={id} type="button" onClick={() => { if (onInspectEdge !== undefined) onInspectEdge(id); else onSelect({ kind: "edge", id }); closeWirePicker(id); }}>
             <span>{source} → {target}</span><small>{relationshipLabel(edge.relationship)}</small>
           </button>;
         })}</div>

@@ -115,6 +115,8 @@ export function PresentationMode({
   // playhead must not move while a reader is walking components.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      // A modal above the walk owns Escape and navigation until it closes.
+      if (window.document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
       const target = event.target;
       const typing =
         target instanceof HTMLElement &&

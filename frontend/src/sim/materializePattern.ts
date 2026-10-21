@@ -1,4 +1,4 @@
-import { collectedBrokerRestarts,validBrokerRestarts } from './brokerRestartSettings';
+import { collectedBrokerRestarts,validBrokerRestarts } from './settings/brokerRestartSettings';
 import { workloadHops } from './workloadWiring';
 import type { Workload, DependencyOutage, Graph } from '@azmuth-hld/contracts';
 /** Capture shared wire/replica/outage assumptions without borrowing a peer's demand or payload. */

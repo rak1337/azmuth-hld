@@ -24,7 +24,7 @@ it('shows cache acceptance before real origin completion without another ingress
 });
 
 it('synchronizes shared policy and acceptance for writers while keeping reads synchronous', async () => {
-  const { updateSharedCaches,joinSharedCaches }=await import('./sharedCacheSettings');
+  const { updateSharedCaches,joinSharedCaches }=await import('./settings/sharedCacheSettings');
   const { withOperation }=await import('./workloadWiring');
   const workloads=(native.result as unknown as SimulationReport).model.run.workloads!;
   const read=workloads.find(workload => workload.operation==='read')!;

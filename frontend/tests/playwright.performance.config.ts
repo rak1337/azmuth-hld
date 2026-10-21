@@ -19,7 +19,8 @@ export default defineConfig({
   webServer: [
     {
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
-      command: "cargo run -p azmuth-hld-api",
+      // Browser journeys intentionally exceed the public API's interactive request budget.
+      command: "AZMUTH_HLD_API_REQUESTS_PER_MINUTE=6000 cargo run -p azmuth-hld-api",
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: false,
       stdout: "pipe",

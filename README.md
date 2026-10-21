@@ -87,7 +87,7 @@ Use saved patterns and mixed workloads to compare paths under shared resources. 
 frontend/                 React application and browser tooling
   src/components/         Canvas, component cards and editing controls
   src/graph/              Browser graph state, layout and routing
-  src/sim/                Run settings, replay and simulation evidence
+  src/sim/                Replay and run state; settings/, evidence/, comparisons/, capacity/
   src/engine/             Worker transport and bundled WebAssembly runtime
   ui/                     Shared UI controls, icons and design tokens
   tests/                  Browser journeys and performance checks

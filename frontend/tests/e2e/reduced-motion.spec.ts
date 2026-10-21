@@ -21,22 +21,20 @@ test("keeps the whole surface readable without motion", async ({ page }) => {
 
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
-  const apply = page.getByRole("button", { name: "Apply unverified" });
-  await apply.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
-  if (await apply.isVisible().catch(() => false)) {
-    await apply.click();
-  }
+  await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
 
   // The drawing surface is present, and the figures are all still there as numbers.
   await expect(page.getByTestId("traffic-canvas")).toBeVisible();
   await seekPlayback(page, 500);
   await expect(page.getByTestId("transport-time")).toHaveText("500 ms");
-  await expect(page.getByTestId("overlay-flying")).toContainText("in flight");
+  await page.getByText("Run details", { exact: true }).click();
+  await expect(page.locator(".sim-run-details")).toContainText("model time");
+  await page.getByText("Run details", { exact: true }).click();
 
   await page.locator(".react-flow__node", { hasText: "Primary database" }).first().click();
   await expect(page.getByTestId("drill-panel")).toBeVisible();
-  await expect(page.getByTestId("drill-live-queue")).toContainText("queue 4");
+  await expect(page.getByTestId("drill-live-queue")).toContainText("queue 1");
 
   // The timeline is a drawer now, reached from the command palette, and it is still complete at rest.
   await page.keyboard.press("/");

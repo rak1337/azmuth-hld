@@ -1,5 +1,5 @@
-import { supportsOutcomeComparison } from './outcomeComparison';
-import { workloadFailureComparison } from './workloadFailureComparison';
+import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
+import { workloadFailureComparison } from './comparisons/workloadFailureComparison';
 import type { Graph } from '@azmuth-hld/contracts';
 import { simulate, type SimulationAttempt } from './client';
 import { toRunInputs, type RunSettings } from './runInputs';

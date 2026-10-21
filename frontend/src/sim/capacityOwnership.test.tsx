@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { CapacityPanel, DEFAULT_CAPACITY_SETTINGS } from './CapacityPanel';
+import { CapacityPanel, DEFAULT_CAPACITY_SETTINGS } from './capacity/CapacityPanel';
 import { capacity, type CapacityAttempt } from './capacityClient';
 import { exampleGraph } from '../graph/example';
 import { defaultRunSettings, toCapacityRunInputs } from './runInputs';

@@ -1,4 +1,4 @@
-import { rejectionExplanation } from './failureEvidence';
+import { rejectionExplanation } from './evidence/failureEvidence';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ViewportPortal } from '@xyflow/react';

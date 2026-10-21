@@ -1,4 +1,4 @@
-import { supportsOutcomeComparison } from './outcomeComparison';
+import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
 import type { Graph } from '@azmuth-hld/contracts';
 import { simulate, type SimulationAttempt } from './client';
 import { toRunInputs, type RunSettings } from './runInputs';
