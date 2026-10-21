@@ -80,13 +80,22 @@ test.describe("a run becomes something watchable", () => {
 
     /// Criterion 5: a whole session of transports issues no further simulation request.
     const afterRun = simulateRequests.length;
-    await page.getByTestId("transport-play").click();
-    await page.getByTestId("transport-play").click();
+    // Make play/pause observable on slower runners instead of racing the end of the run.
+    await seekPlayback(page, 0);
+    await page.getByLabel("Playback speed").selectOption("0.05");
+    const play = page.getByTestId("transport-play");
+    await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", "false");
+    await page.getByLabel("Playback speed").selectOption("1");
     await page.getByTestId("transport-step").click();
     await page.getByTestId("transport-step-back").click();
     await page.getByLabel("Playback speed").selectOption("8");
     await page.getByLabel("Playback speed").selectOption("1");
     await page.getByTestId("transport-loop").click();
+    await seekPlayback(page, 0);
+    await expect(page.getByTestId("transport-next-saturation")).toBeEnabled();
     await page.getByTestId("transport-next-saturation").click();
     await seekPlayback(page, 120);
     await seekPlayback(page, 900);
