@@ -137,24 +137,31 @@ Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include th
 
 ## Feature tracker
 
-The next direction is **cloud-aware system-design simulation**: choose infrastructure, describe application behavior, apply traffic and understand what to improve. These are proposed contributions, not claims about current capabilities. All items below are **open and unassigned**; existing generic simulation controls are a foundation rather than completed AWS models.
+The next direction is **cloud-aware system-design simulation**: choose infrastructure, describe application behavior, apply traffic and understand what to improve across AWS, Google Cloud, Azure, Vercel, Cloudflare and conventional VPS deployments. These are proposed contributions, not claims about current capabilities. All items below are **open and unassigned**; existing generic simulation controls are a foundation rather than completed provider models.
 
 | ID | Feature | First useful contribution | Depends on |
 | --- | --- | --- | --- |
-| AWS-01 | AWS resource and capacity profiles | A versioned catalog for EC2 instance families/sizes, ECS task CPU/memory, RDS classes and DynamoDB capacity modes. Show profile source/date and editable modeling assumptions. | — |
+| CLOUD-01 | Shared resource profile framework | Define versioned compute, storage, network and scaling capabilities with provider-specific extensions, source/date and editable assumptions. Keep unlike services distinguishable. | — |
+| AWS-01 | AWS resource and capacity profiles | A versioned catalog for EC2 instance families/sizes, ECS task CPU/memory, RDS classes and DynamoDB capacity modes. Show profile source/date and editable modeling assumptions. | CLOUD-01 |
 | AWS-02 | Compute pressure and scaling | Model CPU, memory and network limits; EC2 instance counts; ECS tasks, placement limits and scaling delays. Explain which resource limits throughput. | AWS-01 |
+| VPS-01 | Conventional VPS and self-hosted stacks | Configurable vCPU, RAM, disk IOPS and bandwidth profiles for generic or named VPS providers. Model reverse proxies, app processes, containers and colocated MySQL/PostgreSQL/Redis competing for one machine. | CLOUD-01 |
+| VERCEL-01 | Vercel application hosting | Model static delivery, CDN caching, functions, cold starts, concurrency, execution limits and region-to-database latency. Start with a frontend → function → database example and dated plan assumptions. | CLOUD-01 |
+| CF-01 | Cloudflare edge services | Model CDN cache hits/misses, Workers execution, origin load and regional paths; extend with explicit KV, D1, R2 and Durable Objects behavior. Start with cached versus uncached requests reaching an origin. | CLOUD-01 |
+| GCP-01 | Google Cloud resource profiles | Add Compute Engine sizes, Cloud Run CPU/memory/concurrency and scaling, Cloud SQL capacity and Firestore access patterns. Start with one Cloud Run → Cloud SQL architecture. | CLOUD-01 |
+| AZURE-01 | Azure resource profiles | Add Virtual Machines, App Service or Container Apps capacity/scaling, Azure SQL and Cosmos DB request/partition behavior. Start with one application → database architecture. | CLOUD-01 |
 | DB-01 | MySQL / RDS query behavior | Model query mixes, connection pools, indexes versus scans, dataset size, buffer-cache hits, I/O and lock contention. Start with one documented MySQL workload. | AWS-01 |
 | DB-02 | DynamoDB / NoSQL access patterns | Model item size, reads/writes, consistency choices, partition-key skew, hot partitions, capacity consumption and throttling. Keep service-specific behavior explicit. | AWS-01 |
 | DATA-01 | Query and data workload editor | Define request paths with SQL-like query templates or NoSQL operations, data distributions, read/write ratios and payload sizes. Make clear which operations are modeled rather than executed. | DB-01 or DB-02 |
 | TRAFFIC-01 | Realistic traffic scenarios | Reproducible arrival patterns, user sessions, bursts, daily curves and endpoint mixes; preview the offered load before running. | — |
 | TRAFFIC-02 | Recorded traffic replay | Import sanitized traces or request logs, map routes to graph paths and replay their timing. Validate imports and surface missing fields and dropped records. | TRAFFIC-01 |
 | OPT-01 | Optimization experiments | Compare instance/task sizes, indexes, pools, caching, partition keys and scaling policies under the same seeded workload. Report throughput, latency, errors and resource trade-offs. | AWS-02, DB-01 or DB-02 |
+| CLOUD-02 | Cross-platform architecture comparisons | Replay the same workload against selected VPS, serverless, container and edge designs. Compare latency, saturation, scaling delays and optional dated cost estimates; expose differences in supported model behavior. | Two provider models, TRAFFIC-01, MODEL-01 |
 | VIS-01 | Explain the bottleneck | Show engine-reported resource pressure, query waits and throttling on the relevant component or connection; connect each recommendation to observed evidence. | Relevant resource model |
 | MODEL-01 | Calibration and model confidence | Add small reproducible benchmark fixtures, sensitivity checks and published assumptions. Distinguish measured inputs from estimates and show unsupported behavior. | Alongside each model |
-| CONNECT-01 | Optional AWS account import | Import selected resource configuration and CloudWatch observations through an explicitly authorized connector. Preview imported data; never embed account credentials in the static frontend. | AWS-01, MODEL-01 |
+| CONNECT-01 | Optional provider account imports | Start with AWS configuration and CloudWatch observations, then add Google Cloud, Azure, Vercel, Cloudflare or VPS telemetry adapters. Use explicitly authorized connectors, preview imported data and never embed account credentials in the static frontend. | Relevant provider model, MODEL-01 |
 | CONNECT-02 | Optional real-environment experiments | A separate, opt-in runner for traffic against user-owned test environments, with explicit targets, bounded load, cancellation and cost visibility. | CONNECT-01, TRAFFIC-01 |
 
-**Suggested order:** resource profiles and traffic scenarios → compute and database models → workload editing and comparisons → optional live integrations. Calibration and clear visualization belong with each model. The core workbench should continue to run as a static website without an AWS account; simulating an AWS resource must not provision or contact one.
+**Suggested order:** shared resource profiles and traffic scenarios → independently contributed provider, compute and database models → workload editing and comparisons → optional live integrations. Calibration and clear visualization belong with each model. The core workbench should continue to run as a static website without a cloud account; simulating a resource must not provision or contact one.
 
 <details>
 <summary><strong>How to pick up a feature</strong></summary>
