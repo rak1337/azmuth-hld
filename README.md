@@ -6,6 +6,7 @@
   <a href="#getting-started">Quick start</a> ·
   <a href="#using-the-workbench">Usage</a> ·
   <a href="#architecture">Architecture</a> ·
+  <a href="#feature-tracker">Roadmap</a> ·
   <a href="#build-and-deploy">Deploy</a> ·
   <a href="https://github.com/rak1337/azmuth-hld/issues">Report an issue</a>
 </p>
@@ -133,6 +134,39 @@ pnpm --filter @azmuth-hld/web preview --port 4173
 Open the preview address printed in the terminal (port `4173`). After Rust changes, use `pnpm build:production` to rebuild the engine and UI together.
 
 Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include the worker and `.wasm` assets, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset. No backend server is required. Optional environment settings are documented in [frontend/.env.example](frontend/.env.example).
+
+## Feature tracker
+
+The next direction is **cloud-aware system-design simulation**: choose infrastructure, describe application behavior, apply traffic and understand what to improve. These are proposed contributions, not claims about current capabilities. All items below are **open and unassigned**; existing generic simulation controls are a foundation rather than completed AWS models.
+
+| ID | Feature | First useful contribution | Depends on |
+| --- | --- | --- | --- |
+| AWS-01 | AWS resource and capacity profiles | A versioned catalog for EC2 instance families/sizes, ECS task CPU/memory, RDS classes and DynamoDB capacity modes. Show profile source/date and editable modeling assumptions. | — |
+| AWS-02 | Compute pressure and scaling | Model CPU, memory and network limits; EC2 instance counts; ECS tasks, placement limits and scaling delays. Explain which resource limits throughput. | AWS-01 |
+| DB-01 | MySQL / RDS query behavior | Model query mixes, connection pools, indexes versus scans, dataset size, buffer-cache hits, I/O and lock contention. Start with one documented MySQL workload. | AWS-01 |
+| DB-02 | DynamoDB / NoSQL access patterns | Model item size, reads/writes, consistency choices, partition-key skew, hot partitions, capacity consumption and throttling. Keep service-specific behavior explicit. | AWS-01 |
+| DATA-01 | Query and data workload editor | Define request paths with SQL-like query templates or NoSQL operations, data distributions, read/write ratios and payload sizes. Make clear which operations are modeled rather than executed. | DB-01 or DB-02 |
+| TRAFFIC-01 | Realistic traffic scenarios | Reproducible arrival patterns, user sessions, bursts, daily curves and endpoint mixes; preview the offered load before running. | — |
+| TRAFFIC-02 | Recorded traffic replay | Import sanitized traces or request logs, map routes to graph paths and replay their timing. Validate imports and surface missing fields and dropped records. | TRAFFIC-01 |
+| OPT-01 | Optimization experiments | Compare instance/task sizes, indexes, pools, caching, partition keys and scaling policies under the same seeded workload. Report throughput, latency, errors and resource trade-offs. | AWS-02, DB-01 or DB-02 |
+| VIS-01 | Explain the bottleneck | Show engine-reported resource pressure, query waits and throttling on the relevant component or connection; connect each recommendation to observed evidence. | Relevant resource model |
+| MODEL-01 | Calibration and model confidence | Add small reproducible benchmark fixtures, sensitivity checks and published assumptions. Distinguish measured inputs from estimates and show unsupported behavior. | Alongside each model |
+| CONNECT-01 | Optional AWS account import | Import selected resource configuration and CloudWatch observations through an explicitly authorized connector. Preview imported data; never embed account credentials in the static frontend. | AWS-01, MODEL-01 |
+| CONNECT-02 | Optional real-environment experiments | A separate, opt-in runner for traffic against user-owned test environments, with explicit targets, bounded load, cancellation and cost visibility. | CONNECT-01, TRAFFIC-01 |
+
+**Suggested order:** resource profiles and traffic scenarios → compute and database models → workload editing and comparisons → optional live integrations. Calibration and clear visualization belong with each model. The core workbench should continue to run as a static website without an AWS account; simulating an AWS resource must not provision or contact one.
+
+<details>
+<summary><strong>How to pick up a feature</strong></summary>
+
+Open an [issue](https://github.com/rak1337/azmuth-hld/issues/new) referencing its ID before starting, or check [existing issues](https://github.com/rak1337/azmuth-hld/issues) for work in progress. Propose a small first milestone, its assumptions, supported behavior and acceptance criteria. Link the issue from your pull request; update this table when a milestone is merged, leaving unfinished scope visible.
+
+- Put resource semantics and deterministic simulation in `backend/domain/` and `backend/simulation/`; generate shared contracts from Rust.
+- Put controls and explanations in `frontend/`, and small reproducible examples in `shared/examples/`.
+- Include a normal case, an overload case and a comparison that demonstrates the modeled trade-off. Keep native and browser engine behavior aligned.
+- Separate modeled service behavior from real-account integrations. Document limitations and data provenance; avoid claiming production accuracy from an uncalibrated profile.
+
+</details>
 
 ## Development
 
