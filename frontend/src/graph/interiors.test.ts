@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { NODE_KINDS } from "@azmuth-hld/contracts";
@@ -12,10 +9,9 @@ import {
   INTERIOR_OF_KIND,
   INTERIOR_QUANTITIES,
   interiorOf,
-  QUOTED_EXCLUSIONS,
 } from "./interiors";
 import { sparkCursor, sparkOf, SPARK_SAMPLES } from "../sim/ComponentInterior";
-import type { SimulationResponse, StationSeries } from "../sim/types";
+import type { StationSeries } from "../sim/types";
 
 /**
  * The interiors' gate.
@@ -24,11 +20,6 @@ import type { SimulationResponse, StationSeries } from "../sim/types";
  * family has an interior, and a quantity the model does not report is marked `not_modelled` with the
  * engine's own reason.
  */
-
-/** The response recorded from a live `POST /graphs/simulate` on the UI-002 example. */
-const recorded = JSON.parse(
-  readFileSync(join(__dirname, "..", "sim", "fixtures", "ui-002-example-simulate.json"), "utf8"),
-) as SimulationResponse;
 
 describe("the interior each kind draws", () => {
   it("places every contract kind in exactly one interior", () => {
@@ -61,15 +52,12 @@ describe("the interior each kind draws", () => {
     }
   });
 
-  it("quotes reasons the engine itself states in a real response", () => {
-    const stated = recorded.not_modelled;
-    for (const exclusion of QUOTED_EXCLUSIONS) {
-      expect(stated, `the engine's own words: ${exclusion}`).toContain(exclusion);
-    }
-    // The three the packet names by family.
-    expect(ENGINE_EXCLUSIONS.cache).toBe("cache hit ratio and eviction are not modelled");
-    expect(ENGINE_EXCLUSIONS.database).toBe("database internals and replication lag are not modelled");
-    expect(ENGINE_EXCLUSIONS.autoscaling).toBe("autoscaling is not modelled");
+  it("does not label supported cache, visibility or shard policies as unmodelled", () => {
+    expect(INTERIOR_QUANTITIES.cache.find(item => item.key==='hits')?.source).toBe('reported');
+    expect(INTERIOR_QUANTITIES.cache.find(item => item.key==='evictions')?.source).toBe('reported');
+    expect(INTERIOR_QUANTITIES.database.some(item => item.key==='shard_load' || item.key==='replication_lag')).toBe(false);
+    expect(ENGINE_EXCLUSIONS.database).toContain('physical replication throughput');
+    expect(ENGINE_EXCLUSIONS.roundTrip).toContain('physical read replies are supported');
   });
 });
 

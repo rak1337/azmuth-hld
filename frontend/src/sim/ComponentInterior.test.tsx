@@ -172,3 +172,15 @@ describe("a component's interior", () => {
     view.unmount();
   });
 });
+
+
+it('shows reported logical cache counters and keeps missing observations unavailable', () => {
+  const cache={ capacity_entries:2,entries:1,hits:2,misses:1,fills:1,evictions:0,expired:0,writes:1,invalidations:1,discarded_fills:0,pending_fills:0,abandoned_fills:0 };
+  const view=renderInterior('cache',{ metrics:metrics({ kind:'cache',cache }) });
+  expect(within(view.container).getByTestId('interior-figure-hits').textContent).toBe('2');
+  expect(within(view.container).getByTestId('interior-figure-misses').textContent).toBe('1');
+  expect(within(view.container).getByTestId('interior-figure-evictions').textContent).toBe('0');
+  view.rerender(<ComponentInterior kind="cache" station={null} metrics={null} series={null} positionMs={0} />);
+  expect(within(view.container).getByTestId('interior-figure-hits').textContent).toBe('unavailable');
+  view.unmount();
+});

@@ -34,12 +34,12 @@ export function MixedCapacityPanel({ graph, settings }: { graph: Graph; settings
     {running ? <button type="button" onClick={() => { controller.current?.abort(); setRunning(false); }}>Cancel sweep</button> : null}
     {error ? <p role="alert">{error}</p> : null}
     {result && result.key !== key ? <p>Inputs changed. Run again to compare the current mix.</p> : null}
-    {points.length ? <table aria-label="Mixed-load sweep results"><thead><tr><th>Demand</th><th>Entered</th><th>Done</th><th>Rejected</th><th>Active</th><th>p95</th><th>Status</th></tr></thead><tbody>{points.map(({ factor,attempt }) => {
+    {points.length ? <div className="sim-evidence-table" role="region" aria-label="Demand sweep comparison" tabIndex={0}><table aria-label="Mixed-load sweep results"><thead><tr><th>Demand</th><th>Entered</th><th>Done</th><th>Rejected</th><th>Active</th><th>p95</th><th>Status</th></tr></thead><tbody>{points.map(({ factor,attempt }) => {
       if (attempt.outcome !== 'completed') return <tr key={factor}><th>{factor}×</th><td colSpan={6}>{attempt.outcome === 'unreachable' ? attempt.message : attempt.refusal.message}</td></tr>;
       const report = attempt.report;
       const complete = supportsOutcomeComparison(report);
       return <tr key={factor}><th>{factor}×<small>{report.model.run.workloads?.map(workload => `${workload.id}: ${workload.arrival_interval_ms} ms`).join('; ')}</small></th><td>{report.network.ingress_arrivals}</td><td>{report.network.completed}</td><td>{report.network.rejected}</td><td>{report.network.in_system}</td><td>{report.network.end_to_end_latency.status === 'available' ? `${report.network.end_to_end_latency.p95_ms} ms` : 'Unavailable'}</td><td>{report.network.truncated_journeys>0 ? `${report.network.truncated_journeys} hop limited` : complete ? 'Complete' : 'Incomplete'} · {report.covered_ms} ms<SweepEvidence report={report} graph={graph} factor={factor} baseline={points.find(point => point.factor === 1)?.attempt} attempt={attempt} /></td></tr>;
-    })}</tbody></table> : null}
+    })}</tbody></table></div> : null}
     <MixedScalingTrial graph={graph} settings={settings} />
     <small>Counts and latency come from the Rust engine. Budget-stopped and hop-limited runs must not be treated as comparable workflow capacity evidence. This sweep does not claim a safe capacity limit or recommend scaling.</small>
   </details>;

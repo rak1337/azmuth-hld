@@ -6,7 +6,7 @@
 .app .app__stage[data-library="open"]:has(.canvas-toolbar) { display:block; position:relative; height:100%; }
 .app .app__canvas { position:absolute; inset:0; }
 .app .canvas-host { background:var(--color-canvas); background-image:radial-gradient(var(--color-drawing-313540) 1px,transparent 1px); background-size:24px 24px; }
-.app .bar__row--head { height:64px; padding:0 24px; background:var(--color-surface); gap:20px; border-bottom:1px solid var(--color-drawing-30343d); }
+.app .bar__row--head { z-index:calc(var(--z-header) + 1); height:64px; padding:0 24px; background:var(--color-surface); gap:20px; border-bottom:1px solid var(--color-drawing-30343d); }
 .studio-wordmark { display:none; }
 .app .studio-wordmark { display:block; font-size:21px; font-weight:650; letter-spacing:-.8px; color:var(--color-drawing-eeeef5); white-space:nowrap; }
 .app .studio-wordmark span { font-size:14px; color:var(--color-drawing-7e8493); font-weight:400; letter-spacing:0; }
@@ -386,3 +386,14 @@
 .sim-workload-evidence { border-top:1px solid var(--color-border); padding-block:10px; line-height:1.5; }
 .sim-workload-facts > summary { cursor:pointer; font-weight:600; }
 .sim-workload-facts p { overflow-wrap:anywhere; }
+
+.sim-evidence-table { max-width:100%; overflow-x:auto; margin-block:12px; border:1px solid var(--color-border); border-radius:8px; }
+.sim-evidence-table table { width:100%; min-width:580px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+.sim-evidence-table th, .sim-evidence-table td { padding:10px 12px; text-align:start; vertical-align:top; border-bottom:1px solid var(--color-border); }
+.sim-evidence-table thead { color:var(--color-text-muted); background:var(--color-canvas); }
+.sim-evidence-table th:first-child { min-width:150px; overflow-wrap:anywhere; }
+.sim-evidence-table td { white-space:nowrap; }
+.sim-evidence-table small { display:block; white-space:normal; min-width:90px; margin-top:6px; color:var(--color-text-muted); font-weight:400; line-height:1.5; }
+.capacity-shell button { padding:7px 10px; border:1px solid var(--color-border-strong); border-radius:7px; background:var(--color-surface); color:var(--color-text); font:inherit; cursor:pointer; margin-block:6px; }
+.capacity-shell button:disabled { opacity:.5; cursor:default; }
+.capacity-shell select { min-height:32px; padding:5px 8px; background:var(--color-canvas); color:var(--color-text); border:1px solid var(--color-border-strong); border-radius:6px; margin-inline:8px; }

@@ -72,6 +72,7 @@ import { Levers } from "./sim/Levers";
 import { SelectionOverlay } from "./sim/SelectionOverlay";
 import { SimulationOverlay } from "./sim/SimulationOverlay";
 import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
+import { defaultRunSettings } from "./sim/runInputs";
 import { StationDrilldown } from "./sim/StationDrilldown";
 import { LENSES } from "./sim/playback";
 import { applyTheme } from "./theme";
@@ -169,6 +170,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     frame,
     state: simulationState,
     selectStation,
+    setSettings,
     selectRequest,
     setPaletteOpen,
     setShortcutsOpen,
@@ -456,6 +458,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           action: {
             label: "Apply unverified",
             run: () => {
+              setSettings(defaultRunSettings());
               dispatch({ type: "document/load", graph, name });
               push({ tone: "warn", title: "Applied without semantic verification", message: "The document may be invalid." });
             },
@@ -465,6 +468,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       setValidation({ kind: "valid" });
       setLibraryOpen(false);
+      setSettings(defaultRunSettings());
       dispatch({ type: "document/load", graph, name });
       push({
         tone: "ok",
@@ -472,7 +476,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         message: `${String(graph.nodes.length)} components and ${String(graph.edges.length)} relationships, accepted by the validator.`,
       });
     },
-    [push],
+    [push, setSettings],
   );
 
   const handleLoadExample = useCallback(() => {

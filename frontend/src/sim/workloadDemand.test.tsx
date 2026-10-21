@@ -207,3 +207,19 @@ it('mixes saved parallel reads with their branch wires and adopts active wire ti
   view.rerender(<WorkloadProfiles graph={{...topology,edges:topology.edges.filter(edge => edge.target!=='replica' || edge.relationship==='replicates_to')}} />);
   expect((screen.getByLabelText('Include Quorum in traffic mix') as HTMLInputElement).disabled).toBe(true);
 });
+
+
+it('mixes a saved wired round trip even when its source and destination are the same', () => {
+  localStorage.clear();
+  state.settings={ ...defaultRunSettings(),workloads:undefined };
+  const roundTrip={ id:'Round trip',path:['api','cache','api'],arrival_interval_ms:100,duration_ms:1000,synchronous_callers:['api'] };
+  saveWorkloadProfile(graph.graph_id,roundTrip);
+  const wired={ ...graph,nodes:[{ id:'api',label:'API',kind:'service',configuration:{} },{ id:'cache',label:'Cache',kind:'cache',configuration:{} }],edges:[{ id:'lookup',source:'api',target:'cache',relationship:'reads_from' },{ id:'reply',source:'cache',target:'api',relationship:'calls' }] } as Graph;
+  render(<WorkloadProfiles graph={wired} />);
+  const toggle=screen.getByLabelText('Include Round trip in traffic mix');
+  expect(toggle).toBeEnabled();
+  fireEvent.click(toggle);
+  const next=state.setSettings.mock.calls.at(-1)![0];
+  expect(next.workloads[0].path).toEqual(roundTrip.path);
+  expect(next.workloads[0].synchronous_callers).toEqual(['api']);
+});

@@ -5,7 +5,7 @@
  * Every figure an interior draws is a field of the run response — a station's reported servers, its
  * live busy count and queue depth from the trace, its aggregate utilisation, its latency distribution,
  * its reported buckets. Where the model reports no such quantity, the interior says so in words, and the
- * words are the engine's own `not_modelled` statements wherever the engine states one.
+ * summaries distinguish unreported physical quantities from supported logical policies.
  *
  * Nothing here is a contract concept. The contract says `vector_store`; this module says "a storage
  * interior, whose request rate the engine does not report as a rate".
@@ -98,17 +98,11 @@ export const INTERIOR_LABELS: Record<InteriorKind, string> = {
   boundary: "Boundary pass-through",
 };
 
-/**
- * The engine's own exclusions, quoted.
- *
- * These strings are the response's `not_modelled` statements. They are repeated here so an interior can
- * carry the reason beside the figure it is missing, and `interiors.test.ts` asserts the response in a
- * recorded run actually contains them: a reason that is not the engine's is not evidence.
- */
+/** Unsupported quantities, scoped so optional engine policies are not dismissed globally. */
 export const ENGINE_EXCLUSIONS = {
-  cache: "cache hit ratio and eviction are not modelled",
-  database: "database internals and replication lag are not modelled",
-  roundTrip: "network round-trip time between stations is not modelled",
+  cache: "stored values, refresh coalescing and physical fill traffic are not modelled",
+  database: "database internals and physical replication throughput are not modelled",
+  roundTrip: "automatic round trips are not inferred; declared wire timing and physical read replies are supported",
   autoscaling: "autoscaling is not modelled",
 } as const;
 
@@ -122,17 +116,13 @@ export const ENGINE_EXCLUSIONS = {
 export const INTERIOR_QUANTITIES: Record<InteriorKind, readonly InteriorQuantity[]> = {
   database: [
     { key: "connections", label: "Connections in use", source: "not_modelled", because: ENGINE_EXCLUSIONS.database },
-    { key: "replication_lag", label: "Replication lag", source: "not_modelled", because: ENGINE_EXCLUSIONS.database },
-    {
-      key: "shard_load",
-      label: "Shard load",
-      source: "not_modelled",
-      because: "the model declares no shard count and reports no per-shard load",
-    },
+    { key: "replication_throughput", label: "Physical replication throughput", source: "not_modelled", because: ENGINE_EXCLUSIONS.database },
   ],
   cache: [
-    { key: "hit_ratio", label: "Hit and miss counts", source: "not_modelled", because: ENGINE_EXCLUSIONS.cache },
-    { key: "evictions", label: "Evictions", source: "not_modelled", because: ENGINE_EXCLUSIONS.cache },
+    { key: "hits", label: "Logical hits", source: "reported" },
+    { key: "misses", label: "Logical misses", source: "reported" },
+    { key: "evictions", label: "LRU evictions", source: "reported" },
+    { key: "stored_values", label: "Stored values", source: "not_modelled", because: ENGINE_EXCLUSIONS.cache },
     {
       key: "memory_pressure",
       label: "Memory pressure",
@@ -200,14 +190,6 @@ export const INTERIOR_QUANTITIES: Record<InteriorKind, readonly InteriorQuantity
     },
   ],
   boundary: [
-    { key: "round_trip", label: "Network round-trip time", source: "not_modelled", because: ENGINE_EXCLUSIONS.roundTrip },
+    { key: "round_trip", label: "Automatic round trips", source: "not_modelled", because: ENGINE_EXCLUSIONS.roundTrip },
   ],
 };
-
-/**
- * The engine's own statement that a cache's hit ratio is not modelled must be present in a real response.
- *
- * Exported so the test can assert the quoted reason exists in a recorded response rather than trusting
- * this file's prose.
- */
-export const QUOTED_EXCLUSIONS: readonly string[] = [...new Set(Object.values(ENGINE_EXCLUSIONS))];

@@ -73,6 +73,9 @@ function reportedFigures(interior: InteriorKind, station: FrameStation | null, m
         { key: "in_service", label: "In service", value: count(busy) },
         { key: "waiting", label: "Waiting", value: count(queue) },
         { key: "completed", label: "Served", value: count(metrics?.completed) },
+        { key: "hits", label: "Logical hits", value: count(metrics?.cache?.hits) },
+        { key: "misses", label: "Logical misses", value: count(metrics?.cache?.misses) },
+        { key: "evictions", label: "LRU evictions", value: count(metrics?.cache?.evictions) },
         { key: "utilisation", label: "Utilisation", value: permille },
       ];
     }
