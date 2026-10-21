@@ -36,7 +36,8 @@
 .app .component-library__icon svg { width:26px; height:26px; }
 .app .component-library__item > svg:last-child { display:none; }
 .app .component-library__foot { padding:12px 16px; font-size:10px; color:var(--color-drawing-929aa8); }
-.app .graph-node { background:var(--color-surface); border:1px solid var(--color-drawing-525c6c); border-radius:12px; box-shadow:0 6px 16px var(--color-drawing-0003); padding:12px; }
+.app .canvas-host { --node-corner-radius:12px; }
+.app .graph-node { background:var(--color-surface); border:1px solid var(--color-drawing-525c6c); border-radius:var(--node-corner-radius); box-shadow:0 6px 16px var(--color-drawing-0003); padding:12px; }
 .app .graph-node__head { display:flex; flex-direction:row; gap:12px; text-align:left; }
 .app .graph-node__identity { align-items:flex-start; text-align:left; }
 .app .graph-node__icon { width:36px; height:36px; border-radius:9px; color:var(--node-accent); background:var(--node-accent-soft); }

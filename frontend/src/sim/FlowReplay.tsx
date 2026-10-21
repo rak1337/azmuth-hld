@@ -91,7 +91,7 @@ function Replay({ layout, hopRoutes, nodes, index, request, picker }: Props & { 
   return <>
     <ViewportPortal>
       <svg className="flow-replay__drawing" aria-hidden="true">
-        {at ? <rect className={`flow-replay__halo flow-replay__halo--${step.kind}`} x={at.x + 2} y={at.y + 2} width={NODE_WIDTH - 4} height={NODE_HEIGHT - 4} rx="18" /> : null}
+        {at ? <rect className={`flow-replay__halo flow-replay__halo--${step.kind}`} x={at.x + 2} y={at.y + 2} width={NODE_WIDTH - 4} height={NODE_HEIGHT - 4} /> : null}
         {route.length > 0 ? <><polyline className="flow-replay__wire" points={route.map(p => `${p.x},${p.y}`).join(' ')} />{dot ? <circle className="flow-replay__packet" cx={dot.x} cy={dot.y} r="7" /> : null}</> : null}
 
       </svg>

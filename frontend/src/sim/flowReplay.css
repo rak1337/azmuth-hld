@@ -1,5 +1,6 @@
 .flow-replay__drawing { position:absolute; width:1px; height:1px; overflow:visible; pointer-events:none; z-index:8; }
-.flow-replay__halo { fill:none; stroke:var(--color-accent); stroke-width:3; }
+/* Follow the card's contour, reduced by the outline's two-pixel inset. */
+.flow-replay__halo { rx:calc(var(--node-corner-radius, 12px) - 2px); fill:none; stroke:var(--color-accent); stroke-width:3; }
 .flow-replay__halo--limited,
 .flow-replay__halo--wait { stroke:var(--color-warn); }
 .flow-replay__wire { fill:none; stroke:var(--color-accent); stroke-width:3; stroke-linejoin:round; opacity:.7; }

@@ -1,348 +1,155 @@
-# Azmuth
+<h1 align="center">Azmuth</h1>
 
-**Design a system. Connect the pieces. Explore how it behaves.**
+<p align="center">Draw a system. Connect its parts. Explore how it behaves.</p>
 
-Azmuth is a browser-based system-design workbench with a dark, canvas-first editor and a Rust simulation engine. Start with an empty canvas, add components, wire a flow, and switch to Simulate when you are ready.
+<p align="center">
+  <a href="#getting-started">Quick start</a> ·
+  <a href="#using-the-workbench">Usage</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#build-and-deploy">Deploy</a> ·
+  <a href="https://github.com/rak1337/azmuth-hld/issues">Report an issue</a>
+</p>
 
-**Deploy Azmuth as one static website. No VPS, running backend API or database is required.** The bundle includes the UI and the Rust engine compiled to WebAssembly; validation, simulation and capacity analysis run on the visitor’s device.
+[![CI](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml/badge.svg)](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-![Azmuth Design canvas with the editable video-platform reference system](.github/assets/workbench.png)
+Azmuth is a browser-based system-design workbench. Build an architecture on a dark, interactive canvas, define traffic and capacity assumptions, and replay the resulting request flow. Use it to learn system-design concepts, explain architecture decisions, and compare alternatives under the same workload.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Production hosting](#production-hosting) · [Development](#development)
+The application runs as **one static website**. Its Rust simulation engine is bundled as WebAssembly and runs on the visitor’s device. No VPS, API server, database or AI key is required.
 
-## What you can do
+![Azmuth system-design canvas](.github/assets/workbench.png)
 
-- **Draw directly:** click or drag components onto the canvas, connect their ports, and rename them in place.
-- **Start from an example:** explore editable reference systems for video, streaming, cloud control planes, code hosting and LLM products.
-- **Keep the canvas clear:** collapse the component library, pan, zoom, arrange and focus on a component's connections.
-- **Explore a run:** Data flow replays a reported request through animated handoffs, processing and waiting, with a bottleneck summary and step controls. Replay controls sit below the canvas so they do not cover the flow. Visual handoffs are paced for readability; measured engine times stay unchanged. Full run plays all traffic in measured simulation time, with a scrubber for inspecting queues and busy servers, and Levers lets you explore capacity assumptions.
-- **Keep your work:** explicitly save/load a graph and export PNG, SVG or Mermaid.
+## What you can explore
 
-A fresh page starts empty. Save a drawing before reloading if you want to keep it. The example architectures are educational references, not claims about a company's internal infrastructure. Simulation results describe the declared model and its assumptions, not production measurements.
+- **Architecture and request paths:** services, clients, databases, caches, queues and workers connected with explicit relationships.
+- **Capacity and congestion:** worker counts, service times, waiting queues, synchronous caller occupancy and backpressure.
+- **Traffic and networks:** multiple workloads, bursts, hot keys, propagation delay, payload size and bandwidth.
+- **Caching and storage:** cache hits and misses, LRU/TTL, write-through and write-back, shard contention and logical replica visibility.
+- **Failures and recovery:** outages, deadlines, bounded read retries, wired failover, circuit breakers and broker restarts.
+- **Trade-offs:** controlled comparisons of worker capacity, cache size, wire bandwidth, key distribution and replication assumptions.
 
-## Quick start
+Start with your own drawing or an editable example: a web service, video platform, streaming service, cloud control plane, code-hosting service or LLM product. Browse the [reference architectures](shared/examples). Reference systems illustrate architectural patterns; they do not claim to reproduce any company’s infrastructure.
 
-Requires **Node 26.8.2** and **pnpm 12.5.1**. Rebuilding the engine also requires **Rust 1.94.0**. The versions are pinned in the workspace.
+## Getting started
+
+Install [Node.js 26.8.2](https://nodejs.org/en/download) and [pnpm 12.5.1](https://pnpm.io/installation) (versions are pinned in the repository).
 
 ```sh
-git clone git@github.com:rak1337/azmuth-hld.git
+git clone https://github.com/rak1337/azmuth-hld.git
 cd azmuth-hld
 pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
-Open **http://127.0.0.1:5173**. Choose **Add components** or **Load example**. Examples remain available in the component drawer after you start drawing.
+Open the local address printed by Vite (default: `127.0.0.1:5173`). The canvas starts empty. Choose **Add components** or **Load example**.
 
-No API server, cloud account or AI API key is required. Graph validation, simulation and capacity analysis run locally in a Web Worker using the canonical Rust engine compiled to WebAssembly. Graph documents stay in your browser.
+Rust is not needed to run the frontend with the committed browser engine. To change or rebuild the engine, install the pinned [Rust 1.94.0 toolchain](https://rustup.rs/) and the WebAssembly target:
 
-## Drawing controls
+```sh
+rustup target add wasm32-unknown-unknown
+pnpm engine:build
+```
+
+## Using the workbench
+
+### Design a system
+
+1. Add components from the collapsible library by clicking or dragging them onto the canvas.
+2. Connect their ports to declare relationships. Simulation follows the actual supported wiring.
+3. Move components, arrange the graph and adjust component settings as needed.
+4. Click the system title to name it. Rename individual components in place when you are ready.
+5. Use **File** to save/load your work or export PNG, SVG or Mermaid.
+
+Save a drawing before reloading: a fresh page starts with an empty canvas.
 
 | Action | Control |
 | --- | --- |
-| Add components | Components button, `A` or `/` in Design |
+| Open component library | **Components**, `A` or `/` in Design |
 | Select / pan | `V` / `H`; hold Space to pan |
-| Name the system | Click the title at the top; Enter saves, Escape cancels |
-| Rename a component | Double-click a component's name or select it and press `F2` |
-| Connect | Drag or click between component ports |
+| Rename component | Double-click its name, or select it and press `F2` |
+| Rename system | Click the title; Enter saves, Escape cancels |
 | Undo / redo | `⌘Z` / `⇧⌘Z` on macOS |
-| See the whole graph | Fit |
-| Simulation | Simulate tab |
+| Fit graph | **Fit** |
+
+### Simulate and compare
+
+Switch to **Simulate**, open **Settings** to configure traffic and run assumptions, then run the simulation.
+
+- **Data flow** follows a reported request through transfers, processing and waiting. Its animation is paced for readability; displayed engine timings remain the measured model timings.
+- **Full run** replays all reported traffic on a shared timeline. Play, pause or seek to inspect queues and busy workers at a timestamp; select a component for details.
+- **Levers** explores capacity assumptions and controlled comparisons. Compare completed, rejected and unfinished work as well as latency; a change may provide no benefit.
+
+Use saved patterns and mixed workloads to compare paths under shared resources. Queue limits bound waiting places separately from busy workers. Database shard settings declare lanes; enable the workload’s shard study or request keys to exercise them. Advanced policies apply only when explicitly configured and supported by the wired graph.
 
 ## Architecture
 
 ```text
-frontend/
-  src/                 React canvas, editor, export and simulation playback
-  ui/                  Reusable controls, icons and design tokens
-  tests/               Browser journeys, benchmarks and Playwright configs
-  tools/               Browser validator generation and performance tools
-backend/
-  api/                 Optional Axum HTTP API
-  engine/              Shared request execution for browser and HTTP
-  browser/             WebAssembly entry points
-  domain/              System Graph validation and schema generation
-  simulation/          Deterministic simulation and capacity models
-  .env.example         Local API configuration reference
+frontend/                 React application and browser tooling
+  src/components/         Canvas, component cards and editing controls
+  src/graph/              Browser graph state, layout and routing
+  src/sim/                Run settings, replay and simulation evidence
+  src/engine/             Worker transport and bundled WebAssembly runtime
+  ui/                     Shared UI controls, icons and design tokens
+  tests/                  Browser journeys and performance checks
+  tools/                  Engine builds and validator generation
+backend/                  Canonical Rust implementation
+  domain/                 Graph model, validation and contract generation
+  simulation/             Deterministic simulation and capacity models
+  engine/                 Shared validation/simulation request execution
+  browser/                WebAssembly entry points
+  api/                    Optional HTTP transport
 shared/
-  contracts/           Generated transport types, schemas and contract fixtures
-  examples/            Six reference System Graph documents
-tools/
-  check_repo.py        Repository integrity checks
-  verify_candidate.sh  Verify a committed revision in a temporary checkout
-  eslint.config.js     Common lint rules
-  skills/              Two focused agent skills
+  contracts/              Generated types, schemas and contract fixtures
+  examples/               Reference architecture documents
+tools/                    Repository checks and focused agent skills
 ```
 
-The `backend/` directory contains the Rust source, not a requirement to run a server. The same engine has two execution paths:
+### How Rust runs inside the UI
 
-| Execution path | Purpose | Server required? |
-| --- | --- | --- |
-| Browser WebAssembly (default) | Graph validation, simulation and capacity analysis in the deployed website | No; static hosting serves the bundle |
-| Optional HTTP API | Local API development, transport tests and native integrations | Yes, only when explicitly using HTTP mode |
+The Rust domain and simulation crates define the rules. `backend/engine/` exposes shared request execution, and `backend/browser/` wraps it for WebAssembly.
 
-`backend/browser/` exposes Rust entry points to the browser, and `backend/engine/` shares request execution with the optional API. The generated browser runtime lives in `frontend/src/engine/generated/` and ships in the static build. A Web Worker keeps computation off the UI thread and terminates cancelled work. There is no automatic fallback to a remote API.
+```text
+React UI → Web Worker → Rust engine compiled to .wasm
+         ← structured results and reported trace events
+```
 
-Rust owns graph validity and simulation semantics. The web app owns layout, selection and playback state. Transport types and browser validators are generated from the Rust contract; layout never enters the graph document.
+`pnpm engine:build` uses `wasm-pack` to compile the Rust browser crate and writes its JavaScript bindings, type declarations and binary into `frontend/src/engine/generated/`. Vite bundles that runtime and the worker with the UI. The deployed host serves those files; computation runs locally in a disposable Web Worker so it stays off the UI thread. Cancellation terminates the worker, and each computation has a 60-second budget.
+
+The same Rust implementation also powers the optional HTTP API. Browser mode does not fall back to a server. Rust generates shared transport types and browser validation artifacts; generated files should be regenerated rather than edited by hand. Canvas positions and layout remain browser state, outside graph documents.
+
+### Model boundaries
+
+Azmuth is an educational model, not a production load test or infrastructure sizing guarantee. Results depend on declared service times, traffic, capacity and failure assumptions. Replay displays reported events; trace limits can leave observation coverage incomplete.
+
+Cache contents and replica visibility are logical models. The engine does not model stored application values, consensus, elections, replica repair, physical replication throughput or real durability guarantees. Explicitly wired read replies and visibility thresholds do not establish linearizability. Large runs are limited by the visitor’s device and the engine’s bounded inputs.
+
+## Build and deploy
+
+```sh
+pnpm build
+pnpm --filter @azmuth-hld/web preview --port 4173
+```
+
+Open the preview address printed in the terminal (port `4173`). After Rust changes, use `pnpm build:production` to rebuild the engine and UI together.
+
+Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include the worker and `.wasm` assets, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset. No backend server is required. Optional environment settings are documented in [frontend/.env.example](frontend/.env.example).
 
 ## Development
 
-Run these from the repository root:
+See [available scripts](package.json) and [contribution guidance](AGENTS.md).
 
 ```sh
-pnpm check:repo         # Workspace paths, examples and local README links
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm contracts:check    # Rust/schema/TypeScript agreement
-pnpm validators:check  # Generated browser validator drift
-pnpm build
-pnpm engine:check      # Native/WASM response parity
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+pnpm typecheck && pnpm lint && pnpm test
 cargo test --workspace
+pnpm engine:check      # Native / WebAssembly parity
+pnpm e2e:browser       # Static-site browser journeys; requires Playwright Chromium
+pnpm check:repo
 ```
 
-Unit tests live beside the modules they cover. Browser configs live under `frontend/tests/`:
+After contract changes, run `pnpm contracts:gen` and `pnpm validators:gen`. Regenerate derived files rather than editing them directly.
 
-```sh
-pnpm exec playwright install chromium
-pnpm e2e:browser        # Production bundle + WASM; API calls blocked, no backend process
-pnpm e2e:functional     # Browser journeys against the real API and dev server
-pnpm e2e:performance   # Timing journeys against a fresh production build in HTTP mode
-pnpm --filter @azmuth-hld/web benchmark
-```
-
-The browser-only suite serves a production bundle on `5174`, blocks validation/simulation/capacity HTTP calls, and checks empty-canvas startup, example validation, simulation conservation, both replay views and capacity analysis using browser workers. The CLI browser suite was not executed in this pass; equivalent static-bundle startup, validation, replay and capacity journeys were exercised manually below. The suite has been statically checked. Traces go outside the checkout under the system temporary directory.
-
-Manual browser verification covered the journeys below. Static production checks started no API process; the remaining journeys used the development preview. Figures describe these modelled runs, not production measurements.
-
-| Browser journey | Observed evidence |
-| --- | --- |
-| Static production | Empty startup, validated example, Data flow stepping, Full run seeking/restarting and all 10 capacity-sweep points. 100 ingress = 92 completed + 0 rejected + 8 active. |
-| Saved and mixed paths | Created/restored a profile and caller reservation; edited an alternate wired path; mixed profiles reconciled 100 = 80 completed + 20 active. |
-| Physical read timing | 25 ms propagation each way increased median latency from 200 to 250 ms. |
-| Mixed copy visibility | Ten writes with a 200 ms replica delay: 8 two-copy ACKs satisfied, 2 pending; all 10 eventual reads completed stale. Halving delay to 100 ms increased write completions 8→9 but kept stale reads 10/10. The arrival-version barrier raised read p95 50→80 ms; replay showed the required version waiting without occupying a replica worker. Saved patterns retained the policies. |
-| Physical reply threshold | Two wired copies: 10 ingress, 20 queries and 20 replies. Threshold 1→2 kept 10 successes, changed p95 50→90 ms and late replies 10→0. The comparison explicitly limits freshness claims. |
-| Reply bandwidth | 5000→10000 bytes/s on the read connection: reverse-channel waiting 5→0, processed replies 4→8 and completed journeys 4→8 under equal traffic/coverage. After the change, one reply serialized and one propagated at the boundary; replay followed the real return wire. |
-| Failure policies | Primary outage: 24 completed / 12 rejected / 14 active. Wired replica backup: 36 / 0 / 14. Two read retries: 24 / 7 / 19 with 22 retry attempts. A 100 ms deadline: 9 / 37 / 4; all 37 failures identified as workflow deadlines. |
-| Logical cache and hot keys | Single-key contents: 46 hits / 3 misses. Four keys, 75% hot-key traffic, 100 ms TTL: capacity 1→2 changed hits 17→21 and evictions 18→4; the second run reported 8 expirations. Equal ingress/coverage, 48 completed in both; p95 142→102 ms. |
-| Write-back with origin failure | 49 producer acceptances at 22 ms acknowledgement p95. During origin outage: 23 background jobs completed, 12 failed, 14 active; acceptance was not retracted. |
-| Shard contention | Four declared database lanes, one fixed key: 32 completed / 68 active, 66 capacity-waiting visits and three idle lanes. Seeded 64-key trial: 95 completed / 5 active, all lanes used; demand, shard count and coverage unchanged. |
-| Burst and circuit | The 250–500 ms burst (5 ms interval, otherwise 20 ms) generated 88 requests. With a primary outage and circuit: 24 completed / 57 rejected / 7 active, distinguishing 5 unavailable from 52 circuit-open failures; three probes and a closed end state. |
-| Wired cache return | Saved a real service→cache→origin→entry route and direct cache-hit return. All 10 requests completed; content evidence reported 1 miss/fill and 9 hits. The saved round trip can be removed from and re-added to a mix despite matching entry/response IDs. |
-| Write policy | Ten successful write-through fills. Switching only to cache acceptance: 10 origin jobs still completed; producer-acceptance p95 22 ms versus prior whole-write p95 42 ms, explicitly separate populations. |
-| Worker capacity and demand | Doubling the origin’s workers under identical load changed completion 15→30, active 35→20 and p95 682→402 ms; producer accepted 47 in both. The ½×/1×/2×/4× sweep exposed unchanged completion throughput under excess demand. A separate simultaneous read/write trial correctly reported no benefit from doubling the upstream tier. |
-| Large-system UI | Video reference: 25 components, 46 wires, 150 ingress = 149 completed + 1 active. Both replay lenses and end-of-run pressure checked. File-menu example loading works in Simulate; replacement graphs reset old workload paths and run assumptions. |
-| Consumer ACK and redelivery | 49 queue acceptances, 42 delayed ACKs. Two redeliveries with an insufficient ACK budget: 55 additional attempts scheduled, 12 terminal failures, 38 active jobs. |
-| Receipt visibility | A 40 ms lease with 50 ms service produced 128 expirations, 52 removed queued visits and 4 expired attempts still processing. The inspector separated attempts from 38 terminal failures and 12 active jobs. |
-| Broker persistence | Retained restart: 30 completed / 12 unavailable / 8 active. Volatile restart: 22 completed / 20 rejected / 8 active, distinguishing 12 unavailable from 8 lost accepted messages. Late completions and ignored ACKs remained visible. |
-| Bounded backpressure | One waiting place and 100 ms broker service: 8 completed / 39 rejected / 3 active. Waiting for admission: 8 / 35 / 7, with 3 transfers outside the broker line retaining 3 sender workers. |
-
-Component inspectors repopulate after a new simulation report while still allowing the current detail to be closed. Capacity tables scroll within their drawer. Presentation mode shows reported cache counters and distinguishes supported logical policies from unmodelled stored values and physical internals. Browser checks are representative; they do not claim every possible policy combination or production realism.
-
-The functional/performance suites explicitly exercise the optional HTTP transport; their API dependency does not apply to the deployed browser engine. `pnpm engine:check` compares native and WebAssembly simulation/capacity responses. Browser suites own ports `8080` and `5173`; stop your own local servers before running them. Reports, traces and benchmark output go to ignored `frontend/test-results/`. `tools/verify_candidate.sh <git-ref> [--e2e]` checks a committed revision in a temporary worktree outside the repository.
-
-## Production hosting
-
-Deploy **one static artifact: the contents of `frontend/dist/`**. It includes HTML, CSS, JavaScript, the worker and the compiled `.wasm` engine. Do not upload Rust source or start the HTTP API. The host serves files; the visitor's browser does the computation.
-
-To rebuild the engine and prepare the production bundle (Rust, Node and pnpm required):
-
-```sh
-rustup target add wasm32-unknown-unknown
-pnpm build:production
-```
-
-For frontend changes with the committed engine runtime, `pnpm build` produces the same static output without installing Rust. When Rust engine code changes, use `pnpm build:production` to regenerate WebAssembly before bundling. Preview either build with:
-
-```sh
-pnpm --filter @azmuth-hld/web preview
-```
-
-Keep `VITE_ENGINE_TRANSPORT` unset for a standalone deployment; setting it to `http` builds a frontend that requires an API. Upload the entire output, including its hashed worker and WebAssembly assets, together. No server process, database or private key is needed. A worker can be cancelled and has a 60-second compute budget; very large simulations remain limited by the visitor's device.
-
-Use **hld.azmuth.dev** for this project and reserve **azmuth.dev** for the future project hub. Subdomains for other projects use the same purchased domain; no additional domain purchase is needed. Keep the domain and DNS at Porkbun. The simplest zero-cost starting point is [Cloudflare Pages Free](https://pages.cloudflare.com/): upload the build, associate `hld.azmuth.dev` in Pages, then add the CNAME it provides at Porkbun. A subdomain does not require moving nameservers. The bundle includes Pages redirect and security-header files.
-
-AWS remains an alternative when access is available: use a private S3 bucket behind HTTPS CloudFront, upload the same bundle, set `index.html` as the default object, and forward unknown application paths to it. Set `.wasm` content type to `application/wasm`, immutable caching for `/assets/`, and no-cache for HTML. Apply the bundled security headers through a CloudFront response headers policy; S3 does not read `_headers`. Porkbun DNS can point to CloudFront, so Route 53 is optional. Check CloudFront's free flat-rate plan eligibility and quotas before provisioning; ordinary pay-as-you-go S3/CDN configurations are not a promise of zero cost. Nothing is publicly deployed by these build commands.
-
-`frontend/.env.example` documents the optional public Analytics measurement ID and HTTP transport override. The production measurement ID is public configuration in `frontend/.env.production`. Visitors can allow or decline Analytics and reopen their preference later. Analytics is restricted to the production hostname and does not receive graph content or system/component names.
-
-## Optional local API
-
-Skip this section for normal use and static deployment. Run the server only when developing HTTP integrations or exercising API behavior. In separate terminals:
-
-```sh
-pnpm dev:api
-```
-
-```sh
-VITE_ENGINE_TRANSPORT=http pnpm dev:web
-```
-
-The browser then sends requests through Vite's `/api` proxy to the local API on port `8080`. Removing the override restores browser execution.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AZMUTH_HLD_API_ADDR` | `127.0.0.1:8080` | API bind address; loopback only |
-| `AZMUTH_HLD_API_PROXY_TARGET` | `http://127.0.0.1:8080` | Vite's API target |
-| `AZMUTH_HLD_API_TOKEN` | Unset | Optional server-only bearer token |
-| `AZMUTH_HLD_API_REQUESTS_PER_MINUTE` | `60` | Shared graph-request budget |
-| `AZMUTH_HLD_LOG` | `info` | API log filter |
-
-`backend/.env.example` lists the available settings. Export overrides in the terminal that starts each process. For an alternate web port, run `pnpm dev:web --port 5196`. If using a token, give the same value to the API and Vite; use 32–256 characters from letters, digits, `-._~`. Never put it in a `VITE_*` variable or commit it.
-
-The API exposes `/health`, `/graphs/validate`, `/graphs/simulate` and `/graphs/capacity`. It is intended for optional local development and native integrations; the static frontend does not depend on it.
-
-## Contributing
-
-Keep changes focused, preserve the Rust/domain boundary, regenerate contracts when they change, and run checks that exercise the affected behavior. Include the result and verification in the pull request. [AGENTS.md](AGENTS.md) contains the short agent guidance.
-
-The two vendored skills are [frontend-design](https://skills.sh/anthropics/skills/frontend-design) and [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines). The frontend-design license is kept alongside it; Vercel’s skill is retained with upstream attribution. Use a skill when relevant; the user's task takes precedence.
+For optional local HTTP development, run `pnpm dev:api` and, in another terminal, `VITE_ENGINE_TRANSPORT=http pnpm dev:web`. Server settings are in [backend/.env.example](backend/.env.example); keep the API on loopback.
 
 ## License
 
-[Apache 2.0](LICENSE). The frontend-design skill retains its upstream license; the Vercel skill is attributed to its source.
-
-## System-design enhancement tracker
-
-Implemented and verified within the declared model. Browser evidence is listed under Development; canonical Rust tests cover timing, conservation, snapshot restoration and trace clipping. Model exclusions below remain explicit.
-
-| Enhancement | Implemented | Verification |
-| --- | --- | --- |
-| Simulation correctness and visual integrity | Routing, stale-result isolation, logical/physical inventory and instantaneous pressure; native and frame regressions | Browser journeys on 3-, 8- and 25-component systems; logical/physical inventory, held and expired workers, replay, graph replacement and overlay containment checked |
-| Distinct request paths | Saved profiles, edited wired routes, concurrent mixed workloads and controlled doubled-worker trial | Save/restore, concurrent mixing and alternate-route editing checked in the browser; no known implementation gap |
-| Branching and cache behaviour | Probabilistic/read-through LRU/TTL, write-through/write-back, wired returns and caller reservations | LRU/TTL, wired returns, saved round trips, caller holds, write-through, write-back/origin failures and capacity/write-policy comparisons checked |
-| Network behaviour | Directed propagation, regional delay, shared bandwidth, physical queries/replies and wire trials | Directed timing, inherited reply serialization, wire waiting, physical packet replay and bandwidth-only comparison checked; no known implementation gap |
-| Failure scenarios | Outages, deadlines, retries, failover, circuits and broker restarts; native failure matrix plus async/copy, cache and quorum interaction regressions | Outages, wired failover, retries, deadlines, burst/circuit recovery and retained/volatile broker restarts checked; no known implementation gap |
-| Traffic patterns | Per-path demand, bursts, seeded finite keys and hot-key traffic | Bursts, finite keys, hot-key cache traffic and fixed-key versus distributed-shard pressure checked; no known implementation gap |
-| Queues and backpressure | Queue limits, stop-and-wait admission, producer acceptance, consumer acknowledgements, leases, redelivery and retained/volatile restart assumptions | Waiting limits, stop-and-wait admission, delayed ACKs, redelivery, expired physical attempts and retained/volatile restarts checked; no known implementation gap |
-| Storage trade-offs | Shard contention, keyed visibility, write-copy acknowledgement, logical read barriers and physical quorum controls/replay | Shard contention, key distribution, saved/mixed visibility, copy ACKs, arrival-version replay and physical reply thresholds checked; no known implementation gap |
-| Evidence-based design feedback | Component causes and controlled worker, cache, wire, replica-lag, key-distribution, write-back and quorum-threshold trials | Worker, cache, wire, lag, key-distribution, write-policy and reply-threshold comparisons checked; no-benefit mixed trial, equal-input guards and population caveats verified |
-
-
-**Design → component settings → Shards** declares 1–1024 processing lanes for a generic database. The bound is exported from Rust. Enable the workload’s shard study or request keys to use those lanes; ordinary unkeyed runs retain the engine’s single-lane default. Editing a configuration field preserves the component’s other declarations, and undo restores the full prior configuration.
-
-**Settings → Queue limits** bounds each component’s waiting line for the run. Unchecked keeps the engine’s unbounded default. Busy workers and retained broker messages do not consume waiting places. **Request route → Wait for admission** keeps sending workers occupied outside a full downstream line; other arrivals reject when they cannot wait. The limit applies upstream too, so backpressure can shift rejection toward the ingress. It is a run assumption, not a graph property.
-
-For an async queue immediately before a final worker, **Request route → Wait for consumer acknowledgement** adds an optional logical acknowledgement delay after worker processing. Processing frees the worker; the job remains active until acknowledgement or the original workflow deadline. A broker outage defers acknowledgement until recovery. Run details separately report recorded, pending and expired acknowledgements, and replay shows the wait after processing. An optional **Acknowledgement budget after processing** starts at consumer processing completion, independently of the overall workflow deadline. Missing this budget reports a consumer acknowledgement deadline, not a queue or workflow timeout; the job fails and late acknowledgements are ignored. With an acknowledgement budget enabled, **Redeliver after acknowledgement timeout** can schedule up to eight additional deliveries with fixed backoff. The broker retains the same job, so producer acceptance, ingress and initial broker processing are counted once. Each new attempt uses the existing consumer wire; a broker outage delays its readiness. Old acknowledgements cannot complete a later attempt. The original workflow deadline remains fixed, and processing can repeat without rollback or deduplication. These browser controls cover missed post-processing acknowledgements. Receipt visibility is a separate policy described below. The final consumer’s component details distinguish whole-run acknowledgement waits and missed attempts from local queue pressure and failed-job totals, including recovered redeliveries. Missing acknowledgement timing stays unknown. Expiration does not undo processing or release a worker already reused by another job. Physical ACK traffic and consumer-pull remain unmodelled. Broker persistence and volatile-loss assumptions are described below.
-
-Receipt-based consumer visibility leases are implemented in the native engine and generated contract; saved/mixed workload controls are available, and paced Data flow marks actual lease expiry and reports expired processing still underway at each step timestamp. It follows logical job progress; Full run shows overlapping physical attempts. In **Request route**, enable consumer acknowledgement and set **Visibility from receipt** to a positive duration. This replaces the post-processing budget and requires bounded redelivery; 0 disables the lease. Full-run replay separates reported expired processing from live-job inventory, including processing that continues after a newer attempt completes the job. Clipped traces without a service start do not invent detached processing. A lease starts when the final worker receives a delivery and covers waiting, processing and acknowledgement. Expiry invalidates that attempt’s acknowledgement and permits bounded redelivery of the same job. Expired running attempts finish using their own worker reservation, even if a newer attempt has already completed the job; expired queued attempts leave the waiting line. Acknowledgement exactly at expiry loses the lease. Native regressions cover processing and delayed acknowledgements before, exactly at and after expiry, snapshot restoration at every scheduler step, and aggregate stability under trace clipping. Admission backpressure remains limited to boundaries after services or workers; it cannot be enabled on queue-to-consumer delivery. Worker details distinguish expired delivery attempts, queued removals, processing after expiry and ignored acknowledgements from terminal failed-job totals. Playback counts a lease expiry as a local rejected visit only when the engine explicitly reports that closure. This policy is separate from, and cannot be combined with, the post-processing acknowledgement budget. Accepted queue jobs now have an explicit in-memory message ledger, independent of consumer attempts. Redelivery uses its original broker, workload, ingress time and queue position; one message remains retained through wire transit and overlapping deliveries, and terminal job completion or failure retires it even if an expired attempt is still processing. Run summaries report the observed retained-message count when available. This is not durable storage. Broker restart policies are described below.
-
-**Broker restarts → Message persistence** declares crash/recovery windows independently of ordinary admission outages. Crashes interrupt unaccepted broker service and waiting visits, releasing only their own workers. **Retain accepted messages** (the default) preserves accepted ledger records and receipt lease clocks; broker acknowledgements and redelivery defer until recovery while workflow deadlines and delivery budgets keep running.
-
-**Lose accepted messages** drops retained records from explicit queue producer acceptance and fails those jobs once with a broker-message-loss cause. Already delivered consumer visits can remain queued or processing after the logical job ends; they may finish or hit their local queue timeout without resurrecting that job or adding another job failure. Pending acknowledgement waits close as message loss rather than deadline expiry. Pending write-copy waits cancelled by job loss are also separate from workflow expiry; already committed writes and scheduled replica updates are not rolled back. No further workflow stages start for the lost job. Full-run replay separates these physical visits from live-job inventory, and worker details mark the lost broker record.
-
-Physical broker counters report crashes, restart completions, retained-message survivals, lost records, interrupted unaccepted visits and processing/ignored acknowledgements after loss. Queue component details show one physical summary even without asynchronous producer completion, plus retained-message inventory when queue acceptance is declared. Inventory is measured at the observation boundary and remains separate from local waiting depth and consumer occupancy. Missing report fields stay unavailable rather than being inferred from requested crash windows. Survivals sum message observations across crashes, rather than unique jobs. The same physical counts may appear on several participating workloads and must not be summed as independent crashes. Windows must be positive, within the run and non-overlapping; exact shared duplicates execute once, while conflicting persistence choices at the same time are refused.
-
-Restart controls are available for queues on the selected path. Edits synchronize participating workloads; mixing adopts the active queue calendar. **Save pattern** captures shared windows and persistence choices, including for synchronous paths, and loading extends observation through recovery without changing demand. Route edits discard windows for queues removed from the path. Persistence is a simulation assumption, without fsync latency, disk/replication traffic, durable-receipt loss or corruption. No real browser data becomes durable through this model.
-
-Physical read queries are implemented in the canonical Rust engine and generated browser contract through the optional workload `physical_read_quorum` policy. Canonical run assumptions state their wire timing, capacity use, late-work and sampled-version rules; reported model limits distinguish these queries from unsupported consensus and replica repair. This is separate from the logical visibility barrier below. A service or worker fans out to one to eight explicitly wired databases in one declared primary/replica group (a single standalone database is also valid), then waits for `required_replies` successful responses. Query visits consume ordinary database queues and workers; request and response payloads consume directional wire capacity. Replies use the reverse channel of the same read connection, inheriting forward propagation and bandwidth when no reverse specification exists. Directions serialize independently. Negative responses also pay wire time. Once the threshold is met or becomes impossible, issued queries continue physically; late replies cannot change the logical result. Workflow deadlines cancel unfinished query work and release its exact worker reservations, while packets already sent retain their scheduled transmission and arrival. Aggregate counters remain available with clipped traces.
-
-A successful quorum selects the maximum logical register version among its first sufficient successful replies and compares it with the primary version captured at fan-out start. This does not guarantee freshness, model stored values, repair replicas or implement consensus. The initial policy explicitly refuses combination with logical read barriers, async producer acceptance, retries, failover, circuits or admission backpressure. Full-run replay separates parallel queries from logical request inventory, shows successful and negative replies backward along the actual read wire, and keeps late packets after logical completion. Explicit packet-receipt events close cancelled queries without inventing database visits. Selecting a branch follows its coordinator journey. Paced Data flow labels the measured quorum wait; individual parallel packets are shown in Full run. In a selected traffic pattern, **Demand → Parallel database reads** enables the physical policy. Select wired copies, the successful-reply threshold and the reply payload; request payload and timing remain under **Link timing and capacity**. The final path target stays selected. Incompatible read barriers, retries, failover, circuits, producer acceptance or admission backpressure must be disabled first. Switching to Write clears this read policy; changing the final caller or destination clears it as well. **Save pattern** captures queried copy declarations, branch link settings and outages. Mixing adopts the active run’s physical wire and replica timing while preserving the pattern’s query targets and payloads. A saved pattern with missing read wires cannot load. **Run details** reports quorum outcomes, pending/cancelled queries, negative/late replies and stale-at-start results directly from engine aggregates; workload comparisons include terminal quorum refusal. Native timing, outages, deadline cancellation and snapshot tests cover the physical protocol.
-
-Under a physical-read workload’s **Run details → Reply threshold trade-off**, **Try one more reply** reruns with one additional required successful response from the same queried copies. The comparison requires that threshold to be the sole changed executable input, equal complete observation coverage, equal per-workload ingress and reconciled protocol/journey counters. It reports started and satisfied quorums, unavailable/expired/pending groups, successful-journey p95, whole-journey outcomes, stale results among successful quorums, received/late replies and whole mixed-run outcomes. Failed and unfinished journeys are excluded from successful latency, so different successful populations are stated explicitly. No successful quorums leaves freshness unavailable. Changing caller release timing can change peer queue pressure even when offered demand stays fixed. A native mixed-load pair demonstrates a higher threshold retaining a caller until the next request’s queue timeout; this is an observed trade-off, not a recommendation or consistency guarantee. Aggregate comparison works with clipped replay.
-
-Native mixed-load regressions cover overlapping physical quorum groups with held caller workers, database contention, queued-query timeouts after logical completion and a later group's independent workflow deadline. Exact caller occupancy and database busy time are checked alongside terminal journey conservation, snapshot restoration at every scheduler step and trace clipping. Matching native/WASM cases cover the shared-worker scenarios; replay tests preserve their observed queue pressure and exclude detached branches from logical inventory. A read-through cache regression verifies that the first successful quorum fills the cache and the next hit skips query fan-out. These cases do not enable the explicitly unsupported policy combinations above.
-
-A logical read-copy barrier is available: choose an available-copy threshold for a read visiting a declared replication group. It waits for the selected primary or replica and the chosen number of available copies to expose the group primary’s key version captured at read arrival. Guarded failover must stay in the same group; primary fallback preserves the threshold, and peer visibility/recovery wakes backup readers. Later commits do not move that target. Queue timeout and the original workflow deadline still apply. This does not model physical read-query fan-out, repair, elections or consensus. Trace events report the required and available copy counts at that event. Paced replay labels the arrival observation separately, so later visibility cannot overwrite the earlier wait explanation; missing arrival evidence stays unknown. Native/WASM parity covers the barrier; live UI verification remains pending. A native mixed-workload regression checks independent read-copy and async acknowledgement waits through separate replica/broker outages, each workflow deadline, and clipped replay traces. This verifies aggregate isolation for those cases, not every policy combination.
-
-Async queue handoff records producer acceptance independently of background job outcomes, and saved workload controls preserve the selected queue. Paced playback marks the engine’s actual acceptance event without inventing response traffic. Native/WASM parity covers the handoff; live browser verification remains. Acceptance releases upstream caller workers; the original workflow deadline still spans background work. This models push delivery with optional logical consumer acknowledgements and bounded post-processing redelivery. Physical broker acknowledgement traffic and consumer-pull delivery remain unmodelled.
-
-Workload summaries and controlled comparisons share the complete engine rejection-cause list, including broker message loss, exhausted consumer visibility and unavailable read quorum. A breakdown is shown only when its nonnegative integer cause totals reconcile with the workload's terminal rejection count; missing, incomplete or inconsistent evidence stays unavailable. Zero causes are omitted from summaries. Paced replay explains reported quorum refusal separately from a local outage and does not invent a cause when trace metadata is absent.
-
-The doubled-worker trial reports terminal failure causes separately for each workload, using aggregate engine counters rather than component attempts or retained replay. Recovered retries and missed acknowledgements are excluded from terminal failure counts. Missing or non-reconciling breakdowns remain unavailable; equal rejection totals can still have different causes.
-
-Implementation order: fix simulation/data-flow/pressure correctness and overlapping overlays first; then request paths, branching/cache behaviour, network behaviour, then failures. Existing queue and capacity controls remain available; their presence does not imply the richer behaviour above is implemented.
-
-In Simulate → Settings → Workload path, choose **One wired path**, select its entry and destination, and name the workload. Each run and capacity sweep studies the shortest directed path in the existing wiring, using that workload’s arrival interval. It excludes other branches without editing the drawing. Deleted or unreachable paths are refused rather than silently falling back to the whole system. Use **Save workload profile** to keep named paths, arrival intervals and durations on this device, and load them again for the same drawing. Other simulation assumptions stay current. Select **Mix** beside two or more saved wired-path profiles to run them together against shared component workers and queues. Each profile retains its own arrival interval and duration; the observation window covers the longest profile. Loading one profile or clearing the mix returns to a single study. For a selected saved profile, expand **Request route** and choose the next wired component at any hop to explore an alternate branch. The remaining suffix initially follows the shortest route to the same destination; you can edit subsequent hops too. Cycles through the chosen prefix and disconnected hops are refused. Removed dependency settings are discarded. **Save pattern** preserves the exact chosen route, including for mixed runs.
-
-Correctness acceptance: count live requests rather than departed station visits; reconcile ingress, terminal completions, rejections and active journeys; distinguish instantaneous worker occupancy/queue depth from whole-run utilisation; verify replay stages against trace events (including truncated/rejected journeys and equal-time handoffs); and keep overlays within their component or the dedicated controls. A frontend count matching an incorrect engine aggregate is not sufficient evidence.
-
-Network `arrivals` counts visits across stations; `ingress_arrivals` counts entering journeys. Live-request conservation is `ingress_arrivals = completed + rejected + in_system`. Routed source visits retire when the destination arrival takes over; they are not additional active requests.
-
-Hop-limited journeys are bounded closures, not successful completion of their remaining workflow. For compatibility they remain in the engine’s `completed` ledger, with `truncated_journeys` identifying the subset; the UI labels these counts as endings and warns that their latency is partial. Only actual closures count, not planned arrivals left unprocessed at a budget or cancellation. Component `hop_limited` counters close these visits separately from service completions, so they do not remain in component inventory at the observation boundary. Older limited reports without this breakdown show component inventory as unavailable. Trace `hop_limited` marks the terminal event, and replay does not invent processing at that final node. Capacity analysis and outcome comparisons exclude runs with these closures; a truncated retained trace alone does not invalidate complete aggregate metrics.
-
-
-Editing the graph or run inputs immediately pauses playback and hides the old traffic and pressure gauges while the new run is prepared. Superseded run and capacity replies are discarded, including replies arriving during the rerun debounce. Clearing the canvas cancels pending work. Previous-run comparisons require the same system, component identities and wiring; capacity results also require the exact graph, run and sweep inputs. A followed request is cleared on each new run because numeric request IDs are local to that run.
-
-Replay never substitutes zero for missing journey timing: a retained suffix can show a reported completion without claiming its earlier path or total duration is known. Component pressure is instantaneous: occupied workers without a queue are working, while full occupancy with waiting work indicates queued pressure. Component cards separately mark a declared admission outage at the playhead: new attempts are refused and waiting dispatch pauses, while service already running can finish. The cue comes from the run’s configured half-open outage windows, not an invented health check; worker and queue gauges remain tied to retained trace observations. Queue history stops at the playhead, and the next-pressure jump requires waiting work plus full workers after all events at that timestamp. Incoming traffic alone does not establish that an upstream worker is blocked. Capacity evidence shows the engine’s recommended trial and its actual verdict; below-threshold utilisation is an observation, not proof that scaling that station cannot help. Whole-run utilisation remains a separate engine metric. Missing station observations are shown as unavailable.
-
-Trace handoffs carry the Rust engine’s `parent_request` visit ID. Playback never joins an ingress or missing parent to a route by timestamp or rotation. Paced replay also carries each exact visit ID, so repeated visits to the same component at the same timestamp retain their own cache, failover and recovery-probe outcomes. Both replay modes use the actual drawn wire geometry; missing geometry produces no guessed diagonal packet, and missing gauges remain unknown. Missing destination arrivals remain unknown instead of creating a guessed wire animation. Trace schema, types and validators are generated with `cargo run -p azmuth-hld-simulation --example export_trace_schema`, `pnpm contracts:gen` and `pnpm validators:gen`; CI checks schema drift.
-
-Queue summaries integrate actual waiting depth over model time (whole-request averages rounded down), including unchanged backlog across bucket boundaries. Requests assigned immediately to a free worker do not emit a waiting event. Inspect a component and open **Queue behaviour** for its limit, observed completion rate and rejected work. Component explanations separate failed attempts from terminal journeys and use engine-accumulated rejection causes and retries, independently of retained trace. Queue-full, queue-timeout, outage and deadline counts are distinct; recovered read attempts do not become terminal failures. Older reports without cause counters show them as unavailable. In **Request route**, enable **Wait for … admission** on an eligible service/worker hop to use stop-and-wait backpressure. The sender keeps its worker through forward transmission until the next component accepts into service or its local queue. Arrivals to a full queue wait outside that bounded queue, retaining sender capacity; this can propagate blocking upstream. Paced replay separates admission waiting from later local queueing. Queue timeouts include both waits, workflow deadlines remain in force, and admission feedback is instantaneous rather than physical return traffic. New arrivals during declared outages still fail; already blocked transfers resume on recovery. Cyclic mixed paths can remain blocked at the observation cutoff.
-
-The Rust simulation boundary accepts optional `run.workloads`: named directed node paths with independent `arrival_interval_ms` and `duration_ms`. Workloads share the same station workers and queues, follow only their declared wiring, and finish at their path destination. Trace `workload_id` identifies each visit. Omitting workloads preserves default ingress traffic. Browser mix selection is available beside saved profiles. Run details shows Rust-reported entered, completed, rejected and active journeys plus p95 latency for each workload. These totals remain valid with a truncated replay trace. Data flow’s **Replay workload** selector follows a retained request from the selected workload. If none of its visits are retained, it shows an unavailable message instead of borrowing another workload’s request. For selected workloads, expand **Mixed-load sweep → Try twice the workers** to compare the current mix with one service’s replicas or worker’s concurrency doubled. This runs both cases through the Rust engine without editing the drawing. Comparison requires identical demand and all other model settings, equal complete observation coverage, and exactly one doubled station. Per-workload results show completed, rejected, active and completed-journey p95, plus producer acceptance and acknowledgement p95 for asynchronous workloads; a regression in any workload prevents a clear-improvement verdict. When configured, redelivery and missed-acknowledgement counts are also compared per accepted job, so accepting more work is not mistaken for a worse retry rate. Missing counters for a declared policy make the comparison unavailable. It is a single measured trial, not a safe capacity or cost recommendation. Input edits cancel and invalidate it. For selected workloads, **Mixed-load sweep** runs ½×, 1×, 2× and 4× demand against the complete graph through the canonical Rust engine. Every steady and burst interval scales by the same factor, rounds up to whole milliseconds and bottoms out at 1 ms; actual steady intervals are displayed. Paths, generation durations, wire/cache/outage assumptions, service, queues, seed and observation stay fixed. Results show entered, completed, rejected, active and p95 latency directly from each report. Expand **Evidence** at a demand level for individual workload outcomes, up to five largest observed component queue peaks and up to five largest wire queues remaining at the observation boundary. Component queue peaks and end-of-run wire waiting remain separate measurements; missing observations are unavailable rather than zero. Refusals stop the sweep, cancellation discards unfinished results, and changed inputs invalidate the displayed comparison. Incomplete runs display their observation coverage and cannot establish a comparable capacity limit. Evidence also compares each workload’s measured entered/completed journeys per second, rejected and unfinished shares of entered journeys, and completed-journey p95 against 1×. Throughput uses the full observed window, including drain time. More entered traffic with no increase in completions and a larger failed/unfinished share is flagged as an observed throughput limitation; the reader is directed to component, wire and dependency evidence rather than a guessed scaling remedy. Comparisons require complete runs with equal observation coverage and matching workloads with entered journeys. Latency excludes rejected and unfinished journeys; a lower p95 alone cannot establish improvement. These measurements do not identify a scaling remedy or establish a safe capacity limit. The richer single-stream saturation and scaling guidance remains separate.
-
-Selected workload profiles expose **Traffic burst** controls in Settings. A half-open `[Start, End)` window overrides that workload’s arrival interval; outside it the steady interval applies. Each segment begins its clock at its inclusive start. Rust validates ordering, bounds and rates before allocation, and uses the same schedule for capacity limits and execution. Use **Save pattern** beside a selected profile to preserve its explicit path and burst windows on this device. Loading it restores the traffic pattern while keeping current service, queue and seed assumptions. Existing steady profiles remain compatible.
-
-Named workloads can declare `cache_rules` for a CDN or application cache on their wired origin path. In assumed-hit mode, `hit_permille` is an explicit probability from 0 to 1000: after cache processing, a hit completes locally or follows its explicitly wired return, and a miss continues to the next wired origin station. Actual outcomes appear in trace `cache_outcome`; replay labels only reported outcomes. The seeded engine repeats the same outcomes. Optional read-through contents support logical keys, successful fills, LRU eviction and participating-write invalidation. Optional logical write-through can populate successful writes; stored values and refresh coalescing remain unmodelled. Write-back controls are described below. Selected profiles with a cache before their destination expose **Cache lookup** controls in Settings. Hit rate is in per-mille; **Save pattern** preserves it, and loading a profile restores it. Profiles whose cache node changed to a non-cache kind or whose declared return wire disappeared cannot be loaded.
-
-Workloads accept `link_delays` for their existing directed hops. `latency_ms` is an explicit one-way propagation assumption; the engine schedules destination arrival after that delay, without charging station worker time. Route events report the chosen `route_to` and scheduled `arrival_due_ms`, so Full run can show a request still in transit at the observation cutoff. A scheduled arrival is not a reported destination visit. Completed replay handoffs use the actual departure/arrival interval. Selected profiles expose **Link timing** controls for each existing hop. **Save pattern** preserves their latency assumptions. Shared bandwidth, payload size and regional delay are configured as described below.
-
-Link assumptions now also accept `payload_bytes`, optional `bandwidth_bytes_per_sec`, and `cross_region_ms`. Transmission rounds up to whole milliseconds. Workloads on the same directed wire share serialization capacity and must agree on bandwidth and propagation; payload sizes may differ. Propagation begins after serialization and frees the wire for the next request. Trace reports scheduled transmission start/end separately from arrival, and playback holds wire-queued requests at the sender until transmission begins. This models one-way request transfer, not response RTT, congestion control or packet loss. **Cache lookup → Read-through LRU contents** starts a shared logical cache empty with 1–10000 resident keys. A read lookup at cache processing completion either hits existing contents or follows its wired origin path. Only successful downstream journey completion installs or refreshes a missed key; rejected, unfinished and hop-limited journeys do not fill. Concurrent misses remain independent: there is no refresh coalescing. Least recently used keys are evicted when a new key exceeds capacity. Optional **Time to live** sets a fixed lifetime of 1–86400000 ms from each successful logical fill; 0 disables expiry. Hits refresh LRU order without extending that lifetime. Expiry is effective at the exact deadline, continues during outages, and is reflected in final inventory even when no later lookup occurred. Expired entries free capacity without being counted as LRU evictions. Fixed or synthetic request keys select cache entries; the Demand key controls also appear for a content cache without a database origin. Keyless traffic shares one separate default entry. Participating writes invalidate their key at cache processing completion before following the origin. A write invalidation prevents an older pending read from refilling that key; fills during cache outages are discarded. Writes bypassing the cache do not invalidate it, and outages do not erase resident contents. Capacity, mode and TTL must agree across participating patterns sharing a cache; the editor synchronizes these physical settings and a joining pattern adopts the active mode. The wired origin must also agree. Pattern-specific hit-return wires remain independent. Component details report whole-run hits, misses, fills, evictions, expirations and invalidations plus boundary entries and pending fills from full engine state, even if replay was clipped. These are logical key-presence rules: stored values, freshness guarantees, physical response/fill packets and durable cache recovery are not implied.
-
-**Cache lookup → Write behaviour → Warm after successful write** enables logical write-through. Participating writes still invalidate their key before forwarding and follow the actual wired origin path. Only successful downstream journey completion installs or refreshes that key; failed and unfinished writes do not warm it. A later participating write prevents older pending read or write fills from being installed, even if that later write eventually fails. Fills during cache outages are discarded. Successful write fills start a fresh TTL and use the same LRU capacity. This policy is shared across participating patterns; the editor synchronizes it and joining patterns adopt the active policy. Component evidence separates successful, pending, discarded and abandoned **write fills** from read hits/misses and read fills, and from terminal write outcomes. A successful origin write can therefore have a discarded cache fill. This models logical key presence after a successful journey, not stored values, physical fill packets, atomic cache/database updates or a freshness guarantee for writes bypassing the cache.
-
-**Cache lookup → Write behaviour → Accept in cache, write origin in background** selects write-back. Shared cache edits synchronize participating patterns; writers adopt cache acceptance and reads retain their own completion policy. Saved profiles preserve both the write policy and acceptance point, including workloads that enter directly at the cache or CDN. Queue handoff still requires an upstream producer visit. Changing to read, disabling content mode or removing the rule clears cache-owned acceptance. Write-back content-cache rules install a logical key at cache processing completion and require explicit producer acceptance at that cache for write workloads. The same job then follows the actual wired origin path, consuming ordinary workers, queues and link capacity. Reads participating in that cache can hit the accepted key before origin completion. Separate aggregate counters report accepted, pending, completed and failed origin jobs; failures and workflow deadlines do not retract acceptance or roll back resident cache keys. TTL and eviction still apply to contents but do not cancel origin jobs. Each accepted write creates independent origin work: no batching, coalescing, durable buffer, stored-value consistency or crash recovery is implied. Native tests cover success, origin outage, deadline cancellation, TTL, snapshot restoration and trace clipping.
-
-The cache component’s **Write-back trade-off → Try write-back** changes a shared write-through policy and its required writer acceptance point, retaining other executable inputs. After rerunning, the comparison requires equal complete observation windows, equal per-workload ingress, matching executable configuration and reconciled cache/background-job counters. It reports synchronous successful-write latency separately from cache-acceptance latency because their populations differ, alongside whole-journey outcomes, pending origin jobs and read hits/misses. Missing evidence, competing producer-acceptance policies or unrelated model changes make the comparison unavailable. Aggregate comparison does not depend on retained replay traces.
-
-In a selected cache’s **Queue behaviour → Cache capacity trial**, **Try twice the cache keys** offers a what-if when the engine observed LRU evictions. It doubles this cache’s declared entry capacity across participating workloads, retaining CPU workers, demand, TTL, write policy, wires, failures and the drawing. The next result compares cache hits, misses and evictions plus every workload’s completions, rejections, active journeys, completed-request p95 and terminal failure causes only when the capacity change is verified as the sole model change, coverage is complete and equal, and workload ingress matches. Trace clipping alone does not invalidate full-state evidence. The trial changes logical key capacity; it does not estimate bytes of memory or promise a production capacity limit. Missing required TTL/write-through evidence leaves comparison unavailable.
-
-**Link timing and capacity** exposes propagation, regional delay, bandwidth in bytes/s and workload payload bytes. Bandwidth zero means unlimited. Shared wire edits propagate across selected workloads, preserving their individual payload sizes; newly included profiles join the active wire assumptions. **Save pattern** preserves all these inputs. Read-reply channels appear separately in frame traffic counts and full-run wire evidence, without adding graph edges. A queued reply can trial doubled bandwidth through its inherited forward read configuration. Comparisons disclose when both directions inherit the changed setting; their serialization clocks remain independent. Browser verification remains pending.
-
-Workloads accept timed `outages` naming path dependencies. Their physical outage windows affect every workload using that component. New arrivals during `[start_ms, end_ms)` are rejected with trace reason `unavailable`; queue overflow reports `queue_full`. Already-started work completes, pre-existing queued work pauses, and recovery dispatches it even without new traffic. Counts remain conserved; occupied worker time includes actual processing and any explicitly declared caller reservation. Utilisation uses the nominal configured worker window, not outage-adjusted availability. Selected profiles expose **Dependency outages** controls for path nodes. **Save pattern** preserves windows, and reload extends the observation window through recovery without extending the workload’s traffic generation. Journey deadlines, bounded read retries, known-unavailable failover and caller circuit breakers are described below.
-
-A queued finite wire offers **Try 2× bandwidth** in Run details. It changes the shared wire input and reruns the canonical engine. The next report compares actual waiting, deliveries and journey outcomes only when graph, traffic, seed, other assumptions and observation window match. A trial is not a promised improvement; stale reports cannot trigger it.
-
-Selected profiles expose **Demand** controls for independent arrival intervals and traffic durations. Use unequal rates to concentrate demand on a chosen wired branch or shared dependency; the engine runs each stream separately against shared workers and queues. Duration cannot cut off an existing burst window. The observation window grows to include longer traffic generation; shortening generation leaves the observation window available to drain pending requests. **Save pattern** preserves these inputs. This is per-path demand, not key-level partition or hot-key modelling.
-
-Named workloads can set `queue_timeout_ms` (1–86400000 ms) to bound waiting at each component queue. Selected profiles expose this in **Demand**; 0 disables the browser setting. A request still queued at its deadline is removed and rejected with `queue_timeout`; its worker capacity is never consumed. Once a worker is reserved, the waiting timer has no effect. Existing service is not cancelled, and this is not an end-to-end response deadline. At timestamp ties, scheduler insertion order decides whether reservation or expiry happens first. **Save pattern** preserves the timeout. Run details and mixed-sweep evidence show Rust-accumulated queue-full, queue-timeout and unavailable counts per workload, independently of retained trace coverage. Older reports without this breakdown show it as unavailable. Replay labels only actual timeout rejections and preserves the measured enqueue-to-expiry waiting phase when both timestamps are retained; the rejected request leaves frame inventory immediately.
-
-Cache rules now support `cdn` and application `cache` nodes. An optional `hit_return_to` must name the final workload response component and have a direct wire from the cache. Hits use that wire and skip the miss-path origin; misses traverse the full declared path. **Cache lookup** controls show the return option only when the wire exists. Rust permits explicit cache-origin and cache-response `calls` wires, with the browser matrix generated from the same rule. This represents sequential request/response stages; callers release before forwarding unless explicitly reserved. Writes bypass probabilistic read hits and continue to the origin. Optional read-through contents support logical keys, successful fills, LRU eviction and participating-write invalidation. Fixed TTL and optional logical write-through are supported; stored values, refresh coalescing and physical fill traffic remain unmodelled. Write-back requires explicit cache acceptance, preserved by saved workload profiles.
-
-**Link timing and capacity** includes configured cache-hit return wires as well as miss-path hops. Return payloads, shared bandwidth, propagation and regional delay use the same canonical network schedule and metrics. Disabling a return removes its obsolete link override; changing the miss path retains an active return wire. Saved patterns validate both kinds of hop.
-
-Selected workload **Demand** controls include **Read** and **Write** operations, saved with the profile. Omitted operation retains the legacy read behaviour. Reads use configured cache probabilities and hit returns; writes bypass cache lookup and follow their full declared origin path, even when hit probability is 100%. Trace `cache_outcome: bypass` is an actual reported write routing decision. Content-cache mode invalidates participating writes at the cache before forwarding them; assumed-hit mode still bypasses lookup. Optional logical write-through populates a key only after downstream write success. Write-back requires explicit cache acceptance as described above; stored values and a consistency guarantee remain unmodelled. Each read/write workload keeps its own wired route and demand in mixed runs.
-
-In **Request route**, **Return response to entry** appears when the last component has a real directed wire back to the request entry. It appends a final response visit without introducing an edge; internal cyclic routing remains refused by the editor. The final caller can be revisited and edited without merging its separate request IDs. Existing hit-return rules are cleared because the response destination changed; configure the new hit return explicitly when wired. This models another service visit, not a worker held during the dependency call. Save pattern preserves the response route.
-
-**Demand → Database partition key** enables an explicit shard-capacity study. If any selected workload explicitly enables shards or supplies a fixed key or key space, generic `database` nodes use their configured `shards` as independent single-worker lanes (default 1). A key binds database visits to a deterministic FNV-1a hash modulo the shard count; equal keys share the same lane, and different keys may collide. Workloads with neither a fixed key nor a key space can use any free lane. Queued work is FIFO within a lane; a blocked hot lane does not block dispatch on other lanes. Service time and global waiting limits still apply. This opt-in model leaves legacy runs without keys unchanged. It models contention, not stored values, replication or consistency; other storage kinds are not yet partitioned. Save pattern preserves the key.
-
-Run details and mixed-sweep **Evidence** include **Database shard evidence** for keyed studies: per-lane observed occupancy, actual service completions and bound-key requests still waiting. These metrics come from full engine state and survive replay trace truncation. Unkeyed pooled waiting remains a component-level queue and is not attributed to an arbitrary shard. The panel shows the 20 most queued/busy lanes and explicitly separates whole-window occupancy from end-of-run waiting.
-
-Shard evidence flags **keyed contention** only when the engine reports key-bound requests ready for service but waiting on an occupied lane, while another lane has zero observed busy time with known zero occupancy. It uses all reported lanes before truncating the table, keeps databases separate, and does not infer a diagnosis from missing occupancy or low average utilisation alone. The separate **Capacity wait** count excludes replica freshness barriers and outage pauses. Older reports without this classification cannot establish hot-key contention. This explains unused capacity without claiming that more shards automatically improve a single hot key.
-
-**Demand → Key space** selects deterministic synthetic keys per request (1–1000000), as an alternative to a fixed partition key. The selection depends on workload name, run seed and ingress creation time and remains identical at every database visit of that journey. Keys then use the same shard hash as fixed-key studies. A key space may contain collisions and a finite run need not distribute demand equally; per-shard metrics show what actually happened. 0 disables the setting, and entering a fixed key clears key-space mode. Saved patterns and demand sweeps preserve the setting. With at least two keys, **Hot-key traffic (%)** optionally directs the declared share to `key-0`; remaining traffic selects among keys 1 through N−1. Blank retains the existing uniform distribution; 0% excludes `key-0`, and 100% sends every request to it. Selection stays seeded and stable through the journey, while finite runs need not match the exact percentage. Saving/loading and mixed workloads preserve each pattern’s own share. This is an explicit single-hot-key model, not a Zipf or arbitrary weighted distribution.
-
-Keyed-run model assumptions explicitly state the lane count source, deterministic key binding, FIFO within lanes and the shared component waiting limit. A configured queue capacity is not multiplied by shard count. Keyed replica visibility can be combined with these processing lanes; Consensus guarantees and physical replication throughput remain unmodelled.
-
-Selected workloads expose **Replica visibility** for explicit `replicates_to` wires between generic databases. A primary write commits at service completion; a visibility event applies that version after the configured delay, postponed through replica outages. Replica reads compare their actual key’s version with that key’s primary commit sequence at service completion. **Replica visibility evidence** reports boundary versions, applied updates, read counts and stale reads independently of retained trace. Rules are physical assumptions shared across the run and saved with profiles; a profile joining a mix adopts the active delay for the same replica pair. Database partition keys also select logical replicated registers. Fixed keys match across workloads by their literal value; finite key spaces select the same seeded synthetic key used for shard affinity. Workloads without keys share a separate default register. Freshness barriers capture the primary sequence for that read’s key, so a write to another key cannot block or stale it. Shard layouts may differ between primary and replica without changing key identity. The model refuses replication chains, conflicting replica owners and writes routed to replicas. It does not model replication bandwidth, durable log protocols or quorum consistency, and emits no invented replication packets into request replay.
-
-Read workloads visiting a configured replication group can choose **Read freshness → Wait for primary version at arrival**. Rust captures a version floor at the selected member’s read arrival and queues the request until that version is visible and a worker is available. Queue limits and waiting deadlines still apply; replication visibility wakes eligible requests without polling or occupying workers. Trace `required_replica_version` reports the actual captured floor. This is a snapshot freshness barrier, not linearizability: a write committed after arrival can still make the eventual response stale relative to the newer primary version. The default reads the selected member without an extra freshness barrier. Same-time events use scheduler insertion order. Freshness coordination adds no network cost in this logical model. Save pattern preserves the policy; write workloads use eventual mode.
-
-**Save pattern** captures shared wire timing/capacity, replica rules touching its path, and physical outage windows on its path, including assumptions contributed by other selected workloads. It preserves the selected workload’s own payload and demand instead of copying a peer’s payload. Overlapping/adjacent outage windows are merged without changing outage coverage. Conflicting wire assumptions and over-limit snapshots are refused instead of silently truncated. Loading a single profile restores these captured assumptions, but does not recreate traffic from other workloads.
-
-**Enable configured database shards** explicitly enables shard lanes without forcing a key. Unkeyed requests can then use any free lane. A fixed key or key space also enables the shared shard study. **Save pattern** captures this shared mode for unkeyed database workloads when a peer enabled it, so loading the pattern alone retains its lane capacity without changing its request-to-key binding. Turning off a pattern’s shard setting clears its keys; another selected pattern may still enable the shared study. Logical key visibility remains independent of the physical lane chosen on each database.
-
-**Demand → End-to-end deadline** bounds each journey from its actual ingress arrival (0 disables). Expiration rejects the journey once, removes queued work or cancels active service, releases its worker, and prevents late service events from completing a cancelled request or affecting a reused worker. Deadline counts are accumulated per workload. Already scheduled payloads keep their physical wire slots; late arrival signals are processed but do not become new application visits. Transit rejection is attributed to the last observed visit without double-counting a station that already completed. Replay stops the journey at its reported expiry, retaining actual partial processing and transit time. Same-time expiry/completion follows scheduler insertion order. This is cancellation in the model, not a claim that a real client timeout automatically cancels remote work; already committed writes and scheduled replica visibility are not rolled back.
-
-Read workloads expose **Read retries** with 1–8 additional attempts and fixed positive backoff. A failed arrival due to queue capacity, queue timeout or dependency outage can repeat at that same component under one journey-wide budget. It preserves the original ingress time, wired path position and end-to-end deadline; deadline expiry is terminal and is never retried. Failed attempts count as station rejections, while network/workload rejection totals count only terminal journey failures. Full-state workload metrics report retries scheduled, even when replay events were dropped. Backoff is client journey time, not component queue occupancy or worker time. Replay uses explicit retry lineage and backoff phases without inventing a self-wire. Write retries are refused because idempotency is not modelled. This workload policy is separate from edge retry/backoff annotations, which remain descriptive. Save pattern preserves the policy.
-
-**Known-unavailable failover** selects a same-kind service, worker or database backup when the primary is already in a declared outage at route departure and the backup is healthy. Rust requires a unique dependency position, a real caller→backup wire and a real backup→next-component continuation when needed. Adjacent backup choices execute only when the actual caller has a wire to that backup. Primary recovery restores normal routing for subsequent requests. Backup workers, queues, payloads and wire timing are shared normally; traces report `failover_from` plus the actual `route_to`, and workload metrics count decisions. No edge or layout is created. This assumes known availability; probes, capacity-based failover and mid-flight redirects are not modelled. Database failover is read-only and does not promote replicas. Same-component retries remain at the component that failed. Saved patterns retain policy, alternate-wire settings and backup outages.
-
-**Caller circuit breakers** count consecutive unavailable, queue-full and queue-timeout attempts at a participating caller/dependency boundary. Opening skips new calls before wire departure, then admits one application request as a recovery probe after cooldown; concurrent probes are blocked. A successful probe closes the circuit, and a failed or deadline-cancelled probe reopens it. Retries check the same boundary before their next attempt and retain the original deadline. Policies are opt-in per workload; matching participating boundaries must agree on configuration. Edits synchronize connected participating profiles while leaving independent callers and unguarded profiles separate; joining a profile adopts the active boundary policy. This guards the dependency’s processing stage, not its whole downstream chain. **Circuit evidence (run end)** reports observed state, skipped calls and probes; replay labels only actual probe and circuit-open events. It does not simulate background health probes.
-
-**Queue delivery direction:** `worker consumes_from queue` describes a subscription in the drawing. Simulation delivers messages **queue → worker** along that same wire, and derives demand sources from traffic direction. A connected consumer does not generate an independent ingress stream. Workload selection, route editing, link controls and replay use the Rust-generated direction rule while saved graph arrows stay unchanged. Starting service and removing a request from its waiting queue form one atomic event, so same-time traffic cannot expose a request missing from both waiting and service. Queue and worker visits remain sequential service stages. Workers retain exact visit ownership: duplicate completion/release signals cannot free a worker reused by another visit or duplicate a held-caller reservation. Explicit async acceptance, stop-and-wait producer admission, logical acknowledgements and bounded post-processing redelivery are supported; receipt-based visibility and bounded redelivery are supported. Explicit broker crash/recovery calendars support retained and volatile message assumptions as described above.
-
-**Infrastructure wires:** `replicates_to` and `shards_to` retain their meaning in the drawing but do not forward application requests. A primary finishes the application visit locally instead of sending it through its replicas or shard hosts. Replica visibility runs only with an explicit workload **Replica visibility** rule; that rule must use an actual `replicates_to` wire. Background version updates are reported in replica evidence, without invented request packets. A passive replica or shard host does not become an independent default traffic source. To read from a replica, draw an application `reads_from` wire and include that visit in its workload.
-
-When replica evidence reports stale reads, **Try half lag** updates that primary/replica pair’s declared visibility delay across all selected workloads and reruns the canonical engine. Whole milliseconds round down, so 1 ms becomes 0 ms. The drawing and other assumptions stay fixed. The resulting evidence compares actual stale/completed replica reads and journey completions, rejections and unfinished work with the previous run only when this pair’s lag is the sole changed model input and both runs have complete, equal observation coverage. A shorter declared lag is a what-if assumption, not a physical replication optimization, quorum guarantee or cost estimate. Trials are disabled while results are stale.
-
-When shard evidence finds keyed waiting alongside lanes unused for the observed run, **Try 64 keys** offers a trial for fixed-key workloads visiting that database. It replaces one workload’s fixed key with the engine’s seeded 64-key space, at every database that workload visits; demand, shard counts and other assumptions stay fixed. The next result compares that workload’s actual completed, rejected and unfinished journeys only if key distribution is the sole model change and observation coverage is complete and equal. This studies a different workload key distribution; it cannot split an indivisible hot key or guarantee an improvement. For a pattern with a declared **Hot-key traffic** share and observed database capacity waiting, **Try uniform keys** removes that share while preserving its current key-space size. The next result compares actual outcomes only when the distribution policy is the sole executable model change and both runs have equal complete observation coverage. This trial may help or worsen the shared system; it changes demand distribution rather than physical database capacity.
-
-Under a selected workload’s **Request route**, enable **Hold … worker until downstream journey ends** for a service or worker stage to model synchronous occupancy. The Rust engine retains that stage’s worker through downstream service, transmission and retry backoff, releasing it on journey completion or terminal failure/deadline. Nested callers can retain separate workers; occupied time includes dependency waiting and is not CPU time. `caller_wait` and `caller_release` trace events report actual reservation transitions, and card worker gauges follow those observations without adding duplicate requests. Existing card summaries distinguish dependency waiting from local processing and show queued/held counts together. A missing trace prefix leaves the retained-worker count unknown until observed zero occupancy establishes a new baseline; replay does not assume missing reservations were zero. **Save pattern** preserves `synchronous_callers`. Unselected stages retain release-before-forwarding behavior. A reserving caller appears once in the sequential path, optionally also as its final entry-response visit. On an explicit wired return to the entry, the response resumes that journey’s retained worker without joining the admission queue or competing for a new worker. This is continuation of already-admitted work, including during an admission outage; the declared response-stage processing time still applies. The reservation is converted atomically to response processing, and unrelated queued work waits until that worker finishes. Deadlines during return transit release reservations and suppress late response admission. Route edits retain compatible entry-return reservations and remove callers no longer on the route. Arbitrary internal cyclic response paths remain refused. Separate workload controls support asynchronous handoffs, logical consumer acknowledgements and stop-and-wait admission backpressure; synchronous reservations do not imply any of those policies.
-
-Keyed **Replica visibility evidence** shows up to 20 keys in lexical order with their latest primary/applied sequences and completed/stale read counts, alongside the full observed key count. Whole-replica totals cover every key, independently of trace retention; maximum sequences across keys alone cannot establish that all keys are current. Database trace visits report their actual `storage_key`; unkeyed visits omit it. This remains logical register visibility rather than stored values, conflict resolution, physical replication traffic, consensus or replica repair.
-
-For a write visiting one declared primary, **Demand → Visible copies before acknowledgement** sets `write_ack_copies` across the active primary/replica group, including the primary as one copy. Duplicate declarations do not add copies. The default returns after local processing; an explicit threshold waits until enough copies expose at least that key’s committed sequence. Replica outages defer visibility updates and can delay the threshold. A previously applied copy keeps counting during a later admission outage; this is acknowledged visibility, not current read availability. The primary worker is already free, while an explicitly reserved caller stays occupied. Component completions count local processing; acknowledgement-waiting journeys remain live without entering the ordinary component queue. **Run details** separates satisfied, pending and deadline-expired acknowledgements from whole-journey outcomes; these counts do not depend on retained trace. Full-run replay and paced data flow show actual `write_ack_wait`/`write_ack` events as acknowledgement waiting, distinct from processing and wire time. A deadline can expire after local commit: the journey fails, but the write is not rolled back and scheduled replica updates continue without resurrecting it. **Save pattern** captures the complete copy group and its replica outages so loading it alone retains the policy. Read workloads cannot set this threshold; changing the operation to Read clears it. Removing copies does not silently lower a declared requirement: an impossible threshold is refused. This is logical copy visibility without additional acknowledgement network delay, durable logs, elections, read quorums or consensus guarantees.
+[Apache 2.0](LICENSE). Vendored skills retain their upstream licensing and attribution.
