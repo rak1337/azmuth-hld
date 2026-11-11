@@ -6,7 +6,7 @@
  * would refuse.
  */
 
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 import { Icon } from "@azmuth-hld/ui";
 
@@ -24,7 +24,8 @@ export interface AtlasHomeProps {
 /** A large reference system for the hero, so the first thing drawn has some depth to wander into. */
 const HERO_SYSTEM: AtlasSystem | undefined = ATLAS_SYSTEMS.find((system) => system.label === "LLM chat product") ?? ATLAS_SYSTEMS[0];
 
-export function AtlasHome({ onJourney, onOpenSystem, onAddComponents, onBrowseExamples, onOpenSaved }: AtlasHomeProps) {
+/** Memoised: the workbench re-renders on every bar and drawer change, and the front door depends on none of it. */
+export const AtlasHome = memo(function AtlasHome({ onJourney, onOpenSystem, onAddComponents, onBrowseExamples, onOpenSaved }: AtlasHomeProps) {
   return (
     <div className="atlas" data-testid="atlas-home">
       <section className="atlas__hero" aria-labelledby="first-run-title">
@@ -99,4 +100,4 @@ export function AtlasHome({ onJourney, onOpenSystem, onAddComponents, onBrowseEx
       </section>
     </div>
   );
-}
+});

@@ -5,11 +5,12 @@
  * still open, and it is remembered in this browser.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { ATMOSPHERES, PALETTES, readAppearance, setAppearance, type Appearance } from "../theme";
 
-export function AppearanceMenu() {
+/** Memoised and drawn only while open: six postcards are not worth rebuilding on every change to the bar. */
+export const AppearanceMenu = memo(function AppearanceMenu() {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [appearance, setLocal] = useState<Appearance>(readAppearance);
   const [open, setOpen] = useState(false);
@@ -53,7 +54,7 @@ export function AppearanceMenu() {
         <span className="appearance__swatch" data-palette={appearance.palette} aria-hidden="true" />
         <span className="appearance__trigger-label">Appearance</span>
       </summary>
-      <div className="bar__popover appearance__panel">
+      {open ? <div className="bar__popover appearance__panel">
         <fieldset className="appearance__group">
           <legend>Palette</legend>
           <div className="appearance__palettes">
@@ -103,7 +104,7 @@ export function AppearanceMenu() {
             ))}
           </div>
         </fieldset>
-      </div>
+      </div> : null}
     </details>
   );
-}
+});

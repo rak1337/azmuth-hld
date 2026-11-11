@@ -570,7 +570,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
   }, [editor, push]);
 
-  const openPartsFromHome = () => {
+  const openPartsFromHome = useCallback(() => {
     if (viewMode === "design") {
       setDetailsOpen(false);
       setLibraryTab("parts");
@@ -580,7 +580,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       setLibraryTab("parts");
       setLibraryOpen(true);
     }
-  };
+  }, [viewMode, libraryTab, changeView]);
+
+  const browseExamplesFromHome = useCallback(() => {
+    setLibraryTab("templates");
+    setLibraryOpen(true);
+    setPartsFocusRequest((value) => value + 1);
+  }, []);
 
   const handleLoad = useCallback(() => {
     const stored = loadStoredGraph();
@@ -854,7 +860,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
               onJourney={handleJourney}
               onOpenSystem={handleOpenSystem}
               onAddComponents={openPartsFromHome}
-              onBrowseExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
+              onBrowseExamples={browseExamplesFromHome}
               onOpenSaved={handleLoad}
             />
           }

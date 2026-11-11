@@ -177,6 +177,9 @@
 @keyframes atlas-draw { to { stroke-dashoffset:0; } }
 @keyframes atlas-node { from { opacity:0; transform:scale(.9); } to { opacity:.92; transform:none; } }
 .atlas-sketch__node { opacity:.86; transition:opacity 160ms ease; }
+/* A card's sketch arrives a moment after the card, once the browser is idle, so it fades in rather than popping. */
+.atlas-sketch:not(.atlas-sketch--hero) > * { animation:atlas-fade 200ms ease-out backwards; }
+@keyframes atlas-fade { from { opacity:0; } }
 .atlas-system .atlas-sketch__line { transition:stroke 160ms ease; }
 @media (hover:hover) and (pointer:fine) {
   .atlas-system:hover .atlas-sketch__line { stroke:var(--color-accent-line); }
@@ -188,6 +191,7 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .atlas-sketch--hero .atlas-sketch__line,.atlas-sketch--hero .atlas-sketch__node { animation:none; opacity:.92; stroke-dashoffset:0; }
+  .atlas-sketch:not(.atlas-sketch--hero) > * { animation:none; }
   .app .appearance__panel,.appearance__palette { transition:none; }
   .app .canvas-host[data-document="empty"]::before { animation:none; }
 }
