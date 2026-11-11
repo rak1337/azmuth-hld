@@ -36,7 +36,7 @@ export const LENS_SHORTCUTS: readonly Shortcut[] = [
   { keys: "F", what: "follow the slowest request the trace reports" },
   { keys: "X", what: "follow the request that waited longest" },
   { keys: "P", what: "the Pressure lens: waiting as chip stacks, and what binds" },
-  { keys: "L", what: "the Levers lens: adjust capacity in the selected component panel" },
+  { keys: "L", what: "the What if view: adjust capacity in the selected component panel" },
   { keys: "W", what: "present the components: the graph, walked one component at a time" },
   { keys: "1", what: "back to the Trace lens" },
   { keys: "Esc", what: "close this, or clear the selection" },

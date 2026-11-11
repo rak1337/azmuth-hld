@@ -98,6 +98,8 @@ export interface SimulationContextValue {
   readonly setSettings: (settings: RunSettings) => void;
   readonly updateSettings: (change: Partial<RunSettings>) => void;
   readonly runNow: () => void;
+  /** Makes the next run start from the beginning and play as soon as it settles. */
+  readonly armReplay: () => void;
   readonly toggle: () => void;
   readonly play: () => void;
   readonly pause: () => void;
@@ -204,6 +206,8 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   const abortRef = useRef<AbortController | null>(null);
   /** The graph and settings of the last request, so the debounce only fires on a real change. */
   const lastSentRef = useRef<{ graph: Graph; settings: RunSettings } | null>(null);
+  /** Set when the next run should open at the start and play: a journey or a "try next" action. */
+  const replayArmedRef = useRef(false);
   /**
    * The frame-rate probe. The packet requires a recorded reading per playback speed, and the only honest
    * source is this clock: a second `requestAnimationFrame` loop in a test is throttled to the same display
@@ -238,7 +242,10 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     const inFlight = inFlightRef.current + 1;
     inFlightRef.current = inFlight;
     lastSentRef.current = { graph, settings: next };
-    dispatch({ type: "run/start", request, inFlight, keepPosition });
+    const replay = playOnComplete || replayArmedRef.current;
+    const fromStart = replayArmedRef.current;
+    replayArmedRef.current = false;
+    dispatch({ type: "run/start", request, inFlight, keepPosition: keepPosition && !fromStart });
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -254,7 +261,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       }
       if (attempt.outcome === "completed") {
         dispatch({ type: "run/settled", inFlight, answer: { kind: "completed", response: attempt.response } });
-        if (playOnComplete && inFlight === inFlightRef.current) dispatch({ type: "transport/play" });
+        if (replay && inFlight === inFlightRef.current) dispatch({ type: "transport/play" });
         setRunCount((count) => count + 1);
         return;
       }
@@ -598,6 +605,9 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       setSettings,
       updateSettings,
       runNow,
+      armReplay: () => {
+        replayArmedRef.current = true;
+      },
       toggle: () => {
         dispatch({ type: "transport/toggle" });
       },

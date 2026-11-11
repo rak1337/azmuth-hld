@@ -1,5 +1,6 @@
 /*
- * Azmuth HLD design tokens. Dark-only workbench, under explicit user direction2026-10-07.
+ * Azmuth design tokens. Dark-only workbench, under explicit user direction 2026-10-07, in six palettes,
+ * each a small world of its own: hues, a second ink, a heading voice and a backdrop.
  *
  * Rules this file exists to enforce (the shared UI tokens):
  * - This is the only file in frontend/ui or frontend that may contain a colour literal. A test fails
@@ -14,62 +15,62 @@
   color-scheme: dark;
 
   /* Surfaces, from the canvas behind everything up to overlays */
-  --color-canvas: oklch(0.145 0.014 277);
-  --color-surface: oklch(0.185 0.015 277);
-  --color-surface-raised: oklch(0.225 0.016 277);
-  --color-surface-overlay: oklch(0.26 0.018 277);
-  --color-surface-sunken: oklch(0.12 0.013 277);
-  --color-surface-hover: oklch(0.25 0.017 277);
-  --color-surface-active: oklch(0.29 0.019 277);
+  --color-canvas: oklch(calc(0.163 + var(--tone-l)) calc(0.012 * var(--tone-c)) var(--tone-h));
+  --color-surface: oklch(calc(0.205 + var(--tone-l)) calc(0.013 * var(--tone-c)) var(--tone-h));
+  --color-surface-raised: oklch(calc(0.245 + var(--tone-l)) calc(0.014 * var(--tone-c)) var(--tone-h));
+  --color-surface-overlay: oklch(calc(0.28 + var(--tone-l)) calc(0.015 * var(--tone-c)) var(--tone-h));
+  --color-surface-sunken: oklch(calc(0.135 + var(--tone-l)) calc(0.011 * var(--tone-c)) var(--tone-h));
+  --color-surface-hover: oklch(calc(0.27 + var(--tone-l)) calc(0.015 * var(--tone-c)) var(--tone-h));
   /* Behind a dialog, so the surface it covers is visibly behind it rather than merely dimmed text. */
-  --color-scrim: oklch(0 0 0 / 0.55);
+  --color-scrim: oklch(0.08 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.6);
   /* Minimap context stays visible; the outline identifies the current viewport. */
-  --color-map-mask: oklch(1 0 0 / 0.08);
-  --color-map-viewport: oklch(0.68 0 0);
+  --color-map-mask: oklch(0.98 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.08);
+  --color-map-viewport: oklch(0.72 calc(0.03 * var(--tone-c)) var(--tone-h));
 
   /* Borders carry structure and state; depth comes from shadow */
-  --color-border: oklch(1 0 0 / 0.09);
-  --color-border-strong: oklch(1 0 0 / 0.16);
-  --color-border-focus: oklch(0.8 0.14 265);
+  --color-border: oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.1);
+  --color-border-strong: oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.18);
+  --color-border-focus: oklch(calc(var(--accent-l) + 0.03) var(--accent-c) var(--accent-h));
 
   /* Text */
-  --color-text: oklch(0.97 0.004 277);
-  --color-text-muted: oklch(0.76 0.012 277);
+  --color-text: oklch(0.96 calc(0.012 * var(--tone-c)) var(--tone-h));
+  --color-text-muted: oklch(0.79 calc(0.018 * var(--tone-c)) var(--tone-h));
   /* 0.68, not 0.63: at 0.63 the faint text on a card measured 4.91:1 against it, and the 10px captions it
    * carries need 4.5:1 with margin to be readable, not merely legal. */
-  --color-text-faint: oklch(0.68 0.012 277);
+  --color-text-faint: oklch(0.71 calc(0.02 * var(--tone-c)) var(--tone-h));
 
-  /* Accent */
-  --color-accent: oklch(0.72 0.145 265);
-  --color-accent-hover: oklch(0.79 0.15 265);
-  --color-accent-contrast: oklch(0.16 0.02 277);
-  --color-accent-soft: oklch(0.72 0.145 265 / 0.16);
+  /* Solid hairlines and control fills, for edges that sit on translucent or layered surfaces. */
+  --color-line: oklch(calc(0.34 + var(--tone-l)) calc(0.014 * var(--tone-c)) var(--tone-h));
+  --color-line-strong: oklch(calc(0.44 + var(--tone-l)) calc(0.02 * var(--tone-c)) var(--tone-h));
+  --color-group-fill: oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.028);
+  --color-group-line: oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.14);
+  --color-shade-1: oklch(0.06 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.22);
+  --color-shade-2: oklch(0.06 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.34);
+  --color-shade-3: oklch(0.06 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.5);
+
+  /* Accent: the lamp over the chart, in whichever palette is lit. */
+  --color-accent: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
+  --color-accent-hover: oklch(calc(var(--accent-l) + 0.06) calc(var(--accent-c) * 0.87) var(--accent-h));
+  --color-accent-contrast: oklch(0.2 0.03 var(--accent-h));
+  --color-accent-soft: oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.16);
+  --color-accent-faint: oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.06);
+  --color-accent-line: oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.55);
+  /* The palette's second ink: the trail of a spark, the counter-colour in a backdrop. */
+  --color-accent-2: oklch(var(--accent2-l) var(--accent2-c) var(--accent2-h));
+  --color-accent-wash: oklch(0.33 calc(var(--accent-c) * 0.43) var(--accent-h));
+
+  /* Atmosphere: two soft clouds and a star dust behind the front door and the canvas. */
+  --atmos-cloud-1: oklch(var(--cloud-1) / 0.2);
+  --atmos-cloud-2: oklch(var(--cloud-2) / 0.13);
 
   /* Status. Never the only cue: every use also carries text or an icon. */
   --color-ok: oklch(0.79 0.14 155);
   --color-ok-soft: oklch(0.79 0.14 155 / 0.15);
-  --color-warn: oklch(0.83 0.14 85);
-  --color-warn-soft: oklch(0.83 0.14 85 / 0.15);
-  --color-error: oklch(0.73 0.17 25);
-  --color-error-soft: oklch(0.73 0.17 25 / 0.16);
+  --color-warn: oklch(0.85 0.14 95);
+  --color-warn-soft: oklch(0.85 0.14 95 / 0.15);
+  --color-error: oklch(0.74 0.16 22);
+  --color-error-soft: oklch(0.74 0.16 22 / 0.16);
   --color-info: oklch(0.79 0.11 240);
-  --color-info-soft: oklch(0.79 0.11 240 / 0.15);
-
-  /* Node kind identity. Distinguishable by hue and always paired with an icon and a text kind name. */
-  --color-kind-service: oklch(0.74 0.14 265);
-  --color-kind-service-soft: oklch(0.74 0.14 265 / 0.15);
-  --color-kind-worker: oklch(0.77 0.13 195);
-  --color-kind-worker-soft: oklch(0.77 0.13 195 / 0.15);
-  --color-kind-database: oklch(0.79 0.13 155);
-  --color-kind-database-soft: oklch(0.79 0.13 155 / 0.15);
-  --color-kind-cache: oklch(0.83 0.13 95);
-  --color-kind-cache-soft: oklch(0.83 0.13 95 / 0.15);
-  --color-kind-queue: oklch(0.75 0.14 320);
-  --color-kind-queue-soft: oklch(0.75 0.14 320 / 0.15);
-  --color-kind-load_balancer: oklch(0.77 0.14 40);
-  --color-kind-load_balancer-soft: oklch(0.77 0.14 40 / 0.15);
-  --color-kind-external: oklch(0.73 0.02 277);
-  --color-kind-external-soft: oklch(0.73 0.02 277 / 0.15);
 
   /*
    * Component families. A family is the tier a component sits in and the interior it draws, so the hue
@@ -90,14 +91,14 @@
   --color-family-messaging-soft: oklch(0.75 0.15 330 / 0.15);
   --color-family-machine_learning: oklch(0.78 0.14 20);
   --color-family-machine_learning-soft: oklch(0.78 0.14 20 / 0.15);
-  --color-family-containers: oklch(0.74 0.03 277);
-  --color-family-containers-soft: oklch(0.74 0.03 277 / 0.15);
+  --color-family-containers: oklch(0.76 0.035 62);
+  --color-family-containers-soft: oklch(0.76 0.035 62 / 0.15);
 
   /* Elevation. Dark mode is one white ring: layered depth shadows are invisible on dark. */
-  --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
-  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
-  --shadow-raised: 0 0 0 1px oklch(1 0 0 / 0.08), 0 6px 20px -8px oklch(0 0 0 / 0.7);
-  --shadow-overlay: 0 0 0 1px oklch(1 0 0 / 0.1), 0 18px 50px -12px oklch(0 0 0 / 0.8);
+  --shadow-border: 0 0 0 1px oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.09);
+  --shadow-border-hover: 0 0 0 1px oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.15);
+  --shadow-raised: 0 0 0 1px oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.09), 0 8px 22px -10px oklch(0.06 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.75);
+  --shadow-overlay: 0 0 0 1px oklch(0.96 calc(0.02 * var(--tone-c)) var(--tone-h) / 0.12), 0 22px 56px -14px oklch(0.06 calc(0.01 * var(--tone-c)) var(--tone-h) / 0.85);
   --ring-focus: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-border-focus);
 
   /*
@@ -106,7 +107,6 @@
    */
   --space-px: 1px;
   --space-half: 2px;
-  --space-0: 0;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -123,15 +123,16 @@
 
   /* Type */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, ui-serif, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --text-2xs: 10px;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-md: 13px;
-  --text-lg: 15px;
-  --text-xl: 18px;
-  --text-2xl: 21px;
-  --text-display: 32px;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 19px;
+  --text-2xl: 23px;
+  --text-display: 40px;
   --leading-tight: 1.25;
   --leading-normal: 1.45;
   --weight-regular: 400;
@@ -141,17 +142,13 @@
 
   /* Motion. Exact values from the shared UI tokens. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-fast: 100ms;
   --duration-base: 160ms;
   --duration-slow: 240ms;
   --press-scale: 0.96;
   --enter-shift: 4px;
-  --icon-blur: 4px;
 
-  /* Shell geometry. The canvas keeps at least 60% of a 1440x900 viewport. */
-  --rail-left-width: 224px;
-  --rail-right-width: 288px;
-  --rail-right-max: 360px;
   /* Canvas card geometry. The layout constants in frontend/src/graph/layout.ts must equal these, and
    * frontend/src/graph/card-geometry.test.ts fails the build when they do not. */
   --node-width: 192px;
@@ -165,10 +162,8 @@
   --transport-height: 52px;
   /* UI-005: the one bar. Two rows of controls, and the only permanent chrome besides the canvas. */
   --bar-height: 92px;
-  --divider-width: 1px;
 
   --z-canvas: 0;
-  --z-rail: 10;
   --z-header: 20;
   /* A menu belongs above the surface it was opened from and below the drawer that covers everything. */
   --z-menu: 60;
@@ -176,6 +171,197 @@
   --z-toast: 80;
 }
 
+/*
+ * Palettes. Each is a place, not a hue shift: it sets the neutral tint (--tone-h, scaled by --tone-c and
+ * lifted by --tone-l), the accent lamp and a second ink, two clouds, the voice headings are set in, and a
+ * backdrop motif drawn behind the canvas. Lightness, contrast and status colours derive from the shared
+ * tokens above, so they hold in every palette. --motif-sky is always two layers, so the sizes that
+ * follow it line up. The selector matches any element, so a preview card can
+ * wear a palette that is not the page's.
+ */
+:root,
+[data-palette="lamplight"] {
+  --tone-h: 62;
+  --tone-c: 1;
+  --tone-l: 0;
+  --accent-l: 0.81;
+  --accent-c: 0.115;
+  --accent-h: 62;
+  --accent2-l: 0.76;
+  --accent2-c: 0.07;
+  --accent2-h: 245;
+  --cloud-1: 0.52 0.09 58;
+  --cloud-2: 0.46 0.06 255;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, ui-serif, Georgia, serif;
+  --display-weight: 500;
+  --display-case: none;
+  --display-tracking: -0.01em;
+  --display-glow: none;
+  /* Contour lines of a survey chart, rising from two summits. */
+  --motif:
+    repeating-radial-gradient(circle at 82% 22%, transparent 0 41px, oklch(0.81 0.115 62 / 0.075) 41px 42px),
+    repeating-radial-gradient(ellipse 120% 90% at 6% 104%, transparent 0 57px, oklch(0.76 0.07 245 / 0.06) 57px 58px);
+  --motif-size: 100% 100%, 100% 100%;
+  --motif-sky: none, none;
+  --motif-transform: none;
+  --motif-mask: none;
+  --motif-drift: 0 -18px;
+}
+[data-palette="blueprint"] {
+  --tone-h: 256;
+  --tone-c: 3.4;
+  --tone-l: 0.04;
+  --accent-l: 0.9;
+  --accent-c: 0.055;
+  --accent-h: 215;
+  --accent2-l: 0.86;
+  --accent2-c: 0.13;
+  --accent2-h: 92;
+  --cloud-1: 0.52 0.13 258;
+  --cloud-2: 0.48 0.1 232;
+  --font-display: "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif;
+  --display-weight: 600;
+  --display-case: uppercase;
+  --display-tracking: 0.02em;
+  --display-glow: none;
+  /* A drafting sheet: a fine grid inside a ruled one, in chalk. */
+  --motif:
+    linear-gradient(oklch(0.92 0.04 220 / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.92 0.04 220 / 0.16) 1px, transparent 1px),
+    linear-gradient(oklch(0.92 0.04 220 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.92 0.04 220 / 0.06) 1px, transparent 1px);
+  --motif-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  --motif-sky: radial-gradient(ellipse 50% 40% at 100% 0%, oklch(0.86 0.13 92 / 0.07), transparent 70%), none;
+  --motif-transform: none;
+  --motif-mask: none;
+  --motif-drift: 24px 24px;
+}
+[data-palette="phosphor"] {
+  --tone-h: 152;
+  --tone-c: 1.7;
+  --tone-l: -0.02;
+  --accent-l: 0.87;
+  --accent-c: 0.19;
+  --accent-h: 148;
+  --accent2-l: 0.83;
+  --accent2-c: 0.14;
+  --accent2-h: 78;
+  --cloud-1: 0.48 0.12 150;
+  --cloud-2: 0.36 0.06 170;
+  --font-display: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-case: none;
+  --display-tracking: -0.03em;
+  --display-glow: 0 0 22px oklch(0.87 0.19 148 / 0.42);
+  /* A terminal at three in the morning: scanlines and the dark at the edge of the tube. */
+  --motif:
+    repeating-linear-gradient(0deg, oklch(0.87 0.19 148 / 0.05) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 85% 80% at 50% 45%, transparent 55%, oklch(0.08 0.02 150 / 0.55));
+  --motif-size: 100% 3px, 100% 100%;
+  --motif-sky: none, none;
+  --motif-transform: none;
+  --motif-mask: none;
+  --motif-drift: 0 -24px;
+}
+[data-palette="abyss"] {
+  --tone-h: 222;
+  --tone-c: 1.9;
+  --tone-l: -0.012;
+  --accent-l: 0.85;
+  --accent-c: 0.13;
+  --accent-h: 192;
+  --accent2-l: 0.76;
+  --accent2-c: 0.17;
+  --accent2-h: 345;
+  --cloud-1: 0.46 0.1 205;
+  --cloud-2: 0.4 0.13 322;
+  --font-display: Optima, Candara, "Avenir Next", "Segoe UI", ui-sans-serif, sans-serif;
+  --display-weight: 500;
+  --display-case: none;
+  --display-tracking: 0;
+  --display-glow: 0 0 26px oklch(0.85 0.13 192 / 0.3);
+  /* Bioluminescence in deep water: two drifts of plankton and a jelly's glow far below. */
+  --motif:
+    radial-gradient(circle, oklch(0.88 0.13 192 / 0.75) 0 1.1px, transparent 2.2px),
+    radial-gradient(circle, oklch(0.8 0.17 345 / 0.6) 0 1px, transparent 2px),
+    radial-gradient(circle, oklch(0.88 0.13 192 / 0.35) 0 0.8px, transparent 1.6px);
+  --motif-size: 173px 211px, 257px 193px, 89px 113px;
+  --motif-sky:
+    radial-gradient(circle at 74% 86%, oklch(0.76 0.17 345 / 0.14), transparent 26%),
+    radial-gradient(circle at 18% 70%, oklch(0.85 0.13 192 / 0.09), transparent 30%);
+  --motif-transform: none;
+  --motif-mask: none;
+  --motif-drift: 0 -60px;
+}
+[data-palette="arcade"] {
+  --tone-h: 305;
+  --tone-c: 2.3;
+  --tone-l: 0;
+  --accent-l: 0.75;
+  --accent-c: 0.2;
+  --accent-h: 352;
+  --accent2-l: 0.86;
+  --accent2-c: 0.13;
+  --accent2-h: 205;
+  --cloud-1: 0.44 0.17 330;
+  --cloud-2: 0.42 0.14 265;
+  --font-display: Futura, "Century Gothic", "Avenir Next", ui-sans-serif, sans-serif;
+  --display-weight: 500;
+  --display-case: none;
+  --display-tracking: 0.005em;
+  --display-glow: 0 0 24px oklch(0.75 0.2 352 / 0.45);
+  /* Neon over wet asphalt: a floor grid running to a hot horizon. */
+  --motif:
+    linear-gradient(oklch(0.86 0.13 205 / 0.32) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, oklch(0.75 0.2 352 / 0.36) 1.5px, transparent 1.5px);
+  --motif-size: 64px 64px, 64px 64px;
+  --motif-sky:
+    radial-gradient(ellipse 70% 34% at 50% 100%, oklch(0.75 0.2 352 / 0.2), transparent 70%),
+    linear-gradient(to top, oklch(0.42 0.14 265 / 0.18), transparent 45%);
+  --motif-transform: perspective(360px) rotateX(64deg) scale(2.4);
+  --motif-mask: linear-gradient(to top, oklch(0 0 0) 0%, transparent 62%);
+  --motif-drift: 0 0;
+}
+[data-palette="forge"] {
+  --tone-h: 38;
+  --tone-c: 1.5;
+  --tone-l: 0;
+  --accent-l: 0.76;
+  --accent-c: 0.16;
+  --accent-h: 46;
+  --accent2-l: 0.87;
+  --accent2-c: 0.12;
+  --accent2-h: 88;
+  --cloud-1: 0.46 0.13 36;
+  --cloud-2: 0.34 0.05 60;
+  --font-display: Rockwell, "Roboto Slab", "American Typewriter", Georgia, serif;
+  --display-weight: 600;
+  --display-case: none;
+  --display-tracking: -0.015em;
+  --display-glow: 0 0 30px oklch(0.76 0.16 46 / 0.32);
+  /* Molten iron and soot: embers rising off a glowing floor. */
+  --motif:
+    radial-gradient(circle, oklch(0.82 0.16 52 / 0.8) 0 1.2px, transparent 2.2px),
+    radial-gradient(circle, oklch(0.87 0.12 88 / 0.6) 0 0.9px, transparent 1.8px),
+    radial-gradient(circle, oklch(0.7 0.17 35 / 0.5) 0 1.4px, transparent 2.6px);
+  --motif-size: 97px 131px, 151px 173px, 233px 199px;
+  --motif-sky:
+    linear-gradient(to top, oklch(0.62 0.17 42 / 0.16), transparent 38%),
+    radial-gradient(ellipse 60% 30% at 30% 100%, oklch(0.76 0.16 46 / 0.12), transparent 70%);
+  --motif-transform: none;
+  --motif-mask: linear-gradient(to top, oklch(0 0 0) 20%, transparent 95%);
+  --motif-drift: 0 -80px;
+}
+
+/* Declared where the palette is, so a preview card wearing data-palette shows its own world rather than the page's. */
+:root,
+[data-palette] {
+  --palette-swatch: conic-gradient(from 210deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h)) 0 40%, oklch(var(--accent2-l) var(--accent2-c) var(--accent2-h)) 0 62%, oklch(calc(0.3 + var(--tone-l)) calc(0.03 * var(--tone-c)) var(--tone-h)) 0);
+  --theme-canvas: oklch(calc(0.163 + var(--tone-l)) calc(0.012 * var(--tone-c)) var(--tone-h));
+  --theme-ink: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
+  --theme-ink-2: oklch(var(--accent2-l) var(--accent2-c) var(--accent2-h));
+  --theme-cloud: oklch(var(--cloud-1) / 0.35);
+}
 
 /*
  * Reduced motion replaces motion with state rather than removing feedback: durations collapse and the
@@ -190,75 +376,3 @@
   }
 }
 
-/* Exact drawing palette values, centralized without changing their rendering. */
-:root,
-[data-theme="dark"] {
-  --color-drawing-313540: #313540;
-  --color-drawing-30343d: #30343d;
-  --color-drawing-eeeef5: #eeeef5;
-  --color-drawing-7e8493: #7e8493;
-  --color-drawing-a0a6b4: #a0a6b4;
-  --color-drawing-343040: #343040;
-  --color-drawing-e4dfff: #e4dfff;
-  --color-drawing-0006: #0006;
-  --color-drawing-969dab: #969dab;
-  --color-drawing-12151a: #12151a;
-  --color-drawing-242830: #242830;
-  --color-drawing-343a46: #343a46;
-  --color-drawing-30313f: #30313f;
-  --color-drawing-929aa8: #929aa8;
-  --color-drawing-525c6c: #525c6c;
-  --color-drawing-0003: #0003;
-  --color-drawing-9ba5b7: #9ba5b7;
-  --color-drawing-99a2b3: #99a2b3;
-  --color-drawing-20242d: #20242d;
-  --color-drawing-3c4351: #3c4351;
-  --color-drawing-c8bdff: #c8bdff;
-  --color-drawing-b1a1ff: #b1a1ff;
-  --color-drawing-2b293b: #2b293b;
-  --color-drawing-eceef3: #eceef3;
-  --color-drawing-8994a8: #8994a8;
-  --color-drawing-a1a9b9: #a1a9b9;
-  --color-drawing-24293620: #24293620;
-  --color-drawing-3a425340: #3a425340;
-  --color-drawing-1d2129: #1d2129;
-  --color-drawing-7e899c: #7e899c;
-  --color-drawing-d2d7e3: #d2d7e3;
-  --color-drawing-363c49: #363c49;
-  --color-drawing-242831: #242831;
-  --color-drawing-0005: #0005;
-  --color-drawing-a4adbe: #a4adbe;
-  --color-drawing-fff: #fff;
-  --color-drawing-3b4150: #3b4150;
-  --color-drawing-aeb7c8: #aeb7c8;
-  --color-drawing-424e60: #424e60;
-  --color-drawing-8290a8: #8290a8;
-  --color-drawing-8598b4: #8598b4;
-  --color-drawing-171b22: #171b22;
-  --color-drawing-8996ac: #8996ac;
-  --color-drawing-8b97ab: #8b97ab;
-  --color-drawing-303542: #303542;
-  --color-drawing-e5e9f1: #e5e9f1;
-  --color-drawing-353e4d: #353e4d;
-  --color-drawing-252c37: #252c37;
-  --color-drawing-b8a5ef: #b8a5ef;
-  --color-drawing-8391aa: #8391aa;
-  --color-drawing-b7a4fa: #b7a4fa;
-  --color-drawing-b7a4fa26: #b7a4fa26;
-  --color-drawing-0004: #0004;
-  --color-drawing-b2bbcd: #b2bbcd;
-  --color-drawing-d2d8e4: #d2d8e4;
-  --color-drawing-0008: #0008;
-  --color-drawing-e3e7ee: #e3e7ee;
-  --color-drawing-aab3c5: #aab3c5;
-  --color-drawing-eef1f7: #eef1f7;
-  --color-drawing-cbd2df: #cbd2df;
-  --color-drawing-34324b: #34324b;
-  --color-drawing-e4dcff: #e4dcff;
-  --color-drawing-8c96a9: #8c96a9;
-  --color-drawing-939eb2: #939eb2;
-  --color-drawing-d9d1f5: #d9d1f5;
-  --color-drawing-b5a0fa0c: #b5a0fa0c;
-  --color-drawing-b5a0fa99: #b5a0fa99;
-  --color-drawing-9aa7bd: #9aa7bd;
-}

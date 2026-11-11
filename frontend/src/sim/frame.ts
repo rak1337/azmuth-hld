@@ -465,11 +465,6 @@ export interface IndexedEdge {
 /** Largest number of particles the canvas draws in one frame. Beyond it the frame states the shortfall. */
 export const MAX_DRAWN_PARTICLES = 4000;
 
-/** Millisecond of an event, never negative. */
-function clampTime(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
 /** Returns the utilisation band for one per-mille value, or `unavailable` when there is no capacity. */
 export function utilisationBand(permille: number | null): UtilisationBand {
   if (permille === null) {
@@ -1190,7 +1185,6 @@ export function journeyOf(index: FrameIndex, visitId: number): RequestJourney | 
   };
 }
 
-
 /** The last timeline item at or before a position and the first one after it. */
 function eventsAround(index: FrameIndex, position: number): { before: TimelineItem | null; after: TimelineItem | null } {
   const timeline = index.timeline;
@@ -1410,39 +1404,11 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
   };
 }
 
-/** The station a request is reported inside at a position, or `null` when it is not in the system. */
-export function particleAt(frame: SimulationFrame, request: number): FrameParticle | null {
-  return frame.particles.find((particle) => particle.request === request) ?? null;
-}
-
 /** The bucket one station's series holds at a timestamp, or `null` when the timestamp is outside it. */
 export function bucketAt(series: StationSeries, timeMs: number): Bucket | null {
   return (
     series.buckets.find((bucket) => timeMs >= bucket.start_ms && timeMs <= bucket.end_ms) ?? null
   );
-}
-
-/** Milliseconds of the last trace event, which is where playback can run to. */
-export function traceEndMs(index: FrameIndex): number {
-  const last = index.trace[index.trace.length - 1];
-  return last === undefined ? index.coveredMs : Math.max(last.time_ms, index.coveredMs);
-}
-
-/** The next timeline item strictly after a position whose kind is one of `kinds`. */
-export function nextEventOfKind(
-  index: FrameIndex,
-  position: number,
-  kinds: readonly TraceKind[],
-): TimelineItem | null {
-  for (const item of index.timeline) {
-    if (item.timeMs <= position) {
-      continue;
-    }
-    if (kinds.includes(item.kind)) {
-      return item;
-    }
-  }
-  return null;
 }
 
 /**
@@ -1498,16 +1464,38 @@ export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, n
   return counts;
 }
 
-/** Clamps a raw millisecond value into the run's covered window. */
-export function clampPosition(position: number, coveredMs: number): number {
-  if (!Number.isFinite(position)) {
-    return 0;
-  }
-  return clampTime(Math.min(Math.max(0, position), Math.max(0, coveredMs)));
-}
-
 function countThrough(times: readonly number[],position:number):number {
   let low=0,high=times.length;
   while (low<high) { const mid=(low+high)>>>1;if (times[mid]!<=position) low=mid+1;else high=mid; }
   return low;
+}
+
+/** One reported handoff still inside the pulse window: which wire, and how far through the window it is. */
+export interface RecentHandoff {
+  readonly key: string;
+  /** 0 at the reported `route` instant, rising to 1 when the handoff leaves the window. */
+  readonly age: number;
+}
+
+/**
+ * Handoffs the trace reported in the `windowMs` before `position`, newest last, at most `perEdge` per wire.
+ *
+ * A hop with no configured link delay takes no engine time, so its request is never on the wire at any
+ * position and the wires would read as idle on a busy run. This keeps each reported `route` event visible
+ * for a short presentation window instead. It adds no event: every pulse is one `route` the engine
+ * reported, at the wire it reported it on, and its age is measured from the reported instant.
+ */
+export function recentHandoffs(index: FrameIndex, position: number, windowMs: number, perEdge = 4): RecentHandoff[] {
+  if (!(windowMs > 0)) return [];
+  const handoffs: RecentHandoff[] = [];
+  for (const [key, times] of index.edgeStarts) {
+    const end = countAtOrBefore(times, position);
+    const start = countAtOrBefore(times, position - windowMs);
+    for (let at = Math.max(start, end - perEdge); at < end; at += 1) {
+      const time = times[at];
+      if (time === undefined || time <= position - windowMs) continue;
+      handoffs.push({ key, age: Math.min(1, Math.max(0, (position - time) / windowMs)) });
+    }
+  }
+  return handoffs;
 }

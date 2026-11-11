@@ -1,7 +1,7 @@
 {
   "name": "@azmuth-hld/contracts",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Generated transport types for the versioned System Graph contract. Rust is canonical.",
   "exports": {

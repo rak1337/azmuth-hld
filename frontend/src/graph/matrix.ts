@@ -33,9 +33,6 @@ export function isRelationshipAllowed(
   );
 }
 
-/** Number of permitted triples in the generated matrix, for tests and diagnostics. */
-export const PERMITTED_TRIPLE_COUNT = TRIPLES.length;
-
 /**
  * Every relationship the generated matrix permits from `source` to `target`.
  *

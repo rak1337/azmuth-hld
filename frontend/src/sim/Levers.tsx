@@ -100,7 +100,7 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
     <div className="levers" data-testid="levers" data-station={nodeId}>
       <p className="levers__head">
         <Icon name="sliders" size={13} />
-        <span>Drag a lever: the run re-simulates under the playhead.</span>
+        <span>Drag a slider and the run updates at this moment in the replay.</span>
       </p>
 
       {numeric.length === 0 ? (
@@ -124,7 +124,7 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
               hint={
                 previousReport === null
                   ? "the document's own declaration; a change re-runs the simulation"
-                  : "hover a component’s queue summary to compare the previous run at the same time"
+                  : "Hover a part’s queue figure to compare it with the previous run."
               }
               testId={`lever-${key}`}
               onChange={(next) => {
@@ -146,7 +146,7 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
           value={serviceTime}
           minimum={1}
           maximum={Math.max(200, serviceTime * 4)}
-          hint="a run input, not a document field: the document carries no service time at all"
+          hint="How long one request takes here. An assumption of this run, not part of the drawing."
           testId="lever-service"
           onChange={(next) => {
             updateSettings({ serviceMs: { ...settings.serviceMs, [kind]: next } });

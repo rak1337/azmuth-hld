@@ -371,6 +371,8 @@ test.describe("the chrome is two regions", () => {
     await expect(page.getByTestId("canvas-menu")).toBeVisible();
     await expect(page.getByTestId("canvas-menu-delete")).toBeVisible();
     await page.keyboard.press("Escape");
+    // The run's story card sits over the left of the pane; hide it to reach empty canvas.
+    await page.getByRole("button", { name: "Hide what happened" }).click();
     await page.locator(".react-flow__pane").click({ button: "right", position: { x: 40, y: 300 } });
     await expect(page.getByTestId("canvas-menu-tidy")).toBeVisible();
     await page.locator(".react-flow__pane").click({ position: { x: 40, y: 300 } });

@@ -85,11 +85,11 @@ function canvasNode(label: string): Element {
 async function loadExample(): Promise<void> {
   render(<App />);
   fireEvent.click(screen.getByTestId("load-example"));
-  fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
+  fireEvent.click(within(screen.getByTestId("component-library")).getByRole("button", { name: /Web service example/ }));
   fireEvent.click(screen.getByTestId("view-simulate"));
   fireEvent.click(screen.getByTestId("lens-trace"));
   await waitFor(() => {
-    expect(screen.getByText("8 components")).toBeInTheDocument();
+    expect(document.querySelectorAll(".react-flow__node")).toHaveLength(8);
   });
 }
 
@@ -134,7 +134,7 @@ describe("the empty state", () => {
     fireEvent.click(screen.getByTestId("view-simulate"));
   fireEvent.click(screen.getByTestId("lens-trace"));
     // Criterion 10: an empty document is not a paragraph about future work.
-    expect(screen.getByRole("heading", { name: "Choose a system to simulate." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeInTheDocument();
     expect(screen.getByTestId("run-simulation")).toBeDisabled();
     expect(screen.getByTestId("transport-note").textContent).toContain("No run yet");
     expect(simulateCalls.length).toBe(0);
@@ -496,7 +496,7 @@ describe("simulation entry and actions", () => {
     expect(screen.queryByTestId("sim-overlay")).toBeNull();
     fireEvent.click(screen.getByTestId("load-example"));
     expect(screen.getByTestId("component-library")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
+    fireEvent.click(within(screen.getByTestId("component-library")).getByRole("button", { name: /Web service example/ }));
     await waitForRun();
     expect(screen.getByTestId("view-simulate")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("component-library")).not.toBeVisible();

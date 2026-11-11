@@ -20,7 +20,7 @@ test('validates, simulates, replays and analyzes capacity with every API call bl
   await expect(page.getByTestId('canvas-host')).toBeVisible();
   await expect(page.locator('.react-flow__node')).toHaveCount(0);
   await loadWebServiceExample(page);
-  await expect(page.getByText('Web service example loaded')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Web service example opened')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.react-flow__node')).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Apply unverified', exact: true })).toHaveCount(0);
   expect(wasmLoaded).toBe(true);

@@ -17,6 +17,7 @@ import { Icon, IconButton } from "@azmuth-hld/ui";
 import { useSimulation } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
+import { AppearanceMenu } from "./AppearanceMenu";
 import { StatusBar, type ValidationState } from "./StatusBar";
 import type { Graph } from "@azmuth-hld/contracts";
 
@@ -105,11 +106,11 @@ export function Bar({
       <div className="bar__row bar__row--head">
       <div className="bar__brand">
         <span className="bar__mark" aria-hidden="true">
-          <Icon name="grid" size={15} />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><circle cx="8" cy="8" r="6.3" /><path d="M10.6 5.4 9 9 5.4 10.6 7 7Z" fill="currentColor" /></svg>
         </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
         <span className="bar__product">Azmuth HLD</span>
-        <span className="studio-wordmark">azmuth<span> / canvas</span></span>
+        <span className="studio-wordmark">Azmuth</span>
         <h1 className="bar__title">
           {editingTitle ? (
             <input
@@ -167,6 +168,7 @@ export function Bar({
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
       </button>
+      <AppearanceMenu />
       <details className="bar__menu" ref={menuRef} onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();

@@ -43,9 +43,9 @@ export type Lens = "flow" | "trace" | "pressure" | "levers";
 
 /** The lenses, in the order the bar offers them. */
 export const LENSES: readonly { readonly id: Lens; readonly label: string; readonly hint: string }[] = [
-  { id: "flow", label: "Data flow", hint: "Replay a reported request with readable processing and handoffs" },
-  { id: "trace", label: "Full run", hint: "Replay all traffic in measured simulation time; scrub to inspect queues and busy servers" },
-  { id: "levers", label: "Levers", hint: "Change capacity assumptions and compare the engine’s results" },
+  { id: "flow", label: "One request", hint: "Follow a single request through each part, step by step" },
+  { id: "trace", label: "All traffic", hint: "Replay all traffic in measured simulation time; scrub to inspect queues and busy servers" },
+  { id: "levers", label: "What if", hint: "Change capacity on a part and compare the results" },
 ];
 
 /** A refusal the surface can render, from the engine or from the transport. */
@@ -483,19 +483,4 @@ export function deltaOf(previous: number | null, current: number | null): Figure
     return null;
   }
   return { previous, current, difference: current - previous };
-}
-
-/** The report before the current one, if the surface is holding one. */
-export function previousResult(state: SimulationState) {
-  return state.previousReport?.result ?? null;
-}
-
-/** The current report's result, if the surface is holding one. */
-export function currentResult(state: SimulationState) {
-  return state.report?.result ?? null;
-}
-
-/** The engine's or the transport's own words for why a run did not produce a report. */
-export function failureMessage(failure: RunFailure): string {
-  return failure.kind === "unreachable" ? failure.message : failure.refusal.message;
 }

@@ -27,4 +27,6 @@ __pycache__/
 # Local Rust registry cache used when the shared CARGO_HOME is not writable.
 .cargo-home/
 
-.ui003/
+# Local agent setup: skills symlink into the developer's own hub.
+.agent-skills/
+.claude/

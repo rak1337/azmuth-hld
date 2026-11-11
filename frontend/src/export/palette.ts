@@ -12,6 +12,7 @@
  * token it could not read.
  */
 
+import { resolveColorToken } from "../theme";
 import { FAMILY_COLOR_VAR, FAMILY_SOFT_VAR, NODE_FAMILIES, type NodeFamily } from "../graph/families";
 
 /** Every colour and type value one exported drawing needs. */
@@ -68,7 +69,7 @@ export class MissingTokensError extends Error {
 
 /** Reads a custom property, with the fallback resolved when the computed value is empty. */
 function read(styles: CSSStyleDeclaration, name: string): string {
-  return styles.getPropertyValue(name).trim();
+  return resolveColorToken(styles, name);
 }
 
 /** A pixel value from a token, so the drawing's type scale is the stylesheet's rather than a literal. */

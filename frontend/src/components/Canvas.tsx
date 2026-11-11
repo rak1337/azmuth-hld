@@ -7,7 +7,7 @@ import { QuickAdd } from "./QuickAdd";
 import { DesignTools, type DrawingTool } from "./DesignTools";
 import { NODE_FAMILIES, FAMILY_MEMBERS } from "../graph/families";
 import { readableRoutes } from "../graph/readableRoutes";
-import { declaredPath } from "../graph/declaredPath";
+import { useConnectionExplorer } from "./useConnectionExplorer";
 import { overlappingCardPairs } from "../graph/overlap";
 /**
  * The canvas.
@@ -70,7 +70,7 @@ import { configurationBadge, relationshipLabel, type Point, type Selection } fro
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
 import type { GraphEdgeRoute } from "./GraphEdge";
-import type { SimulationFrame } from "../sim/frame";
+import type { RecentHandoff, SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
@@ -108,6 +108,8 @@ export interface CanvasTraffic {
   readonly followedRequest: number | null;
   /** Station the playhead is dwelling at while following, so the camera can move there. */
   readonly followStationId: string | null;
+  /** Reported handoffs still inside the pulse window, drawn along their wires. */
+  readonly handoffs?: readonly RecentHandoff[];
 }
 
 /** The alignment commands a multi-selection offers. */
@@ -137,6 +139,8 @@ export interface CanvasProps {
   readonly redoAvailable?: boolean;
   readonly onPlaceNode?: (kind: NodeKind, position: Point) => void;
   readonly onOpenExamples: () => void;
+  /** What the canvas shows before there is anything on it. */
+  readonly home: ReactNode;
   /** Opens the command palette, which is where components are chosen. */
   readonly onOpenPalette: () => void;
   /** Opens the existing document-derived component walk. */
@@ -200,6 +204,11 @@ function CameraFollow({ stationId, layout }: { readonly stationId: string | null
 }
 
 /** Keep overview captions readable without rescaling the drawing or its fit bounds. */
+/** Below this many connections a drawing is already legible, and dimming on hover would only flicker. */
+const FOCUS_MIN_EDGES = 10;
+/** The width the run story occupies at the left of a simulated drawing. */
+const RUN_STORY_INSET = 372;
+
 function GroupDecorations({ children }: { readonly children: ReactNode }) {
   const { zoom } = useViewport();
   const scale = Math.max(1, Math.min(2.1, 1 / zoom));
@@ -260,6 +269,7 @@ export function Canvas({
   redoAvailable = false,
   onPlaceNode,
   onOpenExamples,
+  home,
   onOpenPalette,
   onExploreComponents,
   viewportCentreRef,
@@ -287,6 +297,28 @@ export function Canvas({
   const instanceRef = useRef<ReactFlowInstance<CanvasFlowNode, FlowEdge> | null>(null);
   const shiftSelectionRef = useRef<readonly NodeId[] | null>(null);
   const selectedIdsRef = useRef<readonly NodeId[]>([]);
+  /** Lifts a part and its direct connections out of a large drawing. Written to the DOM so hover never re-renders the graph. */
+  const clearNeighbourhood = useCallback(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    host.removeAttribute("data-focus");
+    host.querySelectorAll("[data-near]").forEach((element) => { element.removeAttribute("data-near"); });
+  }, []);
+  const showNeighbourhood = useCallback((id: string) => {
+    const host = hostRef.current;
+    if (!host || edges.length < FOCUS_MIN_EDGES) return;
+    clearNeighbourhood();
+    const near = new Set([id]);
+    const mark = (selector: string) => host.querySelector(selector)?.setAttribute("data-near", "");
+    for (const edge of edges) {
+      if (edge.source !== id && edge.target !== id) continue;
+      near.add(edge.source);
+      near.add(edge.target);
+      mark(`.react-flow__edge[data-id="${CSS.escape(edge.id)}"]`);
+    }
+    for (const nodeId of near) mark(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`);
+    host.setAttribute("data-focus", "");
+  }, [clearNeighbourhood, edges]);
   const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId; reverse?: boolean } | null>(null);
   const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => { setQuickAdd(null); }, [dockSelection, drawingTool]);
@@ -349,28 +381,14 @@ export function Canvas({
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [wirePicker]);
   const [showAllLinks, setShowAllLinks] = useState(false);
-  const [explorerOpen, setExplorerOpen] = useState(false);
-  const [explorerStart, setExplorerStart] = useState("");
-  const [explorerEnd, setExplorerEnd] = useState("");
-  const explorerTriggerRef = useRef<HTMLButtonElement>(null);
-  const closeExplorer = useCallback(() => {
-    setExplorerOpen(false);
-    window.requestAnimationFrame(() => {
-      if (dockSelection) hostRef.current?.closest(".canvas-host")?.querySelector<HTMLElement>('summary[aria-label="More drawing tools"]')?.focus();
-      else actionsRef.current?.querySelector("summary")?.focus();
-    });
-  }, [dockSelection]);
-  const validStart = nodes.some((node) => node.id === explorerStart) ? explorerStart : (nodes[0]?.id ?? "");
-  const validEnd = nodes.some((node) => node.id === explorerEnd) ? explorerEnd : "";
-  const explorerPath = useMemo(() => validEnd === "" ? null : declaredPath(nodes, edges, validStart, validEnd), [nodes, edges, validStart, validEnd]);
-  const explorerAvailable = traffic === null && presentedNodeId === null;
   const inspectorVisible = selectionOverlay !== undefined && selectionOverlay !== null;
-  const explorerVisible = explorerOpen && explorerAvailable && nodes.length > 0;
-  useEffect(() => {
-    if (!dockSelection || inspectorVisible) setExplorerOpen(false);
-  }, [dockSelection, inspectorVisible]);
-  const explorerEdgeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.edges.map((edge) => edge.id) ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
-  const explorerNodeIds = useMemo(() => new Set(explorerOpen && explorerAvailable ? explorerPath?.nodeIds ?? [] : []), [explorerOpen, explorerAvailable, explorerPath]);
+  const restoreExplorerFocus = useCallback(() => {
+    if (dockSelection) hostRef.current?.closest(".canvas-host")?.querySelector<HTMLElement>('summary[aria-label="More drawing tools"]')?.focus();
+    else actionsRef.current?.querySelector("summary")?.focus();
+  }, [dockSelection]);
+  const explorer = useConnectionExplorer({ nodes, edges, available: traffic === null && presentedNodeId === null, dockSelection, inspectorVisible, restoreFocus: restoreExplorerFocus });
+  const explorerNodeIds = explorer.nodeIds;
+  const explorerEdgeIds = explorer.edgeIds;
 
   useEffect(() => {
     // Both refs are cleared on unmount so a stale instance can never be called after teardown.
@@ -461,7 +479,8 @@ export function Canvas({
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    const inset = dockSelection && libraryOpen && rect.width > 700 ? 280 : 0;
+    // Keep the drawing clear of whatever floats over its left edge: the parts drawer, or the run story.
+    const inset = rect.width <= 700 ? 0 : dockSelection ? (libraryOpen ? 280 : 0) : RUN_STORY_INSET;
     const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
       { width: Math.max(200, rect.width - inset), height: rect.height - (dockSelection ? 100 : 0) });
     applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 20 : 0) });
@@ -969,7 +988,7 @@ export function Canvas({
       data-connection-view={dockSelection && showAllLinks ? "all" : "context"}
       data-links={(needsReadingView() || (dockSelection && edges.length > 24)) && !showAllLinks ? "quiet" : "all"}
       data-presentation={presentedNodeId === null ? undefined : "on"}
-      data-explorer={explorerVisible && !inspectorVisible ? "open" : "closed"}
+      data-explorer={explorer.visible && !inspectorVisible ? "open" : "closed"}
       data-inspector={inspectorVisible ? "open" : "closed"}
     >
       <div className="canvas-workspace">
@@ -985,7 +1004,7 @@ export function Canvas({
         <button type="button" aria-label="Delete selected components" title="Delete selected components" onClick={() => { onDeleteNodes?.(groupSelection); setGroupSelection(null); }}><Icon name="trash" size={14} /></button>
         <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
       </div> : null}
-      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showAllLinks={showAllLinks} onAllLinks={() => setShowAllLinks(value => !value)} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); setExplorerOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
+      {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showAllLinks={showAllLinks} onAllLinks={() => setShowAllLinks(value => !value)} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); explorer.setOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
       {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
@@ -1026,7 +1045,7 @@ export function Canvas({
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <div className="canvas-map-nav__top">
             <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorerTriggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorerOpen} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); setExplorerOpen(true); }}>Connections</button> : null}
+            {traffic === null ? <button ref={explorer.triggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorer.open} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); explorer.setOpen(true); }}>Connections</button> : null}
           </div>
           <div className="canvas-map-nav__actions">
           </div>
@@ -1163,6 +1182,8 @@ export function Canvas({
           setWirePicker(null);
           userMovedViewportRef.current = true;
         }}
+        onNodeMouseEnter={(_event, node) => { showNeighbourhood(node.id); }}
+        onNodeMouseLeave={clearNeighbourhood}
         onNodeClick={(event, node) => {
           if (dockSelection && drawingTool === "pan") return;
           if (dockSelection && event.shiftKey) {
@@ -1313,6 +1334,7 @@ export function Canvas({
             pathStationIds={traffic.pathStationIds}
             followedRequest={traffic.followedRequest}
             followStationId={traffic.followStationId}
+            handoffs={traffic.handoffs}
           />
         )}
         {dockSelection ? <ViewportTools onFit={applyFit} /> : null}
@@ -1469,40 +1491,20 @@ export function Canvas({
         </div>
       ) : null}
       {nodes.length === 0 ? (
-        <div className="canvas-host__empty">
-          <section className="canvas-host__empty-card" aria-labelledby="first-run-title">
-            <div className="first-run__intro">
-              <div className="first-run__mark" aria-hidden="true"><Icon name="grid" size={26} /></div>
-              <h2 id="first-run-title" className="first-run__title">{dockSelection ? "Design your system." : "Choose a system to simulate."}</h2>
-              <p className="first-run__body">{dockSelection ? "Start with a component. Build the flow, connection by connection." : "Load an example to explore traffic, or build your own system first."}</p>
-              <div className="first-run__actions">
-                <button type="button" className="start-choice" onClick={onOpenPalette}>
-                  <Icon name="plus" size={22} />
-                  <span><strong>Add components</strong><small>Add your first component</small></span>
-                  <Icon name="chevronRight" size={16} />
-                </button>
-                <button type="button" className="start-choice" data-testid="load-example" onClick={onOpenExamples}>
-                  <Icon name="folder" size={22} />
-                  <span><strong>Load example</strong><small>Open a ready-to-edit diagram</small></span>
-                  <Icon name="chevronRight" size={16} />
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <div className="canvas-host__empty">{home}</div>
       ) : null}
       </div>
       </div>
-      {inspectorVisible ? <div className="design-inspector" data-testid="design-inspector">{selectionOverlay}</div> : explorerVisible ? (
+      {inspectorVisible ? <div className="design-inspector" data-testid="design-inspector">{selectionOverlay}</div> : explorer.visible ? (
         <ConnectionExplorer
           nodes={nodes}
           edges={edges}
-          startId={validStart}
-          endId={validEnd}
-          path={explorerPath}
-          onStart={setExplorerStart}
-          onEnd={setExplorerEnd}
-          onClose={closeExplorer}
+          startId={explorer.startId}
+          endId={explorer.endId}
+          path={explorer.path}
+          onStart={explorer.setStart}
+          onEnd={explorer.setEnd}
+          onClose={explorer.close}
           onPick={(id) => {
             onSelect({ kind: "node", id });
             const point = layout[id];
@@ -1518,7 +1520,7 @@ export function Canvas({
                 zoom,
               });
             }
-            closeExplorer();
+            explorer.close();
           }}
         />
       ) : null}
