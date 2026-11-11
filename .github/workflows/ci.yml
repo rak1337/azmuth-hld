@@ -51,7 +51,10 @@ jobs:
       # schema with the generated TypeScript. Without it, a stale declaration would pass unnoticed.
       - run: pnpm contracts:check
       - run: pnpm validators:check
-      - run: pnpm exec playwright install --with-deps chromium
+      # The runner image already carries Chromium's system libraries. `--with-deps` only added optional
+      # fonts through apt, and the image's Ubuntu mirrors stopped resolving, failing the job before any
+      # test ran. A missing library still fails loudly when the e2e step launches the browser.
+      - run: pnpm exec playwright install chromium
       - run: pnpm e2e
   integrity:
     runs-on: ubuntu-latest
