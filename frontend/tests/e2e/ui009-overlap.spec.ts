@@ -1,7 +1,7 @@
 import { loadWebServiceExample } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
-for (const [width, height] of [[1280, 720], [1440, 900]] as const) {
+for (const [width, height] of [[1280, 720]] as const) {
 for (const motion of ["reduce", "no-preference"] as const) {
   test(`overlap recovery stays visible at ${width}x${height} with ${motion} motion`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });

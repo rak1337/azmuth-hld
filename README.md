@@ -147,6 +147,7 @@ See [available scripts](package.json) and [contribution guidance](AGENTS.md).
 pnpm typecheck && pnpm lint && pnpm test
 cargo test --workspace
 pnpm engine:check      # Native / WebAssembly parity
+pnpm e2e               # Browser journeys: production build, local API; requires Playwright Chromium
 pnpm e2e:browser       # Static-site browser journeys; requires Playwright Chromium
 pnpm check:repo
 ```

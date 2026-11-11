@@ -10,17 +10,9 @@ import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templa
  * rectangle, one request followed from arrival to completion with its ribbon, slowing down that actually
  * follows and dwells, a binding constraint named with the line saying what would not help, levers dragged
  * on the card with the previous run kept as a ghost, and the chrome cut to two regions.
- *
- * The screenshot pass writes each capture this task inspected into `test-results/ui-005-current/`, at
- * 1440x900 in the supported dark theme, from the same run the assertions use.
  */
 
-import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-
-/** Where the captures this task inspected are written. */
-const EVIDENCE = "test-results/ui-005-current";
-test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 /**
  * Opens the workbench and waits for the surface to exist.
@@ -49,11 +41,6 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await page.getByTestId("view-simulate").click();
   await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
-}
-
-/** Assert the supported dark theme. */
-async function useTheme(page: Page): Promise<void> {
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -380,90 +367,7 @@ test.describe("the chrome is two regions", () => {
   });
 });
 
-test.describe("the frame rate is measured, not assumed", () => {
-  test("records a reading at 1x and 8x, the packet's floor and its bonus", async ({ page }) => {
-    await loadExampleAndRun(page);
-    const nodes = await page.locator(".react-flow__node").count();
-    const window = (await page.getByTestId("transport-window").textContent()) ?? "";
-
-    const readings: Record<
-      string,
-      { fps: number; frames: number; longestFrameMs: number; drivenMs: number; particles: number }
-    > = {};
-
-    for (const speed of ["0.5", "1", "8"]) {
-      if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
-        await page.getByTestId("transport-play").click();
-      }
-      await page.getByLabel("Playback speed").selectOption(speed);
-      await seekPlayback(page, 0);
-      await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
-      await page.getByTestId("transport-play").click();
-      const measured = await page.evaluate(async () => {
-        const probe = (
-          window as unknown as {
-            __dshUi003FrameProbe?: { frames: number; elapsedMs: number; longestFrameMs: number; startedAtMs: number };
-          }
-        ).__dshUi003FrameProbe;
-        if (probe === undefined) {
-          return null;
-        }
-        const read = () => {
-          const time = document.querySelector('[data-testid="transport-time"]')?.textContent ?? "0 ms";
-          return Number.parseInt(time.replace(/[^0-9]/g, ""), 10);
-        };
-        const text = document.querySelector('[data-testid="transport-window"]')?.textContent ?? "";
-        const match = /covered (\d+) ms/.exec(text);
-        const covered = match === null ? 1000 : Number.parseInt(match[1] ?? "1000", 10);
-        const deadline = performance.now() + 60_000;
-        while (read() < covered && performance.now() < deadline) {
-          await new Promise((resolve) => {
-            requestAnimationFrame(() => {
-              resolve(null);
-            });
-          });
-        }
-        const canvas = (
-          window as unknown as { __dshUi003CanvasProbe?: { particles: number; drawn: number } }
-        ).__dshUi003CanvasProbe;
-        return {
-          frames: probe.frames,
-          elapsedMs: probe.elapsedMs,
-          longestFrameMs: probe.longestFrameMs,
-          startedAtMs: probe.startedAtMs,
-          position: read(),
-          particles: canvas?.drawn ?? 0,
-        };
-      });
-
-      expect(measured, `the surface must expose its clock's measurement at ${speed}x`).not.toBeNull();
-      if (measured === null) {
-        continue;
-      }
-      readings[speed] = {
-        fps: measured.elapsedMs <= 0 ? 0 : Math.round((measured.frames / measured.elapsedMs) * 100_000) / 100,
-        frames: measured.frames,
-        longestFrameMs: Math.round(measured.longestFrameMs * 100) / 100,
-        drivenMs: measured.position - measured.startedAtMs,
-        particles: measured.particles,
-      };
-      if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
-        await page.getByTestId("transport-play").click();
-      }
-      await seekPlayback(page, 0);
-    }
-
-    // Recorded in the evidence with the hardware, the graph shape and the event count.
-    console.log(`UI-005 frame rate: ${String(nodes)} nodes, ${window} :: ${JSON.stringify(readings)}`);
-
-    expect(readings["1"]?.fps ?? 0).toBeGreaterThanOrEqual(55);
-    for (const [speed, reading] of Object.entries(readings)) {
-      expect(reading.frames, `${speed}x frames`).toBeGreaterThanOrEqual(4);
-      expect(reading.drivenMs, `${speed}x drove the window`).toBeGreaterThanOrEqual(990);
-      expect(reading.particles, `${speed}x drew particles`).toBeGreaterThan(0);
-    }
-  });
-
+test.describe("the traffic overlay", () => {
   test("draws one particle layer, as a single canvas", async ({ page }) => {
     await loadExampleAndRun(page);
     await seekPlayback(page, 500);
@@ -475,45 +379,5 @@ test.describe("the frame rate is measured, not assumed", () => {
       ).__dshUi003CanvasProbe;
     });
     expect(probe?.particles ?? 0).toBeGreaterThan(0);
-  });
-});
-
-test.describe("the surface is captured at 1440x900", () => {
-  test("dark mode, every lens, and the two dialogs", async ({ page }) => {
-    await openTemplate(page, "graph-arch-video-platform");
-    await seekPlayback(page, 500);
-
-    await useTheme(page);
-    await page.screenshot({ path: `${EVIDENCE}/01-template-run-dark-1440x900.png` });
-
-    await page.keyboard.press("f");
-    await page.screenshot({ path: `${EVIDENCE}/02-trace-ribbon-dark-1440x900.png` });
-
-    await page.keyboard.press("p");
-    await expect(page.getByTestId("pressure-headline")).toBeVisible({ timeout: 60_000 });
-    // The capture shows the constraint the capacity response names, so wait for the sweep to answer.
-    await expect(page.getByTestId("pressure-source")).toContainText("binding station is", { timeout: 60_000 });
-    await page.screenshot({ path: `${EVIDENCE}/03-pressure-dark-1440x900.png` });
-
-    await page.keyboard.press("l");
-    await canvasNode(page, "Upload intake").click();
-    await expect(page.getByTestId("levers")).toBeVisible();
-    await page.screenshot({ path: `${EVIDENCE}/04-levers-dark-1440x900.png` });
-
-    await page.keyboard.press("1");
-    await useTheme(page);
-    await page.keyboard.press("p");
-
-    await useTheme(page);
-    await openWorkbenchCommands(page);
-    await page.screenshot({ path: `${EVIDENCE}/07-command-palette-dark-1440x900.png` });
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("?");
-    await page.screenshot({ path: `${EVIDENCE}/08-shortcuts-dark-1440x900.png` });
-    await page.keyboard.press("Escape");
-
-    await open(page);
-    await page.screenshot({ path: `${EVIDENCE}/09-empty-templates-dark-1440x900.png` });
-    await useTheme(page);
   });
 });

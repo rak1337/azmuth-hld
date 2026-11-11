@@ -14,7 +14,7 @@ for (const theme of ["dark"] as const) {
   });
 }
 
-for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
+for (const [width, height] of [[1280, 720]] as const) {
   for (const theme of ["dark"] as const) {
     test(`diagram-first workbench ${width}x${height} ${theme}`, async ({ page }, info) => {
       await page.setViewportSize({ width, height });

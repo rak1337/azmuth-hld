@@ -27,7 +27,7 @@ for directory in ("frontend", "frontend/ui", "shared/contracts"):
     require((ROOT / directory / "package.json").is_file(), f"Missing JS workspace: {directory}")
 
 for name in ("README.md", "AGENTS.md", "LICENSE", "pnpm-lock.yaml",
-             "frontend/tests/playwright.config.ts", "frontend/tests/playwright.performance.config.ts",
+             "frontend/tests/playwright.config.ts",
              "frontend/tests/playwright.benchmark.config.ts"):
     require((ROOT / name).is_file(), f"Missing workspace file: {name}")
 require(not list(ROOT.glob("*.ts")), "TypeScript tooling belongs under its owning directory")

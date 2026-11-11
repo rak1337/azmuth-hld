@@ -22,10 +22,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
   web:
-    # Pinned: on ubuntu-26.04 the Ubuntu package mirrors did not resolve and the browser journeys ran
-    # about a third slower than on 24.04 with the same Chromium, pushing the longest one past its limit.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -39,6 +37,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.94.0
         with:
           targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: web
       - run: cargo run -p azmuth-hld-simulation --example export_trace_schema -- --check
       - run: pnpm build:production
       - run: pnpm engine:check
@@ -53,10 +54,37 @@ jobs:
       # schema with the generated TypeScript. Without it, a stale declaration would pass unnoticed.
       - run: pnpm contracts:check
       - run: pnpm validators:check
+  e2e:
+    # Runs beside the web job rather than after it. The committed WebAssembly engine is enough for the
+    # bundle, so this job needs no wasm toolchain; it compiles only the API, from a warm cache.
+    # Pinned: on ubuntu-26.04 the browser journeys ran about a third slower with the same Chromium.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.8.2
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.94.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: e2e
+      # Built here so Playwright's server start is a launch, not a cold compile inside its timeout.
+      - run: cargo build -p azmuth-hld-api
       # The runner image already carries Chromium's system libraries, so the browser installs without apt.
-      # A missing library still fails loudly when the e2e step launches the browser.
       - run: pnpm exec playwright install chromium
       - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: frontend/test-results/
+          retention-days: 7
   integrity:
     runs-on: ubuntu-latest
     steps:

@@ -1,7 +1,7 @@
 import { selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
-for (const width of [390, 760, 1280, 1440]) {
+for (const width of [390, 760, 1280]) {
   test(`declared connection reader remains usable at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");

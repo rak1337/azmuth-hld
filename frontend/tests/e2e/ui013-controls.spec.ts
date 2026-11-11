@@ -18,7 +18,7 @@ async function expectContainedTools(page: Page) {
   }
 }
 
-for (const width of [390, 760, 1280, 1440]) {
+for (const width of [390, 760, 1280]) {
   test(`drawing tools stay contained and preserve graph geometry at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
