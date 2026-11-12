@@ -1,39 +1,47 @@
 <h1 align="center">Azmuth</h1>
 
-<p align="center">Draw a system. Connect its parts. Explore how it behaves.</p>
+<p align="center">Draw a system. Send it traffic. Watch where it bends.</p>
 
 <p align="center">
-  <a href="#getting-started">Quick start</a> ·
-  <a href="#using-the-workbench">Usage</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="FEATURES.md">Roadmap</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#your-first-five-minutes">First five minutes</a> ·
+  <a href="#development">Develop</a> ·
   <a href="#build-and-deploy">Deploy</a> ·
+  <a href="FEATURES.md">Roadmap</a> ·
   <a href="https://github.com/rak1337/azmuth-hld/issues">Report an issue</a>
 </p>
 
 [![CI](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml/badge.svg)](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-Azmuth is a browser-based system-design workbench. Build an architecture on a dark, interactive canvas, define traffic and capacity assumptions, and replay the resulting request flow. Use it to learn system-design concepts, explain architecture decisions, and compare alternatives under the same workload.
+Azmuth is a system-design workbench that runs in the browser. You draw how software fits together, give it traffic and capacity assumptions, and replay what the simulation engine reports: which part fills up first, which requests wait, and which get turned away. Use it to learn system design, explain an architecture, or compare two options under the same load.
 
-The application runs as **one static website**. Its Rust simulation engine is bundled as WebAssembly and runs on the visitor’s device. No VPS, API server, database or AI key is required.
+It ships as **one static website**. The Rust simulation engine is compiled to WebAssembly and runs on your device, so you don't need a server, database or API key.
 
-![Azmuth system-design canvas](.github/assets/workbench.png)
+![The Azmuth home screen: guided questions and example systems](.github/assets/home.png)
+
+![A video platform under load in Simulate, with the What happened summary](.github/assets/workbench.png)
 
 ## What you can explore
 
-- **Architecture and request paths:** services, clients, databases, caches, queues and workers connected with explicit relationships.
-- **Capacity and congestion:** worker counts, service times, waiting queues, synchronous caller occupancy and backpressure.
-- **Traffic and networks:** multiple workloads, bursts, hot keys, propagation delay, payload size and bandwidth.
-- **Caching and storage:** cache hits and misses, LRU/TTL, write-through and write-back, shard contention and logical replica visibility.
+- **Architecture and request paths:** clients, services, databases, caches, queues and workers, connected through explicit ports.
+- **Capacity and congestion:** worker counts, service times, waiting queues, callers held by synchronous calls, and backpressure.
+- **Traffic and networks:** several workloads at once, bursts, hot keys, propagation delay, payload size and bandwidth.
+- **Caching and storage:** hits and misses, LRU and TTL, write-through and write-back, shard contention, and logical replica visibility.
 - **Failures and recovery:** outages, deadlines, bounded read retries, wired failover, circuit breakers and broker restarts.
-- **Trade-offs:** controlled comparisons of worker capacity, cache size, wire bandwidth, key distribution and replication assumptions.
+- **Trade-offs:** controlled comparisons of capacity, cache size, bandwidth, key distribution and replication.
 
-Start with your own drawing or an editable example: a web service, video platform, streaming service, cloud control plane, code-hosting service or LLM product. Browse the [reference architectures](shared/examples). Reference systems illustrate architectural patterns; they do not claim to reproduce any company’s infrastructure.
+Seven editable reference systems ship with the app: a web service, video platform, streaming service, cloud control plane, code-hosting service, LLM chat product and LLM API product. The web service is built into the app, and the other six graph documents are in [shared/examples](shared/examples). They illustrate architectural patterns. They aren't copies of any company's real infrastructure.
 
-## Getting started
+## Quick start
 
-Install [Node.js 26.8.2](https://nodejs.org/en/download) and [pnpm 12.5.1](https://pnpm.io/installation) (versions are pinned in the repository).
+You need:
+
+| Tool | Version | When |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org/en/download) | 26.8.2 (see [.nvmrc](.nvmrc)) | Always |
+| [pnpm](https://pnpm.io/installation) | 12.5.1 | Always. `npm install -g pnpm@12.5.1` |
+| [Rust](https://rustup.rs/) | 1.94.0 (pinned by [rust-toolchain.toml](rust-toolchain.toml)) | Only to change the engine, run the HTTP API or run browser journeys |
 
 ```sh
 git clone https://github.com/rak1337/azmuth-hld.git
@@ -42,61 +50,118 @@ pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
-Open the local address printed by Vite (default: `127.0.0.1:5173`). The first screen offers guided questions and example systems to open, or choose **Add components** to start your own.
+Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository, so this works without Rust.
 
-Rust is not needed to run the frontend with the committed browser engine. To change or rebuild the engine, install the pinned [Rust 1.94.0 toolchain](https://rustup.rs/) and the WebAssembly target:
+## Your first five minutes
+
+1. **Pick a question.** The home screen opens with **Start with a question**. Try *Where does a video platform slow down first?* It loads the system, replays all its traffic and shows you the result.
+2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, stayed unfinished or were turned away, plus the typical and slowest-5% times. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
+3. **Change how you look at the run.** In **Simulate**, choose a view:
+   - **One request** follows a single request through transfers, processing and waiting.
+   - **All traffic** replays every request on a shared timeline. Play, pause or drag the timeline to see queues and busy workers at any moment, and select a part to see its details.
+   - **What if** changes capacity and compares runs side by side. Watch finished, turned-away and unfinished work as well as time, because more capacity doesn't always help.
+
+   Open **Settings** to choose the traffic level and run assumptions, then press **Run simulation**.
+4. **Draw your own.** Choose **Add components** on the home screen, or switch to **Design**. Drag parts from the **Components** drawer, connect their ports, and click the title to name your system. The simulation follows exactly the wiring you draw.
+5. **Make it yours.** **Appearance** offers six palettes (Lamplight, Blueprint, Phosphor, Abyss, Night arcade and Forge) and a rich or calm backdrop. Your browser remembers the choice.
+
+Press `?` at any time to see every keyboard shortcut. The ones you'll use most:
+
+| Action | Keys |
+| --- | --- |
+| Commands | `⌘K` / `Ctrl K` |
+| Open the components drawer (Design) | `A` or `/` |
+| Add a component at the drawing point | `N`, or double-click the canvas |
+| Select / pan | `V` / `H`, or hold Space to pan |
+| Rename a component | Double-click its name, or select it and press `F2` |
+| Undo / redo | `⌘Z` / `⇧⌘Z` (`Ctrl` on Windows and Linux) |
+| Play or pause a replay (Simulate) | `Enter` |
+| Step through a replay | `←` / `→` |
+| Jump to the next rejection or saturation | `R` / `S` |
+| Walk through the system as a presentation | `W` |
+
+### Saving and sharing
+
+**File → Save to this browser** keeps your drawing in this browser's storage, and **File → Open saved system** brings it back. A reload starts at the home screen, so save first. **File → Export & more commands** exports PNG, SVG, Mermaid or the graph document as JSON, or copies a share link.
+
+## Development
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test   # TypeScript, ESLint and unit tests
+cargo test --workspace                     # Rust engine and API
+pnpm check:repo                            # Repository layout and local links
+```
+
+| Task | Command |
+| --- | --- |
+| Run the web app | `pnpm dev:web` |
+| Rebuild the engine after Rust changes | `pnpm engine:build` |
+| Check the native and WebAssembly engines agree | `pnpm engine:check` |
+| Regenerate types after a contract change | `pnpm contracts:gen && pnpm validators:gen` |
+| Browser journeys against the HTTP API | `pnpm e2e` |
+| Browser journeys against the static site | `pnpm e2e:browser` |
+| Production build (engine and UI) | `pnpm build:production` |
+
+**Engine changes** need the WebAssembly target once:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-pnpm engine:build
 ```
 
-## Using the workbench
+`wasm-pack` is a dev dependency, so you don't install it yourself.
 
-### Design a system
+**Browser journeys** need Playwright's Chromium once:
 
-1. Add components from the collapsible library by clicking or dragging them onto the canvas.
-2. Connect their ports to declare relationships. Simulation follows the actual supported wiring.
-3. Move components, arrange the graph and adjust component settings as needed.
-4. Click the system title to name it. Rename individual components in place when you are ready.
-5. Use **File** to save/load your work or export PNG, SVG or Mermaid.
+```sh
+pnpm exec playwright install chromium
+```
 
-Save a drawing before reloading: a fresh page starts at the home screen with an empty canvas.
+`pnpm e2e` builds the app, serves it on port 5173 and starts the local API on port 8080, so it needs Rust and both ports free.
 
-| Action | Control |
+**The optional HTTP API.** Run `pnpm dev:api`, then in another terminal run `VITE_ENGINE_TRANSPORT=http pnpm dev:web`. The UI then calls the same Rust engine over `/api` instead of in a Web Worker. API settings are in [backend/.env.example](backend/.env.example). Keep the API on loopback.
+
+**Generated files** in `frontend/src/engine/generated/`, `frontend/src/graph/generated/` and `shared/contracts/` come from the Rust contract. Regenerate them with the commands above; don't edit them by hand.
+
+**CI** runs four jobs on every pull request: `rust` (format, Clippy, tests), `web` (production build, engine parity, typecheck, lint, unit tests, generated-file checks), `e2e` (browser journeys) and `integrity` (repository checks). Run the matching commands above before you push.
+
+### Troubleshooting
+
+| Symptom | Fix |
 | --- | --- |
-| Open component library | **Components**, `A` or `/` in Design |
-| Select / pan | `V` / `H`; hold Space to pan |
-| Rename component | Double-click its name, or select it and press `F2` |
-| Rename system | Click the title; Enter saves, Escape cancels |
-| Undo / redo | `⌘Z` / `⇧⌘Z` on macOS |
-| Fit graph | **Fit** |
+| `Port 5173 is in use` | Another dev server or `pnpm e2e` is running. Stop it; the port is fixed so tests and the API proxy agree on it. |
+| `pnpm install` refuses the lockfile or the pnpm version | Install the pinned pnpm with `npm install -g pnpm@12.5.1`, and check that `node --version` matches `.nvmrc`. |
+| Engine changes don't show up in the browser | Run `pnpm engine:build`, then reload. The UI uses the committed WebAssembly until you rebuild it. |
+| `pnpm e2e` can't find a browser | Run `pnpm exec playwright install chromium`. |
 
-### Simulate and compare
+## How it works
 
-Switch to **Simulate**, open **Settings** to choose a traffic level and run assumptions, then run the simulation. The **What happened** card sums up each run from the engine’s reported figures and suggests the next experiment.
+```text
+React UI → Web Worker → Rust engine compiled to .wasm
+         ← structured results and reported trace events
+```
 
-- **One request** follows a reported request through transfers, processing and waiting. Its animation is paced for readability; displayed engine timings remain the measured model timings.
-- **All traffic** replays all reported traffic on a shared timeline. Play, pause or seek to inspect queues and busy workers at a timestamp; select a component for details.
-- **What if** explores capacity assumptions and controlled comparisons. Compare completed, rejected and unfinished work as well as latency; a change may provide no benefit.
+The Rust domain and simulation crates define the rules. `backend/engine/` runs validation and simulation requests, and `backend/browser/` wraps it for WebAssembly. `pnpm engine:build` writes the bindings and binary into `frontend/src/engine/generated/`, and Vite bundles them with the UI. Each computation runs in a disposable Web Worker, off the UI thread. Cancelling a run terminates the worker, and each run has a 60-second budget.
 
-Use saved patterns and mixed workloads to compare paths under shared resources. Queue limits bound waiting places separately from busy workers. Database shard settings declare lanes; enable the workload’s shard study or request keys to exercise them. Advanced policies apply only when explicitly configured and supported by the wired graph.
-
-## Architecture
+The same Rust code powers the optional HTTP API. The browser build never falls back to a server. Canvas positions and layout are browser state and stay out of graph documents.
 
 ```text
 frontend/                 React application and browser tooling
-  src/components/         Canvas, component cards and editing controls
+  src/atlas/              Home screen: guided questions and example sketches
+  src/components/         Workbench bar, canvas, component cards and editing controls
   src/graph/              Browser graph state, layout and routing
-  src/sim/                Replay and run state; settings/, evidence/, comparisons/, capacity/
-  src/engine/             Worker transport and bundled WebAssembly runtime
+  src/sim/                Replay and run state, settings, evidence, comparisons, capacity
+  src/presentation/       Walk-through mode
+  src/export/             PNG, SVG, Mermaid, graph document and share links
+  src/tools/              Workbench keyboard shortcuts and canvas tools
+  src/engine/             Worker transport and the compiled WebAssembly engine
+  src/theme.ts            Palettes and backdrops
   ui/                     Shared UI controls, icons and design tokens
-  tests/                  Browser journeys and performance checks
+  tests/                  Browser journeys (e2e/, browser-only/) and benchmarks
   tools/                  Engine builds and validator generation
 backend/                  Canonical Rust implementation
   domain/                 Graph model, validation and contract generation
   simulation/             Deterministic simulation and capacity models
-  engine/                 Shared validation/simulation request execution
+  engine/                 Shared request execution
   browser/                WebAssembly entry points
   api/                    Optional HTTP transport
 shared/
@@ -105,57 +170,27 @@ shared/
 tools/                    Repository checks
 ```
 
-### How Rust runs inside the UI
-
-The Rust domain and simulation crates define the rules. `backend/engine/` exposes shared request execution, and `backend/browser/` wraps it for WebAssembly.
-
-```text
-React UI → Web Worker → Rust engine compiled to .wasm
-         ← structured results and reported trace events
-```
-
-`pnpm engine:build` uses `wasm-pack` to compile the Rust browser crate and writes its JavaScript bindings, type declarations and binary into `frontend/src/engine/generated/`. Vite bundles that runtime and the worker with the UI. The deployed host serves those files; computation runs locally in a disposable Web Worker so it stays off the UI thread. Cancellation terminates the worker, and each computation has a 60-second budget.
-
-The same Rust implementation also powers the optional HTTP API. Browser mode does not fall back to a server. Rust generates shared transport types and browser validation artifacts; generated files should be regenerated rather than edited by hand. Canvas positions and layout remain browser state, outside graph documents.
-
 ### Model boundaries
 
-Azmuth is an educational model, not a production load test or infrastructure sizing guarantee. Results depend on declared service times, traffic, capacity and failure assumptions. Replay displays reported events; trace limits can leave observation coverage incomplete.
+Azmuth is a teaching model, not a production load test or a sizing guarantee. Results depend on the service times, traffic, capacity and failure assumptions you declare. Replay shows only events the engine reports, and trace limits can leave gaps.
 
-Cache contents and replica visibility are logical models. The engine does not model stored application values, consensus, elections, replica repair, physical replication throughput or real durability guarantees. Explicitly wired read replies and visibility thresholds do not establish linearizability. Large runs are limited by the visitor’s device and the engine’s bounded inputs.
+Cache contents and replica visibility are logical models. The engine doesn't model stored values, consensus, elections, replica repair, physical replication throughput or real durability. Wired read replies and visibility thresholds don't establish linearizability. Large runs are limited by your device and the engine's bounded inputs.
 
 ## Build and deploy
 
 ```sh
 pnpm build
-pnpm --filter @azmuth-hld/web preview --port 4173
+pnpm --filter @azmuth-hld/web preview
 ```
 
-Open the preview address printed in the terminal (port `4173`). After Rust changes, use `pnpm build:production` to rebuild the engine and UI together.
+The preview runs at <http://127.0.0.1:4173>. After Rust changes, run `pnpm build:production` instead of `pnpm build` to rebuild the engine and the UI together.
 
-Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include the worker and `.wasm` assets, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset. No backend server is required. Optional environment settings are documented in [frontend/.env.example](frontend/.env.example).
+Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include the worker and `.wasm` files, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset. Optional settings, such as an analytics ID, are in [frontend/.env.example](frontend/.env.example).
 
-## Feature tracker
+## Contributing
 
-See the [feature tracker](FEATURES.md) for planned cloud simulation features, dependencies and contribution starting points.
-
-## Development
-
-See [available scripts](package.json) and [contribution guidance](AGENTS.md).
-
-```sh
-pnpm typecheck && pnpm lint && pnpm test
-cargo test --workspace
-pnpm engine:check      # Native / WebAssembly parity
-pnpm e2e               # Browser journeys: production build, local API; requires Playwright Chromium
-pnpm e2e:browser       # Static-site browser journeys; requires Playwright Chromium
-pnpm check:repo
-```
-
-After contract changes, run `pnpm contracts:gen` and `pnpm validators:gen`. Regenerate derived files rather than editing them directly.
-
-For optional local HTTP development, run `pnpm dev:api` and, in another terminal, `VITE_ENGINE_TRANSPORT=http pnpm dev:web`. Server settings are in [backend/.env.example](backend/.env.example); keep the API on loopback.
+Start with [FEATURES.md](FEATURES.md) for planned work and good starting points. [AGENTS.md](AGENTS.md) describes where code belongs and the checks a change needs. Open an [issue](https://github.com/rak1337/azmuth-hld/issues) before a large change.
 
 ## License
 
-[Apache 2.0](LICENSE). Vendored skills retain their upstream licensing and attribution.
+[Apache 2.0](LICENSE).
