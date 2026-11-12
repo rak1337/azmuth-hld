@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
+/** The one public site. Analytics runs only there, and only over HTTPS. */
+const SITE_HOST = "azmuth.rakshak.dev";
+const SITE_URL = `https://${SITE_HOST}/`;
 const measurementId = import.meta.env.VITE_GOOGLE_ANALYTICS_ID as string | undefined;
-const enabled = import.meta.env.PROD && window.location.hostname === "hld.azmuth.dev" && /^G-[A-Z0-9]+$/.test(measurementId ?? "");
+const enabled = import.meta.env.PROD && window.location.protocol === "https:" && window.location.hostname === SITE_HOST &&
+  /^G-[A-Z0-9]+$/.test(measurementId ?? "");
 const consentKey = "azmuth.analytics-consent";
 let started = false;
 
@@ -23,10 +27,10 @@ function startAnalytics() {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
     ignore_referrer: true,
-    page_location: "https://hld.azmuth.dev/",
+    page_location: SITE_URL,
     page_title: "Azmuth HLD",
   });
-  gtag("event", "page_view", { page_location: "https://hld.azmuth.dev/", page_title: "Azmuth HLD", page_referrer: "" });
+  gtag("event", "page_view", { page_location: SITE_URL, page_title: "Azmuth HLD", page_referrer: "" });
   const script = document.createElement("script");
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
@@ -49,7 +53,7 @@ export function AnalyticsConsent() {
       for (const cookie of document.cookie.split(";")) {
         const name = cookie.trim().split("=")[0] ?? "";
         if (name === "_ga" || name.startsWith("_ga_")) {
-          for (const domain of ["", "; domain=hld.azmuth.dev", "; domain=.azmuth.dev"]) {
+          for (const domain of ["", `; domain=${SITE_HOST}`, "; domain=.rakshak.dev"]) {
             document.cookie = `${name}=; Max-Age=0; path=/${domain}`;
           }
         }
