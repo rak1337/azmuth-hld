@@ -20,7 +20,7 @@ It ships as **one static website**. The Rust simulation engine is compiled to We
 
 ![The Azmuth home screen: guided questions and example systems](.github/assets/home.png)
 
-![A video platform under load in Simulate, with the What happened summary](.github/assets/workbench.png)
+![A video platform under load in Simulate, with the What happened summary](.github/assets/simulate.png)
 
 ## What you can explore
 
