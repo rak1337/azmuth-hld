@@ -18,7 +18,7 @@ Azmuth is a system-design workbench that runs in the browser. You draw how softw
 
 It ships as **one static website**. The Rust simulation engine is compiled to WebAssembly and runs on your device, so you don't need a server, database or API key.
 
-![The Azmuth home screen: guided questions and example systems](.github/assets/home.png)
+![The Azmuth home screen: a traffic fader, a reference system with its busiest part drawn hot, and the verdict the engine reported](.github/assets/home.png)
 
 ![A video platform under load in Simulate, with the What happened summary](.github/assets/simulate.png)
 
@@ -54,7 +54,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
 ## Your first five minutes
 
-1. **Pick a question.** The home screen opens with **Start with a question**. Try *Where does a video platform slow down first?* It loads the system, replays all its traffic and shows you the result.
+1. **Push some traffic.** The home screen opens on a live stress test. Pick a reference system and drag the **Traffic** fader. Each time it settles, the engine runs that system in your browser: every part fills by how busy it was, the part that limits the run turns red, and a sentence says what gave way. On the web service the limit moves from the database to the application tier to the load balancer as you push harder. Choose **Replay this run** to open it in Simulate, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
 2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, stayed unfinished or were turned away, plus the typical and slowest-5% times. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
 3. **Change how you look at the run.** In **Simulate**, choose a view:
    - **One request** follows a single request through transfers, processing and waiting.
@@ -146,7 +146,7 @@ The same Rust code powers the optional HTTP API. The browser build never falls b
 
 ```text
 frontend/                 React application and browser tooling
-  src/atlas/              Home screen: guided questions and example sketches
+  src/atlas/              Home screen: the live stress test and guided questions
   src/components/         Workbench bar, canvas, component cards and editing controls
   src/graph/              Browser graph state, layout and routing
   src/sim/                Replay and run state, settings, evidence, comparisons, capacity

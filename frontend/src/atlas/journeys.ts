@@ -83,7 +83,9 @@ export const JOURNEYS: readonly Journey[] = [
     detail: "Follow a single request, part by part, through a small web app.",
     system: requireSystem(EXAMPLE_GRAPH_LABEL),
     lens: "flow",
-    settings: defaultRunSettings(),
+    // A gentle load the small app keeps up with, so the request you follow is not stuck behind a queue and
+    // "too many people" has a calm baseline to contrast with. The default rate already overloads its database.
+    settings: { ...defaultRunSettings(), arrivalIntervalMs: perSecond(10) },
   },
   {
     id: "too-many-people",

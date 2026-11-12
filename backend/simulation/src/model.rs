@@ -16,7 +16,9 @@
 //!   pass-through server and no queue.
 //! - **Routing** follows graph edges, with `consumes_from` reversed for message delivery. Multiple edges between the
 //!   same ordered pair of nodes are one route; the duplication count is reported, not counted twice.
-//! - **Ingress** is derived: the nodes with in-degree zero. An explicit ingress set replaces the
+//! - **Ingress** is derived: the nodes with in-degree zero that can route a request. A source with
+//!   no outgoing route (a region, a network, an observing store) is structure and is skipped, unless
+//!   no source can route, in which case the run is refused. An explicit ingress set replaces the
 //!   derived one, and every named node must exist. An ingress that is not `external` and has no
 //!   outgoing route is refused, because such a run could never complete a request.
 //! - **Service time** is a run input, per node kind, with declared defaults. `external` is a
@@ -1724,9 +1726,25 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         // Default ingress excludes nodes with incoming traffic or infrastructure wires. When every
         // node has an incoming edge that set is empty, and the run is refused rather than guessed at.
         let with_incoming: BTreeSet<usize> = routes.iter().map(|route| route.to).collect();
-        (0..stations.len())
+        let sources: Vec<usize> = (0..stations.len())
             .filter(|index| !with_incoming.contains(index))
-            .collect()
+            .collect();
+        // A source with nowhere to send a request (a region, a network, a store that only observes)
+        // is structure, not a caller. Traffic starts at the sources that can route it. When no
+        // source can, the run is refused below rather than silently started somewhere else.
+        let routable: Vec<usize> = sources
+            .iter()
+            .copied()
+            .filter(|index| {
+                let station = &stations[*index];
+                station.is_pass_through() || !station.successors.is_empty()
+            })
+            .collect();
+        if routable.is_empty() {
+            sources
+        } else {
+            routable
+        }
     } else {
         let mut named = Vec::with_capacity(run.ingress.len());
         let workload_sources: Vec<_> = run
