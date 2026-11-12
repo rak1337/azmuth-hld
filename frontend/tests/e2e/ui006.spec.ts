@@ -78,7 +78,7 @@ function base64Url(text: string): string {
 test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+    await expect(page.getByTestId("stress-headline")).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
@@ -307,7 +307,7 @@ test.describe("the canvas at 1440x900", () => {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+      await expect(page.getByTestId("stress-headline")).toBeVisible();
       const empty = await audit();
       for (const required of ["empty title", "empty body", "add components action", "starter browse action"]) {
         expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);

@@ -1,5 +1,6 @@
 /**
- * The workbench's appearance: always dark, in one of six palettes, with its backdrop rich or calm.
+ * The workbench's appearance: always dark, in one of six palettes, with its backdrop rich or calm, plus the
+ * home page's napkin, which is the one surface that can be light or dark (or follow the system).
  *
  * The palette and atmosphere are attributes on `<html>`; every colour token in
  * `frontend/ui/src/tokens.css` derives from them. The choice is remembered in this browser only, and a
@@ -20,15 +21,27 @@ export const ATMOSPHERES = [
   { id: "calm", name: "Calm", note: "Colour and light only" },
 ] as const;
 
+export const PAPERS = [
+  { id: "system", name: "System", note: "Match this device" },
+  { id: "light", name: "Light", note: "Ink on white paper" },
+  { id: "dark", name: "Dark", note: "Chalk on a dark napkin" },
+] as const;
+
 export type PaletteId = (typeof PALETTES)[number]["id"];
 export type AtmosphereId = (typeof ATMOSPHERES)[number]["id"];
+export type PaperId = (typeof PAPERS)[number]["id"];
 
 export interface Appearance {
   readonly palette: PaletteId;
   readonly atmosphere: AtmosphereId;
+  /** The home page's paper: light, dark, or whatever the device prefers. */
+  readonly paper: PaperId;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { palette: "lamplight", atmosphere: "rich" };
+export const DEFAULT_APPEARANCE: Appearance = { palette: "lamplight", atmosphere: "rich", paper: "system" };
+
+/** Fired on the window whenever the appearance changes, so a surface drawn outside the root attributes can follow. */
+export const APPEARANCE_EVENT = "azmuth:appearance";
 
 const STORAGE_KEY = "azmuth.appearance";
 
@@ -40,15 +53,20 @@ function isAtmosphere(value: unknown): value is AtmosphereId {
   return ATMOSPHERES.some((atmosphere) => atmosphere.id === value);
 }
 
+function isPaper(value: unknown): value is PaperId {
+  return PAPERS.some((paper) => paper.id === value);
+}
+
 /** The remembered appearance, or the default when nothing valid is stored or storage is blocked. */
 export function readAppearance(): Appearance {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
     if (parsed === null || typeof parsed !== "object") return DEFAULT_APPEARANCE;
-    const { palette, atmosphere } = parsed as Record<string, unknown>;
+    const { palette, atmosphere, paper } = parsed as Record<string, unknown>;
     return {
       palette: isPalette(palette) ? palette : DEFAULT_APPEARANCE.palette,
       atmosphere: isAtmosphere(atmosphere) ? atmosphere : DEFAULT_APPEARANCE.atmosphere,
+      paper: isPaper(paper) ? paper : DEFAULT_APPEARANCE.paper,
     };
   } catch {
     return DEFAULT_APPEARANCE;
@@ -66,6 +84,7 @@ export function setAppearance(appearance: Appearance): void {
   } catch {
     // A private window or blocked storage keeps the choice for this visit only.
   }
+  window.dispatchEvent(new CustomEvent<Appearance>(APPEARANCE_EVENT, { detail: appearance }));
 }
 
 /** Apply the remembered appearance at start-up. */

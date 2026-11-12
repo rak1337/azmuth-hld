@@ -376,3 +376,50 @@
   }
 }
 
+
+/*
+ * The napkin: the front door's own paper, the one surface in the app that is not dark-only. It takes
+ * light or dark from data-paper on its root, which follows the visitor's system until they pick one.
+ */
+[data-paper="light"] {
+  color-scheme: light;
+  --napkin-paper: oklch(0.98 0.01 87.5);
+  --napkin-grid: oklch(0.926 0.014 241);
+  --napkin-margin: oklch(0.823 0.071 26.3);
+  --napkin-ink: oklch(0.288 0.05 265.9);
+  --napkin-pencil: oklch(0.497 0.032 269.3);
+  --napkin-red: oklch(0.579 0.198 28.8);
+  --napkin-sticky: oklch(0.924 0.115 93.9);
+  --napkin-sticky-ink: oklch(0.288 0.05 265.9);
+  --napkin-sticky-muted: oklch(0.432 0.066 96);
+  --napkin-highlight: oklch(0.924 0.115 93.9 / 0.9);
+  --napkin-coffee: oklch(0.55 0.08 65 / 0.1);
+  --napkin-tape: oklch(1 0 0 / 0.55);
+  --napkin-tape-edge: oklch(0 0 0 / 0.04);
+  /* A hand-drawn underline in this paper's red; an image, so it can wrap with the words it marks. */
+  --napkin-scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 Q50 2 100 7 T198 5' fill='none' stroke='%23d6362b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --napkin-sticky-shadow: 0 1px 0 oklch(0 0 0 / 0.05), 6px 14px 22px -10px oklch(0.35 0.06 95 / 0.4);
+}
+
+[data-paper="dark"] {
+  color-scheme: dark;
+  --napkin-paper: oklch(0.204 0.013 264.2);
+  --napkin-grid: oklch(0.264 0.022 262.5);
+  --napkin-margin: oklch(0.35 0.071 21.3);
+  --napkin-ink: oklch(0.928 0.018 89.4);
+  --napkin-pencil: oklch(0.705 0.025 264.4);
+  --napkin-red: oklch(0.708 0.185 28);
+  --napkin-sticky: oklch(0.871 0.129 93.6);
+  --napkin-sticky-ink: oklch(0.232 0.03 93.5);
+  --napkin-sticky-muted: oklch(0.4 0.06 95);
+  --napkin-highlight: oklch(0.871 0.129 93.6 / 0.3);
+  --napkin-coffee: oklch(0.75 0.08 65 / 0.09);
+  --napkin-tape: oklch(1 0 0 / 0.22);
+  --napkin-tape-edge: oklch(1 0 0 / 0.06);
+  --napkin-scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 Q50 2 100 7 T198 5' fill='none' stroke='%23ff6a5c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --napkin-sticky-shadow: 0 1px 0 oklch(0 0 0 / 0.2), 6px 14px 26px -10px oklch(0 0 0 / 0.7);
+}
+
+[data-paper] {
+  --font-hand: "Caveat Variable", "Bradley Hand", "Segoe Print", cursive;
+}

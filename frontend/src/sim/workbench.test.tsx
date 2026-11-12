@@ -134,7 +134,7 @@ describe("the empty state", () => {
     fireEvent.click(screen.getByTestId("view-simulate"));
   fireEvent.click(screen.getByTestId("lens-trace"));
     // Criterion 10: an empty document is not a paragraph about future work.
-    expect(screen.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeInTheDocument();
+    expect(screen.getByTestId("stress-headline")).toBeInTheDocument();
     expect(screen.getByTestId("run-simulation")).toBeDisabled();
     expect(screen.getByTestId("transport-note").textContent).toContain("No run yet");
     expect(simulateCalls.length).toBe(0);

@@ -1,5 +1,6 @@
 /**
- * Appearance: the world the workbench is drawn in, and whether its backdrop is rich or calm.
+ * Appearance: the world the workbench is drawn in, whether its backdrop is rich or calm, and whether the
+ * home page's napkin is light or dark.
  *
  * A small popover from the bar. Choosing applies at once, so the visitor sees the change while the menu is
  * still open, and it is remembered in this browser.
@@ -7,7 +8,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 
-import { ATMOSPHERES, PALETTES, readAppearance, setAppearance, type Appearance } from "../theme";
+import { ATMOSPHERES, PALETTES, PAPERS, readAppearance, setAppearance, type Appearance } from "../theme";
 
 /** Memoised and drawn only while open: six postcards are not worth rebuilding on every change to the bar. */
 export const AppearanceMenu = memo(function AppearanceMenu() {
@@ -99,6 +100,27 @@ export const AppearanceMenu = memo(function AppearanceMenu() {
                 <span className="appearance__text">
                   <strong>{atmosphere.name}</strong>
                   <small>{atmosphere.note}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="appearance__group">
+          <legend>Home page</legend>
+          <div className="appearance__skies appearance__papers">
+            {PAPERS.map((paper) => (
+              <label key={paper.id} className="appearance__sky">
+                <input
+                  type="radio"
+                  name="appearance-paper"
+                  value={paper.id}
+                  checked={appearance.paper === paper.id}
+                  onChange={() => choose({ ...appearance, paper: paper.id })}
+                  data-testid={`appearance-paper-${paper.id}`}
+                />
+                <span className="appearance__text">
+                  <strong>{paper.name}</strong>
+                  <small>{paper.note}</small>
                 </span>
               </label>
             ))}

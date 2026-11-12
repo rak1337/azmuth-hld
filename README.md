@@ -18,7 +18,7 @@ Azmuth is a system-design workbench that runs in the browser. You draw how softw
 
 It ships as **one static website**. The Rust simulation engine is compiled to WebAssembly and runs on your device, so you don't need a server, database or API key.
 
-![The Azmuth home screen: a traffic fader, a reference system with its busiest part drawn hot, and the verdict the engine reported](.github/assets/home.png)
+![The Azmuth home screen: a reference system sketched on graph paper, with the part that breaks first circled in red and the engine's verdict written above it](.github/assets/home.png)
 
 ![A video platform under load in Simulate, with the What happened summary](.github/assets/simulate.png)
 
@@ -54,7 +54,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
 ## Your first five minutes
 
-1. **Push some traffic.** The home screen opens on a live stress test. Pick a reference system and drag the **Traffic** fader. Each time it settles, the engine runs that system in your browser: every part fills by how busy it was, the part that limits the run turns red, and a sentence says what gave way. On the web service the limit moves from the database to the application tier to the load balancer as you push harder. Choose **Replay this run** to open it in Simulate, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
+1. **Push some traffic.** The home screen is a live stress test sketched on a napkin. Pick a reference system and drag the dot from *a trickle* towards *a stampede*. Each time it settles, the engine runs that system in your browser: every box is shaded by how busy it was, the part that breaks first is circled in red, and the headline says what gave way. On the web service the limit moves from the database to the application tier to the load balancer as you push harder. Choose **Replay this run** to open it in Simulate, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
 2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, stayed unfinished or were turned away, plus the typical and slowest-5% times. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
 3. **Change how you look at the run.** In **Simulate**, choose a view:
    - **One request** follows a single request through transfers, processing and waiting.
@@ -63,7 +63,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
    Open **Settings** to choose the traffic level and run assumptions, then press **Run simulation**.
 4. **Draw your own.** Choose **Add components** on the home screen, or switch to **Design**. Drag parts from the **Components** drawer, connect their ports, and click the title to name your system. The simulation follows exactly the wiring you draw.
-5. **Make it yours.** **Appearance** offers six palettes (Lamplight, Blueprint, Phosphor, Abyss, Night arcade and Forge) and a rich or calm backdrop. Your browser remembers the choice.
+5. **Make it yours.** **Appearance** offers six palettes (Lamplight, Blueprint, Phosphor, Abyss, Night arcade and Forge), a rich or calm backdrop, and a light or dark napkin for the home screen (or one that follows your device). Your browser remembers the choice.
 
 Press `?` at any time to see every keyboard shortcut. The ones you'll use most:
 
