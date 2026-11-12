@@ -13,17 +13,34 @@
 .napkin__top { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .napkin__eyebrow { margin:0; font:600 24px/1 var(--font-hand); color:var(--napkin-pencil); }
 
-.napkin-systems { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:22px; font:600 23px/1.2 var(--font-hand); }
-.napkin-systems button { min-height:36px; padding:0 3px; font:inherit; white-space:nowrap; color:var(--napkin-pencil); background:none; border:0; cursor:pointer; transition:color var(--duration-base) var(--ease-standard),transform var(--duration-fast) var(--ease-out-strong); }
-.napkin-systems button[aria-pressed="true"] { color:var(--napkin-ink); background:linear-gradient(transparent 58%,var(--napkin-highlight) 58%,var(--napkin-highlight) 92%,transparent 92%); }
-.napkin-systems button:active { transform:scale(var(--press-scale)); }
+/* The pad: the system written as notation on a taped index card, ruled like the rest of the napkin. */
+.napkin-workspace { display:grid; grid-template-columns:minmax(340px,440px) minmax(0,1fr); align-items:start; gap:32px; margin-top:22px; }
+.napkin-pad { position:relative; display:grid; gap:10px; padding:20px 18px 16px; background:var(--napkin-paper); border:2px solid var(--napkin-ink); border-radius:4px; box-shadow:3px 4px 0 var(--napkin-ink); rotate:-.6deg; transition:box-shadow var(--duration-base) var(--ease-standard); }
+.napkin-pad::before { content:""; position:absolute; top:-12px; left:50%; width:92px; height:24px; translate:-50% 0; rotate:2deg; background:var(--napkin-tape); border:1px solid var(--napkin-tape-edge); }
+.napkin-pad__examples { display:flex; flex-wrap:wrap; gap:2px 14px; font:600 21px/1.2 var(--font-hand); }
+.napkin-pad__examples button { min-height:32px; padding:0 2px; font:inherit; white-space:nowrap; color:var(--napkin-pencil); background:none; border:0; cursor:pointer; transition:color var(--duration-base) var(--ease-standard),transform var(--duration-fast) var(--ease-out-strong); }
+.napkin-pad__examples button[aria-pressed="true"] { color:var(--napkin-ink); background:linear-gradient(transparent 58%,var(--napkin-highlight) 58%,var(--napkin-highlight) 92%,transparent 92%); }
+.napkin-pad__examples button:active { transform:scale(var(--press-scale)); }
+.napkin-pad__label { font:600 20px/1 var(--font-hand); color:var(--napkin-pencil); }
+.napkin-pad__text { --rule:26px; width:100%; min-height:calc(var(--rule) * 6 + 8px); max-height:min(420px,52vh); padding:4px 2px; resize:vertical; font:500 14px/var(--rule) var(--font-mono); color:var(--napkin-ink); caret-color:var(--napkin-red); background:linear-gradient(transparent calc(var(--rule) - 1px),var(--napkin-grid) calc(var(--rule) - 1px)) 0 4px/100% var(--rule) local; border:0; outline:none; white-space:pre-wrap; overflow-wrap:anywhere; overflow-y:auto; tab-size:2; }
+.napkin-pad__text::selection { background:var(--napkin-highlight); }
+.napkin-pad:focus-within { box-shadow:3px 4px 0 var(--napkin-red); }
+.napkin-pad__help { margin:0; font-size:13px; line-height:1.6; color:var(--napkin-pencil); text-wrap:pretty; }
+.napkin-pad__help code { padding:0 3px; font:500 12.5px var(--font-mono); color:var(--napkin-ink); background:var(--napkin-highlight); border-radius:2px; white-space:nowrap; }
+.napkin-pad__problems { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.napkin-pad__problems:empty { display:none; }
+.napkin-pad__problems li { font:600 19px/1.15 var(--font-hand); color:var(--napkin-red); overflow-wrap:anywhere; }
+.napkin-pad__line { margin-right:6px; padding:0 4px; font:600 11px/1.6 var(--font-sans); letter-spacing:.02em; vertical-align:2px; border:1.5px solid currentColor; border-radius:3px; }
+.napkin-board__hint { display:grid; place-items:center; padding:24px; font:600 26px/1.3 var(--font-hand); text-align:center; color:var(--napkin-pencil); border:2px dashed var(--napkin-grid); border-radius:8px; }
+.napkin-board__hint p { max-width:28ch; margin:0; }
+.napkin-board__hint code { font:500 16px var(--font-mono); color:var(--napkin-ink); }
 
 .app .napkin__headline { max-width:22ch; margin:18px 0 0; font:700 clamp(46px,6vw,78px)/.95 var(--font-hand); letter-spacing:-.01em; text-transform:none; text-shadow:none; color:var(--napkin-ink); text-wrap:balance; }
 .napkin__headline u { padding-bottom:6px; text-decoration:none; background:var(--napkin-scribble) left bottom/100% 12px no-repeat; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
 .napkin__thinking { color:var(--napkin-pencil); }
 .app .napkin__lede { max-width:62ch; margin:16px 0 0; font-size:16px; line-height:1.55; color:var(--napkin-pencil); text-wrap:pretty; }
 
-.napkin-board { margin:12px 0 0; }
+.napkin-board { min-width:0; margin:0; }
 .napkin-board__blank { aspect-ratio:2.4; }
 .napkin-board__sketch { display:block; width:100%; height:auto; max-height:min(680px,72vh); overflow:visible; transition:opacity var(--duration-slow) var(--ease-standard); }
 .napkin-board[data-pending] .napkin-board__sketch { opacity:.7; transition-delay:calc(var(--duration-slow) + 20ms); }
@@ -71,6 +88,7 @@
 .napkin-sticky__why p:first-child { color:var(--napkin-sticky-ink); }
 .napkin-sticky__actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
 .napkin-sticky__actions button { display:inline-flex; align-items:center; min-height:40px; padding:0 14px; font:600 13px var(--font-sans); border-radius:6px; cursor:pointer; transition:transform var(--duration-fast) var(--ease-out-strong); }
+.napkin-sticky__actions button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
 .napkin-sticky__open { color:var(--napkin-sticky); background:var(--napkin-sticky-ink); border:1.5px solid var(--napkin-sticky-ink); }
 .napkin-sticky__edit { color:var(--napkin-sticky-ink); background:transparent; border:1.5px solid var(--napkin-sticky-ink); }
 .napkin-sticky__actions button:active { transform:scale(var(--press-scale)); }
@@ -88,7 +106,7 @@
 .napkin-journey__text > span { font-size:14px; line-height:1.5; color:var(--napkin-pencil); text-wrap:pretty; }
 .napkin-journey small { margin-top:4px; font:600 19px/1 var(--font-hand); color:var(--napkin-pencil); transition:color var(--duration-base) var(--ease-standard); }
 .napkin-journey:active { transform:scale(.99); }
-.napkin-journey:focus-visible,.napkin-systems button:focus-visible { outline:2px solid var(--napkin-red); outline-offset:3px; border-radius:4px; }
+.napkin-journey:focus-visible,.napkin-pad__examples button:focus-visible { outline:2px solid var(--napkin-red); outline-offset:3px; border-radius:4px; }
 
 .app .napkin__actions { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:12px; width:auto; margin-top:14px; }
 .app .napkin__actions .start-choice,.app .napkin__actions .start-choice:first-child { min-height:44px; padding:8px 16px; color:var(--napkin-ink); background:var(--napkin-paper); border:1.5px solid var(--napkin-ink); border-radius:12px 8px 14px 9px; box-shadow:2px 3px 0 var(--napkin-ink); transition:transform var(--duration-base) var(--ease-out-strong),box-shadow var(--duration-base) var(--ease-out-strong); }
@@ -101,7 +119,7 @@
 .app .start-choice:active { transform:scale(var(--press-scale)); }
 
 @media (hover:hover) and (pointer:fine) {
-  .napkin-systems button:hover:not([aria-pressed="true"]) { color:var(--napkin-ink); }
+  .napkin-pad__examples button:hover:not([aria-pressed="true"]) { color:var(--napkin-ink); }
   .napkin-journey:hover small { color:var(--napkin-red); }
   .napkin-journey:hover strong { text-decoration:underline 2px var(--napkin-red); text-underline-offset:4px; }
   .app .napkin__actions .start-choice:hover { filter:none; background:var(--napkin-paper); border-color:var(--napkin-ink); box-shadow:3px 4px 0 var(--napkin-ink); }
@@ -114,6 +132,13 @@
   .napkin-box__shade,.napkin-slider__thumb { transition:none; }
 }
 
+/* Beside the pad the sketch needs real width, so the two stack well before the page gets narrow. */
+@media (max-width:1180px) {
+  .napkin-workspace { grid-template-columns:minmax(0,1fr); gap:28px; }
+  .napkin-pad { max-width:640px; }
+  /* The sketch is what the headline talks about, so it comes first; the pad that edits it follows. */
+  .napkin-board { order:-1; }
+}
 @media (max-width:960px) {
   .napkin__page { padding-right:24px; }
   .napkin-controls { grid-template-columns:minmax(0,1fr); gap:30px; }
@@ -124,8 +149,10 @@
   .napkin { background-image:linear-gradient(var(--napkin-grid) 1px,transparent 1px),linear-gradient(90deg,var(--napkin-grid) 1px,transparent 1px); background-size:20px 20px; }
   .napkin__page { padding:20px 16px 0; }
   .napkin__coffee { display:none; }
-  .napkin-systems { flex-wrap:nowrap; margin-inline:-16px; padding-inline:16px; overflow-x:auto; scrollbar-width:none; font-size:21px; }
-  .napkin-systems::-webkit-scrollbar { display:none; }
+  .napkin-pad { rotate:none; }
+  .napkin-pad__text { font-size:16px; }
+  .napkin-pad__examples { flex-wrap:nowrap; margin-inline:-18px; padding-inline:18px; overflow-x:auto; scrollbar-width:none; }
+  .napkin-pad__examples::-webkit-scrollbar { display:none; }
   .napkin-board { margin-inline:-16px; padding-inline:16px; overflow-x:auto; overscroll-behavior-x:contain; }
   .napkin-board__sketch { width:max(760px,100%); max-height:none; }
   .napkin__eyebrow { font-size:20px; }
@@ -165,8 +192,8 @@
 
 @media (prefers-reduced-motion:reduce) {
   .run-story__pulse { animation:none; }
-  .app .start-choice,.run-story__next button,.napkin-systems button,.napkin-journey,.napkin-sticky__actions button { transition:none; }
-  .app .start-choice:active,.run-story__next button:active:not(:disabled),.napkin-systems button:active,.napkin-journey:active,.napkin-sticky__actions button:active { transform:none; }
+  .app .start-choice,.run-story__next button,.napkin-pad__examples button,.napkin-journey,.napkin-sticky__actions button { transition:none; }
+  .app .start-choice:active,.run-story__next button:active:not(:disabled),.napkin-pad__examples button:active,.napkin-journey:active,.napkin-sticky__actions button:active { transform:none; }
 }
 
 .traffic-presets { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }

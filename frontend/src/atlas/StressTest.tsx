@@ -1,13 +1,13 @@
 /**
- * The front door's stress test, drawn on the back of a napkin: pick a system, push traffic at it, watch what
- * gives first.
+ * The front door's stress test, drawn on the back of a napkin: whatever system is written on the pad, push
+ * traffic at it and watch what gives first.
  *
  * Every number, every shaded box and the circled limit are what the engine reported for the chosen system at
  * the chosen rate, run in the browser like any other run. The sketch only decides how to draw them; it never
  * invents traffic, and a refused or failed run says so instead of drawing a guess.
  */
 
-import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Icon } from "@azmuth-hld/ui";
 
@@ -18,7 +18,7 @@ import { SATURATED_PERMILLE } from "../sim/frame";
 import { buildRunRequest, defaultRunSettings, type RunSettings } from "../sim/runInputs";
 import type { SimulationReport } from "../sim/types";
 import { diagnose, type Diagnosis, type PartReading } from "./diagnosis";
-import { ATLAS_SYSTEMS, type AtlasSystem, type Journey } from "./journeys";
+import type { AtlasSystem, Journey } from "./journeys";
 import { useSketch } from "./useSketch";
 
 /** Rates that divide a second exactly, so the number on the slider is the arrival interval the engine runs. */
@@ -42,7 +42,9 @@ function runSettings(rate: number): RunSettings {
 function useStressRun(system: AtlasSystem, rate: number): { readonly outcome: Outcome | null; readonly pending: boolean } {
   const key = `${system.id}@${String(rate)}`;
   const [answer, setAnswer] = useState<{ readonly key: string; readonly outcome: Outcome } | null>(null);
+  const empty = system.graph.nodes.length === 0;
   useEffect(() => {
+    if (empty) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       // Only the totals and per-part figures are read here, so the run keeps a one-event trace.
@@ -61,8 +63,8 @@ function useStressRun(system: AtlasSystem, rate: number): { readonly outcome: Ou
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [key, rate, system]);
-  return { outcome: answer?.outcome ?? null, pending: answer?.key !== key };
+  }, [empty, key, rate, system]);
+  return { outcome: empty ? null : answer?.outcome ?? null, pending: !empty && answer?.key !== key };
 }
 
 const count = (value: number) => value.toLocaleString("en-US");
@@ -190,25 +192,33 @@ function wirePath(line: { readonly x1: number; readonly y1: number; readonly x2:
 }
 
 export interface StressTestProps {
+  /** The system to stress. A new object is a new system: it is drawn and run again. */
+  readonly system: AtlasSystem;
+  /** Drawn beside the sketch on a wide screen and above it on a narrow one: where the system is written. */
+  readonly pad?: ReactNode;
   readonly onOpenRun: (journey: Journey) => void;
   readonly onEditSystem: (system: AtlasSystem) => void;
 }
 
-export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: StressTestProps) {
-  const [system, setSystem] = useState<AtlasSystem>(ATLAS_SYSTEMS[0] as AtlasSystem);
+export const StressTest = memo(function StressTest({ system, pad, onOpenRun, onEditSystem }: StressTestProps) {
   const [stop, setStop] = useState(DEFAULT_STOP);
   const rate = RATES[stop] ?? RATES[DEFAULT_STOP];
-  const sketch = useSketch(system.graph);
-  const { outcome, pending } = useStressRun(system, rate);
+  const drawn = useSketch(system.graph);
+  const sketch = drawn?.sketch;
+  const { outcome, pending: running } = useStressRun(system, rate);
+  const empty = system.graph.nodes.length === 0;
+  const pending = running || (drawn !== undefined && drawn.graph !== system.graph);
   const ids = useId().replace(/:/g, "");
   const sliderId = `${ids}-rate`;
   const drawing = useRef<SVGSVGElement>(null);
 
   const report = outcome?.kind === "ran" ? outcome.report : null;
   const stations = new Map(report?.stations.map((station) => [station.station_id, station.utilisation_permille]) ?? []);
-  const labels = new Map(system.graph.nodes.map((node) => [node.id, node.label]));
-  const kinds = new Map(system.graph.nodes.map((node) => [node.id, node.kind]));
-  const diagnosis = report === null ? null : diagnose(report, labels);
+  // The run speaks about the system as written; the boxes are labelled from the graph they were drawn from.
+  const diagnosis = report === null ? null : diagnose(report, new Map(system.graph.nodes.map((node) => [node.id, node.label])));
+  const drawnGraph = drawn?.graph ?? system.graph;
+  const labels = new Map(drawnGraph.nodes.map((node) => [node.id, node.label]));
+  const kinds = new Map(drawnGraph.nodes.map((node) => [node.id, node.kind]));
   const limit = diagnosis?.limit ?? null;
   const limitPoint = limit === null ? undefined : sketch?.points.find((point) => point.id === limit.id);
 
@@ -274,109 +284,103 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
 
   return (
     <div className="napkin-stress" data-testid="stress-test">
-      <div className="napkin-systems" role="group" aria-label="System">
-        {ATLAS_SYSTEMS.map((candidate) => (
-          <button
-            key={candidate.id}
-            type="button"
-            aria-pressed={candidate.id === system.id}
-            data-testid={`atlas-${candidate.id}`}
-            onClick={() => { setSystem(candidate); }}
-          >
-            {candidate.label.replace(/ example$/, "")}
-          </button>
-        ))}
-      </div>
 
       <h2 id="first-run-title" className="first-run__title napkin__headline" data-testid="stress-headline">
         At {count(rate)} a second,{" "}
-        {diagnosis === null ? <span className="napkin__thinking">let’s see…</span>
+        {empty ? <span className="napkin__thinking">what are we building?</span>
+          : diagnosis === null ? <span className="napkin__thinking">let’s see…</span>
           : limit !== null ? <>the <u>{inSentence(limit.name)}</u> can’t keep up.</>
           : <><u>everything keeps up</u>.</>}
       </h2>
       <p className="first-run__body napkin__lede">
-        The whole system on the back of a napkin. Drag the dot to send more requests a second at it. Each box is shaded
-        by how much of the run it spent working; red means over 90%, with no slack left. Every number comes from the
-        simulation engine, running right here in your browser.
+        Write the parts and the wires between them, or start from an example, and the napkin draws it. Drag the dot
+        to send more requests a second at it. Each box is shaded by how much of the run it spent working; red means
+        over 90%, with no slack left. Every number comes from the simulation engine, running right here in your browser.
       </p>
+      <div className="napkin-workspace">
+        {pad}
+        <figure className="napkin-board" data-pending={pending || undefined}>
+          {empty ? (
+            <div className="napkin-board__blank napkin-board__hint">
+              <p>Write a wire on the pad, like <code>users -&gt; api -&gt; db</code>, and it gets drawn here.</p>
+            </div>
+          ) : sketch === undefined || view === null ? <div className="napkin-board__blank" /> : (
+            <svg
+              ref={drawing}
+              className="napkin-board__sketch"
+              viewBox={`${String(view.x)} ${String(view.y)} ${String(view.width)} ${String(view.height)}`}
+              style={{ "--sketch-width": String(view.width) } as CSSProperties}
+              role="img"
+              aria-label={`${system.label} sketch${report === null ? "" : `, ${[...stations].filter(([, permille]) => permille !== null).length} measured parts`}`}
+            >
+              <defs>
+                <filter id={`${ids}-rough`}><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={3} /><feDisplacementMap in="SourceGraphic" scale={3.2} /></filter>
+                <filter id={`${ids}-rougher`}><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves={2} seed={8} /><feDisplacementMap in="SourceGraphic" scale={5} /></filter>
+                <pattern id={`${ids}-hatch`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                  <line className="napkin-hatch" x1="0" y1="0" x2="0" y2="8" />
+                </pattern>
+                <pattern id={`${ids}-hatch-hot`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                  <line className="napkin-hatch napkin-hatch--hot" x1="0" y1="0" x2="0" y2="6" />
+                </pattern>
+                <marker id={`${ids}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+                  <path className="napkin-arrow" d="M1 1 L9 5 L1 9" />
+                </marker>
+                {sketch.points.map((point) => (
+                  <clipPath key={point.id} id={`${ids}-clip-${point.id}`}>
+                    <rect x={point.x} y={point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx={6} />
+                  </clipPath>
+                ))}
+              </defs>
 
-      <figure className="napkin-board" data-pending={pending || undefined}>
-        {sketch === undefined || view === null ? <div className="napkin-board__blank" /> : (
-          <svg
-            ref={drawing}
-            className="napkin-board__sketch"
-            viewBox={`${String(view.x)} ${String(view.y)} ${String(view.width)} ${String(view.height)}`}
-            style={{ "--sketch-width": String(view.width) } as CSSProperties}
-            role="img"
-            aria-label={`${system.label} sketch${report === null ? "" : `, ${[...stations].filter(([, permille]) => permille !== null).length} measured parts`}`}
-          >
-            <defs>
-              <filter id={`${ids}-rough`}><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={3} /><feDisplacementMap in="SourceGraphic" scale={3.2} /></filter>
-              <filter id={`${ids}-rougher`}><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves={2} seed={8} /><feDisplacementMap in="SourceGraphic" scale={5} /></filter>
-              <pattern id={`${ids}-hatch`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                <line className="napkin-hatch" x1="0" y1="0" x2="0" y2="8" />
-              </pattern>
-              <pattern id={`${ids}-hatch-hot`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                <line className="napkin-hatch napkin-hatch--hot" x1="0" y1="0" x2="0" y2="6" />
-              </pattern>
-              <marker id={`${ids}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
-                <path className="napkin-arrow" d="M1 1 L9 5 L1 9" />
-              </marker>
-              {sketch.points.map((point) => (
-                <clipPath key={point.id} id={`${ids}-clip-${point.id}`}>
-                  <rect x={point.x} y={point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx={6} />
-                </clipPath>
-              ))}
-            </defs>
-
-            <g className="napkin-wires" filter={`url(#${ids}-rough)`}>
-              {sketch.lines.map((line) => <path key={line.id} d={wirePath(line)} markerEnd={`url(#${ids}-arrow)`} />)}
-            </g>
-
-            {sketch.points.map((point) => {
-              const permille = stations.get(point.id) ?? null;
-              const hot = permille !== null && permille >= SATURATED_PERMILLE;
-              const kind = kinds.get(point.id);
-              return (
-                <g key={point.id} className="napkin-box" data-hot={hot || undefined}>
-                  <g filter={`url(#${ids}-rough)`}>
-                    <rect className="napkin-box__body" x={point.x} y={point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx={6} />
-                    <rect
-                      className="napkin-box__shade"
-                      x={point.x}
-                      y={point.y}
-                      height={NODE_HEIGHT}
-                      fill={`url(#${ids}-${hot ? "hatch-hot" : "hatch"})`}
-                      clipPath={`url(#${ids}-clip-${point.id})`}
-                      style={{ width: `${String((NODE_WIDTH * Math.min(permille ?? 0, 1000)) / 1000)}px` }}
-                    />
-                    <rect className="napkin-box__echo" x={point.x + 4} y={point.y - 3} width={NODE_WIDTH - 3} height={NODE_HEIGHT + 4} rx={7} />
-                  </g>
-                  {kind === undefined ? null : (
-                    <Icon className="napkin-box__glyph" name={NODE_KIND_ICONS[kind]} size={GLYPH_SIZE} strokeWidth={1.75} x={point.x + LABEL_INSET} y={point.y + 14} />
-                  )}
-                  <text className="napkin-box__busy" x={point.x + NODE_WIDTH - LABEL_INSET} y={point.y + 30} textAnchor="end">{busyLabel(permille)}</text>
-                  <text className="napkin-box__label" x={point.x + LABEL_INSET} y={point.y + 72}>{labels.get(point.id)}</text>
-                </g>
-              );
-            })}
-
-            {limitPoint === undefined || note === null ? null : (
-              <g key={`${system.id}:${limitPoint.id}`} className="napkin-limit">
-                <path className="napkin-limit__ring" d={circlePath(limitPoint.x, limitPoint.y)} pathLength={1} filter={`url(#${ids}-rougher)`} />
-                <text
-                  className="napkin-limit__note"
-                  x={note.x}
-                  y={note.y}
-                  textAnchor={note.anchor}
-                >
-                  {noteText}
-                </text>
+              <g className="napkin-wires" filter={`url(#${ids}-rough)`}>
+                {sketch.lines.map((line) => <path key={line.id} d={wirePath(line)} markerEnd={`url(#${ids}-arrow)`} />)}
               </g>
-            )}
-          </svg>
-        )}
-      </figure>
+
+              {sketch.points.map((point) => {
+                const permille = stations.get(point.id) ?? null;
+                const hot = permille !== null && permille >= SATURATED_PERMILLE;
+                const kind = kinds.get(point.id);
+                return (
+                  <g key={point.id} className="napkin-box" data-hot={hot || undefined}>
+                    <g filter={`url(#${ids}-rough)`}>
+                      <rect className="napkin-box__body" x={point.x} y={point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx={6} />
+                      <rect
+                        className="napkin-box__shade"
+                        x={point.x}
+                        y={point.y}
+                        height={NODE_HEIGHT}
+                        fill={`url(#${ids}-${hot ? "hatch-hot" : "hatch"})`}
+                        clipPath={`url(#${ids}-clip-${point.id})`}
+                        style={{ width: `${String((NODE_WIDTH * Math.min(permille ?? 0, 1000)) / 1000)}px` }}
+                      />
+                      <rect className="napkin-box__echo" x={point.x + 4} y={point.y - 3} width={NODE_WIDTH - 3} height={NODE_HEIGHT + 4} rx={7} />
+                    </g>
+                    {kind === undefined ? null : (
+                      <Icon className="napkin-box__glyph" name={NODE_KIND_ICONS[kind]} size={GLYPH_SIZE} strokeWidth={1.75} x={point.x + LABEL_INSET} y={point.y + 14} />
+                    )}
+                    <text className="napkin-box__busy" x={point.x + NODE_WIDTH - LABEL_INSET} y={point.y + 30} textAnchor="end">{busyLabel(permille)}</text>
+                    <text className="napkin-box__label" x={point.x + LABEL_INSET} y={point.y + 72}>{labels.get(point.id)}</text>
+                  </g>
+                );
+              })}
+
+              {limitPoint === undefined || note === null ? null : (
+                <g key={`${system.id}:${limitPoint.id}`} className="napkin-limit">
+                  <path className="napkin-limit__ring" d={circlePath(limitPoint.x, limitPoint.y)} pathLength={1} filter={`url(#${ids}-rougher)`} />
+                  <text
+                    className="napkin-limit__note"
+                    x={note.x}
+                    y={note.y}
+                    textAnchor={note.anchor}
+                  >
+                    {noteText}
+                  </text>
+                </g>
+              )}
+            </svg>
+          )}
+        </figure>
+      </div>
 
       <div className="napkin-controls">
         <div className="napkin-slider" style={{ "--at": String(stop / (RATES.length - 1)) } as CSSProperties}>
@@ -406,7 +410,9 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
         </div>
 
         <aside className="napkin-sticky" aria-label="What the run found">
-          {outcome?.kind === "failed" ? (
+          {empty ? (
+            <p className="napkin-sticky__verdict napkin-sticky__verdict--waiting" role="status">Nothing to run yet.</p>
+          ) : outcome?.kind === "failed" ? (
             <p className="napkin-sticky__verdict" role="status">The engine couldn’t run this: {outcome.message}</p>
           ) : report === null ? (
             <p className="napkin-sticky__verdict napkin-sticky__verdict--waiting" role="status">Running the numbers…</p>
@@ -437,6 +443,7 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
               type="button"
               className="napkin-sticky__open"
               data-testid="stress-open"
+              disabled={empty}
               onClick={() => {
                 onOpenRun({
                   id: "front-door",
@@ -450,7 +457,7 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
             >
               Replay this run →
             </button>
-            <button type="button" className="napkin-sticky__edit" onClick={() => { onEditSystem(system); }}>Edit this sketch</button>
+            <button type="button" className="napkin-sticky__edit" data-testid="stress-edit" disabled={empty} onClick={() => { onEditSystem(system); }}>Edit this sketch</button>
           </div>
         </aside>
       </div>
