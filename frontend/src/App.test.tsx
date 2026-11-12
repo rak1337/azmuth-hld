@@ -12,7 +12,7 @@ describe("flow-first Design workspace", () => {
   it("starts with a canvas and keeps the searchable component drawer collapsible", () => {
     render(<App />);
     expect(document.querySelector(".react-flow")).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "Design your system." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeInTheDocument();
     expect(screen.getByTestId("component-library")).not.toBeVisible();
     fireEvent.click(within(screen.getByRole("toolbar", { name: "Drawing tools" })).getByRole("button", { name: "Components" }));
     expect(screen.getByTestId("component-library")).toBeVisible();
@@ -58,7 +58,7 @@ describe("flow-first Design workspace", () => {
   it("does not silently apply an example when domain validation is unavailable", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));
-  fireEvent.click(screen.getByRole("button", { name: /Web service example/ }));
+  fireEvent.click(within(screen.getByTestId("component-library")).getByRole("button", { name: /Web service example/ }));
     expect(await screen.findByText("Validation unavailable, so nothing was applied")).toBeInTheDocument();
     expect(document.querySelectorAll(".react-flow__node")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Apply unverified" }));

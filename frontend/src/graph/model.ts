@@ -18,7 +18,6 @@
 
 import type {
   Edge,
-  EdgeBehavior,
   Graph,
   Node,
   NodeConfiguration,
@@ -414,11 +413,6 @@ export function kindLabel(kind: NodeKind): string {
   return NODE_KIND_LABELS[kind];
 }
 
-/** Edges whose source or target is `id`. */
-export function edgesTouching(document: Graph, id: NodeId): readonly Edge[] {
-  return document.edges.filter((edge) => edge.source === id || edge.target === id);
-}
-
 /**
  * Deterministic benchmark seed: `nodeCount` service nodes wired in a `calls` chain.
  *
@@ -575,13 +569,6 @@ export function kindOf(document: Graph, id: NodeId): NodeKind | undefined {
   return document.nodes.find((node) => node.id === id)?.kind;
 }
 
-/** Display label for an edge, naming both ends by node label. */
-export function edgeLabel(document: Graph, edge: Edge): string {
-  const source = findNode(document, edge.source)?.label ?? edge.source;
-  const target = findNode(document, edge.target)?.label ?? edge.target;
-  return `${source} ${relationshipLabel(edge.relationship)} ${target}`;
-}
-
 /** Looks up an edge by id. */
 export function findEdge(document: Graph, id: EdgeId): Edge | undefined {
   return document.edges.find((edge) => edge.id === id);
@@ -611,9 +598,4 @@ export function configurationBadge(node: Node): string | null {
     return configuration.algorithm.replace(/_/g, " ");
   }
   return null;
-}
-
-/** Contract behaviour of an edge, defaulted so callers never handle `undefined`. */
-export function behaviorOf(edge: Edge): EdgeBehavior {
-  return edge.behavior ?? {};
 }

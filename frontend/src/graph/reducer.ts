@@ -50,7 +50,6 @@ import {
   nextGeneratedId,
   positionForIndex,
   relationshipLabel,
-  type BehaviorKey,
   type EdgeBehaviorInput,
   type EditorSnapshot,
   type EditorState,
@@ -400,15 +399,6 @@ export function canUndo(state: EditorState): boolean {
 export function canRedo(state: EditorState): boolean {
   return state.future.length > 0;
 }
-
-/** Every behaviour key of the contract, for exhaustiveness in tests. */
-export const BEHAVIOR_KEY_LIST: readonly BehaviorKey[] = [
-  "timeout_ms",
-  "retries",
-  "backoff_ms",
-  "concurrency",
-  "payload_bytes",
-];
 
 /** The editor reducer. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {

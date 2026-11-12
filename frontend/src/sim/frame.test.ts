@@ -27,6 +27,7 @@ import {
   stationSeries,
   traceKindCounts,
   lifeSegmentAt,
+  recentHandoffs,
   utilisationBand,
   type FrameParticle,
   type SimulationFrame,
@@ -567,5 +568,36 @@ describe("the per-run index", () => {
     }
     // Every journey the trace reports starts at one of them.
     expect(index.journeyStarts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("recent handoffs", () => {
+  const routes = report.trace.filter((event) => event.kind === "route");
+  const firstAt = Math.min(...routes.map((event) => event.time_ms));
+
+  it("pulses only for route events the engine reported inside the window", () => {
+    expect(recentHandoffs(index, firstAt - 1, 500)).toEqual([]);
+    const live = recentHandoffs(index, firstAt, 500);
+    expect(live.length).toBeGreaterThan(0);
+    for (const handoff of live) {
+      expect(index.edgeStarts.has(handoff.key)).toBe(true);
+      expect(handoff.age).toBeGreaterThanOrEqual(0);
+      expect(handoff.age).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("ages a pulse with the playhead and drops it after the window", () => {
+    const [first] = recentHandoffs(index, firstAt, 500);
+    expect(first?.age).toBe(0);
+    const later = recentHandoffs(index, firstAt + 250, 500).find((handoff) => handoff.key === first?.key);
+    expect(later?.age ?? 1).toBeGreaterThan(0);
+    expect(recentHandoffs(index, firstAt, 0)).toEqual([]);
+  });
+
+  it("caps pulses per wire", () => {
+    const end = Math.max(...routes.map((event) => event.time_ms));
+    const counts = new Map<string, number>();
+    for (const handoff of recentHandoffs(index, end, end + 1, 3)) counts.set(handoff.key, (counts.get(handoff.key) ?? 0) + 1);
+    for (const count of counts.values()) expect(count).toBeLessThanOrEqual(3);
   });
 });

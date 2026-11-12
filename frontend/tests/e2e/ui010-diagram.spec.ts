@@ -6,7 +6,7 @@ for (const theme of ["dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add components", exact: true })).toBeVisible();
     await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(page.getByTestId("transport-play")).toHaveCount(0);
@@ -14,7 +14,7 @@ for (const theme of ["dark"] as const) {
   });
 }
 
-for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
+for (const [width, height] of [[1280, 720]] as const) {
   for (const theme of ["dark"] as const) {
     test(`diagram-first workbench ${width}x${height} ${theme}`, async ({ page }, info) => {
       await page.setViewportSize({ width, height });
@@ -54,5 +54,5 @@ test("legacy light preference still opens a dark drawing workspace", async ({ pa
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
 });

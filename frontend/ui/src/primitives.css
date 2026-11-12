@@ -237,25 +237,6 @@
 }
 
 /* ---------------------------------------------------------------- surfaces */
-.ui-card {
-  padding: var(--space-2);
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-border);
-}
-
-.ui-card--flush {
-  padding: 0;
-}
-
-.ui-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-border);
-}
 
 .ui-panel__header {
   display: flex;
@@ -289,29 +270,6 @@
   overflow: auto;
   scrollbar-color: var(--color-border-strong) transparent;
   scrollbar-width: thin;
-}
-
-.ui-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-border);
-}
-
-.ui-toolbar__group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.ui-toolbar__separator {
-  width: 1px;
-  height: 20px;
-  margin-inline: var(--space-1);
-  background: var(--color-border);
 }
 
 /* ---------------------------------------------------------------- feedback */
@@ -579,53 +537,6 @@
 }
 
 /* ------------------------------------------------------------- split pane */
-.ui-split {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: 1;
-}
-
-.ui-split__primary {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: 1;
-}
-
-.ui-split__divider {
-  position: relative;
-  flex: none;
-  width: var(--divider-width);
-  margin-inline: var(--space-1);
-  padding: 0;
-  background: var(--color-border);
-  border: none;
-  cursor: col-resize;
-  transition-property: background-color;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-standard);
-}
-
-.ui-split__divider:hover,
-.ui-split__divider:focus-visible {
-  outline: none;
-  background: var(--color-accent);
-}
-
-.ui-split__divider::after {
-  position: absolute;
-  inset-block: 0;
-  inset-inline: -4px;
-  content: "";
-}
-
-.ui-split__secondary {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: none;
-}
 
 /* ---------------------------------------------------------------- tooltip */
 [data-tooltip] {

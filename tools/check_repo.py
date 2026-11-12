@@ -27,7 +27,7 @@ for directory in ("frontend", "frontend/ui", "shared/contracts"):
     require((ROOT / directory / "package.json").is_file(), f"Missing JS workspace: {directory}")
 
 for name in ("README.md", "AGENTS.md", "LICENSE", "pnpm-lock.yaml",
-             "frontend/tests/playwright.config.ts", "frontend/tests/playwright.performance.config.ts",
+             "frontend/tests/playwright.config.ts",
              "frontend/tests/playwright.benchmark.config.ts"):
     require((ROOT / name).is_file(), f"Missing workspace file: {name}")
 require(not list(ROOT.glob("*.ts")), "TypeScript tooling belongs under its owning directory")
@@ -48,17 +48,8 @@ for path in examples:
     except (ValueError, KeyError, TypeError) as error:
         errors.append(f"Invalid example {path.name}: {error}")
 
-skills = sorted(path for path in (ROOT / "tools/skills").iterdir() if path.is_dir())
-require({path.name for path in skills} == {"frontend-design", "web-design-guidelines"},
-        "Keep the two selected skills in one canonical directory")
-for skill in skills:
-    entry = skill / "SKILL.md"
-    require(entry.is_file(), f"Missing skill entry: {skill.name}")
-    if entry.is_file():
-        require(entry.read_text().startswith("---\n"), f"Missing skill metadata: {skill.name}")
-
 # Source-control documentation only; dependency/cache trees are intentionally excluded.
-markdown = [ROOT / "README.md", ROOT / "AGENTS.md", *[s / "SKILL.md" for s in skills]]
+markdown = [ROOT / "README.md", ROOT / "AGENTS.md", ROOT / "FEATURES.md"]
 for path in markdown:
     if not path.is_file():
         continue
@@ -72,5 +63,5 @@ for path in markdown:
 if errors:
     print("Repository checks failed:\n- " + "\n- ".join(errors))
     sys.exit(1)
-print("Repository checks passed: workspace paths, six reference graphs, skills and local links.")
+print("Repository checks passed: workspace paths, six reference graphs and local links.")
 print("Graph semantics and generated contract drift are checked by Rust and contracts:check.")

@@ -212,18 +212,6 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
   };
 }
 
-/** The server counts the derived model will take from the document's own configuration. */
-export function declaredServerInputs(graph: Graph): Readonly<Record<string, number>> {
-  const declared: Record<string, number> = {};
-  for (const node of graph.nodes) {
-    const servers = declaredServers(graph, node.id);
-    if (servers !== null) {
-      declared[node.id] = servers;
-    }
-  }
-  return declared;
-}
-
 /** Builds the wire run inputs from the settings, with every field explicit. */
 export function toRunInputs(settings: RunSettings): RunInputs {
   return {
@@ -330,9 +318,4 @@ export function formatMs(value: number): string {
 /** Formats a per-mille utilisation for display, or states that the station has no capacity. */
 export function formatPermille(value: number | null): string {
   return value === null ? "not applicable" : `${String(value)} ‰`;
-}
-
-/** Formats a figure the engine may report as unavailable. */
-export function formatFigure(value: number | null, unit: string): string {
-  return value === null ? "unavailable" : `${String(value)} ${unit}`;
 }

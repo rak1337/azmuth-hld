@@ -42,7 +42,7 @@ pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
-Open the local address printed by Vite (default: `127.0.0.1:5173`). The canvas starts empty. Choose **Add components** or **Load example**.
+Open the local address printed by Vite (default: `127.0.0.1:5173`). The first screen offers guided questions and example systems to open, or choose **Add components** to start your own.
 
 Rust is not needed to run the frontend with the committed browser engine. To change or rebuild the engine, install the pinned [Rust 1.94.0 toolchain](https://rustup.rs/) and the WebAssembly target:
 
@@ -61,7 +61,7 @@ pnpm engine:build
 4. Click the system title to name it. Rename individual components in place when you are ready.
 5. Use **File** to save/load your work or export PNG, SVG or Mermaid.
 
-Save a drawing before reloading: a fresh page starts with an empty canvas.
+Save a drawing before reloading: a fresh page starts at the home screen with an empty canvas.
 
 | Action | Control |
 | --- | --- |
@@ -74,11 +74,11 @@ Save a drawing before reloading: a fresh page starts with an empty canvas.
 
 ### Simulate and compare
 
-Switch to **Simulate**, open **Settings** to configure traffic and run assumptions, then run the simulation.
+Switch to **Simulate**, open **Settings** to choose a traffic level and run assumptions, then run the simulation. The **What happened** card sums up each run from the engine’s reported figures and suggests the next experiment.
 
-- **Data flow** follows a reported request through transfers, processing and waiting. Its animation is paced for readability; displayed engine timings remain the measured model timings.
-- **Full run** replays all reported traffic on a shared timeline. Play, pause or seek to inspect queues and busy workers at a timestamp; select a component for details.
-- **Levers** explores capacity assumptions and controlled comparisons. Compare completed, rejected and unfinished work as well as latency; a change may provide no benefit.
+- **One request** follows a reported request through transfers, processing and waiting. Its animation is paced for readability; displayed engine timings remain the measured model timings.
+- **All traffic** replays all reported traffic on a shared timeline. Play, pause or seek to inspect queues and busy workers at a timestamp; select a component for details.
+- **What if** explores capacity assumptions and controlled comparisons. Compare completed, rejected and unfinished work as well as latency; a change may provide no benefit.
 
 Use saved patterns and mixed workloads to compare paths under shared resources. Queue limits bound waiting places separately from busy workers. Database shard settings declare lanes; enable the workload’s shard study or request keys to exercise them. Advanced policies apply only when explicitly configured and supported by the wired graph.
 
@@ -102,7 +102,7 @@ backend/                  Canonical Rust implementation
 shared/
   contracts/              Generated types, schemas and contract fixtures
   examples/               Reference architecture documents
-tools/                    Repository checks and focused agent skills
+tools/                    Repository checks
 ```
 
 ### How Rust runs inside the UI
@@ -147,6 +147,7 @@ See [available scripts](package.json) and [contribution guidance](AGENTS.md).
 pnpm typecheck && pnpm lint && pnpm test
 cargo test --workspace
 pnpm engine:check      # Native / WebAssembly parity
+pnpm e2e               # Browser journeys: production build, local API; requires Playwright Chromium
 pnpm e2e:browser       # Static-site browser journeys; requires Playwright Chromium
 pnpm check:repo
 ```

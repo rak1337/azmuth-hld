@@ -30,7 +30,8 @@ import type { NodeId } from "@azmuth-hld/contracts";
 
 import { useViewport } from "@xyflow/react";
 
-import type { FrameParticle, SimulationFrame } from "../sim/frame";
+import { resolveColorToken } from "../theme";
+import type { FrameParticle, RecentHandoff, SimulationFrame } from "../sim/frame";
 import { NODE_HEIGHT, NODE_WIDTH, pointAlongRoute } from "../graph/layout";
 import type { Point } from "../graph/model";
 
@@ -39,6 +40,8 @@ export interface CanvasPalette {
   readonly text: string;
   readonly textMuted: string;
   readonly accent: string;
+  /** The palette's second ink, for the tail of a handoff spark. */
+  readonly accent2: string;
   readonly ok: string;
   readonly warn: string;
   readonly error: string;
@@ -53,15 +56,13 @@ const PALETTE_TOKENS = {
   text: "--color-text",
   textMuted: "--color-text-muted",
   accent: "--color-accent",
+  accent2: "--color-accent-2",
   ok: "--color-ok",
   warn: "--color-warn",
   error: "--color-error",
   borderStrong: "--color-border-strong",
   canvas: "--color-canvas",
 } as const;
-
-/** The palette keys, so a caller can assert the set without reading the drawing code. */
-export const CANVAS_PALETTE_KEYS = Object.keys(PALETTE_TOKENS) as readonly (keyof typeof PALETTE_TOKENS)[];
 
 /** How far the graph fades when one request is being followed: the design's 4%. */
 export const FADED_ALPHA = 0.04;
@@ -85,7 +86,7 @@ export function readPalette(element: HTMLElement | null): CanvasPalette | null {
   const styles = getComputedStyle(element);
   const values: Record<string, string> = {};
   for (const [key, token] of Object.entries(PALETTE_TOKENS)) {
-    const value = styles.getPropertyValue(token).trim();
+    const value = resolveColorToken(styles, token);
     if (value === "") {
       return lastGoodPalette;
     }
@@ -95,6 +96,7 @@ export function readPalette(element: HTMLElement | null): CanvasPalette | null {
     text: values["text"] ?? "",
     textMuted: values["textMuted"] ?? "",
     accent: values["accent"] ?? "",
+    accent2: values["accent2"] ?? "",
     ok: values["ok"] ?? "",
     warn: values["warn"] ?? "",
     error: values["error"] ?? "",
@@ -124,6 +126,16 @@ export interface TrafficCanvasProps {
   readonly followedRequest: number | null;
   /** The station the playhead is dwelling at while following, so the camera's target is marked. */
   readonly followStationId: string | null;
+  /** Reported handoffs still inside the pulse window. Empty with motion reduced. */
+  readonly handoffs?: readonly RecentHandoff[];
+}
+
+const NO_HANDOFFS: readonly RecentHandoff[] = [];
+
+/** Where a pulse sits along its wire: it leaves quickly and settles into the destination. */
+export function pulseProgress(age: number): number {
+  const t = Math.min(1, Math.max(0, age));
+  return 1 - (1 - t) ** 3;
 }
 
 /** Only draw a handoff on geometry belonging to an actual wire. */
@@ -269,6 +281,7 @@ export function TrafficCanvas({
   pathStationIds,
   followedRequest,
   followStationId,
+  handoffs = NO_HANDOFFS,
 }: TrafficCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewport = useViewport();
@@ -290,7 +303,6 @@ export function TrafficCanvas({
     return () => observer.disconnect();
   }, [hostRef]);
 
-
   // A theme flip changes the tokens, so the palette is re-read when the theme attribute moves. It is the
   // only thing in this overlay that is not a function of the frame, and it is colour, not information.
   useEffect(() => {
@@ -299,7 +311,7 @@ export function TrafficCanvas({
     const observer = new MutationObserver(() => {
       setPalette(readPalette(hostRef.current));
     });
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-palette"] });
     return () => {
       observer.disconnect();
     };
@@ -391,6 +403,34 @@ export function TrafficCanvas({
           label.x,
           label.y + 13,
         );
+      }
+
+      // Handoffs: each reported `route` travels its wire as a short comet for a moment after the instant
+      // the engine reported it, so a hop with no link delay still reads as movement. Dimmed with the rest
+      // of the graph when one request or one station is in focus.
+      for (const handoff of handoffs) {
+        const separator = handoff.key.indexOf("->");
+        const from = handoff.key.slice(0, separator);
+        const to = handoff.key.slice(separator + 2);
+        let points = hopPoints(hopRoutes, from, to);
+        let reversed = false;
+        if (points.length < 2) {
+          points = hopPoints(hopRoutes, to, from);
+          reversed = true;
+        }
+        if (points.length < 2) continue;
+        const focus = onPath(from, to, pathStationIds) && (selectedStationId === null || from === selectedStationId || to === selectedStationId);
+        const fade = (1 - handoff.age) ** 0.7 * (focus ? 0.9 : 0.12);
+        const head = pulseProgress(handoff.age);
+        for (let trail = 0; trail < 4; trail += 1) {
+          const along = Math.max(0, head - trail * 0.045);
+          const at = screen(pointAlongRoute(points, reversed ? 1 - along : along));
+          context.fillStyle = trail === 0 ? current.accent : current.accent2;
+          context.globalAlpha = fade * (1 - trail * 0.24);
+          context.beginPath();
+          context.arc(at.x, at.y, Math.max(1.2, (2.6 - trail * 0.45) * scale), 0, Math.PI * 2);
+          context.fill();
+        }
       }
 
       // Queue counts and pressure belong inside each card. Unbounded stacks above
@@ -491,9 +531,10 @@ export function TrafficCanvas({
       // What this surface actually drew, for the recorded frame-rate measurement to read. Measurement
       // only: nothing here changes a frame, and a probe left unattached costs one assignment per draw.
       (window as unknown as {
-        __dshUi003CanvasProbe?: { particles: number; drawn: number; atMs: number };
+        __dshUi003CanvasProbe?: { particles: number; drawn: number; onEdge: number; atMs: number };
       }).__dshUi003CanvasProbe = {
         particles: frame.particles.length,
+        onEdge: frame.particles.reduce((sum, particle) => sum + (particle.onEdge ? 1 : 0), 0),
         drawn: drawnParticles,
         atMs: frame.position,
       };
@@ -509,7 +550,8 @@ export function TrafficCanvas({
     frame,
     followStationId,
     followedRequest,
-      hopRoutes,
+    handoffs,
+    hopRoutes,
     hostRef,
     layout,
     maxCrossings,

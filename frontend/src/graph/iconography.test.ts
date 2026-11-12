@@ -143,7 +143,9 @@ describe("one icon library", () => {
    * picture. Anything else must go through `Icon`.
    */
   const DATA_DRAWINGS: Record<string, string> = {
-    "frontend/src/App.tsx": "the product mark, drawn from the icon set's own stroke rules",
+    "frontend/src/components/Bar.tsx": "the product mark, drawn from the icon set's own stroke rules",
+    "frontend/src/components/AppearanceMenu.tsx": "each palette's postcard: a two-wire scene drawn in that palette's inks",
+    "frontend/src/atlas/SystemSketch.tsx": "the home card's miniature of the reference graph's real topology",
     "frontend/src/components/Canvas.tsx": "the arrowhead marker definition",
     "frontend/src/sim/FlowReplay.tsx": "the actual wire polyline and engine-reported packet position",
     "frontend/src/sim/ComponentInterior.tsx": "the reported-bucket sparkline",

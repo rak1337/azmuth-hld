@@ -9,18 +9,10 @@ import { openWorkbenchCommands } from "./helpers/commands";
  * `POST /graphs/capacity` through the configured workbench proxy. The journeys cover the packet's
  * criteria: the palette offers the whole vocabulary, the example lays out in tiers with no edge crossing
  * a card, every component draws an interior the run fills in, a sweep answers with saturation and a
- * change to make, and the frame rate is measured per playback speed.
- *
- * The screenshot pass writes each capture this task inspected into `test-results/ui-004-current/`,
- * at 1440x900 in the supported dark theme, from the same run the assertions use.
+ * change to make. The frame rate is gated once, in `ui006-performance.spec.ts`.
  */
 
-import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-
-/** Where the captures this task inspected are written. */
-const EVIDENCE = "test-results/ui-004-current";
-test.beforeAll(() => { mkdirSync(EVIDENCE, { recursive: true }); });
 
 /** The card geometry the router uses, mirrored from `graph/layout.ts`. */
 const NODE_WIDTH = 192;
@@ -55,11 +47,6 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await page.getByTestId("view-simulate").click();
   await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
-}
-
-/** Assert the supported dark theme. */
-async function useTheme(page: Page): Promise<void> {
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
 /** The canvas card for a component, by the label it shows. */
@@ -332,167 +319,5 @@ test.describe("the capacity route answers a load sweep", () => {
     await expect(page.getByTestId("capacity-refusal")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("capacity-refusal")).toContainText("bucket_count");
     await expect(page.getByTestId("capacity-result")).toHaveCount(0);
-  });
-});
-
-test.describe("the frame rate is measured, not assumed", () => {
-  test("records a reading at every playback speed", async ({ page }) => {
-    await loadExampleAndRun(page);
-    const nodes = await page.locator(".react-flow__node").count();
-    const window = (await page.getByTestId("transport-window").textContent()) ?? "";
-
-    const readings: Record<
-      string,
-      { fps: number; frames: number; longestFrameMs: number; drivenMs: number; particles: number }
-    > = {};
-
-    for (const speed of ["0.25", "0.5", "1", "2", "4", "8"]) {
-      if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
-        await page.getByTestId("transport-play").click();
-      }
-      await page.getByLabel("Playback speed").selectOption(speed);
-      await seekPlayback(page, 0);
-      await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
-
-      await page.getByTestId("transport-play").click();
-      const measured = await page.evaluate(async () => {
-        const probe = (
-          window as unknown as {
-            __dshUi003FrameProbe?: { frames: number; elapsedMs: number; longestFrameMs: number; startedAtMs: number };
-          }
-        ).__dshUi003FrameProbe;
-        if (probe === undefined) {
-          return null;
-        }
-        const read = () => {
-          const time = document.querySelector('[data-testid="transport-time"]')?.textContent ?? "0 ms";
-          return Number.parseInt(time.replace(/[^0-9]/g, ""), 10);
-        };
-        const text = document.querySelector('[data-testid="transport-window"]')?.textContent ?? "";
-        const match = /covered (\d+) ms/.exec(text);
-        const covered = match === null ? 1000 : Number.parseInt(match[1] ?? "1000", 10);
-        const deadline = performance.now() + 30_000;
-        while (read() < covered && performance.now() < deadline) {
-          await new Promise((resolve) => {
-            requestAnimationFrame(() => {
-              resolve(null);
-            });
-          });
-        }
-        const canvas = (
-          window as unknown as { __dshUi003CanvasProbe?: { particles: number; drawn: number } }
-        ).__dshUi003CanvasProbe;
-        return {
-          frames: probe.frames,
-          elapsedMs: probe.elapsedMs,
-          longestFrameMs: probe.longestFrameMs,
-          startedAtMs: probe.startedAtMs,
-          position: read(),
-          particles: canvas?.drawn ?? 0,
-        };
-      });
-
-      expect(measured, `the surface must expose its playback clock's measurement at ${speed}x`).not.toBeNull();
-      if (measured === null) {
-        continue;
-      }
-      readings[speed] = {
-        fps: measured.elapsedMs <= 0 ? 0 : Math.round((measured.frames / measured.elapsedMs) * 100_000) / 100,
-        frames: measured.frames,
-        longestFrameMs: Math.round(measured.longestFrameMs * 100) / 100,
-        drivenMs: measured.position - measured.startedAtMs,
-        particles: measured.particles,
-      };
-      if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
-        await page.getByTestId("transport-play").click();
-      }
-      await seekPlayback(page, 0);
-    }
-
-    // Recorded in the evidence with the hardware, the graph shape and the event count.
-    console.log(`UI-004 frame rate: ${String(nodes)} nodes, ${window} :: ${JSON.stringify(readings)}`);
-
-    for (const [speed, reading] of Object.entries(readings)) {
-      expect(reading.frames, `${speed}x frames`).toBeGreaterThanOrEqual(4);
-      expect(reading.fps, `${speed}x fps`).toBeGreaterThan(30);
-      expect(reading.drivenMs, `${speed}x drove the window`).toBeGreaterThanOrEqual(990);
-    }
-    // Every speed drew real particles, so the reading is of the overlay rather than of an empty canvas.
-    expect(Object.values(readings).every((reading) => reading.particles > 0)).toBe(true);
-  });
-});
-
-test.describe("the surface is captured at 1440x900", () => {
-  test("dark mode, with a card, the rail and the sweep", async ({ page }) => {
-    await loadExampleAndRun(page);
-    await seekPlayback(page, 500);
-
-    // Fit-zoom canvases, dark mode, before anything zooms in: these are the shots a reviewer reads
-    // the layout from.
-    await useTheme(page);
-    await page.screenshot({ path: `${EVIDENCE}/01-run-dark-1440x900.png` });
-    await page.locator(".react-flow").screenshot({ path: `${EVIDENCE}/02-canvas-dark-1440x900.png` });
-    await openPalette(page);
-    await page.screenshot({ path: `${EVIDENCE}/03-rail-dark.png` });
-    await page.keyboard.press("Escape");
-
-    await useTheme(page);
-    await page.keyboard.press("Escape");
-    await useTheme(page);
-
-    // Map aids are optional in the current canvas; reveal them before using zoom.
-    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
-    await page.getByRole("button", { name: "Minimap & zoom", exact: true }).click();
-    await page.getByRole("button", { name: "Canvas tools", exact: true }).click();
-    // A single card at reading size, so the interior is inspected and not guessed at.
-    const zoomIn = page.locator(".react-flow__controls-zoomin");
-    await zoomIn.click();
-    await zoomIn.click();
-    await canvasNode(page, "Primary database").screenshot({ path: `${EVIDENCE}/04-card-database-dark.png` });
-    await canvasNode(page, "Application tier").screenshot({ path: `${EVIDENCE}/05-card-service-dark.png` });
-    await canvasNode(page, "Job queue").screenshot({ path: `${EVIDENCE}/06-card-queue-dark.png` });
-    await page.locator(".react-flow__controls-zoomout").click();
-    await page.locator(".react-flow__controls-zoomout").click();
-
-    // The sweep, with the engine's answer on screen. The rail scrolls, so the capture is clipped to the
-    // rail's own box after the result is brought into view.
-    await openRunPanel(page);
-    await page.getByTestId("capacity-shell").locator("summary").click();
-    await page.getByTestId("capacity-run").click();
-    await expect(page.getByTestId("capacity-result")).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("capacity-saturation").scrollIntoViewIfNeeded();
-    // The sweep lives in the run panel's drawer now, so the capture is of the drawer.
-    const panelBox = await page.locator(".ui-drawer__panel").boundingBox();
-    if (panelBox !== null) {
-      await page.screenshot({ path: `${EVIDENCE}/07-capacity-dark.png`, clip: panelBox });
-    }
-    await page.getByTestId("capacity-points").scrollIntoViewIfNeeded();
-    if (panelBox !== null) {
-      await page.screenshot({ path: `${EVIDENCE}/08-capacity-points-dark.png`, clip: panelBox });
-    }
-
-    // The station drill-down and one request followed end to end, so the run, the interior and the
-    // sweep read as one surface. The sweep's drawer is modal, so it closes first.
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("run-panel")).toHaveCount(0);
-    await canvasNode(page, "Primary database").click();
-    await expect(page.getByTestId("drill-panel")).toBeVisible();
-    await page.screenshot({ path: `${EVIDENCE}/12-drilldown-dark-1440x900.png` });
-
-    const follows = page.locator('[data-testid^="drill-follow-"]');
-    const followCount = await follows.count();
-    for (let index = 0; index < followCount; index += 1) {
-      await follows.nth(index).click();
-      const total = (await page.getByTestId("drill-path-total").textContent()) ?? "";
-      if (total.includes("reported end to end")) {
-        break;
-      }
-    }
-    await page.getByTestId("drill-path").scrollIntoViewIfNeeded();
-    // UI-005: the inspector is an overlay on the selection, not a rail.
-    const inspectorBox = await page.getByTestId("selection-overlay").boundingBox();
-    if (inspectorBox !== null) {
-      await page.screenshot({ path: `${EVIDENCE}/13-request-path-dark.png`, clip: inspectorBox });
-    }
   });
 });

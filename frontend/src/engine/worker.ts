@@ -9,7 +9,7 @@ worker.onmessage = async ({ data }) => {
   try {
     await init();
     const body = data.operation === "health"
-      ? JSON.stringify({ status: "ok", service: "azmuth-browser-engine", version: "0.0.0" })
+      ? JSON.stringify({ status: "ok", service: "azmuth-browser-engine", version: "0.1.0" })
       : execute(data.operation, data.body);
     worker.postMessage({ body });
   } catch (error) {

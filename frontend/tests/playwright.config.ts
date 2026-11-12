@@ -1,14 +1,19 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Functional browser journeys. Both servers are started by Playwright and must be genuinely reachable;
- * the API must be bound to 127.0.0.1:8080 and the web dev server to 127.0.0.1:5173.
+ * Browser journeys against the shipped bundle. Playwright starts the Rust API on 127.0.0.1:8080 and a
+ * production build, served by `vite preview` on 127.0.0.1:5173 with the same `/api` proxy as the dev server.
+ * The build goes to a temporary folder, so it never replaces the deployable `frontend/dist`.
  */
-// Timing gates need exclusive browser CPU, rather than measuring another journey's contention.
-// The same five tests and their thresholds run after the functional journeys, one at a time.
-export const measuredJourneys = /records a frame rate|the frame rate is measured, not assumed.*records a reading|perceived smoothness/;
+const bundle = join(tmpdir(), "azmuth-hld-e2e-dist");
+
+// Timing gates need exclusive browser CPU, rather than measuring another journey's contention, so the
+// measured journeys run after the rest, one at a time.
+export const measuredJourneys = /perceived smoothness/;
 
 export default defineConfig({
   outputDir: "../test-results",
@@ -46,7 +51,7 @@ export default defineConfig({
     },
     {
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
-      command: "VITE_ENGINE_TRANSPORT=http pnpm --filter @azmuth-hld/web dev",
+      command: `VITE_ENGINE_TRANSPORT=http pnpm --filter @azmuth-hld/web exec vite build --outDir ${bundle} --emptyOutDir --logLevel warn && pnpm --filter @azmuth-hld/web exec vite preview --outDir ${bundle} --port 5173`,
       url: "http://127.0.0.1:5173",
       reuseExistingServer: false,
       stdout: "pipe",

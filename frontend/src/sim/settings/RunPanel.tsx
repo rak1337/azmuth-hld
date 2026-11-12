@@ -117,6 +117,13 @@ function BottleneckCallout({ report }: { readonly report: SimulationReport }) {
   );
 }
 
+const TRAFFIC_PRESETS = [
+  { label: "Quiet", perSecond: 10 },
+  { label: "Steady", perSecond: 50 },
+  { label: "Busy", perSecond: 200 },
+  { label: "Rush", perSecond: 500 },
+] as const;
+
 /** Props for the run panel. */
 export interface RunPanelProps {
   readonly document: Graph;
@@ -184,6 +191,20 @@ export function RunPanel({ document }: RunPanelProps) {
 
       {report === null ? null : <BottleneckCallout report={report} />}
 
+      {settings.workloads?.length ? null : (
+        <div className="traffic-presets" role="group" aria-label="Traffic level" data-testid="traffic-presets">
+          {TRAFFIC_PRESETS.map((preset) => {
+            const interval = Math.round(1000 / preset.perSecond);
+            return (
+              <button key={preset.label} type="button" aria-pressed={settings.arrivalIntervalMs === interval} onClick={() => { updateSettings({ arrivalIntervalMs: interval }); }}>
+                <strong>{preset.label}</strong>
+                <span className="ui-tabular">{preset.perSecond}/s</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <fieldset className="workload-controls">
         <legend>Workload path</legend>
         <WorkloadProfiles graph={document} />
@@ -203,7 +224,7 @@ export function RunPanel({ document }: RunPanelProps) {
       <div className="sim-panel__grid" data-testid="run-inputs">
         {settings.workloads?.length ? null : <NumberField
           id="run-arrival"
-          label="Arrival interval (ms)"
+          label="Time between requests (ms)"
           value={settings.arrivalIntervalMs}
           minimum={1}
           hint="per ingress; demand is an assumption of the run"

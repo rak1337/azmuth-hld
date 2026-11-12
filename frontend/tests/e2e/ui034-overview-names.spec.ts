@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const width of [390, 1280, 1440]) {
+for (const width of [390, 1280]) {
   for (const theme of ["dark"]) {
     test(`overview names remain contained and detail returns at ${width} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });

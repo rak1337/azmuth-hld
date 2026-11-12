@@ -25,7 +25,7 @@ export interface TemplateListProps {
 export function TemplateList({ onOpen }: TemplateListProps) {
   return (
     <ul className="templates__list" data-testid="template-list">
-      {ARCHITECTURE_TEMPLATES.map((template, index) => (
+      {ARCHITECTURE_TEMPLATES.map((template) => (
         <li key={template.id}>
           <button
             type="button"
@@ -36,7 +36,7 @@ export function TemplateList({ onOpen }: TemplateListProps) {
               onOpen(template.graph, template.label);
             }}
           >
-            <span className="templates__name"><span className="templates__index ui-tabular" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><span className="templates__label">{template.label}</span></span>
+            <span className="templates__name"><span className="templates__label">{template.label}</span></span>
             <span className="templates__figures ui-tabular">
               {`${String(template.components)} components · ${String(template.relationships)} relationships`}
             </span>

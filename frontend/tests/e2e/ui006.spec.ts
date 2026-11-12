@@ -78,7 +78,7 @@ function base64Url(text: string): string {
 test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
@@ -307,7 +307,7 @@ test.describe("the canvas at 1440x900", () => {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Design your system." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
       const empty = await audit();
       for (const required of ["empty title", "empty body", "add components action", "starter browse action"]) {
         expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);
@@ -406,7 +406,8 @@ test.describe("the four exports", () => {
     expect(opened.decoded.height).toBe(opened.declared.height);
     expect(opened.cards).toBeGreaterThan(8);
     // The picture carries the component names, so it is readable without the application.
-    expect(text).toContain("Edge load balancer");
+    // A long name wraps onto a second line, as the card on the canvas does.
+    expect(text).toMatch(/>Edge load(?: balancer|<\/text>[\s\S]*?>balancer)</);
     expect(text).toContain("No run: a run is not part of a document.");
   });
 

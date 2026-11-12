@@ -56,24 +56,6 @@ export function createFrameProbe(): FrameProbeControl {
   };
 }
 
-/** A read-only snapshot of a probe, suitable for a test or the diagnostics drawer. */
-export function frameProbeSnapshot(probe: FrameProbeControl): FrameProbe {
-  return {
-    frames: probe.frames,
-    longestFrameMs: Math.round(probe.longestFrameMs * 100) / 100,
-    shortestFrameMs: Number.isFinite(probe.shortestFrameMs)
-      ? Math.round(probe.shortestFrameMs * 100) / 100
-      : 0,
-    elapsedMs: Math.round(probe.elapsedMs * 100) / 100,
-    startedAtMs: probe.startedAtMs,
-  };
-}
-
-/** Frames per second over the probe's own window, or zero when it recorded nothing. */
-export function frameProbeFps(probe: FrameProbe): number {
-  return probe.elapsedMs <= 0 ? 0 : Math.round((probe.frames / probe.elapsedMs) * 100_000) / 100;
-}
-
 /** The browser window the provider attaches the probe to. */
 export interface FrameProbeWindow {
   __dshUi003FrameProbe?: FrameProbeControl;

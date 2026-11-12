@@ -1,0 +1,197 @@
+/* The front door, the run story and the small touches that make the canvas easy to read. */
+
+.app .canvas-host__empty { display:block; padding:0; overflow-y:auto; background-image:linear-gradient(var(--color-shade-1) 1px,transparent 1px),linear-gradient(90deg,var(--color-shade-1) 1px,transparent 1px); background-size:96px 96px; background-position:center top; }
+
+.atlas { width:min(1080px,100%); margin-inline:auto; padding:clamp(32px,7vh,72px) 24px 128px; text-align:left; }
+.atlas__hero { max-width:680px; }
+.app .atlas__title { margin:0; max-width:none; font-family:var(--font-display); font-size:clamp(34px,5vw,var(--text-display)); font-weight:500; line-height:1.12; letter-spacing:-.01em; color:var(--color-text); text-wrap:balance; }
+.app .atlas__lede { margin:16px 0 0; max-width:60ch; font-size:var(--text-md); line-height:1.6; color:var(--color-text-muted); text-wrap:pretty; }
+.atlas__section { margin-top:40px; }
+.atlas__heading { margin:0 0 12px; font-size:var(--text-sm); font-weight:600; color:var(--color-text-muted); }
+.atlas__journeys,.atlas__systems { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
+.atlas__journeys { grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
+.atlas__systems { grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
+.atlas__journeys > li,.atlas__systems > li { display:grid; animation:atlas-rise 260ms var(--ease-out-strong) backwards; animation-delay:calc(var(--atlas-order,0) * 40ms); }
+@keyframes atlas-rise { from { opacity:0; transform:translateY(8px); } }
+
+.atlas-journey,.atlas-system { display:flex; flex-direction:column; align-items:flex-start; gap:6px; width:100%; padding:16px; color:var(--color-text); text-align:left; background:var(--color-surface); border:1px solid var(--color-line); border-radius:var(--radius-lg); cursor:pointer; transition:border-color 160ms ease,background-color 160ms ease,transform 140ms var(--ease-out-strong); }
+.atlas-journey strong { font-family:var(--font-display); font-size:var(--text-xl); font-weight:500; line-height:1.25; text-wrap:balance; }
+.atlas-system strong { font-size:var(--text-md); font-weight:600; }
+.atlas-journey span,.atlas-system span { font-size:var(--text-sm); line-height:1.5; color:var(--color-text-muted); }
+.atlas-journey small,.atlas-system small { display:flex; align-items:center; gap:4px; margin-top:auto; padding-top:8px; font-size:var(--text-xs); color:var(--color-accent); }
+.atlas-system small { line-height:1.45; }
+.atlas-journey:active,.atlas-system:active { transform:scale(.98); }
+.atlas-journey:focus-visible,.atlas-system:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
+@media (hover:hover) and (pointer:fine) {
+  .atlas-journey:hover,.atlas-system:hover { background:var(--color-accent-faint); border-color:var(--color-accent-line); }
+}
+
+.atlas-sketch { display:block; width:100%; height:112px; margin-bottom:8px; }
+.atlas-sketch__line { fill:none; stroke:var(--color-line-strong); stroke-width:2; vector-effect:non-scaling-stroke; }
+
+.app .atlas__actions { justify-content:flex-start; margin-top:0; }
+.app .atlas__actions .start-choice > svg { display:block; color:var(--color-text-muted); }
+.app .atlas__actions .start-choice:first-child > svg { color:var(--color-canvas); }
+.app .start-choice { transition:filter 160ms ease,transform 140ms var(--ease-out-strong); }
+.app .start-choice:active { transform:scale(.97); }
+
+/* Run story */
+.run-story { position:absolute; inset-block-end:96px; inset-inline-start:16px; z-index:18; width:min(340px,calc(100% - 32px)); max-height:calc(100% - 200px); overflow-y:auto; padding:14px; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-line); border-radius:var(--radius-lg); box-shadow:var(--shadow-overlay); }
+.run-story[data-state="closed"],.run-story[data-state="working"] { width:auto; padding:0; }
+.run-story__head { display:flex; align-items:center; justify-content:space-between; }
+.run-story__eyebrow { font-size:var(--text-xs); font-weight:600; color:var(--color-text-muted); }
+.run-story__close { display:grid; place-items:center; width:24px; height:24px; color:var(--color-text-muted); background:none; border:0; border-radius:var(--radius-sm); cursor:pointer; }
+.run-story__headline { margin:4px 0 12px; font-family:var(--font-display); font-size:var(--text-xl); line-height:1.28; text-wrap:pretty; overflow-wrap:anywhere; }
+.run-story__facts { display:grid; gap:8px 12px; margin:0; }
+.run-story__facts dt { font-size:var(--text-xs); color:var(--color-text-muted); }
+.run-story__facts dd { margin:0; font-size:var(--text-md); font-weight:600; }
+.run-story__change { margin:12px 0 0; font-size:var(--text-sm); line-height:1.45; color:var(--color-accent); }
+.run-story__next { display:grid; gap:4px; margin-top:12px; padding-top:12px; border-top:1px solid var(--color-line); }
+.run-story__next button { min-height:32px; padding:6px 8px; margin-inline:-8px; color:var(--color-text); font-size:var(--text-sm); text-align:left; background:none; border:0; border-radius:var(--radius-sm); cursor:pointer; overflow-wrap:anywhere; transition:background-color 140ms ease,transform 120ms var(--ease-out-strong); }
+.run-story__next button:disabled { color:var(--color-text-muted); cursor:not-allowed; }
+.run-story__next button:active:not(:disabled) { transform:scale(.98); }
+.run-story__trail { display:grid; gap:2px; margin:12px 0 0; padding:12px 0 0; list-style:none; border-top:1px solid var(--color-line); }
+.run-story__trail button { display:flex; justify-content:space-between; gap:12px; width:100%; padding:4px 0; color:var(--color-text-muted); font-size:var(--text-xs); background:none; border:0; cursor:pointer; }
+.run-story__trail button[aria-current] { color:var(--color-text); cursor:default; }
+.run-story__reopen,.run-story__working { display:flex; align-items:center; gap:8px; margin:0; padding:8px 12px; color:var(--color-text-muted); font-size:var(--text-sm); background:none; border:0; }
+.run-story__reopen { min-height:36px; cursor:pointer; }
+.run-story__pulse { width:8px; height:8px; background:var(--color-accent); border-radius:50%; animation:run-story-pulse 900ms ease-in-out infinite alternate; }
+@keyframes run-story-pulse { from { opacity:.35; } }
+.run-story button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:1px; }
+@media (hover:hover) and (pointer:fine) {
+  .run-story__next button:hover:not(:disabled) { background:var(--color-accent-faint); }
+  .run-story__trail button:hover:not([aria-current]) { color:var(--color-text); }
+}
+
+/* Hover a part to see what it talks to; only drawn on systems big enough to tangle. */
+.canvas-surface[data-focus] .react-flow__node,.canvas-surface[data-focus] .react-flow__edge { transition:opacity 140ms ease; }
+.canvas-surface[data-focus] .react-flow__node:not([data-near]),.canvas-surface[data-focus] .react-flow__edge:not([data-near]) { opacity:.28; }
+
+@media (prefers-reduced-motion:reduce) {
+  .atlas__journeys > li,.atlas__systems > li,.run-story__pulse { animation:none; }
+  .atlas-journey,.atlas-system,.app .start-choice,.run-story__next button { transition:none; }
+  .atlas-journey:active,.atlas-system:active,.app .start-choice:active,.run-story__next button:active:not(:disabled) { transform:none; }
+}
+
+.traffic-presets { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+.traffic-presets button { display:grid; gap:2px; padding:8px; color:var(--color-text); text-align:left; background:var(--color-surface); border:1px solid var(--color-line); border-radius:var(--radius-sm); cursor:pointer; transition:border-color 140ms ease,transform 120ms var(--ease-out-strong); }
+.traffic-presets button:active { transform:scale(.97); }
+.traffic-presets button[aria-pressed="true"] { background:var(--color-accent-faint); border-color:var(--color-accent-line); }
+.traffic-presets strong { font-size:var(--text-sm); font-weight:600; }
+.traffic-presets span { font-size:var(--text-xs); color:var(--color-text-muted); }
+.traffic-presets button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:1px; }
+
+.run-story__facts { grid-template-columns:repeat(3,1fr); }
+.run-story__note { margin:12px 0 0; font-size:var(--text-xs); line-height:1.45; color:var(--color-text-muted); }
+.run-story__next button { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.run-story__next button > svg { flex:none; color:var(--color-text-muted); }
+
+.app .bar__simulation-tools .bar__run--settings { color:var(--color-text); background:var(--color-surface-raised,var(--color-surface)); border:1px solid var(--color-line); }
+.app .bar__simulation-tools .bar__run--settings:hover { background:var(--color-accent-faint); }
+
+.canvas-host[data-document="empty"] .viewport-tools { display:none; }
+
+@media (max-width:700px) {
+  .app[data-view="simulate"] .bar__simulation-tools { justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .app[data-view="simulate"] .bar__simulation-tools > * { flex:none; }
+  .run-story { inset-block-end:176px; inset-inline-start:12px; }
+  /* The playback row wraps to two lines on phones, so these tools sit above it rather than on it. */
+  .app.app[data-view="simulate"] .canvas-toolbar { bottom:104px; left:12px; height:auto; }
+}
+
+/* Appearance: palette and sky. */
+.appearance__trigger { gap:8px; }
+.appearance__swatch { display:block; flex:none; width:16px; height:16px; background:var(--palette-swatch); border-radius:50%; box-shadow:inset 0 0 0 1px var(--color-border-strong); }
+.app .appearance__panel { display:grid; gap:16px; width:min(392px,calc(100vw - 24px)); max-height:calc(100dvh - 96px); overflow-y:auto; overscroll-behavior:contain; min-width:0; padding:14px; transform-origin:top right; transition:opacity 160ms var(--ease-out-strong),transform 160ms var(--ease-out-strong); }
+@starting-style { .appearance[open] .appearance__panel { opacity:0; transform:scale(.96) translateY(-4px); } }
+.appearance__group { display:grid; gap:8px; min-width:0; margin:0; padding:0; border:0; }
+.appearance__group legend { padding:0; margin-bottom:8px; font-size:var(--text-xs); font-weight:600; color:var(--color-text-muted); }
+.appearance__palettes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.appearance__skies { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.appearance__palette input,.appearance__sky input { position:absolute; opacity:0; pointer-events:none; }
+/* Each palette is shown as a postcard from its own world: its canvas, backdrop, inks and heading voice. */
+.appearance__palette { position:relative; display:grid; gap:8px; min-width:0; padding:5px 5px 9px; color:var(--color-text); border:1px solid var(--color-line); border-radius:13px; cursor:pointer; transition:border-color 140ms ease,background-color 140ms ease,transform 140ms var(--ease-out-strong); }
+.appearance__palette:active { transform:scale(.97); }
+.appearance__palette:has(input:checked) { background:color-mix(in oklab,var(--theme-ink) 9%,transparent); border-color:var(--theme-ink); }
+.appearance__palette:has(input:focus-visible),.appearance__sky:has(input:focus-visible) { outline:2px solid var(--color-border-focus); outline-offset:1px; }
+.appearance__postcard { position:relative; display:block; height:68px; overflow:hidden; background-color:var(--theme-canvas); background-image:var(--motif),var(--motif-sky),radial-gradient(ellipse 90% 90% at 0% 0%,var(--theme-cloud),transparent 72%); background-size:var(--motif-size),100% 100%,100% 100%,100% 100%; border-radius:8px; box-shadow:inset 0 0 0 1px var(--color-border); }
+.appearance__mini { position:absolute; inset:0; width:100%; height:100%; }
+.appearance__mini-wire { fill:none; stroke:var(--theme-ink); stroke-width:1.4; stroke-opacity:.7; }
+.appearance__mini-node { fill:var(--theme-canvas); stroke:var(--theme-ink-2); stroke-width:1.2; }
+.appearance__mini-node--hot { stroke:var(--theme-ink); stroke-width:1.6; }
+.appearance__mini-spark { fill:var(--theme-ink-2); filter:drop-shadow(0 0 3px var(--theme-ink-2)); }
+.appearance__palette .appearance__text { padding-inline:4px; }
+.appearance__name { font-family:var(--font-display); font-size:var(--text-md); font-weight:var(--display-weight); letter-spacing:var(--display-tracking); text-transform:var(--display-case); color:var(--theme-ink); }
+.appearance__sky { position:relative; display:flex; align-items:center; gap:12px; min-height:44px; padding:8px 10px; color:var(--color-text); border:1px solid transparent; border-radius:10px; cursor:pointer; transition:background-color 140ms ease,border-color 140ms ease; }
+.appearance__sky:has(input:checked) { background:var(--color-accent-faint); border-color:var(--color-accent-line); }
+.appearance__text { display:grid; gap:1px; min-width:0; }
+.appearance__text strong { font-size:var(--text-sm); font-weight:600; }
+.appearance__text .appearance__name { font-size:var(--text-md); font-weight:var(--display-weight); }
+.appearance__text small { font-size:var(--text-xs); line-height:1.35; color:var(--color-text-muted); }
+@media (hover:hover) and (pointer:fine) {
+  .appearance__palette:hover:not(:has(input:checked)) { border-color:var(--color-line-strong); }
+  .appearance__sky:hover:not(:has(input:checked)) { background:var(--color-surface-hover); }
+}
+@media (max-width:700px) { .appearance__trigger-label { display:none; } }
+
+/*
+ * The palette's world behind the canvas: its sky and clouds on the host, and its motif on a layer of its
+ * own so the motif can tilt (a floor grid), fade (a mask) and drift without repainting anything else.
+ * Rich shows the motif in full on the front door and quietly behind a drawing; Calm keeps colour only.
+ */
+.app .canvas-host {
+  background-color:var(--color-canvas);
+  background-image:var(--motif-sky),radial-gradient(ellipse 60% 50% at 0% 0%,var(--atmos-cloud-1),transparent 70%),radial-gradient(ellipse 50% 45% at 100% 100%,var(--atmos-cloud-2),transparent 72%),radial-gradient(var(--color-border) .7px,transparent .7px);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,24px 24px;
+}
+.app .canvas-host[data-document="empty"] {
+  background-image:var(--motif-sky),radial-gradient(ellipse 70% 55% at 12% -5%,var(--atmos-cloud-1),transparent 70%),radial-gradient(ellipse 55% 50% at 95% 15%,var(--atmos-cloud-2),transparent 72%);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%;
+}
+.app .canvas-host__empty { background:none; }
+/* The motif layer overhangs its box so it can drift and tilt. On a loaded system it lives inside React Flow,
+   whose own overflow clips it, so the canvas host never reports overflow it cannot scroll to. */
+.app .canvas-host[data-document="empty"]::before,
+.app .canvas-host .react-flow::before { content:""; position:absolute; inset:-96px; pointer-events:none; background-image:var(--motif); background-size:var(--motif-size); transform:var(--motif-transform); transform-origin:50% 100%; mask-image:var(--motif-mask); opacity:.38; }
+.app .canvas-host[data-document="empty"]::before { opacity:1; animation:motif-drift 32s ease-in-out infinite alternate; }
+[data-atmosphere="calm"] .app .canvas-host::before,
+[data-atmosphere="calm"] .app .canvas-host .react-flow::before { display:none; }
+@keyframes motif-drift { to { translate:var(--motif-drift); } }
+
+/* Each palette speaks in its own voice: the face, weight, case and glow of the big headings. */
+.app .atlas__title { font-weight:var(--display-weight); letter-spacing:var(--display-tracking); text-transform:var(--display-case); text-shadow:var(--display-glow); }
+.atlas-journey strong,.run-story__headline { font-weight:var(--display-weight); }
+
+/* Front door hero: the words on one side, a real system drawing itself in on the other. */
+.atlas__hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); align-items:center; gap:40px; max-width:none; }
+.atlas__eyebrow { display:inline-flex; align-items:center; gap:8px; margin:0 0 16px; padding:4px 10px 4px 8px; font-size:var(--text-xs); font-weight:600; color:var(--color-accent); background:var(--color-accent-faint); border:1px solid var(--color-accent-line); border-radius:var(--radius-full); }
+.atlas__eyebrow::before { content:""; width:6px; height:6px; background:var(--color-accent); border-radius:50%; }
+.atlas__steps { display:flex; flex-wrap:wrap; gap:8px 20px; margin:24px 0 0; padding:0; list-style:none; counter-reset:atlas-step; }
+.atlas__steps li { display:flex; align-items:center; gap:8px; font-size:var(--text-sm); color:var(--color-text-muted); counter-increment:atlas-step; }
+.atlas__steps li::before { content:counter(atlas-step); display:grid; place-items:center; width:22px; height:22px; font-size:var(--text-2xs); font-weight:600; color:var(--color-text); background:var(--color-surface-raised); border:1px solid var(--color-line-strong); border-radius:50%; }
+.atlas__hero-art { position:relative; min-width:0; margin:0; padding:20px; background:color-mix(in oklab,var(--color-surface) 55%,transparent); border:1px solid var(--color-border); border-radius:var(--radius-lg); box-shadow:var(--shadow-raised); }
+.atlas__hero-caption { font-size:var(--text-xs); color:var(--color-text-faint); }
+.atlas__hero-art .atlas-sketch { height:auto; aspect-ratio:16 / 10; margin:0 0 12px; }
+.atlas-sketch--hero .atlas-sketch__line { stroke:var(--color-accent-line); stroke-width:2.5; stroke-opacity:.75; stroke-dasharray:1; stroke-dashoffset:1; animation:atlas-draw 900ms var(--ease-out-strong) forwards; animation-delay:calc(200ms + var(--sketch-order,0) * 45ms); }
+.atlas-sketch--hero .atlas-sketch__node { opacity:0; transform-box:fill-box; transform-origin:center; animation:atlas-node 420ms var(--ease-out-strong) forwards; animation-delay:calc(var(--sketch-order,0) * 55ms); }
+@keyframes atlas-draw { to { stroke-dashoffset:0; } }
+@keyframes atlas-node { from { opacity:0; transform:scale(.9); } to { opacity:.92; transform:none; } }
+.atlas-sketch__node { opacity:.86; transition:opacity 160ms ease; }
+/* A card's sketch arrives a moment after the card, once the browser is idle, so it fades in rather than popping. */
+.atlas-sketch:not(.atlas-sketch--hero) > * { animation:atlas-fade 200ms ease-out backwards; }
+@keyframes atlas-fade { from { opacity:0; } }
+.atlas-system .atlas-sketch__line { transition:stroke 160ms ease; }
+@media (hover:hover) and (pointer:fine) {
+  .atlas-system:hover .atlas-sketch__line { stroke:var(--color-accent-line); }
+  .atlas-system:hover .atlas-sketch__node { opacity:1; }
+}
+@media (max-width:860px) {
+  .atlas__hero { grid-template-columns:minmax(0,1fr); gap:28px; }
+  .atlas__hero-art { max-width:520px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .atlas-sketch--hero .atlas-sketch__line,.atlas-sketch--hero .atlas-sketch__node { animation:none; opacity:.92; stroke-dashoffset:0; }
+  .atlas-sketch:not(.atlas-sketch--hero) > * { animation:none; }
+  .app .appearance__panel,.appearance__palette { transition:none; }
+  .app .canvas-host[data-document="empty"]::before { animation:none; }
+}

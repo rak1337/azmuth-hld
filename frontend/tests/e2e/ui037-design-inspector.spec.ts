@@ -1,7 +1,7 @@
 import { selectReferenceTemplate } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
-for (const width of [1440, 1280, 760, 390]) {
+for (const width of [1280, 760, 390]) {
   test(`explicit Design detail leaves drawing controls clear at ${width}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });

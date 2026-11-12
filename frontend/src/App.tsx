@@ -44,6 +44,7 @@ import { ShortcutSheet } from "./components/ShortcutSheet";
 import { type ValidationState } from "./components/StatusBar";
 import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
 import { EXPORT_NOTES, EXPORT_ORDER, useWorkbenchTools } from "./tools/useWorkbenchTools";
+import { useWorkbenchKeys } from "./tools/useWorkbenchKeys";
 import { layeredLayout } from "./graph/layout";
 import { lintDocument } from "./graph/lint";
 import {
@@ -69,12 +70,16 @@ import { PressureHeadline } from "./sim/PressureHeadline";
 import { PresentationMode } from "./presentation/PresentationMode";
 import { Ribbon } from "./components/Ribbon";
 import { Levers } from "./sim/Levers";
+import { RunStory } from "./sim/RunStory";
+import { AtlasHome } from "./atlas/AtlasHome";
+import type { AtlasSystem, Journey } from "./atlas/journeys";
 import { SelectionOverlay } from "./sim/SelectionOverlay";
 import { SimulationOverlay } from "./sim/SimulationOverlay";
 import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
-import { defaultRunSettings } from "./sim/runInputs";
+import { defaultRunSettings, type RunSettings } from "./sim/runInputs";
 import { StationDrilldown } from "./sim/StationDrilldown";
 import { LENSES } from "./sim/playback";
+import { recentHandoffs } from "./sim/frame";
 import { applyTheme } from "./theme";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
@@ -133,6 +138,9 @@ function emptyDocument(): Graph {
 }
 
 /** The workbench surface. Everything below the provider. */
+/** Wall-clock milliseconds a reported handoff stays visible as a pulse along its wire. */
+const HANDOFF_PULSE_MS = 700;
+
 function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
@@ -171,6 +179,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     state: simulationState,
     selectStation,
     setSettings,
+    armReplay,
+    setSpeed,
     selectRequest,
     setPaletteOpen,
     setShortcutsOpen,
@@ -435,14 +445,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   /** Applies a document only when the authoritative validator accepted it. */
   const applyValidated = useCallback(
-    async (graph: Graph, successTitle: string, name?: string) => {
+    async (graph: Graph, successTitle: string, name?: string, settings: RunSettings = defaultRunSettings(), onApplied?: () => void) => {
       setValidation({ kind: "checking" });
       const verdict = await validateWithDomain(graph);
       if (verdict.kind === "invalid") {
         setValidation({ kind: "invalid", errors: verdict.report.errors.length });
         push({
           tone: "error",
-          title: "The validator rejected this document",
+          title: "This system has a problem, so it was not opened",
           message: summariseErrors(verdict.report),
           persistent: true,
         });
@@ -458,9 +468,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           action: {
             label: "Apply unverified",
             run: () => {
-              setSettings(defaultRunSettings());
+              setSettings(settings);
               dispatch({ type: "document/load", graph, name });
-              push({ tone: "warn", title: "Applied without semantic verification", message: "The document may be invalid." });
+              onApplied?.();
+              push({ tone: "warn", title: "Opened without a full check", message: "This system may not simulate correctly." });
             },
           },
         });
@@ -468,19 +479,20 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       setValidation({ kind: "valid" });
       setLibraryOpen(false);
-      setSettings(defaultRunSettings());
+      setSettings(settings);
       dispatch({ type: "document/load", graph, name });
+      onApplied?.();
       push({
         tone: "ok",
         title: successTitle,
-        message: `${String(graph.nodes.length)} components and ${String(graph.edges.length)} relationships, accepted by the validator.`,
+        message: `${String(graph.nodes.length)} components, ${String(graph.edges.length)} connections.`,
       });
     },
     [push, setSettings],
   );
 
   const handleLoadExample = useCallback(() => {
-    void applyValidated(exampleGraph(), `${EXAMPLE_GRAPH_LABEL} loaded`);
+    void applyValidated(exampleGraph(), `${EXAMPLE_GRAPH_LABEL} opened`, EXAMPLE_GRAPH_LABEL);
   }, [applyValidated]);
 
   /**
@@ -498,7 +510,29 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   const handleOpenTemplate = useCallback(
     (graph: Graph, label: string) => {
-      void applyValidated(graph, `${label} loaded`);
+      void applyValidated(graph, `${label} opened`, label);
+    },
+    [applyValidated],
+  );
+
+  /** Opens a system on the question it was picked for: its traffic, the right view, playing from the start. */
+  const handleJourney = useCallback(
+    (journey: Journey) => {
+      void applyValidated(journey.system.graph, journey.question, journey.system.label, journey.settings, () => {
+        armReplay();
+        setLens(journey.lens);
+        // The default window is one model second: at full speed it would be over before anyone could look.
+        if (journey.lens !== "flow") setSpeed(0.25);
+        setViewMode("simulate");
+        if (journey.focus !== undefined) handleSelect({ kind: "node", id: journey.focus });
+      });
+    },
+    [applyValidated, armReplay, handleSelect, setLens, setSpeed],
+  );
+
+  const handleOpenSystem = useCallback(
+    (system: AtlasSystem) => {
+      void applyValidated(system.graph, `${system.label} opened`, system.label);
     },
     [applyValidated],
   );
@@ -536,6 +570,24 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
   }, [editor, push]);
 
+  const openPartsFromHome = useCallback(() => {
+    if (viewMode === "design") {
+      setDetailsOpen(false);
+      setLibraryTab("parts");
+      setLibraryOpen((value) => (libraryTab === "templates" ? true : !value));
+    } else {
+      changeView("design");
+      setLibraryTab("parts");
+      setLibraryOpen(true);
+    }
+  }, [viewMode, libraryTab, changeView]);
+
+  const browseExamplesFromHome = useCallback(() => {
+    setLibraryTab("templates");
+    setLibraryOpen(true);
+    setPartsFocusRequest((value) => value + 1);
+  }, []);
+
   const handleLoad = useCallback(() => {
     const stored = loadStoredGraph();
     if (!stored.ok) {
@@ -545,173 +597,42 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     void applyValidated(stored.value.graph, "Stored document loaded", stored.value.name);
   }, [applyValidated, push]);
 
-  // Keyboard: the whole surface has to work without a pointer, and the sheet in the bar lists exactly
-  // these keys. Space opens the palette because the design says so; playback is Enter or K.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
-      // A slider is not a text field: after scrubbing, `F`, `T`, `X` and the lens keys must still work.
-      // Only controls that take text (or a select, or a rich-text surface) swallow the shortcuts.
-      const inputType = target instanceof HTMLInputElement ? target.type : "";
-      const typing =
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          (target.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(inputType)));
-
-      // Native range navigation belongs to the focused control, including service/replica levers.
-      if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;
-
-      if (event.key === "Escape") {
-        if (diagnosticsOpen) {
-          setDiagnosticsOpen(false);
-        } else if (checksOpen) {
-          setChecksOpen(false);
-        } else if (simulationState.paletteOpen) {
-          setPaletteOpen(false);
-        } else if (simulationState.shortcutsOpen) {
-          setShortcutsOpen(false);
-        } else if (runOpen) {
-          // The drawers are closable from the surface that opened them. A drawer's own Escape listener is
-          // not enough on its own: this handler runs first and its state update can re-render the drawer,
-          // tearing that listener down before the event reaches it.
-          setRunOpen(false);
-        } else if (simulationState.timelineOpen) {
-          simulation.toggleTimeline();
-        } else if (viewMode === "design" && libraryOpen) {
-          setLibraryOpen(false);
-        } else if (!typing) {
-          clearSelection();
-        }
-        return;
-      }
-      if (typing) {
-        return;
-      }
-      // Let native controls consume Space before the canvas shortcut sees it.
-      if (event.code === "Space" && target instanceof HTMLElement && target.closest("button, summary, [role='button']")) {
-        return;
-      }
-      if (viewMode === "design" && event.code === "Space") return;
-      if (viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
-        event.preventDefault();
-        if (!simulationState.paletteOpen && !simulationState.shortcutsOpen) { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }
-        return;
-      }
-      if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
-        event.preventDefault();
-        setPaletteOpen(!simulationState.paletteOpen);
-        return;
-      }
-      if (event.key === "?") {
-        event.preventDefault();
-        setShortcutsOpen(!simulationState.shortcutsOpen);
-        return;
-      }
-      if (simulationState.paletteOpen || simulationState.shortcutsOpen) {
-        return;
-      }
-      // Enter activates a focused control. The playback shortcut only applies on the canvas/body;
-      // consuming it here would make the overlap recovery and every other button keyboard-inert.
-      if (event.key === "Enter" && target instanceof Element && target.closest("button, summary, a, [role='button']")) {
-        return;
-      }
-      // Playback keys. They move the playhead only; no key here can start a run.
-      if (viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
-        event.preventDefault();
-        simulation.toggle();
-        return;
-      }
-      if (viewMode === "simulate" && event.key === "ArrowRight") {
-        event.preventDefault();
-        simulation.step(1);
-        return;
-      }
-      if (viewMode === "simulate" && event.key === "ArrowLeft") {
-        event.preventDefault();
-        simulation.step(-1);
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "r") {
-        event.preventDefault();
-        simulation.nextRejection();
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        simulation.nextSaturation();
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "t") {
-        event.preventDefault();
-        const nearest = nearestRequestRef.current?.();
-        if (nearest !== null && nearest !== undefined) {
-          selectRequest(nearest);
-        }
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        followSlowest();
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "x") {
-        event.preventDefault();
-        followLongestWaiting();
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "p") {
-        event.preventDefault();
-        setLens("pressure");
-        return;
-      }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "l") {
-        event.preventDefault();
-        setLens("levers");
-        return;
-      }
-      if (viewMode === "simulate" && event.key === "1") {
-        event.preventDefault();
-        setLens("trace");
-        return;
-      }
-      const meta = event.metaKey || event.ctrlKey;
-      if (meta && event.key.toLowerCase() === "z") {
-        event.preventDefault();
-        dispatch(event.shiftKey ? { type: "history/redo" } : { type: "history/undo" });
-        return;
-      }
-      if (event.key === "Delete" || event.key === "Backspace") {
-        if (editor.selection !== null) {
-          event.preventDefault();
-          handleDeleteSelection();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [
+  useWorkbenchKeys({
     viewMode,
-    libraryOpen,
-    checksOpen,
-    clearSelection,
     diagnosticsOpen,
-    editor.selection,
-    followLongestWaiting,
-    followSlowest,
-    handleDeleteSelection,
+    checksOpen,
     runOpen,
-    selectRequest,
-    setLens,
+    libraryOpen,
+    paletteOpen: simulationState.paletteOpen,
+    shortcutsOpen: simulationState.shortcutsOpen,
+    timelineOpen: simulationState.timelineOpen,
+    hasSelection: editor.selection !== null,
+    setDiagnosticsOpen,
+    setChecksOpen,
+    setRunOpen,
+    setLibraryOpen,
     setPaletteOpen,
     setShortcutsOpen,
-    simulation,
-    simulationState.paletteOpen,
-    simulationState.shortcutsOpen,
-  ]);
+    setDetailsOpen,
+    setLibraryTab,
+    setPartsFocusRequest,
+    setLens,
+    clearSelection,
+    handleDeleteSelection,
+    selectRequest,
+    nearestRequest: () => nearestRequestRef.current?.(),
+    followSlowest,
+    followLongestWaiting,
+    dispatch,
+    playback: simulation,
+  });
+
+  // A handoff stays visible for this long on screen, whatever the playback speed, so the wires read as busy.
+  const handoffWindowMs = HANDOFF_PULSE_MS * simulationState.speed;
+  const handoffs = useMemo(
+    () => (simulation.frameIndex === null || simulation.reducedMotion ? [] : recentHandoffs(simulation.frameIndex, simulationState.position, handoffWindowMs)),
+    [simulation.frameIndex, simulation.reducedMotion, simulationState.position, handoffWindowMs],
+  );
 
   const traffic: CanvasTraffic | null =
     frame === null
@@ -725,6 +646,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           pathStationIds: selectedRequest === null ? null : pathStationIds,
           followedRequest: selectedRequest,
           followStationId: following ? (followStop?.stationId ?? null) : null,
+          handoffs,
         };
 
   /** The commands the palette offers, which is also where the old toolbar's actions went. */
@@ -916,7 +838,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
           onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
-          onOpenPalette={() => { if (viewMode === "design") { setDetailsOpen(false); setLibraryTab("parts"); setLibraryOpen(value => libraryTab === "templates" ? true : !value); } else { changeView("design"); setLibraryTab("parts"); setLibraryOpen(true); } }}
+          onOpenPalette={openPartsFromHome}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -933,6 +855,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onAlign={handleAlign}
           nearestRequestRef={nearestRequestRef}
           selectionOverlay={selectionOverlay}
+          home={
+            <AtlasHome
+              onJourney={handleJourney}
+              onOpenSystem={handleOpenSystem}
+              onAddComponents={openPartsFromHome}
+              onBrowseExamples={browseExamplesFromHome}
+              onOpenSaved={handleLoad}
+            />
+          }
         />
         {viewMode === "simulate" && lens === "pressure" ? <PressureHeadline /> : null}
         {/*
@@ -943,6 +874,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          */}
         {viewMode !== "simulate" || frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
         {viewMode === "simulate" && editor.document.nodes.length > 0 ? <SimulationOverlay document={editor.document} /> : null}
+        {viewMode === "simulate" && editor.document.nodes.length > 0 && !tools.presenting ? <RunStory document={editor.document} onInspect={(id) => handleSelect({ kind: "node", id })} /> : null}
         </div>
       </main>
 
@@ -979,11 +911,11 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       />
       <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Simulation settings">
+      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Run settings">
         <RunPanel document={editor.document} />
       </Drawer>
 
-      <Drawer open={simulationState.timelineOpen} onClose={() => simulation.toggleTimeline()} title="Causal timeline">
+      <Drawer open={simulationState.timelineOpen} onClose={() => simulation.toggleTimeline()} title="Event timeline">
         <CausalTimeline />
       </Drawer>
 

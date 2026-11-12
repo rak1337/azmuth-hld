@@ -149,12 +149,10 @@ describe("the type and spacing scales", () => {
 
     for (const selector of [
       "statusbar__figure",
-      "transport__time",
       "interior__figure dd",
       "interior__live",
       "present__figure dd",
       "present__ordinal",
-      "tree__live",
     ]) {
       const rule = ruleFor(css, `.${selector}`);
       // Either the rule itself carries tabular figures, or the element does in the component that renders it.

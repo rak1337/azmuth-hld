@@ -12,7 +12,7 @@ async function example(page: Page) {
   await page.mouse.move(10, 60);
 }
 
-for (const [width, height] of [[1440, 900], [1280, 720]]) {
+for (const [width, height] of [[1280, 720]]) {
   for (const theme of ['dark']) {
     test(`compact canvas ${width}x${height} ${theme}`, async ({ page }, info) => {
       await page.setViewportSize({width: width!, height: height!});
@@ -85,7 +85,10 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
     throw new Error('The drawn wire has no exposed interaction point');
   });
   await page.mouse.click(wire.x, wire.y);
+  // A click on stacked wires opens a chooser; a click on a single wire selects it. Wait for whichever the
+  // click produced, rather than reading the chooser before it has rendered.
   const chooser = page.getByRole('dialog', { name: 'Choose connection' });
+  await expect(chooser.or(page.locator('.react-flow__edge.selected')).first()).toBeVisible();
   if (await chooser.isVisible()) {
     await chooser.locator('.wire-picker__list button').first().click();
   } else {

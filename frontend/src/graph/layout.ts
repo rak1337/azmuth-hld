@@ -199,20 +199,18 @@ function geometry(
 /** True when two axis-aligned segments cross at a point interior to both. */
 function segmentsCross(a1: Point, a2: Point, b1: Point, b2: Point): boolean {
   const aHorizontal = a1.y === a2.y;
-  const bHorizontal = b1.y === b2.y;
-  if (aHorizontal === bHorizontal) {
+  if (aHorizontal === (b1.y === b2.y)) {
     // Collinear runs overlap rather than cross, and two verticals never cross; neither is this count.
     return false;
   }
-  const horizontal = aHorizontal ? [a1, a2] : [b1, b2];
-  const vertical = aHorizontal ? [b1, b2] : [a1, a2];
-  const hy = horizontal[0]!.y;
-  const hLeft = Math.min(horizontal[0]!.x, horizontal[1]!.x);
-  const hRight = Math.max(horizontal[0]!.x, horizontal[1]!.x);
-  const vx = vertical[0]!.x;
-  const vTop = Math.min(vertical[0]!.y, vertical[1]!.y);
-  const vBottom = Math.max(vertical[0]!.y, vertical[1]!.y);
-  return vx > hLeft && vx < hRight && hy > vTop && hy < vBottom;
+  // Read in place: this runs for every segment pair of every candidate ordering, so it allocates nothing.
+  const h1 = aHorizontal ? a1 : b1;
+  const h2 = aHorizontal ? a2 : b2;
+  const v1 = aHorizontal ? b1 : a1;
+  const v2 = aHorizontal ? b2 : a2;
+  const vx = v1.x;
+  const hy = h1.y;
+  return vx > Math.min(h1.x, h2.x) && vx < Math.max(h1.x, h2.x) && hy > Math.min(v1.y, v2.y) && hy < Math.max(v1.y, v2.y);
 }
 
 /**
@@ -229,16 +227,22 @@ function crossingCount(edges: readonly Edge[], layout: TieredLayout): number {
     if (from === undefined || to === undefined) {
       return [];
     }
-    return [
-      {
-        edge,
-        points: orthogonalPoints(
-          { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
-          { x: to.x, y: to.y + NODE_HEIGHT / 2 },
-          routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
-        ),
-      },
-    ];
+    const points = orthogonalPoints(
+      { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 },
+      { x: to.x, y: to.y + NODE_HEIGHT / 2 },
+      routes.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
+    );
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const point of points) {
+      left = Math.min(left, point.x);
+      right = Math.max(right, point.x);
+      top = Math.min(top, point.y);
+      bottom = Math.max(bottom, point.y);
+    }
+    return [{ edge, points, left, right, top, bottom }];
   });
 
   let crossings = 0;
@@ -246,6 +250,10 @@ function crossingCount(edges: readonly Edge[], layout: TieredLayout): number {
     for (let right = left + 1; right < drawn.length; right += 1) {
       const a = drawn[left]!;
       const b = drawn[right]!;
+      // A crossing lies strictly inside both routes' bounds, so routes whose bounds do not overlap cannot cross.
+      if (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top) {
+        continue;
+      }
       if (
         a.edge.source === b.edge.source ||
         a.edge.target === b.edge.target ||
