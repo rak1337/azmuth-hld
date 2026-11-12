@@ -206,6 +206,24 @@ function CameraFollow({ stationId, layout }: { readonly stationId: string | null
 /** Keep overview captions readable without rescaling the drawing or its fit bounds. */
 /** Below this many connections a drawing is already legible, and dimming on hover would only flicker. */
 const FOCUS_MIN_EDGES = 10;
+
+interface QuickAddAt { readonly x: number; readonly y: number; readonly point: Point; readonly source?: NodeId; readonly reverse?: boolean }
+type CanvasMenu =
+  | { readonly kind: "pane"; readonly x: number; readonly y: number }
+  | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId };
+interface WirePickerAt { readonly ids: readonly string[]; readonly x: number; readonly y: number; readonly restoreId: string }
+type CanvasPopover =
+  | { readonly kind: "quick-add"; readonly at: QuickAddAt }
+  | { readonly kind: "menu"; readonly at: CanvasMenu }
+  | { readonly kind: "wires"; readonly at: WirePickerAt };
+
+/** Opens `kind` in place of whatever is open, or closes it only while it is still the one showing. */
+function popoverUpdate(kind: CanvasPopover["kind"], at: CanvasPopover["at"] | null) {
+  return (current: CanvasPopover | null): CanvasPopover | null => {
+    if (at !== null) return { kind, at } as CanvasPopover;
+    return current?.kind === kind ? null : current;
+  };
+}
 /** The width the run story occupies at the left of a simulated drawing. */
 const RUN_STORY_INSET = 372;
 
@@ -319,7 +337,20 @@ export function Canvas({
     for (const nodeId of near) mark(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`);
     host.setAttribute("data-focus", "");
   }, [clearNeighbourhood, edges]);
-  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; point: Point; source?: NodeId; reverse?: boolean } | null>(null);
+  /**
+   * The one floating panel the canvas can show: quick-add, the context menu or the wire chooser.
+   *
+   * They share a value because each takes focus and dismisses on an outside press, so two open at once
+   * fight over the keyboard. Opening one replaces the other; closing one never closes a panel that has
+   * already replaced it, which is what lets "Add a component here" swap the menu for quick-add.
+   */
+  const [popover, setPopover] = useState<CanvasPopover | null>(null);
+  const quickAdd = popover?.kind === "quick-add" ? popover.at : null;
+  const menu = popover?.kind === "menu" ? popover.at : null;
+  const wirePicker = popover?.kind === "wires" ? popover.at : null;
+  const setQuickAdd = useCallback((at: QuickAddAt | null) => { setPopover(popoverUpdate("quick-add", at)); }, []);
+  const setMenu = useCallback((at: CanvasMenu | null) => { setPopover(popoverUpdate("menu", at)); }, []);
+  const setWirePicker = useCallback((at: WirePickerAt | null) => { setPopover(popoverUpdate("wires", at)); }, []);
   const closeQuickAdd = useCallback(() => { setQuickAdd(null); hostRef.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => { setQuickAdd(null); }, [dockSelection, drawingTool]);
   const [groupSelection, setGroupSelection] = useState<readonly NodeId[] | null>(null);
@@ -335,11 +366,6 @@ export function Canvas({
    */
   const lastAppliedViewportRef = useRef<Viewport | null>(null);
   const userMovedViewportRef = useRef(false);
-  const [menu, setMenu] = useState<
-    | { readonly kind: "pane"; readonly x: number; readonly y: number }
-    | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId }
-    | null
-  >(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (menu === null || contextMenuRef.current === null || hostRef.current === null) return;
@@ -364,7 +390,6 @@ export function Canvas({
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [menu]);
-  const [wirePicker, setWirePicker] = useState<{ ids: string[]; x: number; y: number; restoreId: string } | null>(null);
   const wirePickerRef = useRef<HTMLDivElement>(null);
   const closeWirePicker = useCallback((id: string) => {
     setWirePicker(null);

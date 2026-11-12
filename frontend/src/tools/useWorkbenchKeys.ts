@@ -1,27 +1,18 @@
 import { useEffect, useRef, type Dispatch } from "react";
 import type { EditorAction } from "../graph/reducer";
 import type { Lens } from "../sim/playback";
+import type { Surface, SurfaceEvent } from "../workbench/surface";
 
 /** Everything the workbench shortcuts read or change. The hook always sees the latest values. */
 export interface WorkbenchKeys {
-  readonly viewMode: "design" | "simulate";
-  readonly diagnosticsOpen: boolean;
-  readonly checksOpen: boolean;
-  readonly runOpen: boolean;
-  readonly libraryOpen: boolean;
+  readonly surface: Surface;
+  readonly send: Dispatch<SurfaceEvent>;
   readonly paletteOpen: boolean;
   readonly shortcutsOpen: boolean;
   readonly timelineOpen: boolean;
   readonly hasSelection: boolean;
-  readonly setDiagnosticsOpen: (open: boolean) => void;
-  readonly setChecksOpen: (open: boolean) => void;
-  readonly setRunOpen: (open: boolean) => void;
-  readonly setLibraryOpen: (open: boolean) => void;
   readonly setPaletteOpen: (open: boolean) => void;
   readonly setShortcutsOpen: (open: boolean) => void;
-  readonly setDetailsOpen: (open: boolean) => void;
-  readonly setLibraryTab: (tab: "parts" | "templates") => void;
-  readonly setPartsFocusRequest: (update: (value: number) => number) => void;
   readonly setLens: (lens: Lens) => void;
   readonly clearSelection: () => void;
   readonly handleDeleteSelection: () => void;
@@ -47,6 +38,7 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const k = latest.current;
+      const viewMode = k.surface.mode;
       const target = event.target;
       // A slider is not a text field: after scrubbing, `F`, `T`, `X` and the lens keys must still work.
       // Only controls that take text (or a select, or a rich-text surface) swallow the shortcuts.
@@ -62,23 +54,18 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
       if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;
 
       if (event.key === "Escape") {
-        if (k.diagnosticsOpen) {
-          k.setDiagnosticsOpen(false);
-        } else if (k.checksOpen) {
-          k.setChecksOpen(false);
+        // Topmost first. A drawer's own Escape listener is not enough on its own: this handler runs first
+        // and its state update can re-render the drawer, tearing that listener down before the event lands.
+        if (k.surface.sheet !== null) {
+          k.send({ type: "sheet/close" });
         } else if (k.paletteOpen) {
           k.setPaletteOpen(false);
         } else if (k.shortcutsOpen) {
           k.setShortcutsOpen(false);
-        } else if (k.runOpen) {
-          // The drawers are closable from the surface that opened them. A drawer's own Escape listener is
-          // not enough on its own: this handler runs first and its state update can re-render the drawer,
-          // tearing that listener down before the event reaches it.
-          k.setRunOpen(false);
         } else if (k.timelineOpen) {
           k.playback.toggleTimeline();
-        } else if (k.viewMode === "design" && k.libraryOpen) {
-          k.setLibraryOpen(false);
+        } else if (viewMode === "design" && k.surface.library.open) {
+          k.send({ type: "library/close" });
         } else if (!typing) {
           k.clearSelection();
         }
@@ -91,10 +78,10 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
       if (event.code === "Space" && target instanceof HTMLElement && target.closest("button, summary, [role='button']")) {
         return;
       }
-      if (k.viewMode === "design" && event.code === "Space") return;
-      if (k.viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
+      if (viewMode === "design" && event.code === "Space") return;
+      if (viewMode === "design" && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "/" || event.key.toLowerCase() === "a")) {
         event.preventDefault();
-        if (!k.paletteOpen && !k.shortcutsOpen) { k.setDetailsOpen(false); k.setLibraryTab("parts"); k.setLibraryOpen(true); k.setPartsFocusRequest(value => value + 1); }
+        if (!k.paletteOpen && !k.shortcutsOpen) k.send({ type: "library/parts" });
         return;
       }
       if (event.code === "Space" || event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
@@ -116,32 +103,32 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
         return;
       }
       // Playback keys. They move the playhead only; no key here can start a run.
-      if (k.viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
+      if (viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
         event.preventDefault();
         k.playback.toggle();
         return;
       }
-      if (k.viewMode === "simulate" && event.key === "ArrowRight") {
+      if (viewMode === "simulate" && event.key === "ArrowRight") {
         event.preventDefault();
         k.playback.step(1);
         return;
       }
-      if (k.viewMode === "simulate" && event.key === "ArrowLeft") {
+      if (viewMode === "simulate" && event.key === "ArrowLeft") {
         event.preventDefault();
         k.playback.step(-1);
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "r") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "r") {
         event.preventDefault();
         k.playback.nextRejection();
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "s") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "s") {
         event.preventDefault();
         k.playback.nextSaturation();
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "t") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "t") {
         event.preventDefault();
         const nearest = k.nearestRequest();
         if (nearest !== null && nearest !== undefined) {
@@ -149,27 +136,27 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
         }
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "f") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "f") {
         event.preventDefault();
         k.followSlowest();
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "x") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "x") {
         event.preventDefault();
         k.followLongestWaiting();
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "p") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "p") {
         event.preventDefault();
         k.setLens("pressure");
         return;
       }
-      if (k.viewMode === "simulate" && event.key.toLowerCase() === "l") {
+      if (viewMode === "simulate" && event.key.toLowerCase() === "l") {
         event.preventDefault();
         k.setLens("levers");
         return;
       }
-      if (k.viewMode === "simulate" && event.key === "1") {
+      if (viewMode === "simulate" && event.key === "1") {
         event.preventDefault();
         k.setLens("trace");
         return;
