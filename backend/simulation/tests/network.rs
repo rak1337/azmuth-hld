@@ -983,6 +983,44 @@ fn an_unmappable_graph_is_refused_with_a_typed_error() {
 }
 
 #[test]
+fn derived_ingress_skips_sources_that_cannot_route_a_request() {
+    // A stand-alone database (nothing calls it in this sketch) has in-degree zero but nowhere to
+    // send a request. Traffic starts at the service that can route; the database is not refused.
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("cache", NodeKind::Cache, Default::default()),
+        node("archive", NodeKind::Database, Default::default()),
+    ];
+    let edges = vec![edge("svc", Relationship::ReadsFrom, "cache")];
+    let model = from_graph(graph(nodes, edges), run_inputs()).expect("the run maps");
+    assert!(model.ingress_derived);
+    let ids: Vec<&str> = model
+        .ingress
+        .iter()
+        .map(|index| model.stations[*index].id.as_str())
+        .collect();
+    assert_eq!(ids, vec!["svc"]);
+
+    // Naming the unroutable node as ingress is still refused.
+    let nodes = vec![
+        node("svc", NodeKind::Service, Default::default()),
+        node("cache", NodeKind::Cache, Default::default()),
+        node("archive", NodeKind::Database, Default::default()),
+    ];
+    let mut inputs = run_inputs();
+    inputs.ingress = vec!["archive".to_owned()];
+    assert_eq!(
+        from_graph(
+            graph(nodes, vec![edge("svc", Relationship::ReadsFrom, "cache")]),
+            inputs
+        ),
+        Err(ModelError::IngressWithoutRoute {
+            id: "archive".to_owned()
+        })
+    );
+}
+
+#[test]
 fn a_graph_the_validator_rejects_is_refused_before_it_can_be_run() {
     // A dangling edge: the validator's DANGLING_EDGE, carried through as the validator's verdict.
     let nodes = vec![node("svc", NodeKind::Service, Default::default())];
