@@ -18,7 +18,7 @@ Azmuth is a system-design workbench that runs in the browser. You draw how softw
 
 It ships as **one static website**. The Rust simulation engine is compiled to WebAssembly and runs on your device, so you don't need a server, database or API key.
 
-![The Azmuth home screen: a reference system sketched on graph paper, with the part that breaks first circled in red and the engine's verdict written above it](.github/assets/home.png)
+![The Azmuth home screen: a reference system sketched on graph paper, with the part that can’t keep up circled in red and the engine's verdict written above it](.github/assets/home.png)
 
 ![A video platform under load in Simulate, with the What happened summary](.github/assets/simulate.png)
 
@@ -54,8 +54,8 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
 ## Your first five minutes
 
-1. **Push some traffic.** The home screen is a live stress test sketched on a napkin. Pick a reference system and drag the dot from *a trickle* towards *a stampede*. Each time it settles, the engine runs that system in your browser: every box is shaded by how busy it was, the part that breaks first is circled in red, and the headline says what gave way. On the web service the limit moves from the database to the application tier to the load balancer as you push harder. Choose **Replay this run** to open it in Simulate, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
-2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, stayed unfinished or were turned away, plus the typical and slowest-5% times. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
+1. **Push some traffic.** The home screen is a live stress test sketched on a napkin. Pick a reference system and drag the dot from *a trickle* towards *a stampede*. Each time it settles, the engine runs that system in your browser: every box is shaded by how much of the run it spent working, and red means over 90%. The part that can’t keep up, the overloaded part where the most requests piled up or were turned away, is circled, and the note beside the sketch explains why from that part’s own counts. On the web service the limit moves from the primary database to the application tier as you push harder. Choose **Replay this run** to open it in Simulate, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
+2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, were still in the system when the run ended or were turned away, plus the typical time and the time 95% of finished requests stayed within. The home screen and this card always name the same part. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
 3. **Change how you look at the run.** In **Simulate**, choose a view:
    - **One request** follows a single request through transfers, processing and waiting.
    - **All traffic** replays every request on a shared timeline. Play, pause or drag the timeline to see queues and busy workers at any moment, and select a part to see its details.

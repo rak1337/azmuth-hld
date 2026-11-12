@@ -9,12 +9,15 @@
 
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
+import { Icon } from "@azmuth-hld/ui";
+
+import { NODE_KIND_ICONS } from "../graph/families";
 import { NODE_HEIGHT, NODE_WIDTH } from "../graph/layout";
 import { simulate } from "../sim/client";
-import { engineBottleneck } from "../sim/frame";
-import { SATURATED_PERMILLE } from "../sim/RunStory";
+import { SATURATED_PERMILLE } from "../sim/frame";
 import { buildRunRequest, defaultRunSettings, type RunSettings } from "../sim/runInputs";
 import type { SimulationReport } from "../sim/types";
+import { diagnose, type Diagnosis, type PartReading } from "./diagnosis";
 import { ATLAS_SYSTEMS, type AtlasSystem, type Journey } from "./journeys";
 import { useSketch } from "./useSketch";
 
@@ -26,7 +29,8 @@ const SETTLE_MS = 140;
 /** Room around the drawing for the circle and the note that mark the limit, in layout units. */
 const PAD = { x: 40, top: 76, bottom: 28 } as const;
 const LABEL_SIZE = 30;
-const LABEL_INSET = 18;
+const LABEL_INSET = 16;
+const GLYPH_SIZE = 20;
 
 type Outcome = { readonly kind: "ran"; readonly report: SimulationReport } | { readonly kind: "failed"; readonly message: string };
 
@@ -74,6 +78,47 @@ function inSentence(name: string): string {
 function busyLabel(permille: number | null): string {
   if (permille === null) return "";
   return permille >= 1000 ? "flat out" : `${String(percent(permille))}% busy`;
+}
+
+const seconds = (ms: number) => (ms % 1000 === 0 ? `${count(ms / 1000)}-second` : `${count(ms)} ms`);
+const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
+
+/** "the application tier", "the read replica and the job queue", "A, B and 3 more". */
+function partList(parts: readonly PartReading[]): string {
+  const named = parts.slice(0, 2).map((part) => `the ${inSentence(part.name)}`);
+  const rest = parts.length - named.length;
+  if (rest > 0) return `${named.join(", ")} and ${plural(rest, "other part", "other parts")}`;
+  return named.join(" and ");
+}
+
+/** The words written next to the circled part: what piled up there. */
+function noteFor(limit: PartReading): string {
+  if (limit.rejected > 0) return `jammed! ${count(limit.rejected)} turned away`;
+  if (limit.stuck > 0) return `jammed! ${count(limit.stuck)} waiting`;
+  return `no slack left! ${busyLabel(limit.permille)}`;
+}
+
+/** Why the limit is the limit, in plain words, from its own counts. */
+function limitWhy(limit: PartReading, durationMs: number): string {
+  const busy = `It was busy ${String(percent(limit.permille))}% of the ${seconds(durationMs)} run.`;
+  const reached = `${plural(limit.arrivals, "request", "requests")} reached it and it finished ${count(limit.completed)}`;
+  if (limit.rejected > 0) {
+    return `${busy} ${reached}. Its queue was full, so the rest were turned away${limit.stuck > 0 ? `, and ${count(limit.stuck)} more were still waiting when the run ended` : ""}.`;
+  }
+  if (limit.stuck > 0) {
+    return `${busy} ${reached}: work arrived faster than it could clear it, so a queue built up behind it.`;
+  }
+  return `${busy} It finished all ${count(limit.arrivals)} requests that reached it, but with no spare time left, so any more would have to wait.`;
+}
+
+/** The whole system's totals, said once, with the latency qualified by whose it is. */
+function totals(diagnosis: Diagnosis): string {
+  const { arrivals, completed, rejected, inFlight, p95Ms } = diagnosis;
+  const parts = [`${count(completed)} of ${count(arrivals)} requests finished`];
+  if (rejected > 0) parts.push(`${count(rejected)} turned away`);
+  if (inFlight > 0) parts.push(`${count(inFlight)} still in the system`);
+  const latency = p95Ms === null ? "" : ` Of the ones that finished, 95% took ${count(p95Ms)} ms or less.`;
+  return `Whole system: ${parts.join(", ")}.${latency}`;
 }
 
 /** A loop drawn freehand around a box, starting and ending slightly apart the way a pen does. */
@@ -162,12 +207,10 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
   const report = outcome?.kind === "ran" ? outcome.report : null;
   const stations = new Map(report?.stations.map((station) => [station.station_id, station.utilisation_permille]) ?? []);
   const labels = new Map(system.graph.nodes.map((node) => [node.id, node.label]));
-  const limit = report === null ? null : engineBottleneck(report);
-  const limitPermille = limit?.utilisation_permille ?? null;
-  const limitName = limit === null ? null : (labels.get(limit.station_id) ?? limit.station_id);
-  const rejected = report?.network.rejected ?? 0;
-  const breaks = limitName !== null && (rejected > 0 || (limitPermille ?? 0) >= SATURATED_PERMILLE);
-  const limitPoint = breaks ? sketch?.points.find((point) => point.id === limit?.station_id) : undefined;
+  const kinds = new Map(system.graph.nodes.map((node) => [node.id, node.kind]));
+  const diagnosis = report === null ? null : diagnose(report, labels);
+  const limit = diagnosis?.limit ?? null;
+  const limitPoint = limit === null ? undefined : sketch?.points.find((point) => point.id === limit.id);
 
   // Handwriting is wider than the fallback, so a label is fitted once the font is in, and only shrunk if it overflows.
   useLayoutEffect(() => {
@@ -197,8 +240,27 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
     return () => { live = false; };
   }, [sketch]);
 
+  // On a phone the sketch scrolls sideways, so a newly circled part is brought into view rather than left off-screen.
+  const limitId = limit?.id;
+  useEffect(() => {
+    const svg = drawing.current;
+    const board = svg?.parentElement;
+    const ring = svg?.querySelector(".napkin-limit__ring");
+    if (limitId === undefined || board == null || ring == null || board.scrollWidth <= board.clientWidth) return;
+    // The ring and its note are framed together; if both can't fit, the ring wins.
+    const frameBox = board.getBoundingClientRect();
+    const ringBox = ring.getBoundingClientRect();
+    const noteBox = svg?.querySelector(".napkin-limit__note")?.getBoundingClientRect() ?? ringBox;
+    const start = Math.min(ringBox.left, noteBox.left);
+    const end = Math.max(ringBox.right, noteBox.right);
+    const offset = end - start <= frameBox.width ? (start + end) / 2 - (frameBox.left + frameBox.width / 2) : ringBox.left - frameBox.left - 12;
+    const left = board.scrollLeft + offset;
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    board.scrollTo({ left, behavior: still ? "auto" : "smooth" });
+  }, [limitId, system.id]);
+
   const frame = sketch?.frame;
-  const noteText = `breaks first! ${busyLabel(limitPermille)}`.trim();
+  const noteText = limit === null ? "" : noteFor(limit);
   const note = limitPoint === undefined || frame === undefined || sketch === undefined
     ? null
     : placeNote(limitPoint, sketch.points.filter((point) => point.id !== limitPoint.id), noteText, limitPoint.x + NODE_WIDTH / 2 - frame.x > frame.width * 0.6);
@@ -228,13 +290,14 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
 
       <h2 id="first-run-title" className="first-run__title napkin__headline" data-testid="stress-headline">
         At {count(rate)} a second,{" "}
-        {report === null ? <span className="napkin__thinking">let’s see…</span>
-          : breaks ? <>the <u>{inSentence(limitName ?? "")}</u> breaks first.</>
-          : <><u>nothing breaks</u>.</>}
+        {diagnosis === null ? <span className="napkin__thinking">let’s see…</span>
+          : limit !== null ? <>the <u>{inSentence(limit.name)}</u> can’t keep up.</>
+          : <><u>everything keeps up</u>.</>}
       </h2>
       <p className="first-run__body napkin__lede">
-        This is the whole system on the back of a napkin. Drag the dot to send more people at it; the shading is how
-        busy each box is. Every number comes from the simulation engine, running right here in your browser.
+        The whole system on the back of a napkin. Drag the dot to send more requests a second at it. Each box is shaded
+        by how much of the run it spent working; red means over 90%, with no slack left. Every number comes from the
+        simulation engine, running right here in your browser.
       </p>
 
       <figure className="napkin-board" data-pending={pending || undefined}>
@@ -273,6 +336,7 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
             {sketch.points.map((point) => {
               const permille = stations.get(point.id) ?? null;
               const hot = permille !== null && permille >= SATURATED_PERMILLE;
+              const kind = kinds.get(point.id);
               return (
                 <g key={point.id} className="napkin-box" data-hot={hot || undefined}>
                   <g filter={`url(#${ids}-rough)`}>
@@ -288,8 +352,11 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
                     />
                     <rect className="napkin-box__echo" x={point.x + 4} y={point.y - 3} width={NODE_WIDTH - 3} height={NODE_HEIGHT + 4} rx={7} />
                   </g>
-                  <text className="napkin-box__label" x={point.x + LABEL_INSET} y={point.y + 42}>{labels.get(point.id)}</text>
-                  <text className="napkin-box__busy" x={point.x + LABEL_INSET} y={point.y + 70}>{busyLabel(permille)}</text>
+                  {kind === undefined ? null : (
+                    <Icon className="napkin-box__glyph" name={NODE_KIND_ICONS[kind]} size={GLYPH_SIZE} strokeWidth={1.75} x={point.x + LABEL_INSET} y={point.y + 14} />
+                  )}
+                  <text className="napkin-box__busy" x={point.x + NODE_WIDTH - LABEL_INSET} y={point.y + 30} textAnchor="end">{busyLabel(permille)}</text>
+                  <text className="napkin-box__label" x={point.x + LABEL_INSET} y={point.y + 72}>{labels.get(point.id)}</text>
                 </g>
               );
             })}
@@ -346,16 +413,23 @@ export const StressTest = memo(function StressTest({ onOpenRun, onEditSystem }: 
           ) : (
             <>
               <p className="napkin-sticky__verdict" role="status" data-testid="stress-verdict">
-                {rejected > 0 ? <><em>{count(rejected)}</em> of {count(report.network.ingress_arrivals)} requests get turned away.</>
-                  : breaks && report.network.in_system > 0 ? <><em>{count(report.network.in_system)}</em> of {count(report.network.ingress_arrivals)} requests never make it out.</>
-                  : breaks ? <>The {inSentence(limitName ?? "")} is busy {percent(limitPermille ?? 0)}% of the time. No slack left.</>
-                  : limitName !== null && limitPermille !== null ? <>Everything keeps up. Busiest box: the {inSentence(limitName ?? "")}, {percent(limitPermille)}%.</>
-                  : <>Everything keeps up.</>}
+                {limit === null
+                  ? <>Every part had time to spare.</>
+                  : limit.rejected > 0 ? <><em>{count(limit.rejected)}</em> requests were turned away at the {inSentence(limit.name)}.</>
+                  : limit.stuck > 0 ? <><em>{count(limit.stuck)}</em> requests were still waiting at the {inSentence(limit.name)} when the run ended.</>
+                  : <>The {inSentence(limit.name)} is working flat out.</>}
               </p>
-              <p className="napkin-sticky__facts ui-tabular">
-                {count(report.network.completed)} finished
-                {report.network.end_to_end_latency.status === "available" ? ` · slowest 5% took ${count(report.network.end_to_end_latency.p95_ms)} ms` : ""}
-              </p>
+              {diagnosis === null ? null : (
+                <div className="napkin-sticky__why" data-testid="stress-why">
+                  {limit !== null ? <p>{limitWhy(limit, diagnosis.durationMs)}</p>
+                    : diagnosis.busiest !== null ? <p>The busiest part, the {inSentence(diagnosis.busiest.name)}, was working {String(percent(diagnosis.busiest.permille))}% of the {seconds(diagnosis.durationMs)} run. Nothing passed 90%, so every part still had room for more.</p>
+                    : null}
+                  {diagnosis.alsoOverloaded.length === 0 ? null : (
+                    <p>Also over 90% busy: {partList(diagnosis.alsoOverloaded)}.</p>
+                  )}
+                  <p className="ui-tabular">{totals(diagnosis)}</p>
+                </div>
+              )}
             </>
           )}
           <div className="napkin-sticky__actions">

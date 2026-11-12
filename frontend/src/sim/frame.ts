@@ -482,8 +482,36 @@ export function utilisationBand(permille: number | null): UtilisationBand {
   return "idle";
 }
 
-/** The station the engine reports as the most utilised, or `null` when no station has capacity. */
+/** Busy at least this share of the run (per-mille), a part has no slack left. */
+export const SATURATED_PERMILLE = 900;
+
+/** Work a station did not finish: turned away, or still queued or in service when the run stopped. */
+function unfinishedAt(station: StationMetrics): number {
+  return station.rejected + station.in_system;
+}
+
+/**
+ * Stations with capacity that were overloaded (busy {@link SATURATED_PERMILLE} or more, or turning work
+ * away), the one holding the most unfinished work first, then the busiest, then in engine order.
+ */
+export function overloadedStations(report: SimulationReport): StationMetrics[] {
+  return report.stations
+    .filter((station) => station.utilisation_permille !== null && (station.rejected > 0 || station.utilisation_permille >= SATURATED_PERMILLE))
+    .sort((a, b) => unfinishedAt(b) - unfinishedAt(a) || (b.utilisation_permille ?? 0) - (a.utilisation_permille ?? 0) || a.station - b.station);
+}
+
+/**
+ * The part that limited the run, or `null` when no station has capacity.
+ *
+ * Among overloaded stations it is the one where work piled up, not merely the busiest: a part can be 100%
+ * busy and still finish everything that reached it while the part behind it is buried in a queue. When
+ * nothing is overloaded it is the most utilised station, which says how close the run came.
+ */
 export function engineBottleneck(report: SimulationReport): StationMetrics | null {
+  const limit = overloadedStations(report)[0];
+  if (limit !== undefined) {
+    return limit;
+  }
   let best: StationMetrics | null = null;
   for (const station of report.stations) {
     if (station.utilisation_permille === null) {
