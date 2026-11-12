@@ -52,6 +52,8 @@ pnpm dev:web
 
 Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository, so this works without Rust.
 
+The dev server listens only on `127.0.0.1`, so traffic never leaves your machine and browsers treat it as a secure origin. That's why local addresses use `http://`. The public site is HTTPS-only (see [Build and deploy](#build-and-deploy)).
+
 ## Your first five minutes
 
 1. **Pick a question.** The home screen opens with **Start with a question**. Try *Where does a video platform slow down first?* It loads the system, replays all its traffic and shows you the result.
@@ -185,7 +187,12 @@ pnpm --filter @azmuth-hld/web preview
 
 The preview runs at <http://127.0.0.1:4173>. After Rust changes, run `pnpm build:production` instead of `pnpm build` to rebuild the engine and the UI together.
 
-Deploy the contents of **`frontend/dist/`** to any HTTPS static host. Include the worker and `.wasm` files, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset. Optional settings, such as an analytics ID, are in [frontend/.env.example](frontend/.env.example).
+The public site is <https://azmuth.rakshak.dev>, and it is served over HTTPS only. Deploy the contents of **`frontend/dist/`** to a static host that terminates TLS and redirects HTTP to HTTPS:
+
+- Include the worker and `.wasm` files, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset.
+- `frontend/public/_headers` sends `Strict-Transport-Security` and `upgrade-insecure-requests`, and `_redirects` sends every path to the app. Cloudflare Pages and Netlify read both files. On another host, set the same headers and fallback there.
+- `.dev` domains are on the browsers' HSTS preload list, so browsers never load the site over plain HTTP, even on a first visit.
+- Analytics runs only on `https://azmuth.rakshak.dev`, and only after the visitor allows it. The measurement ID is in [frontend/.env.production](frontend/.env.production); other optional settings are in [frontend/.env.example](frontend/.env.example).
 
 ## Contributing
 
