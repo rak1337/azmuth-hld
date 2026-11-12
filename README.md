@@ -52,8 +52,6 @@ pnpm dev:web
 
 Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository, so this works without Rust.
 
-The dev server listens only on `127.0.0.1`, so traffic never leaves your machine and browsers treat it as a secure origin. That's why local addresses use `http://`. The public site is HTTPS-only (see [Build and deploy](#build-and-deploy)).
-
 ## Your first five minutes
 
 1. **Pick a question.** The home screen opens with **Start with a question**. Try *Where does a video platform slow down first?* It loads the system, replays all its traffic and shows you the result.
