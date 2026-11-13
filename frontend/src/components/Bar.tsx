@@ -105,12 +105,9 @@ export function Bar({
     <footer className="bar" role="group" aria-label="Workbench controls">
       <div className="bar__row bar__row--head">
       <div className="bar__brand">
-        <span className="bar__mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><circle cx="8" cy="8" r="6.3" /><path d="M10.6 5.4 9 9 5.4 10.6 7 7Z" fill="currentColor" /></svg>
-        </span>
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
-        <span className="bar__product">Azmuth HLD</span>
         <span className="studio-wordmark">Azmuth</span>
+        <span className="bar__slash" aria-hidden="true">/</span>
         <h1 className="bar__title">
           {editingTitle ? (
             <input
@@ -150,7 +147,6 @@ export function Bar({
               }}
             >
               <span className="bar__title-text">{documentTitle}</span>
-              <span className="bar__title-pencil" aria-hidden="true">✎</span>
             </button>
           )}
         </h1>
@@ -165,6 +161,7 @@ export function Bar({
         <button type="button" aria-pressed={viewMode === "design"} onClick={() => onChangeView("design")} data-testid="view-design">Design</button>
         <button type="button" aria-pressed={viewMode === "simulate"} onClick={() => onChangeView("simulate")} data-testid="view-simulate">Simulate</button>
       </div>
+      <div className="bar__end">
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
       </button>
@@ -209,6 +206,7 @@ export function Bar({
       <IconButton icon="sliders" label="Diagnostics" data-testid="open-diagnostics" onClick={onOpenDiagnostics} />
         </div>
       </details>
+      </div>
       </div>
 
       {viewMode === "simulate" ? <div className="bar__simulation-tools">

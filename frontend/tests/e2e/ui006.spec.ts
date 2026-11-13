@@ -276,9 +276,9 @@ test.describe("the canvas at 1440x900", () => {
           [".bar__view-switch button", "view switch"],
           [".statusbar__figure", "status figure"],
           // The first-run state is audited on its own pass below, before a document exists.
-          [".first-run__title", "empty title"],
-          [".first-run__body", "empty body"],
-          ['.first-run__actions .start-choice:first-child strong', "add components action"],
+          [".sheet__headline", "empty title"],
+          [".sheet__lede", "empty body"],
+          ['.atlas__actions .start-choice:first-child strong', "add components action"],
 
           ['[data-testid="load-example"]', "starter browse action"],
         ] as [string, string][]) {

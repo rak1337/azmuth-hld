@@ -18,7 +18,7 @@ Azmuth is a system-design workbench that runs in the browser. You draw how softw
 
 It ships as **one static website**. The Rust simulation engine is compiled to WebAssembly and runs on your device, so you don't need a server, database or API key.
 
-![The Azmuth home screen: a system written one wire per line on an index card, sketched beside it on graph paper, with the part that can’t keep up circled in red and the engine's verdict written above it](.github/assets/home.png)
+![The Azmuth home screen in black and white: a system written one wire per line on the left, drawn beside it as a schematic of boxes and square wires with the run's requests moving along them, and the part that can’t keep up shown as an inverted box under the engine's verdict](.github/assets/home.png)
 
 ![A video platform under load in Simulate, with the What happened summary](.github/assets/simulate.png)
 
@@ -54,7 +54,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
 ## Your first five minutes
 
-1. **Write a system, then push some traffic.** The home screen is a live stress test sketched on a napkin. Pick an example, or write your own on the index card, one wire per line:
+1. **Write a system, then push some traffic.** The home screen is a live stress test. Pick an example, or write your own in the console, one wire per line:
 
    ```text
    users -> api x3 -> orders db, cache   # x3 runs three copies; a comma fans out
@@ -63,7 +63,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
    payments (external)                    # pick a kind in brackets
    ```
 
-   The kind of each part is guessed from its name (`db`, `cache`, `queue`, `cdn` and so on), and a line the engine can't accept is underlined with the reason. Drag the dot from *a trickle* towards *a stampede*. Each time it settles, the engine runs your system in the browser: every box is shaded by how much of the run it spent working, and red means over 90%. The part that can’t keep up, the overloaded part where the most requests piled up or were turned away, is circled, and the note beside the sketch explains why from that part’s own counts. Choose **Replay this run** to open it in Simulate, **Edit this sketch** to keep drawing in Design, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
+   The kind of each part is guessed from its name (`db`, `cache`, `queue`, `cdn` and so on), and a line the engine can't accept is underlined with the reason. Drag the **Traffic** throttle from *a trickle* towards *a stampede*. Each time it settles, the engine runs your system in the browser and the schematic beside the console replays its trace slowly: the meter in each box is how much of the run that part spent working, a dot travels a wire each time the engine routes a request down it, and a tick above a box stands for each request waiting there. The part that can’t keep up, the overloaded part where the most requests piled up or were turned away, is drawn as an inverted box, and the readout explains why from that part’s own counts. Choose **Replay this run** to open it in Simulate, **Open in the workbench** to keep drawing in Design, or pick one of the guided questions further down, such as *Where does a video platform slow down first?*
 2. **Read the result.** The **What happened** card names the part that limited the run and lists how many requests finished, were still in the system when the run ended or were turned away, plus the typical time and the time 95% of finished requests stayed within. The home screen and this card always name the same part. Its **Try next** list suggests the next experiment, such as *Send twice the traffic* or *Give … more capacity*.
 3. **Change how you look at the run.** In **Simulate**, choose a view:
    - **One request** follows a single request through transfers, processing and waiting.
@@ -72,7 +72,7 @@ Open <http://127.0.0.1:5173>. The compiled engine is committed in the repository
 
    Open **Settings** to choose the traffic level and run assumptions, then press **Run simulation**.
 4. **Draw your own.** Choose **Add components** on the home screen, or switch to **Design**. Drag parts from the **Components** drawer, connect their ports, and click the title to name your system. The simulation follows exactly the wiring you draw.
-5. **Make it yours.** **Appearance** offers six palettes (Lamplight, Blueprint, Phosphor, Abyss, Night arcade and Forge), a rich or calm backdrop, and a light or dark napkin for the home screen (or one that follows your device). Your browser remembers the choice.
+5. **Light or dark.** Everything is black and white. The page follows your system's light or dark setting until you press the sun or moon in the header, and your browser remembers that choice.
 
 Press `?` at any time to see every keyboard shortcut. The ones you'll use most:
 
@@ -164,7 +164,7 @@ frontend/                 React application and browser tooling
   src/tools/              Workbench keyboard shortcuts and canvas tools
   src/workbench/          The surface state machine: which panel, sheet and library are on screen
   src/engine/             Worker transport and the compiled WebAssembly engine
-  src/theme.ts            Palettes and backdrops
+  src/theme.ts            Light and dark mode
   ui/                     Shared UI controls, icons and design tokens
   tests/                  Browser journeys (e2e/, browser-only/) and benchmarks
   tools/                  Engine builds and validator generation

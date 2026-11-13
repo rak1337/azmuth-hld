@@ -11,7 +11,7 @@ const handlers = () => ({
   onOpenSaved: vi.fn(),
 });
 
-describe("the napkin pad", () => {
+describe("the console", () => {
   it("starts on the first example and fills the pad from another", () => {
     render(<AtlasHome {...handlers()} />);
     const pad = screen.getByTestId<HTMLTextAreaElement>("notation-text");

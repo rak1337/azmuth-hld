@@ -1,99 +1,67 @@
 /**
- * The workbench's appearance: always dark, in one of six palettes, with its backdrop rich or calm, plus the
- * home page's napkin, which is the one surface that can be light or dark (or follow the system).
+ * The workbench's appearance: monochrome, in a light mode or a dark mode. Nothing else is chosen.
  *
- * The palette and atmosphere are attributes on `<html>`; every colour token in
- * `frontend/ui/src/tokens.css` derives from them. The choice is remembered in this browser only, and a
- * blocked or empty store falls back to Lamplight with its backdrop.
+ * The mode is `data-theme` on `<html>`; every colour token in `frontend/ui/src/tokens.css` follows it.
+ * Until the visitor picks one, the page follows the system setting and keeps following it. A pick is
+ * remembered in this browser only; blocked storage keeps it for this visit.
  */
 
-export const PALETTES = [
-  { id: "lamplight", name: "Lamplight", note: "A brass lamp over a survey chart" },
-  { id: "blueprint", name: "Blueprint", note: "Chalk on drafting cobalt" },
-  { id: "phosphor", name: "Phosphor", note: "A green terminal at 3 a.m." },
-  { id: "abyss", name: "Abyss", note: "Bioluminescence in deep water" },
-  { id: "arcade", name: "Night arcade", note: "Neon over wet asphalt" },
-  { id: "forge", name: "Forge", note: "Molten iron and soot" },
-] as const;
+export type ThemeMode = "light" | "dark";
 
-export const ATMOSPHERES = [
-  { id: "rich", name: "Rich", note: "The palette's own backdrop, gently moving" },
-  { id: "calm", name: "Calm", note: "Colour and light only" },
-] as const;
-
-export const PAPERS = [
-  { id: "system", name: "System", note: "Match this device" },
-  { id: "light", name: "Light", note: "Ink on white paper" },
-  { id: "dark", name: "Dark", note: "Chalk on a dark napkin" },
-] as const;
-
-export type PaletteId = (typeof PALETTES)[number]["id"];
-export type AtmosphereId = (typeof ATMOSPHERES)[number]["id"];
-export type PaperId = (typeof PAPERS)[number]["id"];
-
-export interface Appearance {
-  readonly palette: PaletteId;
-  readonly atmosphere: AtmosphereId;
-  /** The home page's paper: light, dark, or whatever the device prefers. */
-  readonly paper: PaperId;
-}
-
-export const DEFAULT_APPEARANCE: Appearance = { palette: "lamplight", atmosphere: "rich", paper: "system" };
-
-/** Fired on the window whenever the appearance changes, so a surface drawn outside the root attributes can follow. */
+/** Fired on the window whenever the mode changes, so a surface drawn outside CSS (a canvas) can follow. */
 export const APPEARANCE_EVENT = "azmuth:appearance";
 
-const STORAGE_KEY = "azmuth.appearance";
+const STORAGE_KEY = "azmuth-hld.theme";
 
-function isPalette(value: unknown): value is PaletteId {
-  return PALETTES.some((palette) => palette.id === value);
+function isMode(value: unknown): value is ThemeMode {
+  return value === "light" || value === "dark";
 }
 
-function isAtmosphere(value: unknown): value is AtmosphereId {
-  return ATMOSPHERES.some((atmosphere) => atmosphere.id === value);
+function systemMode(): ThemeMode {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function isPaper(value: unknown): value is PaperId {
-  return PAPERS.some((paper) => paper.id === value);
-}
-
-/** The remembered appearance, or the default when nothing valid is stored or storage is blocked. */
-export function readAppearance(): Appearance {
+/** The visitor's own pick, or null when they have not made one (or storage is blocked). */
+function storedMode(): ThemeMode | null {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (parsed === null || typeof parsed !== "object") return DEFAULT_APPEARANCE;
-    const { palette, atmosphere, paper } = parsed as Record<string, unknown>;
-    return {
-      palette: isPalette(palette) ? palette : DEFAULT_APPEARANCE.palette,
-      atmosphere: isAtmosphere(atmosphere) ? atmosphere : DEFAULT_APPEARANCE.atmosphere,
-      paper: isPaper(paper) ? paper : DEFAULT_APPEARANCE.paper,
-    };
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    return isMode(value) ? value : null;
   } catch {
-    return DEFAULT_APPEARANCE;
+    return null;
   }
 }
 
-/** Puts an appearance on the page and remembers it when storage allows. */
-export function setAppearance(appearance: Appearance): void {
-  const root = document.documentElement;
-  root.dataset.theme = "dark";
-  root.dataset.palette = appearance.palette;
-  root.dataset.atmosphere = appearance.atmosphere;
+/** The mode the page is in now. */
+export function readTheme(): ThemeMode {
+  const current = document.documentElement.dataset.theme;
+  return isMode(current) ? current : storedMode() ?? systemMode();
+}
+
+function paint(mode: ThemeMode): void {
+  document.documentElement.dataset.theme = mode;
+  window.dispatchEvent(new CustomEvent<ThemeMode>(APPEARANCE_EVENT, { detail: mode }));
+}
+
+/** Puts a mode on the page and remembers it when storage allows. */
+export function setTheme(mode: ThemeMode): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
+    window.localStorage.setItem(STORAGE_KEY, mode);
   } catch {
     // A private window or blocked storage keeps the choice for this visit only.
   }
-  window.dispatchEvent(new CustomEvent<Appearance>(APPEARANCE_EVENT, { detail: appearance }));
+  paint(mode);
 }
 
-/** Apply the remembered appearance at start-up. */
+let following = false;
+
+/** Apply the remembered mode at start-up, and follow the system until the visitor picks one. */
 export function applyTheme(): void {
-  const root = document.documentElement;
-  const appearance = readAppearance();
-  root.dataset.theme = "dark";
-  root.dataset.palette = appearance.palette;
-  root.dataset.atmosphere = appearance.atmosphere;
+  document.documentElement.dataset.theme = storedMode() ?? systemMode();
+  if (following || typeof window.matchMedia !== "function") return;
+  following = true;
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+    if (storedMode() === null) paint(event.matches ? "dark" : "light");
+  });
 }
 
 let probe: HTMLSpanElement | null = null;
@@ -101,9 +69,9 @@ let probe: HTMLSpanElement | null = null;
 /**
  * A colour token as the browser resolved it.
  *
- * Palette tokens are composed from `calc()` over palette variables, and a canvas or an exported SVG needs
- * the finished colour, not the recipe. The raw value is handed to a hidden probe and read back computed;
- * where the browser cannot resolve it (a test DOM), the raw value is returned unchanged.
+ * A canvas or an exported SVG needs the finished colour, and a token may be written as `var()` over another
+ * token. The raw value is handed to a hidden probe and read back computed; where the browser cannot resolve
+ * it (a test DOM), the raw value is returned unchanged.
  */
 export function resolveColorToken(styles: CSSStyleDeclaration, token: string): string {
   const raw = styles.getPropertyValue(token).trim();

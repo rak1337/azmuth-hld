@@ -1,5 +1,5 @@
 /**
- * Napkin notation: a system written as a few lines of text.
+ * The console notation: a system written as a few lines of text.
  *
  * ```text
  * users -> cdn -> api x3 -> primary db
