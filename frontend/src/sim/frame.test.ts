@@ -32,7 +32,7 @@ import {
   type FrameParticle,
   type SimulationFrame,
 } from "./frame";
-import { deltaOf, nextEventWhere, nextSaturationMs, simulationReducer, INITIAL_SIMULATION_STATE, PLAYBACK_SPEEDS } from "./playback";
+import { bottleneckOf, deltaOf, nextEventWhere, nextSaturationMs, simulationReducer, INITIAL_SIMULATION_STATE, PLAYBACK_SPEEDS } from "./playback";
 import { inputProvenance, toRunInputs, parseWholeNumber, formatPermille, SERVICE_KINDS, defaultRunSettings } from "./runInputs";
 import type { SimulationResponse } from "./types";
 
@@ -247,7 +247,6 @@ describe("aggregates stay authoritative", () => {
         } else {
           expect(bucket.utilisation_permille).toBeNull();
         }
-        expect(bucket.arrivals).toBeGreaterThanOrEqual(bucket.completions - bucket.arrivals < 0 ? 0 : 0);
       }
     }
   });
@@ -256,6 +255,17 @@ describe("aggregates stay authoritative", () => {
     const bottleneck = engineBottleneck(report);
     expect(bottleneck?.station_id).toBe("primary");
     expect(bottleneck?.utilisation_permille).toBe(969);
+  });
+
+  it("inverts the card the story names when a fully busy part keeps up and the one behind it queues", () => {
+    // The canvas and the story once used different rules and named different parts on the streaming example.
+    const stations = report.stations.map(station =>
+      station.station_id === "primary" ? { ...station, utilisation_permille: 950, in_system: 20, rejected: 0 }
+        : station.utilisation_permille === null ? station : { ...station, utilisation_permille: 0, in_system: 0, rejected: 0 });
+    const busiest = stations.find(station => station.utilisation_permille !== null && station.station_id !== "primary")!;
+    const tilted = { ...report, stations: stations.map(station => station === busiest ? { ...station, utilisation_permille: 1000 } : station) };
+    expect(engineBottleneck(tilted)?.station_id).toBe("primary");
+    expect(bottleneckOf({ ...response, result: tilted })).toBe("primary");
   });
 
   it("reports a station with no capacity as not applicable, never as zero", () => {

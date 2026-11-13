@@ -79,9 +79,14 @@ export interface RunStoryProps {
   readonly onInspect: (id: string) => void;
 }
 
+/** The narrowest window where the story opens beside the drawing rather than over it. */
+export const STORY_BESIDE_MIN_WIDTH = 1101;
+
 export function RunStory({ document, onInspect }: RunStoryProps) {
   const { report, previousReport, bottleneck, settings, setSettings, updateSettings, armReplay, setLens, followSlowest, seek, play, runCount, state } = useSimulation();
-  const [open, setOpen] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 700px)").matches);
+  // Open where the drawing has room beside it (the canvas fit keeps that column clear); folded elsewhere so
+  // it never starts on top of the parts it talks about.
+  const [open, setOpen] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia(`(max-width: ${String(STORY_BESIDE_MIN_WIDTH - 1)}px)`).matches);
   const [trail, setTrail] = useState<readonly Experiment[]>([]);
 
   // A trail only means something for one design: comparing runs of two different systems would mislead.

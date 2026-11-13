@@ -153,6 +153,8 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
       data-overview={compact ? "true" : undefined}
       data-thumbnail={compact && zoom < 0.3 ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
+      /* The part the engine names as the limit is drawn inverted, as on the home page. */
+      data-bottleneck={bottleneck && live !== undefined ? "true" : undefined}
       data-connection-target={connectionTarget}
       data-connection-direction={connectionTarget === undefined ? undefined : connectionFromType}
       data-dimmed={data.dimmed === true ? "true" : undefined}
@@ -187,7 +189,9 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
         {live === undefined ? ((data.lint ?? []).length === 0 ? null :
           <span className="graph-node__check" title={(data.lint ?? []).join("\n")} aria-label="Design checks available"><Icon name="alert" size={13} /></span>) : (
           <span className="graph-node__live ui-tabular" data-band={live.band} data-outage={outage ? "true" : undefined} title={activityTitle}>
-            <span className="graph-node__dot" />{live.passThrough ? "Pass-through" : live.band === "unknown" ? "State unknown" : `${live.busyServers}/${live.servers} busy`}
+            {live.passThrough || live.band === "unknown" || live.servers === 0 ? <span className="graph-node__dot" /> :
+              <span className="graph-node__meter" aria-hidden="true"><i style={{ "--busy": Math.min(1, live.busyServers / live.servers) } as CSSProperties} /></span>}
+            {live.passThrough ? "Pass-through" : live.band === "unknown" ? "State unknown" : `${live.busyServers}/${live.servers} busy`}
           </span>
         )}
       </div>

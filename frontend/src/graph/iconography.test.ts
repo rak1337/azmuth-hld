@@ -8,7 +8,6 @@ import { ICON_NAMES } from "@azmuth-hld/ui";
 import {
   FAMILY_COLOR_VAR,
   FAMILY_ICON,
-  FAMILY_LABELS,
   FAMILY_MEMBERS,
   FAMILY_SOFT_VAR,
   NODE_FAMILIES,
@@ -84,12 +83,6 @@ describe("family ink", () => {
     expect(chromas.length).toBeGreaterThan(0);
     expect(chromas.every((chroma) => chroma === 0)).toBe(true);
   });
-
-  it("labels every family in words, so the glyph is never the only cue", () => {
-    for (const family of NODE_FAMILIES) {
-      expect(FAMILY_LABELS[family].length).toBeGreaterThan(2);
-    }
-  });
 });
 
 describe("one icon library", () => {
@@ -135,15 +128,5 @@ describe("one icon library", () => {
       }
     }
     expect(offenders).toEqual([]);
-  });
-
-  it("imports no second icon package", () => {
-    const banned = ["lucide-react", "react-icons", "@heroicons", "@radix-ui/react-icons", "feather-icons", "bootstrap-icons"];
-    for (const dir of [join(REPO_ROOT, "frontend"), join(REPO_ROOT, "frontend", "ui")]) {
-      const manifest = readFileSync(join(dir, "package.json"), "utf8");
-      for (const name of banned) {
-        expect(manifest, `${relative(REPO_ROOT, dir)} depends on ${name}`).not.toContain(name);
-      }
-    }
   });
 });

@@ -86,7 +86,8 @@ async function loadExample(): Promise<void> {
   render(<App />);
   fireEvent.click(screen.getByTestId("load-example"));
   fireEvent.click(within(screen.getByTestId("component-library")).getByRole("button", { name: /Web service example/ }));
-  fireEvent.click(screen.getByTestId("view-simulate"));
+  // The view switch appears once the document has parts.
+  fireEvent.click(await screen.findByTestId("view-simulate"));
   fireEvent.click(screen.getByTestId("lens-trace"));
   await waitFor(() => {
     expect(document.querySelectorAll(".react-flow__node")).toHaveLength(8);
@@ -129,14 +130,13 @@ beforeEach(() => {
 });
 
 describe("the empty state", () => {
-  it("is a genuine empty state with a run affordance, and runs nothing", async () => {
+  it("is a genuine empty state that offers nothing to run, and runs nothing", async () => {
     render(<App />);
-    fireEvent.click(screen.getByTestId("view-simulate"));
-  fireEvent.click(screen.getByTestId("lens-trace"));
     // Criterion 10: an empty document is not a paragraph about future work.
     expect(screen.getByTestId("stress-headline")).toBeInTheDocument();
-    expect(screen.getByTestId("run-simulation")).toBeDisabled();
-    expect(screen.getByTestId("transport-note").textContent).toContain("No run yet");
+    // There is nothing to simulate yet, so the view switch waits for the first part.
+    expect(screen.queryByTestId("view-simulate")).toBeNull();
+    expect(screen.queryByTestId("run-simulation")).toBeNull();
     expect(simulateCalls.length).toBe(0);
     expect(screen.queryByTestId("traffic-canvas")).toBeNull();
     expect(screen.queryByTestId("timeline")).toBeNull();
@@ -341,11 +341,10 @@ describe("live re-run", () => {
 
   it("stops offering a run while the document has no components", async () => {
     render(<App />);
-    fireEvent.click(screen.getByTestId("view-simulate"));
-  fireEvent.click(screen.getByTestId("lens-trace"));
-    // The document is empty, so the run affordance exists but the surface never ran anything.
+    // The document is empty, so neither Simulate nor a run is offered and nothing ran.
     expect(simulateCalls.length).toBe(0);
-    expect(screen.getByTestId("run-simulation")).toBeDisabled();
+    expect(screen.queryByTestId("view-simulate")).toBeNull();
+    expect(screen.queryByTestId("run-simulation")).toBeNull();
   });
 });
 
@@ -443,6 +442,9 @@ describe("truncation and buckets", () => {
     expect(screen.getByTestId("timeline-truncation").textContent).toContain(`400 of ${response.result!.trace.length}`);
 
     // A frame-derived figure is labelled a lower bound rather than presented as a total.
+    // Read it at the start of the window, before the first retained observation, wherever playback has got to.
+    if (screen.getByTestId("transport-play").getAttribute("aria-pressed") === "true") fireEvent.click(screen.getByTestId("transport-play"));
+    fireEvent.change(screen.getByTestId("transport-scrubber"), { target: { value: "0" } });
     fireEvent.click(canvasNode("Primary database"));
     await waitFor(() => {
       expect(screen.getByTestId("drill-lower-bound")).toBeInTheDocument();
@@ -489,17 +491,15 @@ describe("truncation and buckets", () => {
 
 
 describe("simulation entry and actions", () => {
-  it("opens examples from an empty Simulate canvas and keeps the loaded graph in Simulate", async () => {
+  it("offers Simulate once an example is loaded on the empty canvas", async () => {
     render(<App />);
-    fireEvent.click(screen.getByTestId("view-simulate"));
-  fireEvent.click(screen.getByTestId("lens-trace"));
-    expect(screen.queryByTestId("sim-overlay")).toBeNull();
+    expect(screen.queryByTestId("view-simulate")).toBeNull();
     fireEvent.click(screen.getByTestId("load-example"));
     expect(screen.getByTestId("component-library")).toBeVisible();
     fireEvent.click(within(screen.getByTestId("component-library")).getByRole("button", { name: /Web service example/ }));
-    await waitForRun();
-    expect(screen.getByTestId("view-simulate")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("component-library")).not.toBeVisible();
+    expect(await screen.findByTestId("view-simulate")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("view-design")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("sim-overlay")).toBeNull();
   });
 
   it("runs and plays without opening settings", async () => {

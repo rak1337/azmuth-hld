@@ -25,7 +25,7 @@
 .app .component-library__icon svg { width:26px; height:26px; }
 .app .component-library__item > svg:last-child { display:none; }
 .app .component-library__foot { padding:12px 16px; font-size:10px; color:var(--color-text-faint); }
-.app .canvas-host { --node-corner-radius:12px; }
+.app .canvas-host { --node-corner-radius:var(--radius-xs); }
 .app .graph-node { border:1px solid var(--color-line-strong); border-radius:var(--node-corner-radius); padding:12px; }
 .app .graph-node__head { flex-direction:row; }
 .app .graph-node__identity { align-items:flex-start; text-align:left; }
@@ -288,7 +288,9 @@
 
 
 /* One compact playback strip; mode and run actions live beside results above the canvas. */
-.app[data-view="simulate"] { padding:92px 0 54px; }
+/* The canvas keeps the same box in both views on a wide screen, so switching views moves nothing: the run
+   tools above and the transport below get their room in Design too, where the dock floats in it. */
+.app[data-view] { padding:92px 0 54px; }
 .app[data-view="simulate"] .bar__simulation-tools {
   position:fixed; inset-inline:auto; right:12px; top:var(--workbench-header-height); bottom:auto; min-height:44px;
   justify-content:flex-end; padding:4px 0; gap:8px; border:0; border-radius:0;
@@ -309,6 +311,7 @@
 .app[data-view="simulate"] .sim-overlay--live .sim-overlay__strip { background:transparent; box-shadow:none; gap:8px; font-size:11px; padding:0; }
 .app[data-view="simulate"] .canvas-toolbar .ui-button { font-size:11px; }
 @media(max-width:700px) {
+  .app[data-view="design"] { padding:var(--workbench-header-height) 0 0; }
   .app[data-view="simulate"] { padding-top:132px; padding-bottom:96px; }
   .app[data-view="simulate"] .bar__simulation-tools { top:88px; inset-inline:12px; }
   .app[data-view="simulate"] .sim-overlay--live { inset-inline:12px; justify-content:center; }
@@ -414,3 +417,67 @@
 }
 
 .app .bar__command:focus-visible, .app .bar__menu-trigger:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:-2px; }
+
+/*
+ * The component box: the same box as the home page's schematic. A hairline in ink, a glyph and a name,
+ * the kind in small capitals while designing, and a busy meter while simulating. No family colour, no
+ * shadow; the part the engine names as the limit is inverted. Ports appear on hover, selection or focus.
+ */
+.app .graph-node {
+  display:flex; flex-direction:column; justify-content:space-between; gap:6px;
+  padding:12px; color:var(--color-text); background:var(--color-surface);
+  border:1px solid var(--color-text); border-radius:var(--node-corner-radius); box-shadow:none;
+}
+.app .graph-node:hover { box-shadow:none; }
+.app .graph-node[data-selected="true"] { background:var(--color-surface); border-color:var(--color-text); outline:1px solid var(--color-text); outline-offset:3px; }
+.app .graph-node__head,
+.app[data-view="simulate"] .graph-node__head,
+.app .graph-node[data-overview="true"] .graph-node__head,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__head {
+  display:grid; grid-template-columns:16px minmax(0,1fr); grid-template-rows:auto auto; gap:6px 8px; align-items:start;
+}
+.app .graph-node__icon,
+.app[data-view="simulate"] .graph-node__icon,
+.app .graph-node[data-overview="true"] .graph-node__icon,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__icon {
+  grid-row:1; grid-column:1; width:16px; height:18px; display:grid; place-items:center; color:currentColor; background:none;
+}
+.app .graph-node__icon svg,
+.app[data-view="simulate"] .graph-node__icon svg,
+.app .graph-node[data-overview="true"] .graph-node__icon svg { width:16px; height:16px; }
+.app .graph-node__label { grid-row:1; grid-column:2; color:inherit; font-weight:600; letter-spacing:-.01em; }
+.app .graph-node:not([data-overview]) .graph-node__label { font-size:14px; line-height:18px; max-height:36px; }
+/* Far out, the name owns the whole box. */
+.app .graph-node[data-thumbnail="true"][data-overview] .graph-node__head { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100%; }
+.app .graph-node[data-thumbnail="true"][data-overview] .graph-node__label { grid-column:1; }
+.app .graph-node__name-input { grid-row:1; grid-column:2; }
+.app .graph-node__kind {
+  grid-row:2; grid-column:2; justify-self:start; color:var(--color-text-faint);
+  font:500 10px/1 var(--font-mono); letter-spacing:.06em; text-transform:uppercase;
+}
+.app[data-view="simulate"] .graph-node__kind { display:none; }
+.app[data-view="simulate"] .graph-node { padding:10px 12px; gap:4px; }
+.app[data-view="simulate"] .graph-node__summary { padding:0; border:0; gap:8px; }
+.app .graph-node__detail { font:500 var(--text-2xs)/1 var(--font-mono); color:var(--color-text); }
+.app .graph-node__detail:empty { display:none; }
+.app .graph-node__detail--queue { color:inherit; }
+.app .graph-node__live { flex:1 1 auto; justify-content:flex-end; gap:8px; font:500 var(--text-2xs)/1 var(--font-mono); color:var(--color-text-muted); }
+.app .graph-node__meter { position:relative; flex:1 1 auto; max-width:72px; height:3px; background:var(--color-line); }
+.app .graph-node__meter i { position:absolute; inset:0 auto 0 0; width:calc(var(--busy) * 100%); background:currentColor; color:var(--color-text); }
+.app .graph-node__dot,
+.app .graph-node__live[data-band] .graph-node__dot { width:5px; height:5px; border-radius:50%; background:var(--color-text-faint); }
+.app .graph-node__check { color:var(--color-text); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] { color:var(--color-accent-contrast); background:var(--color-accent); border-color:var(--color-accent); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__live,
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__detail { color:inherit; }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__meter { background:color-mix(in oklch,var(--color-accent-contrast) 30%,transparent); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__meter i { color:var(--color-accent-contrast); }
+.app .graph-node[data-connection-target="valid"] { border-color:var(--color-text); box-shadow:0 0 0 3px var(--color-accent-soft); }
+/* Ports: a small ring at each side, shown only where a connection could start. */
+.app .graph-node .react-flow__handle::after { inset:7px; border:1.5px solid var(--color-text); background:var(--color-surface); opacity:0; transition:opacity var(--duration-fast) var(--ease-standard); }
+.app .graph-node:hover .react-flow__handle::after,
+.app .graph-node[data-selected="true"] .react-flow__handle::after,
+.app .graph-node[data-connection-target] .react-flow__handle::after,
+.app .graph-node .react-flow__handle:focus-visible::after { opacity:1; border-color:var(--color-text); }
+.app .graph-node .react-flow__handle:hover::after { background:var(--color-text); }
+.app[data-view="simulate"] .graph-node .react-flow__handle::after { opacity:0; }

@@ -93,8 +93,8 @@ test.describe("the first-run state", () => {
     // UI-006 stated this on the dropdown's disabled item and its `title`. The dropdown is gone (UI-005 made
     // the palette the one command surface), so the assertion moved to the closest surviving surface: the
     // palette command's own disabled state and its hint, which is now where the reason is rendered.
-    await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
+    // Simulate is not offered until there is a system to run.
+    await expect(page.getByTestId("view-simulate")).toHaveCount(0);
     await openPalette(page);
     await expect(page.getByTestId("command-export-png")).toBeDisabled();
     await expect(page.getByTestId("command-export-svg")).toBeDisabled();
@@ -318,7 +318,8 @@ test.describe("the canvas at 1440x900", () => {
     }
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
 
-    expect(readings.dark?.length).toBeGreaterThan(8);
+    // The empty page has no view switch (there is nothing to simulate yet), so it gives one reading fewer.
+    expect(readings.dark?.length).toBeGreaterThanOrEqual(8);
     for (const theme of ["dark"]) {
       for (const row of readings[theme] ?? []) {
         // AA for text below 18.66px, which is all of it here.

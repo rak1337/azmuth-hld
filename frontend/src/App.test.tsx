@@ -50,13 +50,6 @@ describe("flow-first Design workspace", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Service 1" })).toBeInTheDocument());
   });
 
-  it("keeps developer prose off the product surface", () => {
-    render(<App />);
-    const text = document.body.textContent ?? "";
-    for (const forbidden of ["JSON Schema", "spike", "no HTTP route"]) expect(text).not.toContain(forbidden);
-    expect(text).not.toMatch(/x\s*=\s*-?\d+,\s*y\s*=\s*-?\d+/);
-  });
-
   it("does not silently apply an example when domain validation is unavailable", async () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("load-example"));

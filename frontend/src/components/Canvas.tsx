@@ -48,7 +48,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
@@ -68,7 +68,8 @@ import {
 } from "../graph/fit";
 import { configurationBadge, relationshipLabel, type Point, type Selection } from "../graph/model";
 import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
-import { GROUP_TOP_INSET, NODE_HEIGHT, NODE_WIDTH, orthogonalPoints, COMPOSITION_AREAS, COMPOSITION_LABELS, compositionArea } from "../graph/layout";
+import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints } from "../graph/layout";
+import { STORY_BESIDE_MIN_WIDTH } from "../sim/RunStory";
 import type { GraphEdgeRoute } from "./GraphEdge";
 import type { RecentHandoff, SimulationFrame } from "../sim/frame";
 import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
@@ -227,14 +228,6 @@ function popoverUpdate(kind: CanvasPopover["kind"], at: CanvasPopover["at"] | nu
 /** The width the run story occupies at the left of a simulated drawing. */
 const RUN_STORY_INSET = 372;
 
-function GroupDecorations({ children }: { readonly children: ReactNode }) {
-  const { zoom } = useViewport();
-  const scale = Math.max(1, Math.min(2.1, 1 / zoom));
-  return <div className="canvas-groups" aria-hidden="true" style={{
-    "--group-label-scale": scale,
-    "--group-heading-room": `${GROUP_TOP_INSET}px`,
-  } as CSSProperties}>{children}</div>;
-}
 
 /** A live view control, subscribed to React Flow rather than a second zoom state. */
 function ViewportTools({ onFit }: { readonly onFit: () => void }) {
@@ -473,8 +466,7 @@ export function Canvas({
     userMovedViewportRef.current = true;
     applyViewport({
       x: FIT_PADDING_PX - bounds.x,
-      // Reading starts above family headings as well as the cards they identify.
-      y: FIT_PADDING_PX + GROUP_TOP_INSET - bounds.y,
+      y: FIT_PADDING_PX - bounds.y,
       zoom: 1,
     });
   }, [applyViewport, layout]);
@@ -500,15 +492,20 @@ export function Canvas({
         { x: a.x + NODE_WIDTH, y: a.y + NODE_HEIGHT / 2 }, { x: b.x, y: b.y + NODE_HEIGHT / 2 }, route);
     });
     const left = Math.min(bounds.x - 16, ...vertices.map(p => p.x));
-    const top = Math.min(bounds.y - (dockSelection ? 16 : GROUP_TOP_INSET), ...vertices.map(p => p.y));
+    const top = Math.min(bounds.y - 16, ...vertices.map(p => p.y));
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    // Keep the drawing clear of whatever floats over its left edge: the parts drawer, or the run story.
-    const inset = rect.width <= 700 ? 0 : dockSelection ? (libraryOpen ? 280 : 0) : RUN_STORY_INSET;
+    // Keep the drawing clear of what floats over it. On a wide screen the right-hand column is kept free in
+    // both views when the story opens beside the drawing (the inspector while designing, the run story while simulating) and the bars above and
+    // below get the same room, so switching views leaves every box where it was.
+    const wide = rect.width > 700;
+    const leftInset = wide && dockSelection && libraryOpen ? 280 : 0;
+    const rightInset = rect.width >= STORY_BESIDE_MIN_WIDTH ? RUN_STORY_INSET : 0;
+    const above = wide ? 16 : dockSelection ? 20 : 0, below = wide ? 32 : dockSelection ? 80 : 0;
     const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
-      { width: Math.max(200, rect.width - inset), height: rect.height - (dockSelection ? 100 : 0) });
-    applyViewport({ ...fitted, x: fitted.x + inset, y: fitted.y + (dockSelection ? 20 : 0) });
+      { width: Math.max(200, rect.width - leftInset - rightInset), height: rect.height - above - below });
+    applyViewport({ ...fitted, x: fitted.x + leftInset, y: fitted.y + above });
   }, [applyViewport, layout, edges, routes, dockSelection, libraryOpen]);
 
   const previousDrawerInsetRef = useRef(0);
@@ -516,8 +513,9 @@ export function Canvas({
   useEffect(() => {
     libraryOpenRef.current = libraryOpen;
     const host = hostRef.current, instance = instanceRef.current;
-    if (!dockSelection || host === null || instance === null) return;
-    const inset = libraryOpen && host.clientWidth > 700 ? 280 : 0;
+    if (host === null || instance === null) return;
+    // Leaving Design hides the drawer too, so the shift it made is given back rather than left behind.
+    const inset = dockSelection && libraryOpen && host.clientWidth > 700 ? 280 : 0;
     const delta = (inset - previousDrawerInsetRef.current) / 2;
     previousDrawerInsetRef.current = inset;
     if (delta !== 0) {
@@ -759,7 +757,6 @@ export function Canvas({
    * is derived from the document rather than read from the dragged positions. The positions themselves
    * stay the editor's, which is what makes a manual drag win.
    */
-  const compositionGroups = useMemo(() => COMPOSITION_AREAS.map(area => ({ area, ids: nodes.filter(node => compositionArea(node) === area).map(node => node.id) })), [nodes]);
 
   /**
    * The relationships touching the presented component, so the spotlight can keep them lit.
@@ -1307,31 +1304,6 @@ export function Canvas({
             <rect x={quickAdd.point.x} y={quickAdd.point.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx="12" />
           </svg>
         </ViewportPortal> : null}
-        {dockSelection ? null : <ViewportPortal>
-          <GroupDecorations>
-            {compositionGroups.map(({ area, ids }) => {
-              const points = ids.flatMap((id) => layout[id] === undefined ? [] : [layout[id]!]);
-              const first = nodes.find((node) => node.id === ids[0]);
-              if (points.length === 0 || first === undefined) return null;
-              const left = Math.min(...points.map((p) => p.x)), top = Math.min(...points.map((p) => p.y));
-              const right = Math.max(...points.map((p) => p.x)) + NODE_WIDTH;
-              const bottom = Math.max(...points.map((p) => p.y)) + NODE_HEIGHT;
-              // Manual positions can make an area envelope span unrelated cards.
-              // Omit that decoration until clear; never rearrange the user's layout.
-              const family = area;
-              const containsForeignCard = nodes.some((node) => {
-                const point = layout[node.id];
-                return point !== undefined && compositionArea(node) !== family
-                  && point.x < right + 16 && point.x + NODE_WIDTH > left - 16
-                  && point.y < bottom + 16 && point.y + NODE_HEIGHT > top - GROUP_TOP_INSET;
-              });
-              if (containsForeignCard) return null;
-              return <div key={area} className="canvas-group" style={{ left: left - 16, top: top - GROUP_TOP_INSET, width: right - left + 32, height: bottom - top + GROUP_TOP_INSET + 16 }}>
-                <span>{COMPOSITION_LABELS[area]}</span>
-              </div>;
-            })}
-          </GroupDecorations>
-        </ViewportPortal>}
         {!dockSelection && showMapAids && nodes.length > 0 ? <Controls showInteractive={false} position="bottom-left" /> : null}
         {nodes.length > 0 && showMapAids ? <MiniMap
           position="bottom-right"

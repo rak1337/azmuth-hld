@@ -15,6 +15,7 @@
 
 import type { Graph } from "@azmuth-hld/contracts";
 
+import { engineBottleneck } from "./frame";
 import type { Refusal, SimulationResponse, SimulationReport, TraceEvent, RunInputs } from "./types";
 
 /**
@@ -387,30 +388,12 @@ export function simulationReducer(
 }
 
 /**
- * The station the response's own aggregates report as the most utilised, by the engine's rule: the
- * highest per-mille value, with the lower station index winning a tie, and no station that has no
- * capacity. This mirrors `NetworkMetrics::bottleneck` and is asserted against it in `contract.test.ts`.
+ * The part the canvas draws inverted. It is the same part the run story and Run details name, so all three
+ * use `engineBottleneck`: where work piled up when something was overloaded, else the busiest part.
  */
 export function bottleneckOf(response: SimulationResponse): string | null {
-  const stations = response.result?.stations;
-  if (stations === undefined) {
-    return null;
-  }
-  let best: { station: number; station_id: string; utilisation_permille: number | null } | null = null;
-  for (const station of stations) {
-    if (station.utilisation_permille === null) {
-      continue;
-    }
-    if (
-      best === null ||
-      best.utilisation_permille === null ||
-      station.utilisation_permille > best.utilisation_permille ||
-      (station.utilisation_permille === best.utilisation_permille && station.station < best.station)
-    ) {
-      best = station;
-    }
-  }
-  return best?.station_id ?? null;
+  const report = response.result;
+  return report === undefined || report === null ? null : engineBottleneck(report)?.station_id ?? null;
 }
 
 /** Millisecond of the first trace event after a position that satisfies a predicate. */

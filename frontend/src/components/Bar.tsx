@@ -157,10 +157,11 @@ export function Bar({
         <Icon name="grid" size={15} /> Components
       </button>
       </> : null}
-      <div className="bar__view-switch" role="group" aria-label="Workbench view">
+      {/* Nothing to simulate until there is a system, so the switch waits for the first part. */}
+      {document.nodes.length === 0 && viewMode === "design" ? null : <div className="bar__view-switch" role="group" aria-label="Workbench view">
         <button type="button" aria-pressed={viewMode === "design"} onClick={() => onChangeView("design")} data-testid="view-design">Design</button>
         <button type="button" aria-pressed={viewMode === "simulate"} onClick={() => onChangeView("simulate")} data-testid="view-simulate">Simulate</button>
-      </div>
+      </div>}
       <div className="bar__end">
       <button type="button" className="bar__command" data-testid="open-palette" onClick={() => setPaletteOpen(true)}>
         <Icon name="search" size={13} /> Commands <span className="bar__key">/</span>
