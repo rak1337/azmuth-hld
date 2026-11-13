@@ -36,8 +36,6 @@
 
   --color-line: oklch(0.89 0 0);
   --color-line-strong: oklch(0.72 0 0);
-  --color-group-fill: oklch(0.15 0 0 / 0.025);
-  --color-group-line: oklch(0.15 0 0 / 0.16);
   --color-shade-1: oklch(0.15 0 0 / 0.06);
   --color-shade-2: oklch(0.15 0 0 / 0.1);
   --color-shade-3: oklch(0.15 0 0 / 0.16);
@@ -91,8 +89,6 @@
 
   --color-line: oklch(0.29 0 0);
   --color-line-strong: oklch(0.45 0 0);
-  --color-group-fill: oklch(0.98 0 0 / 0.03);
-  --color-group-line: oklch(0.98 0 0 / 0.16);
   --color-shade-1: oklch(0.04 0 0 / 0.25);
   --color-shade-2: oklch(0.04 0 0 / 0.4);
   --color-shade-3: oklch(0.04 0 0 / 0.55);

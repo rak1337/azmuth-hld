@@ -774,7 +774,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
 
   return (
-    <div className="app" data-view={viewMode}>
+    <div className="app" data-view={viewMode} data-empty={editor.document.nodes.length === 0 || undefined}>
       <main className="app__stage" data-library={showLibrary ? "open" : "closed"}>
 
         <ComponentLibrary onTabChange={(tab) => { send({ type: "library/tab", tab }); }} requestedTab={surface.library.tab} onLoadExample={handleLoadExample} focusRequest={surface.library.focusRequest} open={showLibrary} onClose={() => { send({ type: "library/close" }); }} onAdd={(kind) => { changeView("design"); handleAddNode(kind); }} onOpenTemplate={handleOpenTemplate} />

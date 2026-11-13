@@ -43,3 +43,15 @@ test("small example opens completely and uses visible links", async ({ page }) =
   await expect(page.getByTestId("canvas-host")).toHaveAttribute("data-links", "all");
   await expect(page.getByRole("toolbar", { name: "Drawing tools" })).toBeVisible();
 });
+
+test("the home sits under the header and the dock never covers it", async ({ page }) => {
+  // The run tools and transport reserve room in a document's views; the empty home has neither.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("/");
+  await expect(page.getByTestId("stress-headline")).toBeVisible();
+  const sheet = (await page.locator(".sheet").boundingBox())!;
+  const dock = (await page.locator(".drawing-tools").boundingBox())!;
+  // The 48px header and the home's own 20px margin, with nothing reserved between them.
+  expect(sheet.y).toBeLessThanOrEqual(72);
+  expect(dock.y).toBeGreaterThanOrEqual(sheet.y + sheet.height);
+});

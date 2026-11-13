@@ -33,9 +33,6 @@
 .app .graph-node__kind { display:block; }
 .app[data-view="design"] .graph-node__detail { display:none; }
 .app .graph-node[data-selected="true"] { outline:2px solid var(--color-accent); outline-offset:3px; }
-.app .first-run__title { font-size:44px; line-height:1.12; max-width:540px; margin:auto; letter-spacing:-1.2px; font-weight:550; }
-.app .first-run__body { max-width:350px; margin:16px auto 0; font-size:13px; line-height:1.7; color:var(--color-text-muted); }
-.app .first-run__actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:28px; }
 .app .start-choice { display:flex; align-items:center; gap:10px; min-height:48px; padding:12px 18px; border:1px solid var(--color-line); border-radius:12px; background:var(--color-surface-raised); cursor:pointer; }
 .app .start-choice:first-child { background:var(--color-accent); border-color:var(--color-accent); }
 .app .start-choice:hover { filter:brightness(1.12); }
@@ -43,7 +40,6 @@
 .app .start-choice:first-child strong { color:var(--color-canvas); }
 .app .start-choice strong { font-size:13px; font-weight:600; color:var(--color-text); }
 .app .start-choice small,.app .start-choice > svg { display:none; }
-.app .canvas-group { border-radius:16px; background:var(--color-group-fill); border:1px dashed var(--color-group-line); }
 .app .design-inspector { background:var(--color-surface); }
 
 .parts-category { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 16px 16px; }
@@ -66,12 +62,12 @@
 .app .graph-node__label { letter-spacing:-.15px; }
 .app .graph-node__kind { text-transform:uppercase; margin-top:5px; }
 .app .graph-edge__path { stroke-linejoin:round; stroke-linecap:round; }
-@media(max-width:1000px) { .app .first-run__title { font-size:34px; } .viewport-tools { bottom:88px; right:20px; } }
-@media(max-width:700px) { .app .app__stage > .component-library[data-open="true"] { left:12px; top:12px; max-height:calc(100% - 100px); } .drawing-tools { bottom:20px; max-width:calc(100% - 20px); gap:2px; } .drawing-tools button { width:34px; } .drawing-tools .drawing-tools__parts { padding:0 9px; } .viewport-tools { bottom:84px; right:12px; } .app .first-run__title { font-size:30px; } }
+@media(max-width:1000px) { .viewport-tools { bottom:88px; right:20px; } }
+@media(max-width:700px) { .app .app__stage > .component-library[data-open="true"] { left:12px; top:12px; max-height:calc(100% - 100px); } .drawing-tools { bottom:20px; max-width:calc(100% - 20px); gap:2px; } .drawing-tools button { width:34px; } .drawing-tools .drawing-tools__parts { padding:0 9px; } .viewport-tools { bottom:84px; right:12px; } }
 .workspace-file-actions { display:flex; flex-direction:column; gap:4px; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--color-border); }
 .workspace-file-actions button { display:flex; gap:10px; align-items:center; padding:10px; color:var(--color-text); border:0; border-radius:7px; background:transparent; font:inherit; font-size:12px; cursor:pointer; text-align:left; }
 .workspace-file-actions button:hover { background:var(--color-surface-hover); }
-.app .bar__menu-panel,.app .bar__popover { min-width:250px; background:var(--color-surface-raised); border:1px solid var(--color-border-strong); border-radius:12px; padding:12px; }
+.app .bar__menu-panel { min-width:250px; background:var(--color-surface-raised); border:1px solid var(--color-border-strong); border-radius:12px; padding:12px; }
 .drawing-tools__more { position:relative; }
 .drawing-tools__more summary { display:grid; place-items:center; width:30px; height:38px; color:var(--color-text-muted); cursor:pointer; list-style:none; border-radius:8px; }
 .drawing-tools__more summary::-webkit-details-marker { display:none; }
@@ -160,7 +156,6 @@
 
 /* Floating drawing controls belong to the map, including beside/before requested detail. */
 .app .canvas-map { position:relative; }
-
 
 /* Simulate palette, Design composition: family color carries component identity in both views. */
 .app .canvas-host {
@@ -286,11 +281,12 @@
 .library-templates .templates__item:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
 .library-templates { min-height:0; }
 
-
 /* One compact playback strip; mode and run actions live beside results above the canvas. */
 /* The canvas keeps the same box in both views on a wide screen, so switching views moves nothing: the run
    tools above and the transport below get their room in Design too, where the dock floats in it. */
 .app[data-view] { padding:92px 0 54px; }
+/* The home is the empty document: it has no run tools or transport, so only the header takes room. */
+.app[data-view][data-empty] { padding:var(--workbench-header-height) 0 0; }
 .app[data-view="simulate"] .bar__simulation-tools {
   position:fixed; inset-inline:auto; right:12px; top:var(--workbench-header-height); bottom:auto; min-height:44px;
   justify-content:flex-end; padding:4px 0; gap:8px; border:0; border-radius:0;
