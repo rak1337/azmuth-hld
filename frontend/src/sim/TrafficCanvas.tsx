@@ -311,7 +311,7 @@ export function TrafficCanvas({
     const observer = new MutationObserver(() => {
       setPalette(readPalette(hostRef.current));
     });
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-palette"] });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
       observer.disconnect();
     };

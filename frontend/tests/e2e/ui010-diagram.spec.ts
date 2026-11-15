@@ -6,7 +6,7 @@ for (const theme of ["dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+    await expect(page.getByTestId("stress-headline")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add components", exact: true })).toBeVisible();
     await expect(page.getByTestId("component-library")).toBeHidden();
     await expect(page.getByTestId("transport-play")).toHaveCount(0);
@@ -48,11 +48,15 @@ for (const [width, height] of [[1280, 720]] as const) {
   }
 }
 
-// An old stored preference must not resurrect the removed light theme.
-test("legacy light preference still opens a dark drawing workspace", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("azmuth-hld.theme", "light"));
+// A visitor's pick beats the system setting, and the header toggle changes it and remembers it.
+test("a stored light pick opens light, and the toggle switches and remembers dark", async ({ page }) => {
+  await page.addInitScript(() => { if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("azmuth-hld.theme", "light"); sessionStorage.setItem("seeded", "1"); } });
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByTestId("stress-headline")).toBeVisible();
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
 });

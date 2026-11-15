@@ -1,21 +1,12 @@
 /* Shared canvas workspace. Modes change tools and data, not the visual shell. */
-.app { display:block; padding:64px 0 0; background:var(--color-canvas); }
+.app { display:block; padding:var(--workbench-header-height) 0 0; background:var(--color-canvas); }
 .app .app__stage,
 .app .app__stage[data-library="open"],
 .app .app__stage[data-library="closed"],
 .app .app__stage[data-library="open"]:has(.canvas-toolbar) { display:block; position:relative; height:100%; }
 .app .app__canvas { position:absolute; inset:0; }
 .app .canvas-host { background:var(--color-canvas); background-size:24px 24px; }
-.app .bar__row--head { z-index:calc(var(--z-header) + 1); height:64px; padding:0 24px; background:var(--color-surface); gap:20px; border-bottom:1px solid var(--color-line); }
-.studio-wordmark { display:none; }
-.app .studio-wordmark { display:block; font-size:21px; font-weight:650; letter-spacing:-.8px; color:var(--color-text); white-space:nowrap; }
-.app .studio-wordmark span { font-size:14px; color:var(--color-text-faint); font-weight:400; letter-spacing:0; }
-.app .bar__brand { gap:24px; }
-.app .bar__product,.app .bar__mark,.app .bar__library-toggle { display:none; }
-.app .bar__command { display:flex; padding:8px 10px; border-radius:8px; font-size:12px; background:transparent; }
-.app .bar__title { font-size:12px; color:var(--color-text-muted); font-weight:500; }
-.app .bar__view-switch { background:var(--color-canvas); padding:4px; border:1px solid var(--color-border); border-radius:10px; }
-.app .bar__view-switch button { padding:7px 16px; border-radius:6px; font-size:12px; }
+.app .bar__library-toggle { display:none; }
 .app .app__stage > .component-library[data-open="true"] { position:absolute; z-index:15; top:20px; left:20px; bottom:auto; width:260px; height:auto; max-height:calc(100% - 112px); background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; box-shadow:0 16px 48px var(--color-shade-3); }
 .app .component-library__head { padding:20px 18px 14px; }
 .app .component-library__head h2 { font-size:15px; font-weight:600; }
@@ -34,7 +25,7 @@
 .app .component-library__icon svg { width:26px; height:26px; }
 .app .component-library__item > svg:last-child { display:none; }
 .app .component-library__foot { padding:12px 16px; font-size:10px; color:var(--color-text-faint); }
-.app .canvas-host { --node-corner-radius:12px; }
+.app .canvas-host { --node-corner-radius:var(--radius-xs); }
 .app .graph-node { border:1px solid var(--color-line-strong); border-radius:var(--node-corner-radius); padding:12px; }
 .app .graph-node__head { flex-direction:row; }
 .app .graph-node__identity { align-items:flex-start; text-align:left; }
@@ -42,9 +33,6 @@
 .app .graph-node__kind { display:block; }
 .app[data-view="design"] .graph-node__detail { display:none; }
 .app .graph-node[data-selected="true"] { outline:2px solid var(--color-accent); outline-offset:3px; }
-.app .first-run__title { font-size:44px; line-height:1.12; max-width:540px; margin:auto; letter-spacing:-1.2px; font-weight:550; }
-.app .first-run__body { max-width:350px; margin:16px auto 0; font-size:13px; line-height:1.7; color:var(--color-text-muted); }
-.app .first-run__actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:28px; }
 .app .start-choice { display:flex; align-items:center; gap:10px; min-height:48px; padding:12px 18px; border:1px solid var(--color-line); border-radius:12px; background:var(--color-surface-raised); cursor:pointer; }
 .app .start-choice:first-child { background:var(--color-accent); border-color:var(--color-accent); }
 .app .start-choice:hover { filter:brightness(1.12); }
@@ -52,7 +40,6 @@
 .app .start-choice:first-child strong { color:var(--color-canvas); }
 .app .start-choice strong { font-size:13px; font-weight:600; color:var(--color-text); }
 .app .start-choice small,.app .start-choice > svg { display:none; }
-.app .canvas-group { border-radius:16px; background:var(--color-group-fill); border:1px dashed var(--color-group-line); }
 .app .design-inspector { background:var(--color-surface); }
 
 .parts-category { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 16px 16px; }
@@ -75,12 +62,12 @@
 .app .graph-node__label { letter-spacing:-.15px; }
 .app .graph-node__kind { text-transform:uppercase; margin-top:5px; }
 .app .graph-edge__path { stroke-linejoin:round; stroke-linecap:round; }
-@media(max-width:1000px) { .app .first-run__title { font-size:34px; } .viewport-tools { bottom:88px; right:20px; } }
-@media(max-width:700px) { .app .app__stage > .component-library[data-open="true"] { left:12px; top:12px; max-height:calc(100% - 100px); } .drawing-tools { bottom:20px; max-width:calc(100% - 20px); gap:2px; } .drawing-tools button { width:34px; } .drawing-tools .drawing-tools__parts { padding:0 9px; } .viewport-tools { bottom:84px; right:12px; } .app .bar__row--head { padding:0 12px; gap:8px; } .app .studio-wordmark span,.app .bar__title { display:none; } .app .first-run__title { font-size:30px; } }
+@media(max-width:1000px) { .viewport-tools { bottom:88px; right:20px; } }
+@media(max-width:700px) { .app .app__stage > .component-library[data-open="true"] { left:12px; top:12px; max-height:calc(100% - 100px); } .drawing-tools { bottom:20px; max-width:calc(100% - 20px); gap:2px; } .drawing-tools button { width:34px; } .drawing-tools .drawing-tools__parts { padding:0 9px; } .viewport-tools { bottom:84px; right:12px; } }
 .workspace-file-actions { display:flex; flex-direction:column; gap:4px; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--color-border); }
 .workspace-file-actions button { display:flex; gap:10px; align-items:center; padding:10px; color:var(--color-text); border:0; border-radius:7px; background:transparent; font:inherit; font-size:12px; cursor:pointer; text-align:left; }
 .workspace-file-actions button:hover { background:var(--color-surface-hover); }
-.app .bar__menu-panel,.app .bar__popover { min-width:250px; background:var(--color-surface-raised); border:1px solid var(--color-border-strong); border-radius:12px; padding:12px; }
+.app .bar__menu-panel { min-width:250px; background:var(--color-surface-raised); border:1px solid var(--color-border-strong); border-radius:12px; padding:12px; }
 .drawing-tools__more { position:relative; }
 .drawing-tools__more summary { display:grid; place-items:center; width:30px; height:38px; color:var(--color-text-muted); cursor:pointer; list-style:none; border-radius:8px; }
 .drawing-tools__more summary::-webkit-details-marker { display:none; }
@@ -89,7 +76,6 @@
 .drawing-tools__more > div button { width:100%; height:auto; min-height:36px; justify-content:flex-start; padding:8px 10px; font-size:11px; white-space:nowrap; }
 @media(max-width:700px) { .drawing-tools__separator { margin:0 1px; } .drawing-tools .drawing-tools__parts span { display:none; } }
 .app .react-flow__minimap { bottom:90px; }
-@media(max-width:700px) { .app .bar__title { padding:0; white-space:nowrap; } }
 @media(prefers-reduced-motion:reduce) { .app .component-library__item { transition:none; } }
 .app .graph-node .react-flow__handle { width:22px; height:22px; background:transparent; border:0; }
 .app .graph-node .react-flow__handle::after { content:""; position:absolute; inset:6px; border:2px solid var(--color-text-faint); border-radius:50%; pointer-events:none; }
@@ -171,15 +157,10 @@
 /* Floating drawing controls belong to the map, including beside/before requested detail. */
 .app .canvas-map { position:relative; }
 
-
 /* Simulate palette, Design composition: family color carries component identity in both views. */
 .app .canvas-host {
   background-color: var(--color-canvas);
   background-image: radial-gradient(var(--color-border) .7px, transparent .7px);
-}
-.app .bar__row--head { border-color: var(--color-border); }
-.app .bar__view-switch button[aria-pressed="true"] {
-  color: var(--color-accent); background: var(--color-accent-soft);
 }
 .app .graph-node {
   background: var(--color-surface);
@@ -275,8 +256,6 @@
 }
 /* Narrow hosts keep the document heading accessible without crowding the mode switch. */
 @media(max-width:420px) {
-  .app .studio-wordmark { display:none; }
-  .app .bar__brand { flex:0 0 0; gap:0; margin:0; }
   .app .bar__simulation-tools { bottom:250px; }
   .app[data-view="simulate"] .canvas-toolbar { bottom:130px; }
 }
@@ -301,31 +280,15 @@
 .library-templates__starter { margin-block-end:12px; }
 .library-templates .templates__item:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
 .library-templates { min-height:0; }
-@media(max-width:420px) {
-  .app .bar__row--head { gap:6px; padding-inline:8px; }
-  .app .bar__brand { position:absolute; }
-  .app .bar__view-switch button { padding-inline:8px; }
-  .app .bar__menu-trigger,.app .bar__trigger { padding-inline:6px; }
-}
-
-.app .bar__title { display:block; flex:0 1 190px; min-width:0; width:190px; max-width:240px; -webkit-line-clamp:unset; }
-.app .bar__title-button { display:flex; align-items:center; gap:8px; max-width:100%; padding:6px 8px; margin-left:-8px; border:1px solid transparent; border-radius:6px; background:transparent; color:inherit; font:inherit; cursor:text; }
-.app .bar__title-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.app .bar__title-pencil { opacity:.55; flex-shrink:0; }
-.app .bar__title-button:hover { background:var(--color-surface-raised); }
-.app .bar__title-button:focus-visible { outline:2px solid var(--color-border-focus); }
-.app .bar__title-input { width:190px; max-width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--color-border-focus); border-radius:6px; background:var(--color-surface-raised); color:var(--color-text); font:inherit; }
-@media(max-width:700px) {
-  .app .bar__brand { position:static; flex:0 1 120px; }
-  .app .bar__title { display:block; position:static; width:auto; height:auto; overflow:visible; clip-path:none; max-width:120px; }
-  .app .bar__title-button { font-size:11px; }
-  .app .studio-wordmark { display:none; }
-}
 
 /* One compact playback strip; mode and run actions live beside results above the canvas. */
-.app[data-view="simulate"] { padding:108px 0 54px; }
+/* The canvas keeps the same box in both views on a wide screen, so switching views moves nothing: the run
+   tools above and the transport below get their room in Design too, where the dock floats in it. */
+.app[data-view] { padding:92px 0 54px; }
+/* The home is the empty document: it has no run tools or transport, so only the header takes room. */
+.app[data-view][data-empty] { padding:var(--workbench-header-height) 0 0; }
 .app[data-view="simulate"] .bar__simulation-tools {
-  position:fixed; inset-inline:auto; right:12px; top:64px; bottom:auto; min-height:44px;
+  position:fixed; inset-inline:auto; right:12px; top:var(--workbench-header-height); bottom:auto; min-height:44px;
   justify-content:flex-end; padding:4px 0; gap:8px; border:0; border-radius:0;
   box-shadow:none; background:transparent;
 }
@@ -338,14 +301,15 @@
 }
 .app[data-view="simulate"] .bar__window { display:none; }
 .app[data-view="simulate"] .sim-overlay--live {
-  position:fixed; inset-inline:auto; left:12px; right:auto; inset-block-start:64px; inset-block-end:auto;
+  position:fixed; inset-inline:auto; left:12px; right:auto; inset-block-start:var(--workbench-header-height); inset-block-end:auto;
   height:44px; justify-content:start; background:transparent; z-index:30;
 }
 .app[data-view="simulate"] .sim-overlay--live .sim-overlay__strip { background:transparent; box-shadow:none; gap:8px; font-size:11px; padding:0; }
 .app[data-view="simulate"] .canvas-toolbar .ui-button { font-size:11px; }
 @media(max-width:700px) {
-  .app[data-view="simulate"] { padding-top:148px; padding-bottom:96px; }
-  .app[data-view="simulate"] .bar__simulation-tools { top:104px; inset-inline:12px; }
+  .app[data-view="design"] { padding:var(--workbench-header-height) 0 0; }
+  .app[data-view="simulate"] { padding-top:132px; padding-bottom:96px; }
+  .app[data-view="simulate"] .bar__simulation-tools { top:88px; inset-inline:12px; }
   .app[data-view="simulate"] .sim-overlay--live { inset-inline:12px; justify-content:center; }
   .app[data-view="simulate"] .canvas-toolbar > .ui-button { display:none; }
   .app[data-view="simulate"] .bar__row--transport { padding-left:150px; height:96px; flex-wrap:wrap; }
@@ -386,3 +350,130 @@
 .capacity-shell button { padding:7px 10px; border:1px solid var(--color-border-strong); border-radius:7px; background:var(--color-surface); color:var(--color-text); font:inherit; cursor:pointer; margin-block:6px; }
 .capacity-shell button:disabled { opacity:.5; cursor:default; }
 .capacity-shell select { min-height:32px; padding:5px 8px; background:var(--color-canvas); color:var(--color-text); border:1px solid var(--color-border-strong); border-radius:6px; margin-inline:8px; }
+
+/*
+ * The header: one slim row of type. Name on the left, the two views in the middle as underlined tabs,
+ * quiet text controls on the right. No pills, fills or shadows; a hairline separates it from the canvas.
+ */
+.app .bar__row--head {
+  display:flex; align-items:center; gap:16px; z-index:calc(var(--z-header) + 1);
+  height:var(--workbench-header-height); padding:0 16px;
+  background:var(--color-canvas); border-bottom:1px solid var(--color-line); box-shadow:none;
+}
+.app .bar__brand { display:flex; align-items:center; gap:8px; flex:1 1 0; min-width:0; margin:0; }
+.app .studio-wordmark { display:flex; align-items:center; gap:7px; font-size:14px; font-weight:650; letter-spacing:-.01em; color:var(--color-text); white-space:nowrap; }
+.app .bar__slash { color:var(--color-line-strong); font-size:14px; }
+.app .bar__title { display:block; flex:0 1 auto; min-width:0; max-width:280px; margin:0; font-size:13px; font-weight:400; line-height:1; color:var(--color-text-muted); -webkit-line-clamp:unset; }
+.app .bar__title-button { display:block; max-width:100%; padding:6px 0; border:0; border-bottom:1px dashed transparent; border-radius:0; background:transparent; color:inherit; font:inherit; cursor:text; }
+.app .bar__title-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.app .bar__title-button:hover { color:var(--color-text); border-bottom-color:var(--color-line-strong); }
+.app .bar__title-button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
+.app .bar__title-input { width:220px; max-width:100%; box-sizing:border-box; padding:5px 0; border:0; border-bottom:1px solid var(--color-text); border-radius:0; background:transparent; color:var(--color-text); font:inherit; outline:none; }
+
+.app .bar__view-switch { display:flex; align-self:stretch; gap:20px; padding:0; background:transparent; border:0; border-radius:0; }
+.app .bar__view-switch button {
+  position:relative; padding:0 2px; border:0; border-radius:0; background:transparent;
+  color:var(--color-text-faint); font:inherit; font-size:13px; font-weight:500; cursor:pointer;
+  transition:color var(--duration-fast) var(--ease-standard);
+}
+.app .bar__view-switch button::after { content:""; position:absolute; inset-inline:0; bottom:-1px; height:2px; background:transparent; }
+.app .bar__view-switch button:hover { color:var(--color-text); }
+.app .bar__view-switch button[aria-pressed="true"] { color:var(--color-text); background:transparent; font-weight:600; }
+.app .bar__view-switch button[aria-pressed="true"]::after { background:var(--color-text); }
+.app .bar__view-switch button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:-2px; }
+
+.app .bar__end { display:flex; align-items:center; justify-content:flex-end; gap:4px; flex:1 1 0; min-width:0; }
+.app .bar__command,
+.app .bar__menu-trigger {
+  display:flex; align-items:center; gap:6px; min-height:32px; padding:0 8px; border:0; border-radius:var(--radius-xs); box-shadow:none; outline:0;
+  background:transparent; color:var(--color-text-muted); font:inherit; font-size:13px; cursor:pointer;
+  transition:color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.app .bar__command:hover, .app .bar__menu-trigger:hover, .app .bar__menu[open] .bar__menu-trigger { color:var(--color-text); background:var(--color-surface-hover); }
+.app .bar__command .bar__key { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border:1px solid var(--color-line); border-radius:3px; font-family:var(--font-mono); font-size:11px; color:var(--color-text-faint); background:transparent; }
+.app .bar__end .ui-icon-button { color:var(--color-text-muted); }
+.app .bar__end .ui-icon-button:hover { color:var(--color-text); }
+.app .bar__menu-panel { border-radius:var(--radius-sm); border:1px solid var(--color-line); box-shadow:var(--shadow-overlay); background:var(--color-surface); }
+
+@media(max-width:700px) {
+  .app .bar__row--head { gap:8px; padding:0 12px; }
+  .app .bar__slash { display:none; }
+  /* The system name stays the page heading for assistive tech; the wordmark carries the row. */
+  .app .bar__title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .app .bar__view-switch { gap:14px; }
+  .app .bar__command { font-size:0; gap:0; padding:0 8px; }
+  .app .bar__command .bar__key { display:none; }
+}
+@media(max-width:420px) {
+  .app .bar__row--head { gap:12px; }
+  .app .bar__brand { flex:0 0 auto; }
+  .app .bar__view-switch { flex:1 1 auto; justify-content:center; gap:12px; }
+  .app .bar__end { flex:0 0 auto; gap:0; }
+  .app .bar__menu-trigger { padding-inline:6px; }
+}
+
+.app .bar__command:focus-visible, .app .bar__menu-trigger:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:-2px; }
+
+/*
+ * The component box: the same box as the home page's schematic. A hairline in ink, a glyph and a name,
+ * the kind in small capitals while designing, and a busy meter while simulating. No family colour, no
+ * shadow; the part the engine names as the limit is inverted. Ports appear on hover, selection or focus.
+ */
+.app .graph-node {
+  display:flex; flex-direction:column; justify-content:space-between; gap:6px;
+  padding:12px; color:var(--color-text); background:var(--color-surface);
+  border:1px solid var(--color-text); border-radius:var(--node-corner-radius); box-shadow:none;
+}
+.app .graph-node:hover { box-shadow:none; }
+.app .graph-node[data-selected="true"] { background:var(--color-surface); border-color:var(--color-text); outline:1px solid var(--color-text); outline-offset:3px; }
+.app .graph-node__head,
+.app[data-view="simulate"] .graph-node__head,
+.app .graph-node[data-overview="true"] .graph-node__head,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__head {
+  display:grid; grid-template-columns:16px minmax(0,1fr); grid-template-rows:auto auto; gap:6px 8px; align-items:start;
+}
+.app .graph-node__icon,
+.app[data-view="simulate"] .graph-node__icon,
+.app .graph-node[data-overview="true"] .graph-node__icon,
+.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__icon {
+  grid-row:1; grid-column:1; width:16px; height:18px; display:grid; place-items:center; color:currentColor; background:none;
+}
+.app .graph-node__icon svg,
+.app[data-view="simulate"] .graph-node__icon svg,
+.app .graph-node[data-overview="true"] .graph-node__icon svg { width:16px; height:16px; }
+.app .graph-node__label { grid-row:1; grid-column:2; color:inherit; font-weight:600; letter-spacing:-.01em; }
+.app .graph-node:not([data-overview]) .graph-node__label { font-size:14px; line-height:18px; max-height:36px; }
+/* Far out, the name owns the whole box. */
+.app .graph-node[data-thumbnail="true"][data-overview] .graph-node__head { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100%; }
+.app .graph-node[data-thumbnail="true"][data-overview] .graph-node__label { grid-column:1; }
+.app .graph-node__name-input { grid-row:1; grid-column:2; }
+.app .graph-node__kind {
+  grid-row:2; grid-column:2; justify-self:start; color:var(--color-text-faint);
+  font:500 10px/1 var(--font-mono); letter-spacing:.06em; text-transform:uppercase;
+}
+.app[data-view="simulate"] .graph-node__kind { display:none; }
+.app[data-view="simulate"] .graph-node { padding:10px 12px; gap:4px; }
+.app[data-view="simulate"] .graph-node__summary { padding:0; border:0; gap:8px; }
+.app .graph-node__detail { font:500 var(--text-2xs)/1 var(--font-mono); color:var(--color-text); }
+.app .graph-node__detail:empty { display:none; }
+.app .graph-node__detail--queue { color:inherit; }
+.app .graph-node__live { flex:1 1 auto; justify-content:flex-end; gap:8px; font:500 var(--text-2xs)/1 var(--font-mono); color:var(--color-text-muted); }
+.app .graph-node__meter { position:relative; flex:1 1 auto; max-width:72px; height:3px; background:var(--color-line); }
+.app .graph-node__meter i { position:absolute; inset:0 auto 0 0; width:calc(var(--busy) * 100%); background:currentColor; color:var(--color-text); }
+.app .graph-node__dot,
+.app .graph-node__live[data-band] .graph-node__dot { width:5px; height:5px; border-radius:50%; background:var(--color-text-faint); }
+.app .graph-node__check { color:var(--color-text); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] { color:var(--color-accent-contrast); background:var(--color-accent); border-color:var(--color-accent); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__live,
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__detail { color:inherit; }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__meter { background:color-mix(in oklch,var(--color-accent-contrast) 30%,transparent); }
+.app[data-view="simulate"] .graph-node[data-bottleneck="true"] .graph-node__meter i { color:var(--color-accent-contrast); }
+.app .graph-node[data-connection-target="valid"] { border-color:var(--color-text); box-shadow:0 0 0 3px var(--color-accent-soft); }
+/* Ports: a small ring at each side, shown only where a connection could start. */
+.app .graph-node .react-flow__handle::after { inset:7px; border:1.5px solid var(--color-text); background:var(--color-surface); opacity:0; transition:opacity var(--duration-fast) var(--ease-standard); }
+.app .graph-node:hover .react-flow__handle::after,
+.app .graph-node[data-selected="true"] .react-flow__handle::after,
+.app .graph-node[data-connection-target] .react-flow__handle::after,
+.app .graph-node .react-flow__handle:focus-visible::after { opacity:1; border-color:var(--color-text); }
+.app .graph-node .react-flow__handle:hover::after { background:var(--color-text); }
+.app[data-view="simulate"] .graph-node .react-flow__handle::after { opacity:0; }

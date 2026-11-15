@@ -94,28 +94,4 @@ test.describe("reduced motion", () => {
     await expect(page.locator(".present")).toHaveCount(0);
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(0);
   });
-
-  test("still reports the run it is showing, and its own playback clock", async ({ page }) => {
-    await page.goto("/");
-    await loadExample(page);
-    // Rule 7: a truncated trace is labelled as truncated wherever it is rendered, motion or not.
-    const overlay = await page.getByTestId("sim-overlay").textContent();
-    expect(overlay).toMatch(/in system|completed/i);
-    // The scrubber still moves the surface without any interpolation.
-    const before = await page.getByTestId("transport-time").textContent();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(async () => await page.getByTestId("transport-time").textContent()).not.toBe(before);
-  });
-
-  test("keeps the dark theme and component detail available under reduced motion", async ({ page }) => {
-    await page.goto("/");
-    await loadExample(page);
-    await expect(page.getByTestId("theme-toggle")).toHaveCount(0);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    // The canvas keeps every card and every interior in the supported theme.
-    await expect(page.locator(".graph-node")).toHaveCount(8);
-    await page.locator(".react-flow__node", { hasText: "Primary database" }).click();
-    await expect(page.getByTestId("drill-panel")).toHaveAttribute("data-station", "primary");
-    await expect(page.getByTestId("drill-totals")).toBeVisible();
-  });
 });

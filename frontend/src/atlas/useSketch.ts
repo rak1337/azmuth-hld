@@ -54,18 +54,37 @@ export function requestSketch(graph: Graph): Promise<Sketch> {
   return promise;
 }
 
-/** The sketch for this graph, or `undefined` while it is being worked out. */
-export function useSketch(graph: Graph): Sketch | undefined {
-  const [state, setState] = useState(() => ({ graph, sketch: drawn.get(graph) }));
+/** A sketch together with the graph it was drawn from, so labels and kinds are read from the same graph. */
+export interface DrawnSketch {
+  readonly graph: Graph;
+  readonly sketch: Sketch;
+}
+
+/**
+ * The sketch for this graph. While a new one is being worked out, the last one stays up (with its own graph),
+ * so the drawing changes once instead of blinking out on every edit. An empty graph has nothing to draw.
+ */
+export function useSketch(graph: Graph): DrawnSketch | undefined {
+  const [shown, setShown] = useState<DrawnSketch | undefined>(() => {
+    const cached = drawn.get(graph);
+    return cached === undefined ? undefined : { graph, sketch: cached };
+  });
   useEffect(() => {
+    if (graph.nodes.length === 0) {
+      setShown(undefined);
+      return;
+    }
     const cached = drawn.get(graph);
     if (cached !== undefined) {
-      setState({ graph, sketch: cached });
+      setShown({ graph, sketch: cached });
       return;
     }
     let live = true;
-    void requestSketch(graph).then((sketch) => { if (live) setState({ graph, sketch }); });
+    void requestSketch(graph).then((sketch) => { if (live) setShown({ graph, sketch }); });
     return () => { live = false; };
   }, [graph]);
-  return state.graph === graph ? state.sketch : drawn.get(graph);
+  if (graph.nodes.length === 0) return undefined;
+  if (shown?.graph === graph) return shown;
+  const cached = drawn.get(graph);
+  return cached === undefined ? shown : { graph, sketch: cached };
 }

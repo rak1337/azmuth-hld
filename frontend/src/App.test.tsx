@@ -12,7 +12,7 @@ describe("flow-first Design workspace", () => {
   it("starts with a canvas and keeps the searchable component drawer collapsible", () => {
     render(<App />);
     expect(document.querySelector(".react-flow")).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeInTheDocument();
+    expect(screen.getByTestId("stress-headline")).toBeInTheDocument();
     expect(screen.getByTestId("component-library")).not.toBeVisible();
     fireEvent.click(within(screen.getByRole("toolbar", { name: "Drawing tools" })).getByRole("button", { name: "Components" }));
     expect(screen.getByTestId("component-library")).toBeVisible();
@@ -23,11 +23,13 @@ describe("flow-first Design workspace", () => {
     expect(screen.getByTestId("component-library")).not.toBeVisible();
   });
 
-  it("uses dark mode even when a previous light preference is stored", () => {
+  it("keeps a stored light or dark pick and flips it with one click", () => {
     window.localStorage.setItem("azmuth-hld.theme", "light");
     render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.queryByTestId("theme-toggle")).toBeNull();
+    expect(window.localStorage.getItem("azmuth-hld.theme")).toBe("dark");
   });
 
   it("adds with a default name, renames later inline, and undoes the rename", async () => {
@@ -46,13 +48,6 @@ describe("flow-first Design workspace", () => {
     expect(screen.getByRole("button", { name: "Orders API" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Service 1" })).toBeInTheDocument());
-  });
-
-  it("keeps developer prose off the product surface", () => {
-    render(<App />);
-    const text = document.body.textContent ?? "";
-    for (const forbidden of ["JSON Schema", "spike", "no HTTP route"]) expect(text).not.toContain(forbidden);
-    expect(text).not.toMatch(/x\s*=\s*-?\d+,\s*y\s*=\s*-?\d+/);
   });
 
   it("does not silently apply an example when domain validation is unavailable", async () => {

@@ -81,6 +81,7 @@ import { StationDrilldown } from "./sim/StationDrilldown";
 import { LENSES } from "./sim/playback";
 import { recentHandoffs } from "./sim/frame";
 import { applyTheme } from "./theme";
+import { INITIAL_SURFACE, libraryVisible, surfaceReducer, type ViewMode } from "./workbench/surface";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
 function benchmarkNodeCount(search: string): number | null {
@@ -148,25 +149,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   useEffect(() => {
     if (import.meta.hot?.data !== undefined) import.meta.hot.data.editorState = editor;
   }, [editor]);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [namingNewComponent, setNamingNewComponent] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
   const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
-  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
-  const [checksOpen, setChecksOpen] = useState(false);
   /**
-   * The run panel and the causal timeline.
-   *
-   * Both are things the design does not put on the screen permanently: the timeline's job is done by the
-   * ribbon, and the run inputs are an assumption sheet rather than a control a reader needs in front of
-   * them while following a request. They are reachable from the palette and from the bar, and they leave
-   * again — which is the whole point of cutting five permanent regions to two.
+   * Everything around the canvas: the view, the library, the details panel and the one modal sheet.
+   * Handlers send what the reader did; `workbench/surface.ts` decides the screen and documents each event.
    */
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [partsFocusRequest, setPartsFocusRequest] = useState(0);
-  const [libraryTab, setLibraryTab] = useState<"parts" | "templates">("parts");
-  const [viewMode, setViewMode] = useState<"design" | "simulate">("design");
-  const [runOpen, setRunOpen] = useState(false);
+  const [surface, send] = useReducer(surfaceReducer, INITIAL_SURFACE);
+  const viewMode = surface.mode;
+  const showLibrary = libraryVisible(surface);
   const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
   const entryViewRef = useRef<(() => void) | null>(null);
@@ -194,14 +185,16 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     selectedRequest,
   } = simulation;
 
-  const changeView = useCallback((mode: "design" | "simulate") => {
-    if (mode === "design") {
-      simulation.pause();
-      setRunOpen(false);
-      if (simulationState.timelineOpen) simulation.toggleTimeline();
-    }
-    setViewMode(mode);
-  }, [simulation, simulationState.timelineOpen]);
+  const changeView = useCallback((mode: ViewMode) => { send({ type: "mode", mode }); }, []);
+  // However the reader gets back to design, playback stops and the timeline closes with the view.
+  const previousViewRef = useRef(viewMode);
+  useEffect(() => {
+    const left = previousViewRef.current === "simulate" && viewMode === "design";
+    previousViewRef.current = viewMode;
+    if (!left) return;
+    simulation.pause();
+    if (simulationState.timelineOpen) simulation.toggleTimeline();
+  }, [simulation, simulationState.timelineOpen, viewMode]);
 
   const document = useMemo(() => toGraph(editor), [editor]);
   /** Which of the three lenses the canvas is showing. */
@@ -262,16 +255,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const checks = useMemo(() => lintDocument(editor.document), [editor.document]);
 
   const clearSelection = useCallback(() => {
-    setDetailsOpen(false);
-    setNamingNewComponent(false);
+    send({ type: "details/close" });
     dispatch({ type: "node/select", id: null });
     selectStation(null);
   }, [selectStation]);
 
   const handleSelect = useCallback(
     (selection: Selection | null) => {
-      setDetailsOpen(false);
-      setNamingNewComponent(false);
+      send({ type: "details/close" });
       if (selection === null) {
         clearSelection();
         return;
@@ -314,8 +305,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   const handleAddNode = useCallback(
     (kind: NodeKind, dropPosition?: Point) => {
-      setDetailsOpen(false);
-      setNamingNewComponent(false);
+      send({ type: "details/close" });
       setPaletteOpen(false);
       const centre = dropPosition ?? viewportCentreRef.current?.();
       // Add near the current view, taking the first free slot instead of covering a card.
@@ -338,8 +328,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
-      setDetailsOpen(false);
-      setNamingNewComponent(false);
+      send({ type: "details/close" });
       // A relationship the user picked in the palette wins, but only where the matrix permits it. The
       // reducer refuses the rest, so the choice can never author an edge the validator would reject.
       const sourceKind = findNode(editor.document, source)?.kind;
@@ -364,15 +353,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.document, pendingRelationship],
   );
 
-  const handleRenameOnCard = useCallback((id: string, label: string, finishAdding: boolean) => {
+  const handleRenameOnCard = useCallback((id: string, label: string) => {
     dispatch({ type: "node/rename", id, label });
-    // A previous card losing focus must not cancel the newly added card's name input.
-    if (finishAdding) setNamingNewComponent(false);
   }, []);
   const handleInspectNode = useCallback((id: string) => {
-    setLibraryOpen(false);
     handleSelect({ kind: "node", id });
-    setDetailsOpen(true);
+    send({ type: "inspect" });
   }, [handleSelect]);
 
   const handleDeleteSelection = useCallback((selection: Selection | null = editor.selection) => {
@@ -478,7 +464,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         return;
       }
       setValidation({ kind: "valid" });
-      setLibraryOpen(false);
+      send({ type: "library/close" });
       setSettings(settings);
       dispatch({ type: "document/load", graph, name });
       onApplied?.();
@@ -523,7 +509,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         setLens(journey.lens);
         // The default window is one model second: at full speed it would be over before anyone could look.
         if (journey.lens !== "flow") setSpeed(0.25);
-        setViewMode("simulate");
+        send({ type: "mode", mode: "simulate" });
         if (journey.focus !== undefined) handleSelect({ kind: "node", id: journey.focus });
       });
     },
@@ -570,23 +556,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
   }, [editor, push]);
 
-  const openPartsFromHome = useCallback(() => {
-    if (viewMode === "design") {
-      setDetailsOpen(false);
-      setLibraryTab("parts");
-      setLibraryOpen((value) => (libraryTab === "templates" ? true : !value));
-    } else {
-      changeView("design");
-      setLibraryTab("parts");
-      setLibraryOpen(true);
-    }
-  }, [viewMode, libraryTab, changeView]);
-
-  const browseExamplesFromHome = useCallback(() => {
-    setLibraryTab("templates");
-    setLibraryOpen(true);
-    setPartsFocusRequest((value) => value + 1);
-  }, []);
+  // Stable closers: a drawer re-subscribes its Escape listener whenever `onClose` changes identity.
+  const closeRunSheet = useCallback(() => { send({ type: "sheet/close", sheet: "run" }); }, []);
+  const closeChecksSheet = useCallback(() => { send({ type: "sheet/close", sheet: "checks" }); }, []);
+  const closeDiagnosticsSheet = useCallback(() => { send({ type: "sheet/close", sheet: "diagnostics" }); }, []);
+  const toggleParts = useCallback(() => { send({ type: "library/toggle" }); }, []);
+  const browseExamples = useCallback(() => { send({ type: "library/examples" }); }, []);
 
   const handleLoad = useCallback(() => {
     const stored = loadStoredGraph();
@@ -598,24 +573,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, [applyValidated, push]);
 
   useWorkbenchKeys({
-    viewMode,
-    diagnosticsOpen,
-    checksOpen,
-    runOpen,
-    libraryOpen,
+    surface,
+    send,
     paletteOpen: simulationState.paletteOpen,
     shortcutsOpen: simulationState.shortcutsOpen,
     timelineOpen: simulationState.timelineOpen,
     hasSelection: editor.selection !== null,
-    setDiagnosticsOpen,
-    setChecksOpen,
-    setRunOpen,
-    setLibraryOpen,
     setPaletteOpen,
     setShortcutsOpen,
-    setDetailsOpen,
-    setLibraryTab,
-    setPartsFocusRequest,
     setLens,
     clearSelection,
     handleDeleteSelection,
@@ -654,7 +619,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     () => [
       { id: "run", label: "Run the simulation", hint: "re-simulate the document now", run: () => { changeView("simulate"); simulation.runNow(); }, disabled: editor.document.nodes.length === 0 },
       { id: "sweep", label: "Sweep the offered load", hint: "ask the capacity route where the system binds", run: () => { changeView("simulate"); simulation.runSweep(); } },
-      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => { changeView("simulate"); setRunOpen(true); } },
+      { id: "run-panel", label: "Simulation inputs and facts", hint: "the assumptions every figure rests on", run: () => { send({ type: "sheet/open", sheet: "run" }); } },
       { id: "timeline", label: "Causal timeline", hint: "every retained event, as a waterfall", run: () => { changeView("simulate"); simulation.toggleTimeline(); } },
       ...LENSES.map((entry) => ({
         id: `lens-${entry.id}`,
@@ -676,7 +641,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       { id: "save", label: "Save to this browser", hint: "checked by the validator first", run: () => void handleSave() },
       { id: "load", label: "Load the stored document", hint: "the last document saved here", run: handleLoad },
       { id: "delete", label: "Delete the selection", hint: "Delete", run: handleDeleteSelection, disabled: editor.selection === null },
-      { id: "checks", label: "Show the design checks", hint: "the rules the document fails, named", run: () => setChecksOpen(true) },
+      { id: "checks", label: "Show the design checks", hint: "the rules the document fails, named", run: () => { send({ type: "sheet/open", sheet: "checks" }); } },
       // UI-006's tools, re-homed: the palette is where UI-005 put every command the old toolbar carried.
       ...EXPORT_ORDER.map((format) => {
         // A drawing export on a document with nothing to draw is disabled, and says why on the command
@@ -719,7 +684,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         },
       },
       { id: "shortcuts", label: "Keyboard shortcuts", hint: "?", run: () => setShortcutsOpen(true) },
-      { id: "diagnostics", label: "Diagnostics", hint: "the trace's own counts and the run's provenance", run: () => setDiagnosticsOpen(true) },
+      { id: "diagnostics", label: "Diagnostics", hint: "the trace's own counts and the run's provenance", run: () => { send({ type: "sheet/open", sheet: "diagnostics" }); } },
     ],
     [
       editor,
@@ -751,7 +716,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * Trace or Levers restores the overlay exactly where it was.
    */
   const selectionOverlay =
-    editor.selection === null || (viewMode === "design" && !detailsOpen) || (viewMode === "simulate" && lens === "pressure") || tools.presenting ? undefined : (
+    editor.selection === null || (viewMode === "design" && !surface.detailsOpen) || (viewMode === "simulate" && lens === "pressure") || tools.presenting ? undefined : (
       <SelectionOverlay
         key={`${editor.selection.kind}:${editor.selection.id}`}
         title={selectedNode?.label ?? selectedEdge?.id ?? "Selection"}
@@ -809,23 +774,22 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     );
 
   return (
-    <div className="app" data-view={viewMode}>
-      <main className="app__stage" data-library={libraryOpen && (viewMode === "design" || libraryTab === "templates") ? "open" : "closed"}>
+    <div className="app" data-view={viewMode} data-empty={editor.document.nodes.length === 0 || undefined}>
+      <main className="app__stage" data-library={showLibrary ? "open" : "closed"}>
 
-        <ComponentLibrary onTabChange={(tab) => { setLibraryTab(tab); if (tab === "parts" && viewMode === "simulate") changeView("design"); }} requestedTab={libraryTab} onLoadExample={handleLoadExample} focusRequest={partsFocusRequest} open={libraryOpen && (viewMode === "design" || libraryTab === "templates")} onClose={() => setLibraryOpen(false)} onAdd={(kind) => { changeView("design"); handleAddNode(kind); }} onOpenTemplate={handleOpenTemplate} />
+        <ComponentLibrary onTabChange={(tab) => { send({ type: "library/tab", tab }); }} requestedTab={surface.library.tab} onLoadExample={handleLoadExample} focusRequest={surface.library.focusRequest} open={showLibrary} onClose={() => { send({ type: "library/close" }); }} onAdd={(kind) => { changeView("design"); handleAddNode(kind); }} onOpenTemplate={handleOpenTemplate} />
         <div className="app__canvas">
         <Canvas
           dockSelection={viewMode === "design"}
-          libraryOpen={libraryOpen}
+          libraryOpen={showLibrary}
           nodes={editor.document.nodes}
           edges={editor.document.edges}
           layout={editor.layout}
           selection={editor.selection}
           onSelect={handleSelect}
-          namingNewComponent={viewMode === "design" && namingNewComponent}
           onRenameNode={handleRenameOnCard}
           onInspectNode={handleInspectNode}
-          onInspectEdge={(id) => { setLibraryOpen(false); handleSelect({ kind: "edge", id }); setDetailsOpen(true); }}
+          onInspectEdge={(id) => { handleSelect({ kind: "edge", id }); send({ type: "inspect" }); }}
           onMoveNode={(id, position) => dispatch({ type: "node/move", id, position })}
           onMoveNodes={positions => dispatch({ type: "layout/apply", layout: { ...editor.layout, ...positions } })}
           onUndo={() => dispatch({ type: "history/undo" })}
@@ -833,12 +797,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           undoAvailable={canUndo(editor)}
           redoAvailable={canRedo(editor)}
           onPlaceNode={handleAddNode}
-          onExtend={(source, kind, position, reverse) => { setDetailsOpen(false); setNamingNewComponent(false); dispatch({ type: "node/extend", source, kind, reverse, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
+          onExtend={(source, kind, position, reverse) => { send({ type: "details/close" }); dispatch({ type: "node/extend", source, kind, reverse, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
           onConnect={handleConnect}
           canConnect={handleCanConnect}
           onAddNode={() => handleAddNode("service")}
-          onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
-          onOpenPalette={openPartsFromHome}
+          onOpenExamples={browseExamples}
+          onOpenPalette={toggleParts}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
@@ -859,8 +823,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             <AtlasHome
               onJourney={handleJourney}
               onOpenSystem={handleOpenSystem}
-              onAddComponents={openPartsFromHome}
-              onBrowseExamples={browseExamplesFromHome}
+              onAddComponents={toggleParts}
+              onBrowseExamples={browseExamples}
               onOpenSaved={handleLoad}
             />
           }
@@ -884,18 +848,18 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         document={editor.document}
         selection={editor.selection}
         validation={validation}
-        libraryOpen={libraryOpen}
+        libraryOpen={showLibrary}
         viewMode={viewMode}
         onChangeView={changeView}
-        onToggleLibrary={() => { setLibraryTab("parts"); setLibraryOpen((value) => libraryTab === "templates" ? true : !value); }}
+        onToggleLibrary={toggleParts}
         onSave={() => void handleSave()}
         onLoad={handleLoad}
-        onOpenDiagnostics={() => setDiagnosticsOpen(true)}
-        onOpenRun={() => { changeView("simulate"); setRunOpen(true); }}
-        onOpenExamples={() => { setLibraryTab("templates"); setLibraryOpen(true); setPartsFocusRequest(value => value + 1); }}
+        onOpenDiagnostics={() => { send({ type: "sheet/open", sheet: "diagnostics" }); }}
+        onOpenRun={() => { send({ type: "sheet/open", sheet: "run" }); }}
+        onOpenExamples={browseExamples}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
-        onOpenChecks={() => setChecksOpen(true)}
+        onOpenChecks={() => { send({ type: "sheet/open", sheet: "checks" }); }}
       />
 
       <CommandPalette
@@ -911,7 +875,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       />
       <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      <Drawer open={runOpen} onClose={() => setRunOpen(false)} title="Run settings">
+      <Drawer open={surface.sheet === "run"} onClose={closeRunSheet} title="Run settings">
         <RunPanel document={editor.document} />
       </Drawer>
 
@@ -919,7 +883,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         <CausalTimeline />
       </Drawer>
 
-      <Drawer open={checksOpen} onClose={() => setChecksOpen(false)} title="Design checks">
+      <Drawer open={surface.sheet === "checks"} onClose={closeChecksSheet} title="Design checks">
         <div className="checks" data-testid="checks">
           <p className="checks__note">
             These are the rules the document itself fails, each naming the rule it implements. They are not
@@ -997,7 +961,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       <span className="ui-visually-hidden" data-testid="walk-total">{`Walk: ${String(tools.walkTotal)} components`}</span>
 
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
-      <DiagnosticsDrawer open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} document={editor.document} />
+      <DiagnosticsDrawer open={surface.sheet === "diagnostics"} onClose={closeDiagnosticsSheet} document={editor.document} />
     </div>
   );
 }

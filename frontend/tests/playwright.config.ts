@@ -27,6 +27,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:5173",
     trace: "retain-on-failure",
+    // The page follows the system's light or dark setting until a visitor picks; the journeys run in dark.
+    colorScheme: "dark",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: measuredJourneys },

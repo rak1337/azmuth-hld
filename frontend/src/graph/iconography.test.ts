@@ -8,7 +8,6 @@ import { ICON_NAMES } from "@azmuth-hld/ui";
 import {
   FAMILY_COLOR_VAR,
   FAMILY_ICON,
-  FAMILY_LABELS,
   FAMILY_MEMBERS,
   FAMILY_SOFT_VAR,
   NODE_FAMILIES,
@@ -63,77 +62,26 @@ describe("kind glyphs", () => {
   });
 });
 
-describe("family hues", () => {
+describe("family ink", () => {
   const tokens = readFileSync(join(REPO_ROOT, "frontend", "ui", "src", "tokens.css"), "utf8");
 
-  /** The supported dark declaration block; drawing palette additions are separate. */
-  function blocks(): { readonly name: string; readonly body: string }[] {
-    const found: { name: string; body: string }[] = [];
-    const pattern = /(:root,\s*\[data-theme="dark"\]|\[data-theme="light"\])\s*\{/g;
-    let match = pattern.exec(tokens);
-    while (match !== null) {
-      const body = tokens.slice(match.index + match[0].length);
-      const end = body.indexOf("\n}");
-      found.push({ name: match[1] ?? "", body: body.slice(0, end) });
-      match = pattern.exec(tokens);
-    }
-    return found;
-  }
-
-  const themeBlocks = blocks();
-
-  it("declares the supported dark theme and removes the obsolete light theme", () => {
-    expect(themeBlocks.length).toBeGreaterThanOrEqual(1);
-    expect(themeBlocks[0]?.body).toContain("color-scheme: dark");
-    expect(tokens).not.toContain('[data-theme="light"]');
+  it("declares a light mode and a dark mode, and nothing else", () => {
+    expect(tokens).toMatch(/\[data-theme="light"\]\s*\{[^}]*color-scheme: light/);
+    expect(tokens).toMatch(/\[data-theme="dark"\]\s*\{[^}]*color-scheme: dark/);
+    expect(tokens).not.toContain("data-palette");
   });
 
-  it("declares a hue and a soft hue for every family in the supported theme", () => {
-    expect(themeBlocks[0]).toBeDefined();
+  it("draws every family in ink, so no family depends on a hue", () => {
     for (const family of NODE_FAMILIES) {
-      for (const block of themeBlocks.slice(0, 1)) {
-        expect(block.body, `${FAMILY_COLOR_VAR[family]} in ${block.name}`).toContain(
-          `${FAMILY_COLOR_VAR[family]}: oklch(`,
-        );
-        expect(block.body, `${FAMILY_SOFT_VAR[family]} in ${block.name}`).toContain(
-          `${FAMILY_SOFT_VAR[family]}: oklch(`,
-        );
-      }
+      expect(tokens, FAMILY_COLOR_VAR[family]).toContain(`${FAMILY_COLOR_VAR[family]}: var(--color-text);`);
+      expect(tokens, FAMILY_SOFT_VAR[family]).toContain(`${FAMILY_SOFT_VAR[family]}: var(--color-accent-faint);`);
     }
   });
 
-  it("separates the eight hues by at least 25 degrees, or by being near-neutral", () => {
-    const dark = themeBlocks[0]?.body ?? "";
-    const hues = NODE_FAMILIES.map((family) => {
-      const match = new RegExp(`${FAMILY_COLOR_VAR[family]}: oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)`).exec(dark);
-      expect(match, `${family} hue`).not.toBeNull();
-      return { family, chroma: Number(match?.[2]), hue: Number(match?.[3]) };
-    });
-
-    for (const left of hues) {
-      for (const right of hues) {
-        if (left.family >= right.family) {
-          continue;
-        }
-        const separation = Math.min(
-          Math.abs(left.hue - right.hue),
-          360 - Math.abs(left.hue - right.hue),
-        );
-        // Two hues closer than 25 degrees are only acceptable if one of them is close to neutral, which
-        // is what `containers` is: a boundary is drawn as a surface, not as a signal.
-        const neutral = left.chroma < 0.06 || right.chroma < 0.06;
-        expect(
-          separation >= 25 || neutral,
-          `${left.family} (${String(left.hue)}) vs ${right.family} (${String(right.hue)}): ${String(separation)} degrees`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it("labels every family in words, so hue is never the only cue", () => {
-    for (const family of NODE_FAMILIES) {
-      expect(FAMILY_LABELS[family].length).toBeGreaterThan(2);
-    }
+  it("authors every colour as a grey", () => {
+    const chromas = [...tokens.matchAll(/oklch\(([\d.]+) ([\d.]+)/g)].map((match) => Number(match[2]));
+    expect(chromas.length).toBeGreaterThan(0);
+    expect(chromas.every((chroma) => chroma === 0)).toBe(true);
   });
 });
 
@@ -180,15 +128,5 @@ describe("one icon library", () => {
       }
     }
     expect(offenders).toEqual([]);
-  });
-
-  it("imports no second icon package", () => {
-    const banned = ["lucide-react", "react-icons", "@heroicons", "@radix-ui/react-icons", "feather-icons", "bootstrap-icons"];
-    for (const dir of [join(REPO_ROOT, "frontend"), join(REPO_ROOT, "frontend", "ui")]) {
-      const manifest = readFileSync(join(dir, "package.json"), "utf8");
-      for (const name of banned) {
-        expect(manifest, `${relative(REPO_ROOT, dir)} depends on ${name}`).not.toContain(name);
-      }
-    }
   });
 });

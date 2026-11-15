@@ -82,13 +82,19 @@ test.describe("a first contact that is not an empty rectangle", () => {
   });
 
   test("documents every key it listens for", async ({ page }) => {
+    // The sheet lists the keys of the view it opens over: drawing keys first, run keys once a run exists.
     await open(page);
-    await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
     await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts")).toBeVisible();
+    await expect(page.getByTestId("shortcuts")).toContainText("open commands");
+    await page.getByTestId("shortcuts-close").click();
+    await expect(page.getByTestId("shortcuts")).toHaveCount(0);
+
+    await loadWebServiceExample(page);
+    await page.getByTestId("view-simulate").click();
+    await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("?");
     await expect(page.getByTestId("shortcuts")).toContainText("follow the slowest request");
-    await expect(page.getByTestId("shortcuts")).toContainText("open the command palette");
     await page.getByTestId("shortcuts-close").click();
     await expect(page.getByTestId("shortcuts")).toHaveCount(0);
   });

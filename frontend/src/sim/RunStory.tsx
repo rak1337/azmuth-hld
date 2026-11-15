@@ -16,7 +16,9 @@ import { useSimulation } from "./SimulationProvider";
 import type { LatencyStats, SimulationReport } from "./types";
 
 /** At or above this share of busy time a part is the limit, not just the busiest. */
-export const SATURATED_PERMILLE = 900;
+import { SATURATED_PERMILLE } from "./frame";
+
+export { SATURATED_PERMILLE };
 const TRAIL_LENGTH = 6;
 
 interface Experiment {
@@ -77,9 +79,14 @@ export interface RunStoryProps {
   readonly onInspect: (id: string) => void;
 }
 
+/** The narrowest window where the story opens beside the drawing rather than over it. */
+export const STORY_BESIDE_MIN_WIDTH = 1101;
+
 export function RunStory({ document, onInspect }: RunStoryProps) {
   const { report, previousReport, bottleneck, settings, setSettings, updateSettings, armReplay, setLens, followSlowest, seek, play, runCount, state } = useSimulation();
-  const [open, setOpen] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 700px)").matches);
+  // Open where the drawing has room beside it (the canvas fit keeps that column clear); folded elsewhere so
+  // it never starts on top of the parts it talks about.
+  const [open, setOpen] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia(`(max-width: ${String(STORY_BESIDE_MIN_WIDTH - 1)}px)`).matches);
   const [trail, setTrail] = useState<readonly Experiment[]>([]);
 
   // A trail only means something for one design: comparing runs of two different systems would mislead.
@@ -146,9 +153,9 @@ export function RunStory({ document, onInspect }: RunStoryProps) {
         <div><dt>Unfinished</dt><dd>{report.network.in_system.toLocaleString("en-US")}</dd></div>
         <div><dt>Turned away</dt><dd>{report.network.rejected.toLocaleString("en-US")}</dd></div>
         <div><dt>Typical time</dt><dd>{typical(latency)}</dd></div>
-        <div><dt>Slowest 5%</dt><dd>{slowest(latency)}</dd></div>
+        <div><dt title="Of the requests that finished, 95% took this long or less">95% within</dt><dd>{slowest(latency)}</dd></div>
       </dl>
-      {latency.status === "available" && latency.median_ms < 1 && latency.p95_ms >= 10 ? <p className="run-story__note">At least half the requests finished in under 1 ms, so the slowest 5% tell you more.</p> : null}
+      {latency.status === "available" && latency.median_ms < 1 && latency.p95_ms >= 10 ? <p className="run-story__note">At least half the requests finished in under 1 ms, so the 95% line tells you more.</p> : null}
       <p className="run-story__note" data-testid="run-story-sparks">Each spark on a wire is one handoff the engine reported. A hop takes 0 ms unless you give the link a delay, so the sparks are paced for the eye.</p>
       {change === null ? null : <p className="run-story__change ui-tabular" data-testid="run-story-change">{change}</p>}
       <div className="run-story__next">

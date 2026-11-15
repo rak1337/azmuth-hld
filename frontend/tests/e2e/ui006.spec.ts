@@ -78,7 +78,7 @@ function base64Url(text: string): string {
 test.describe("the first-run state", () => {
   test("says what this is, offers the way in, and disables what cannot work yet", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+    await expect(page.getByTestId("stress-headline")).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
     await expect(page.getByTestId("component-library")).toBeVisible();
     await page.getByRole("button", { name: "Components", exact: true }).click();
@@ -93,8 +93,8 @@ test.describe("the first-run state", () => {
     // UI-006 stated this on the dropdown's disabled item and its `title`. The dropdown is gone (UI-005 made
     // the palette the one command surface), so the assertion moved to the closest surviving surface: the
     // palette command's own disabled state and its hint, which is now where the reason is rendered.
-    await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
+    // Simulate is not offered until there is a system to run.
+    await expect(page.getByTestId("view-simulate")).toHaveCount(0);
     await openPalette(page);
     await expect(page.getByTestId("command-export-png")).toBeDisabled();
     await expect(page.getByTestId("command-export-svg")).toBeDisabled();
@@ -276,9 +276,9 @@ test.describe("the canvas at 1440x900", () => {
           [".bar__view-switch button", "view switch"],
           [".statusbar__figure", "status figure"],
           // The first-run state is audited on its own pass below, before a document exists.
-          [".first-run__title", "empty title"],
-          [".first-run__body", "empty body"],
-          ['.first-run__actions .start-choice:first-child strong', "add components action"],
+          [".sheet__headline", "empty title"],
+          [".sheet__lede", "empty body"],
+          ['.atlas__actions .start-choice:first-child strong', "add components action"],
 
           ['[data-testid="load-example"]', "starter browse action"],
         ] as [string, string][]) {
@@ -307,7 +307,7 @@ test.describe("the canvas at 1440x900", () => {
       await page.evaluate((value) => localStorage.setItem("azmuth-hld.theme", value), theme);
       // The empty state first, because it is what a visitor sees before there is a document to audit.
       await page.reload();
-      await expect(page.getByRole("heading", { name: "Pick a system and see what breaks first." })).toBeVisible();
+      await expect(page.getByTestId("stress-headline")).toBeVisible();
       const empty = await audit();
       for (const required of ["empty title", "empty body", "add components action", "starter browse action"]) {
         expect(empty.some((row) => row.name === required), `contrast reading for ${required}`).toBe(true);
@@ -318,7 +318,8 @@ test.describe("the canvas at 1440x900", () => {
     }
     console.log(`UI-006 contrast :: ${JSON.stringify(readings)}`);
 
-    expect(readings.dark?.length).toBeGreaterThan(8);
+    // The empty page has no view switch (there is nothing to simulate yet), so it gives one reading fewer.
+    expect(readings.dark?.length).toBeGreaterThanOrEqual(8);
     for (const theme of ["dark"]) {
       for (const row of readings[theme] ?? []) {
         // AA for text below 18.66px, which is all of it here.

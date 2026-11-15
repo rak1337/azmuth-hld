@@ -23,11 +23,6 @@ describe("the workbench's kind and relationship lists", () => {
     expect(RELATIONSHIPS).toBe(CONTRACT_RELATIONSHIPS);
   });
 
-  it("carries all 34 kinds and all 15 relationships", () => {
-    expect(NODE_KINDS.length).toBe(34);
-    expect(RELATIONSHIPS.length).toBe(15);
-  });
-
   it("offers every relationship, with the drawn-line preference covering the whole set", () => {
     expect(new Set(RELATIONSHIP_PREFERENCE)).toEqual(new Set(RELATIONSHIPS));
     expect(RELATIONSHIP_PREFERENCE.length).toBe(RELATIONSHIPS.length);

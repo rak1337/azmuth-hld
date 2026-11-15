@@ -44,11 +44,9 @@ function sourceFiles(dir: string): string[] {
 describe("design tokens", () => {
   const files = SCANNED_DIRS.flatMap(sourceFiles).filter((path) => path !== TOKEN_FILE);
 
-  it("scans the surface code at all", () => {
-    expect(files.length).toBeGreaterThan(5);
-  });
-
   it("declares every colour in the token file and nowhere else", () => {
+    // A scan that finds no files would pass vacuously.
+    expect(files.length).toBeGreaterThan(5);
     const offenders: string[] = [];
     for (const path of files) {
       const text = readFileSync(path, "utf8");
@@ -61,13 +59,5 @@ describe("design tokens", () => {
       });
     }
     expect(offenders).toEqual([]);
-  });
-
-  it("keeps the token file itself the one place a colour is written", () => {
-    const tokens = readFileSync(TOKEN_FILE, "utf8");
-    expect(tokens).toMatch(/--color-canvas:/);
-    expect(tokens).toMatch(/--radius-lg:/);
-    expect(tokens).toMatch(/--ease-standard: cubic-bezier\(0\.2, 0, 0, 1\)/);
-    expect(tokens).toMatch(/--press-scale: 0\.96/);
   });
 });

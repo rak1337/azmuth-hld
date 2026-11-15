@@ -107,6 +107,17 @@ export interface WorkbenchToolsController {
   readonly closePresenting: () => void;
 }
 
+/**
+ * Where the share control is. One value rather than a `copied` flag beside a fallback link, so the control
+ * can never say "copied" while it also shows the link the clipboard refused.
+ */
+export type ShareStatus =
+  | { readonly kind: "idle" }
+  | { readonly kind: "copied" }
+  | { readonly kind: "fallback"; readonly url: string };
+
+const COPIED_FOR_MS = 2400;
+
 /** The export, share and presentation operations, and the state each one shows. */
 export function useWorkbenchTools({
   document,
@@ -118,8 +129,10 @@ export function useWorkbenchTools({
   const documentRoot = window.document.documentElement;
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [lastProduced, setLastProduced] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [shareFallback, setShareFallback] = useState<string | null>(null);
+  const [share, setShare] = useState<ShareStatus>({ kind: "idle" });
+  // One timer: a second copy restarts the "copied" window instead of an older timer cutting it short.
+  const copiedTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => { window.clearTimeout(copiedTimerRef.current); }, []);
   const [presenting, setPresenting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
 
@@ -231,9 +244,9 @@ export function useWorkbenchTools({
         const url = await shareUrlFor(document, window.location.href);
         try {
           await navigator.clipboard.writeText(url);
-          setShareFallback(null);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 2400);
+          window.clearTimeout(copiedTimerRef.current);
+          setShare({ kind: "copied" });
+          copiedTimerRef.current = window.setTimeout(() => { setShare((now) => (now.kind === "copied" ? { kind: "idle" } : now)); }, COPIED_FOR_MS);
           onNotify({
             tone: "ok",
             title: "Share link copied",
@@ -243,7 +256,8 @@ export function useWorkbenchTools({
           });
         } catch {
           // A browser that refuses the clipboard still gets a link: it is shown, selected, ready to copy.
-          setShareFallback(url);
+          window.clearTimeout(copiedTimerRef.current);
+          setShare({ kind: "fallback", url });
           onNotify({
             tone: "warn",
             title: "The clipboard was refused",
@@ -257,7 +271,7 @@ export function useWorkbenchTools({
   }, [document, onNotify]);
 
   const dismissShareFallback = useCallback(() => {
-    setShareFallback(null);
+    setShare((now) => (now.kind === "fallback" ? { kind: "idle" } : now));
   }, []);
 
   const startPresenting = useCallback(
@@ -285,8 +299,8 @@ export function useWorkbenchTools({
     setStepIndex,
     busy,
     lastProduced,
-    copied,
-    shareFallback,
+    copied: share.kind === "copied",
+    shareFallback: share.kind === "fallback" ? share.url : null,
     dismissShareFallback,
     exportNow: handleExport,
     shareNow: handleShare,

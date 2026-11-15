@@ -1,3 +1,4 @@
+import { openVideoPlatformFromComponents } from "./helpers/templates";
 import { expect, test } from "@playwright/test";
 
 for (const width of [390, 1280]) {
@@ -6,9 +7,7 @@ for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
-      await page.getByRole("button", { name: "Components", exact: true }).click();
-      await page.getByRole("button", { name: "Examples", exact: true }).click();
-      await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
+      await openVideoPlatformFromComponents(page);
       await expect(page.locator(".graph-node")).toHaveCount(25);
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await page.getByRole("button", { name: "Fit", exact: true }).click();
@@ -46,9 +45,7 @@ for (const width of [390, 1280]) {
 
 test("overview names never hide a lint warning", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Components", exact: true }).click();
-      await page.getByRole("button", { name: "Examples", exact: true }).click();
-      await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
+  await openVideoPlatformFromComponents(page);
   await expect(page.locator(".graph-node")).toHaveCount(25);
   await page.getByRole("button", { name: "Components", exact: true }).click();
   await page.getByRole("button", { name: "Parts", exact: true }).click();
