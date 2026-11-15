@@ -46,6 +46,22 @@ export interface BarProps {
   readonly onLoad: () => void;
 }
 
+/**
+ * The Azmuth mark: two parts wired up into an "A", the right one inverted as the bottleneck. It uses the
+ * canvas's own grammar and `currentColor`, so it follows the theme. Static copies live in
+ * `frontend/public/favicon.svg` and `.github/assets/logo-*.svg`; keep their geometry in step with this one.
+ */
+function BrandMark() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={2.25}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M8 18v-6l8-8 8 8v6M8 12h16" />
+      <rect x="2.5" y="18" width="11" height="10" rx="2.5" />
+      <rect x="18.5" y="18" width="11" height="10" rx="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** The single permanent bar. */
 export function Bar({
   systemName,
@@ -106,7 +122,7 @@ export function Bar({
       <div className="bar__row bar__row--head">
       <div className="bar__brand">
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
-        <span className="studio-wordmark">Azmuth</span>
+        <span className="studio-wordmark"><BrandMark />Azmuth</span>
         <span className="bar__slash" aria-hidden="true">/</span>
         <h1 className="bar__title">
           {editingTitle ? (
