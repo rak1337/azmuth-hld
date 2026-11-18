@@ -25,7 +25,7 @@ import type { Graph } from "@azmuth-hld/contracts";
 export const SIMULATION_REPORT_VERSION = "0.1.0";
 
 /** Simulation model version this module was mirrored from. */
-export const SIMULATION_MODEL_VERSION = "sim-0.3.0";
+export const SIMULATION_MODEL_VERSION = "sim-0.4.0";
 
 /** Path of the simulate route, reached through the dev-server proxy as `/api/...`. */
 export const SIMULATE_ENDPOINT = "/api/graphs/simulate";
@@ -132,6 +132,10 @@ export interface RunInputs {
   readonly max_events: number;
   readonly max_sim_time_ms: number;
   readonly max_trace_events: number;
+  /** Even ticks when absent; "random" spaces arrivals by exponential gaps with the same mean. */
+  readonly arrival_process?: import("@azmuth-hld/contracts").ArrivalProcess;
+  readonly slow_tail?: import("@azmuth-hld/contracts").SlowTail;
+  readonly autoscaling?: readonly import("@azmuth-hld/contracts").AutoscalePolicy[];
 }
 
 /** The derived model the run executed. */
@@ -159,6 +163,9 @@ export type LatencyStats =
       readonly min_ms: number;
       readonly median_ms: number;
       readonly p95_ms: number;
+      /** Absent from reports made before sim-0.4.0. */
+      readonly p99_ms?: number;
+      readonly p999_ms?: number;
       readonly max_ms: number;
     };
 

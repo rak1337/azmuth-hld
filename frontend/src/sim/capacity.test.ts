@@ -33,7 +33,7 @@ describe("the recorded capacity response", () => {
   it("is a completed sweep at the report version this surface mirrors", () => {
     expect(response.outcome).toBe("completed");
     expect(response.report_version).toBe(CAPACITY_REPORT_VERSION);
-    expect(response.model_version).toBe("sim-0.3.0");
+    expect(response.model_version).toBe("sim-0.4.0");
     expect(response.result).toBeDefined();
   });
 
@@ -331,7 +331,7 @@ describe("the sweep the panel asks for", () => {
     const refusal = {
       report_version: CAPACITY_REPORT_VERSION,
       outcome: "refused",
-      model_version: "sim-0.3.0",
+      model_version: "sim-0.4.0",
       contract_version: "0.2.0",
       contract_version_seen: "0.2.0",
       bounds: response.bounds,

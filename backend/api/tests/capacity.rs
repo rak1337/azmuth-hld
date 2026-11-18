@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 /// Version of the simulation model under test.
-const MODEL_VERSION: &str = "sim-0.3.0";
+const MODEL_VERSION: &str = "sim-0.4.0";
 /// Domain contract the service was compiled against.
 /// `schema_version` of the submitted fixture document, not the contract this build implements.
 ///

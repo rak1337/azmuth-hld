@@ -2,7 +2,7 @@
 //!
 //! This crate owns simulation semantics (ADR-0004): a seeded, integer-time event scheduler, a
 //! service/queue model, event-derived metrics, hard budgets, cancellation and snapshot/replay. Since
-//! `sim-0.3.0` it also owns the mapping from a System Graph to a queueing network (ADR-0011) and the
+//! `sim-0.4.0` it also owns the mapping from a System Graph to a queueing network (ADR-0011) and the
 //! bounded event trace a browser replays (ADR-0012).
 //!
 //! It is pure by construction: no wall clock, no file system, no network, no operating-system entropy
@@ -47,15 +47,16 @@ pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
-    BrokerRestart, CacheRule, CacheWritePolicy, CircuitBreakerRule, ConsumerRedeliveryPolicy,
-    DEFAULT_SERVICE_MS, DependencyOutage, FailoverRule, LinkDelay, MAX_INGRESS, MAX_JITTER_MS,
-    MAX_ROUTES_PER_STATION, MAX_STATIONS, ModelError, NOT_MODELLED, Network, PhysicalReadQuorum,
-    ReadConsistency, ReplicationRule, RequestOperation, RetryPolicy, Route, RunInputs, Station,
-    StationRole, TrafficWindow, Workload, from_graph, validate_run,
+    ArrivalProcess, AutoscalePolicy, BrokerRestart, CacheRule, CacheWritePolicy,
+    CircuitBreakerRule, ConsumerRedeliveryPolicy, DEFAULT_SERVICE_MS, DependencyOutage,
+    FailoverRule, LinkDelay, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS,
+    ModelError, NOT_MODELLED, Network, PhysicalReadQuorum, ReadConsistency, ReplicationRule,
+    RequestOperation, RetryPolicy, Route, RunInputs, SlowTail, Station, StationRole, TrafficWindow,
+    Workload, from_graph, validate_run,
 };
 pub use network::{
-    AsyncHandoffMetrics, BrokerRestartMetrics, Bucket, CacheOutcome, ConsumerAckMetrics,
-    ConsumerVisibilityMetrics, KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS,
+    AsyncHandoffMetrics, AutoscaleMetrics, BrokerRestartMetrics, Bucket, CacheOutcome,
+    ConsumerAckMetrics, ConsumerVisibilityMetrics, KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS,
     MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot, PhysicalReadMetrics,
     QueryTrace, RejectionReason, ReplicationMetrics, ShardMetrics, SimulationReport,
     StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
@@ -86,7 +87,7 @@ mod tests {
 
     #[test]
     fn reports_a_versioned_model() {
-        assert_eq!(MODEL_VERSION, "sim-0.3.0");
+        assert_eq!(MODEL_VERSION, "sim-0.4.0");
     }
 
     #[test]

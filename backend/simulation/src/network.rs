@@ -362,6 +362,13 @@ pub enum RejectionReason {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    ScaleCheck {
+        station: usize,
+    },
+    ScaleReady {
+        station: usize,
+        target: u32,
+    },
     ReadQueryArrival {
         station: usize,
         request: u64,
@@ -533,6 +540,87 @@ pub struct StationMetrics {
     pub utilisation_permille: Option<u32>,
     /// Per-request latency through this station, over every completion it processed.
     pub latency: LatencyStats,
+    /// Instance changes an autoscaling policy made here; absent when the component does not scale.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autoscaling: Option<AutoscaleMetrics>,
+}
+
+/// One instance-count change, at the moment the new count took effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ScalePoint {
+    /// When the count took effect, in simulated milliseconds.
+    pub at_ms: u64,
+    /// Instances serving from then on.
+    pub servers: u32,
+}
+
+/// What an autoscaling policy did at one component.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AutoscaleMetrics {
+    /// Fewest instances the policy allowed.
+    pub min_servers: u32,
+    /// Most instances the policy allowed.
+    pub max_servers: u32,
+    /// Instances serving at time zero.
+    pub start_servers: u32,
+    /// Instances serving when the run stopped.
+    pub final_servers: u32,
+    /// Most instances serving at once.
+    pub peak_servers: u32,
+    /// Decisions that added instances and took effect.
+    pub scale_ups: u64,
+    /// Decisions that retired idle instances.
+    pub scale_downs: u64,
+    /// Mean instances serving over the covered window, in thousandths.
+    pub mean_servers_milli: u64,
+    /// Every count in force, starting with the count at time zero.
+    pub timeline: Vec<ScalePoint>,
+}
+
+/// Engine-side state of one autoscaling policy.
+#[derive(Debug, Clone)]
+struct ScaleState {
+    policy: crate::AutoscalePolicy,
+    active: u32,
+    pending: Option<u32>,
+    last_check_ms: u64,
+    last_busy_ms: u64,
+    scale_ups: u64,
+    scale_downs: u64,
+    timeline: Vec<ScalePoint>,
+}
+
+/// Deterministic natural logarithm built only from IEEE add, multiply and divide, so the native and
+/// browser builds draw identical random gaps. Defined for `0 < x`.
+fn ln_exact(x: f64) -> f64 {
+    const LN_2: f64 = core::f64::consts::LN_2;
+    let bits = x.to_bits();
+    let mut exponent = ((bits >> 52) & 0x7ff) as i64 - 1023;
+    let mut mantissa = f64::from_bits((bits & 0x000f_ffff_ffff_ffff) | 0x3ff0_0000_0000_0000);
+    if mantissa > core::f64::consts::SQRT_2 {
+        mantissa /= 2.0;
+        exponent += 1;
+    }
+    let t = (mantissa - 1.0) / (mantissa + 1.0);
+    let t2 = t * t;
+    let mut term = t;
+    let mut sum = 0.0;
+    let mut k = 1.0;
+    for _ in 0..16 {
+        sum += term / k;
+        term *= t2;
+        k += 2.0;
+    }
+    2.0 * sum + exponent as f64 * LN_2
+}
+
+/// One exponential gap with the given mean, in whole milliseconds.
+fn exponential_gap(rng: &mut SplitMix64, mean_ms: u64) -> u64 {
+    // 53 random bits give a uniform draw in (0, 1]; zero is excluded so the logarithm is finite.
+    let uniform = ((rng.next_u64() >> 11) + 1) as f64 / (1u64 << 53) as f64;
+    let gap = -ln_exact(uniform) * mean_ms as f64;
+    // Rounding half away from zero, done by hand so no platform rounding mode is involved.
+    (gap + 0.5) as u64
 }
 
 /// Network totals and end-to-end metrics.
@@ -996,6 +1084,14 @@ pub struct NetworkEngine {
     replica_applied: BTreeMap<usize, u64>,
     model: Network,
     rng: SplitMix64,
+    /// Draws for random arrival gaps, separate so even-arrival runs replay exactly as before.
+    arrival_rng: SplitMix64,
+    /// Draws for the slow tail, separate so runs without one replay exactly as before.
+    tail_rng: SplitMix64,
+    /// Instances serving at each station; a server slot at or above this count takes no new work.
+    active_servers: Vec<u32>,
+    /// Autoscaling state for the stations that scale.
+    scaling: BTreeMap<usize, ScaleState>,
     queue: BTreeMap<(u64, u64), Scheduled>,
     next_sequence: u64,
     now: SimTime,
@@ -1117,7 +1213,13 @@ impl NetworkEngine {
             let capacity = if station.is_pass_through() {
                 0
             } else {
-                station.servers as usize
+                let ceiling = model
+                    .run
+                    .autoscaling
+                    .iter()
+                    .find(|policy| policy.node_id == station.id)
+                    .map_or(0, |policy| policy.max_servers);
+                station.servers.max(ceiling) as usize
             };
             servers_free_at.push(vec![SimTime::ZERO; capacity]);
             busy_since.push(vec![None; capacity]);
@@ -1216,6 +1318,14 @@ impl NetworkEngine {
             replica_reads: BTreeMap::new(),
             replica_applied: BTreeMap::new(),
             rng: SplitMix64::new(model.run.seed),
+            arrival_rng: SplitMix64::new(model.run.seed ^ 0xa771_7a15_0000_0002),
+            tail_rng: SplitMix64::new(model.run.seed ^ 0x5157_7a11_0000_0001),
+            active_servers: model
+                .stations
+                .iter()
+                .map(|station| station.servers)
+                .collect(),
+            scaling: BTreeMap::new(),
             queue: BTreeMap::new(),
             next_sequence: 0,
             now: SimTime::ZERO,
@@ -1288,6 +1398,38 @@ impl NetworkEngine {
             model,
         };
         engine.rng = SplitMix64::new(engine.model.run.seed);
+        engine.arrival_rng = SplitMix64::new(engine.model.run.seed ^ 0xa771_7a15_0000_0002);
+        engine.tail_rng = SplitMix64::new(engine.model.run.seed ^ 0x5157_7a11_0000_0001);
+        engine.scaling.clear();
+        for policy in engine.model.run.autoscaling.clone() {
+            let Some(station) = engine.model.index_of(&policy.node_id) else {
+                continue;
+            };
+            let start = engine.model.stations[station]
+                .servers
+                .clamp(policy.min_servers, policy.max_servers);
+            engine.active_servers[station] = start;
+            let first_check = policy.interval_ms;
+            engine.scaling.insert(
+                station,
+                ScaleState {
+                    policy,
+                    active: start,
+                    pending: None,
+                    last_check_ms: 0,
+                    last_busy_ms: 0,
+                    scale_ups: 0,
+                    scale_downs: 0,
+                    timeline: vec![ScalePoint {
+                        at_ms: 0,
+                        servers: start,
+                    }],
+                },
+            );
+            if first_check <= engine.cutoff_ms() {
+                engine.schedule(first_check, Scheduled::ScaleCheck { station });
+            }
+        }
         let recoveries: std::collections::BTreeSet<_> = engine
             .outage_windows
             .iter()
@@ -1389,8 +1531,7 @@ impl NetworkEngine {
                     .index_of(&workload.path[0])
                     .expect("audited workload");
                 for (start, end, interval) in workload.traffic_segments() {
-                    for tick in 0..(end - start).div_ceil(interval) {
-                        let time = start + tick * interval;
+                    for time in self.arrival_times(start, end, interval) {
                         let request = self.create_request(time, 0, false, true, None);
                         self.state[request as usize].workload = Some(index);
                         self.schedule(time, Scheduled::Arrival { station, request });
@@ -1401,20 +1542,44 @@ impl NetworkEngine {
         }
 
         let interval = self.model.run.arrival_interval_ms;
-        let count = self.model.run.duration_ms.div_ceil(interval);
         let ingress = self.model.ingress.clone();
-        for tick in 0..count {
-            let time = tick.saturating_mul(interval);
-            for station in &ingress {
-                let request = self.create_request(time, 0, false, true, None);
-                self.schedule(
-                    time,
-                    Scheduled::Arrival {
-                        station: *station,
-                        request,
-                    },
-                );
+        let mut streams: Vec<(u64, usize)> = Vec::new();
+        if self.model.run.arrival_process.is_even() {
+            let count = self.model.run.duration_ms.div_ceil(interval);
+            for tick in 0..count {
+                let time = tick.saturating_mul(interval);
+                streams.extend(ingress.iter().map(|station| (time, *station)));
             }
+        } else {
+            // Each ingress draws its own stream, so adding an ingress does not reshuffle the others.
+            for station in &ingress {
+                let times = self.arrival_times(0, self.model.run.duration_ms, interval);
+                streams.extend(times.into_iter().map(|time| (time, *station)));
+            }
+            streams.sort_by_key(|&(time, station)| (time, station));
+        }
+        for (time, station) in streams {
+            let request = self.create_request(time, 0, false, true, None);
+            self.schedule(time, Scheduled::Arrival { station, request });
+        }
+    }
+
+    /// Arrival times in `[start, end)`: every `interval` when arrivals are even, otherwise exponential
+    /// gaps with `interval` as their mean, starting one gap after `start`.
+    fn arrival_times(&mut self, start: u64, end: u64, interval: u64) -> Vec<u64> {
+        if self.model.run.arrival_process.is_even() {
+            return (0..(end - start).div_ceil(interval))
+                .map(|tick| start + tick * interval)
+                .collect();
+        }
+        let mut times = Vec::new();
+        let mut time = start;
+        loop {
+            time = time.saturating_add(exponential_gap(&mut self.arrival_rng, interval));
+            if time >= end {
+                return times;
+            }
+            times.push(time);
         }
     }
 
@@ -2044,6 +2209,8 @@ impl NetworkEngine {
                 self.dispatch(station);
                 self.dispatch_read_quorums();
             }
+            Scheduled::ScaleCheck { station } => self.scale_check(station),
+            Scheduled::ScaleReady { station, target } => self.scale_ready(station, target),
             Scheduled::Arrival { station, request } => self.handle_arrival(station, request),
             Scheduled::ServiceEnd {
                 station,
@@ -2472,9 +2639,14 @@ impl NetworkEngine {
             return;
         }
         let jitter = self.rng.range_inclusive(0, self.model.run.jitter_ms);
-        let duration = self.model.stations[station]
+        let mut duration = self.model.stations[station]
             .service_ms
             .saturating_add(jitter);
+        if let Some(tail) = self.model.run.slow_tail
+            && self.tail_rng.range_inclusive(0, 999) < u64::from(tail.permille)
+        {
+            duration = duration.saturating_mul(u64::from(tail.factor));
+        }
         let end = self.now.millis().saturating_add(duration);
         if end > MAX_SCHEDULABLE_MS {
             self.stop = Some(StopReason::Bounded);
@@ -3549,6 +3721,7 @@ impl NetworkEngine {
             .enumerate()
             .find_map(|(server, free_at)| {
                 (affinity.is_none_or(|lane| lane == server)
+                    && (server as u32) < self.active_servers[station]
                     && self.busy_since[station][server].is_none()
                     && free_at.millis() <= self.now.millis())
                 .then_some(server)
@@ -3574,6 +3747,146 @@ impl NetworkEngine {
             self.waiting[station].len() as u64,
         );
         self.queue_accounted_at[station] = self.now.millis();
+    }
+
+    /// Measures the last interval's utilisation and asks for the instance count the target implies.
+    fn scale_check(&mut self, station: usize) {
+        let now = self.now.millis();
+        let busy = self.busy_ms_covered(station, now);
+        let Some(state) = self.scaling.get(&station) else {
+            return;
+        };
+        let policy = state.policy.clone();
+        let window = now.saturating_sub(state.last_check_ms).max(1);
+        let worked = busy.saturating_sub(state.last_busy_ms);
+        // Instances needed to do the measured work at the target utilisation.
+        let wanted = (worked.saturating_mul(1000))
+            .div_ceil(u64::from(policy.target_utilisation_permille).saturating_mul(window));
+        let wanted = u32::try_from(wanted)
+            .unwrap_or(u32::MAX)
+            .clamp(policy.min_servers, policy.max_servers);
+        let active = state.active;
+        let pending = state.pending;
+        if let Some(state) = self.scaling.get_mut(&station) {
+            state.last_check_ms = now;
+            state.last_busy_ms = busy;
+        }
+        if wanted > active && pending.is_none_or(|target| target < wanted) {
+            if let Some(state) = self.scaling.get_mut(&station) {
+                state.pending = Some(wanted);
+            }
+            self.schedule(
+                now.saturating_add(policy.warmup_ms),
+                Scheduled::ScaleReady {
+                    station,
+                    target: wanted,
+                },
+            );
+        } else if wanted < active && pending.is_none() {
+            self.retire_idle(station, wanted);
+        }
+        let next = now.saturating_add(policy.interval_ms);
+        if next <= self.cutoff_ms() {
+            self.schedule(next, Scheduled::ScaleCheck { station });
+        }
+    }
+
+    /// Brings warmed-up instances into service and hands them waiting work.
+    fn scale_ready(&mut self, station: usize, target: u32) {
+        let now = self.now.millis();
+        let Some(state) = self.scaling.get_mut(&station) else {
+            return;
+        };
+        if state.pending == Some(target) {
+            state.pending = None;
+        }
+        if target <= state.active {
+            return;
+        }
+        state.active = target;
+        state.scale_ups += 1;
+        state.timeline.push(ScalePoint {
+            at_ms: now,
+            servers: target,
+        });
+        self.active_servers[station] = target;
+        self.dispatch(station);
+    }
+
+    /// Retires idle instances from the top down until `target` remain or a busy one is reached.
+    fn retire_idle(&mut self, station: usize, target: u32) {
+        let now = self.now.millis();
+        let mut active = self.active_servers[station];
+        while active > target {
+            let slot = (active - 1) as usize;
+            let idle = self.server_owners[station][slot].is_none()
+                && self.busy_since[station][slot].is_none()
+                && self.servers_free_at[station][slot].millis() <= now;
+            if !idle {
+                break;
+            }
+            active -= 1;
+        }
+        if active == self.active_servers[station] {
+            return;
+        }
+        self.active_servers[station] = active;
+        if let Some(state) = self.scaling.get_mut(&station) {
+            state.active = active;
+            state.scale_downs += 1;
+            state.timeline.push(ScalePoint {
+                at_ms: now,
+                servers: active,
+            });
+        }
+    }
+
+    /// Server time available at `station` over `[start_ms, end_ms)`, following any instance changes.
+    fn capacity_between(&self, station: usize, start_ms: u64, end_ms: u64) -> u64 {
+        if self.model.stations[station].is_pass_through() || end_ms <= start_ms {
+            return 0;
+        }
+        let Some(state) = self.scaling.get(&station) else {
+            return u64::from(self.model.stations[station].servers)
+                .saturating_mul(end_ms - start_ms);
+        };
+        let mut total = 0_u64;
+        for (index, point) in state.timeline.iter().enumerate() {
+            let until = state
+                .timeline
+                .get(index + 1)
+                .map_or(u64::MAX, |next| next.at_ms);
+            let from = point.at_ms.max(start_ms);
+            let to = until.min(end_ms);
+            if to > from {
+                total = total.saturating_add(u64::from(point.servers).saturating_mul(to - from));
+            }
+        }
+        total
+    }
+
+    fn autoscale_metrics(&self, station: usize, covered_ms: u64) -> Option<AutoscaleMetrics> {
+        let state = self.scaling.get(&station)?;
+        let capacity = self.capacity_between(station, 0, covered_ms);
+        Some(AutoscaleMetrics {
+            min_servers: state.policy.min_servers,
+            max_servers: state.policy.max_servers,
+            start_servers: state.timeline[0].servers,
+            final_servers: state.active,
+            peak_servers: state
+                .timeline
+                .iter()
+                .map(|point| point.servers)
+                .max()
+                .unwrap_or(state.active),
+            scale_ups: state.scale_ups,
+            scale_downs: state.scale_downs,
+            mean_servers_milli: capacity
+                .saturating_mul(1000)
+                .checked_div(covered_ms)
+                .unwrap_or(u64::from(state.active) * 1000),
+            timeline: state.timeline.clone(),
+        })
     }
 
     fn dispatch(&mut self, station: usize) {
@@ -3676,15 +3989,11 @@ impl NetworkEngine {
         let mut stations = Vec::with_capacity(self.model.stations.len());
         let mut series = Vec::with_capacity(self.model.stations.len());
         let mut network_busy = 0_u64;
-        let mut total_servers = 0_u64;
+        let mut network_capacity = 0_u64;
         for (index, station) in self.model.stations.iter().enumerate() {
             let busy_ms = self.busy_ms_covered(index, covered_ms);
-            let capacity_ms = if station.is_pass_through() {
-                // A pass-through station owns no server, so it has no capacity to be utilised.
-                0
-            } else {
-                (station.servers as u64).saturating_mul(covered_ms)
-            };
+            // A pass-through station owns no server, so it has no capacity to be utilised.
+            let capacity_ms = self.capacity_between(index, 0, covered_ms);
             let in_system = self.arrivals[index]
                 .saturating_sub(self.completions[index])
                 .saturating_sub(self.rejections[index])
@@ -3728,6 +4037,7 @@ impl NetworkEngine {
                 capacity_ms,
                 utilisation_permille: permille(busy_ms, capacity_ms),
                 latency: LatencyStats::from_samples(self.latency_samples[index].clone()),
+                autoscaling: self.autoscale_metrics(index, covered_ms),
             });
             series.push(StationSeries {
                 station: index,
@@ -3735,13 +4045,11 @@ impl NetworkEngine {
                 buckets: self.build_buckets(index, covered_ms, bucket_count),
             });
             network_busy = network_busy.saturating_add(busy_ms);
-            if !station.is_pass_through() {
-                total_servers = total_servers.saturating_add(station.servers as u64);
-            }
+            network_capacity = network_capacity.saturating_add(capacity_ms);
         }
 
         let arrivals: u64 = self.arrivals.iter().sum();
-        let capacity_ms = total_servers.saturating_mul(covered_ms);
+        let capacity_ms = network_capacity;
         let network = NetworkMetrics {
             ingress_arrivals: self.ingress_arrivals,
             arrivals,
@@ -4032,11 +4340,6 @@ impl NetworkEngine {
     /// zero and its capacity is zero.
     fn build_buckets(&self, station: usize, covered_ms: u64, bucket_count: u64) -> Vec<Bucket> {
         let width = self.model.run.bucket_ms;
-        let servers = if self.model.stations[station].is_pass_through() {
-            0
-        } else {
-            self.model.stations[station].servers as u64
-        };
         let mut busy_by_bucket = self.bucket_busy_ms[station].clone();
         for (slot, started) in self.busy_since[station].iter().enumerate() {
             let Some(started) = started else {
@@ -4067,7 +4370,7 @@ impl NetworkEngine {
                 queue_ms[index as usize] / span
             };
             let busy_ms = busy_by_bucket[index as usize];
-            let capacity_ms = servers.saturating_mul(span);
+            let capacity_ms = self.capacity_between(station, start_ms, end_ms);
             buckets.push(Bucket {
                 index,
                 start_ms,

@@ -14,7 +14,7 @@ use std::fmt;
 ///   the bucketed per-station series and end-to-end latency (ADR-0011, ADR-0012). The single-station
 ///   `Scenario`/`Engine` semantics are unchanged, but every run of either path now reports `0.3.0`,
 ///   because the crate's model version identifies the whole simulation model rather than one engine.
-pub const MODEL_VERSION: &str = "sim-0.3.0";
+pub const MODEL_VERSION: &str = "sim-0.4.0";
 
 /// Largest server count a scenario may declare.
 ///

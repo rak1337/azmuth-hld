@@ -425,6 +425,20 @@
               "format": "uint64",
               "minimum": 0
             },
+            "p999_ms": {
+              "description": "Nearest-rank 99.9th percentile: one request in a thousand is slower.",
+              "type": "integer",
+              "format": "uint64",
+              "default": 0,
+              "minimum": 0
+            },
+            "p99_ms": {
+              "description": "Nearest-rank 99th percentile: one request in a hundred is slower.",
+              "type": "integer",
+              "format": "uint64",
+              "default": 0,
+              "minimum": 0
+            },
             "status": {
               "type": "string",
               "const": "available"

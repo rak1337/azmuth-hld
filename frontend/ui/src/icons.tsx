@@ -91,6 +91,24 @@ export const ICON_NAMES = [
   "share",
   "copy",
   "present",
+  // The course: its top bar, timing chips, callouts and the fronts of the stage's blocks.
+  "book",
+  "flask",
+  "clock",
+  "gauge",
+  "wire",
+  "hourglass",
+  "cog",
+  "sum",
+  "replay",
+  "bulb",
+  "arrowLeft",
+  "arrowRight",
+  "laptop",
+  "server",
+  "layers",
+  "box",
+  "cpu",
 ] as const;
 
 /** An icon name. */
@@ -274,6 +292,23 @@ export const ICON_PATHS: Record<IconName, readonly string[]> = {
   // `present`: one component at a time, which is a frame carrying a play triangle. The triangle is the
   // one path in this set drawn filled; the frame stays an outline.
   present: ["M3 4h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M10 8.5l6 4-6 4z"],
+  book: ["M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.6-1.5 1.4V5.5Z", "M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.6 1.5 1.4V5.5Z"],
+  flask: ["M9 3h6", "M10 3v6l-5.2 9.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9V3", "M7.5 15h9"],
+  clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z", "M12 7v5l3 2"],
+  gauge: ["M4.5 17a8 8 0 1 1 15 0", "M12 13l4-4", "M12 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"],
+  wire: ["M3 12h4l2-5 3 10 3-8 2 3h4"],
+  hourglass: ["M6 3h12", "M6 21h12", "M7 3c0 5 10 5 10 9s-10 4-10 9", "M17 3c0 5-10 5-10 9s10 4 10 9"],
+  cog: ["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M12 2.5v3", "M12 18.5v3", "M2.5 12h3", "M18.5 12h3", "M5.3 5.3l2.1 2.1", "M16.6 16.6l2.1 2.1", "M5.3 18.7l2.1-2.1", "M16.6 7.4l2.1-2.1"],
+  sum: ["M17 5H7l5 7-5 7h10"],
+  replay: ["M4 12a8 8 0 1 0 2.3-5.6", "M4 4v4.5h4.5"],
+  bulb: ["M9 18h6", "M10 21h4", "M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"],
+  arrowLeft: ["M19 12H5", "M11 6l-6 6 6 6"],
+  arrowRight: ["M5 12h14", "M13 6l6 6-6 6"],
+  laptop: ["M5 6.5C5 5.7 5.7 5 6.5 5h11c.8 0 1.5.7 1.5 1.5V15H5V6.5Z", "M2.5 18.5h19l-1.5-3.5H4l-1.5 3.5Z"],
+  server: ["M4 5.5C4 4.7 4.7 4 5.5 4h13c.8 0 1.5.7 1.5 1.5v4c0 .8-.7 1.5-1.5 1.5h-13C4.7 11 4 10.3 4 9.5v-4Z", "M4 14.5c0-.8.7-1.5 1.5-1.5h13c.8 0 1.5.7 1.5 1.5v4c0 .8-.7 1.5-1.5 1.5h-13c-.8 0-1.5-.7-1.5-1.5v-4Z", "M7.5 7.5h.01", "M7.5 16.5h.01"],
+  layers: ["M12 3 2.5 8 12 13l9.5-5L12 3Z", "M2.5 12.5 12 17.5l9.5-5", "M2.5 16.5 12 21.5l9.5-5"],
+  box: ["M12 2.8 20.5 7.5v9L12 21.2 3.5 16.5v-9L12 2.8Z", "M3.5 7.5 12 12l8.5-4.5", "M12 12v9.2"],
+  cpu: ["M7 7h10v10H7V7Z", "M10 10h4v4h-4v-4Z", "M9.5 3v4", "M14.5 3v4", "M9.5 17v4", "M14.5 17v4", "M3 9.5h4", "M3 14.5h4", "M17 9.5h4", "M17 14.5h4"],
 };
 
 /**

@@ -21,6 +21,7 @@ const artifacts = [
   { name:"ShardMetrics",schema:"simulation-shard-metrics-0.1.0.schema.json",output:"simulation-shard-metrics.ts" },
   { name: "LinkMetrics", schema: "simulation-link-metrics-0.1.0.schema.json", output: "simulation-link-metrics.ts" },
   { name: "WorkloadMetrics", schema: "simulation-workload-metrics-0.1.0.schema.json", output: "simulation-workload-metrics.ts" },
+  { name: "RunTraffic", schema: "simulation-run-traffic-0.1.0.schema.json", output: "simulation-run-traffic.ts" },
   { name: "Workload", schema: "simulation-workload-0.1.0.schema.json", output: "simulation-workload.ts" },
   { name: "TraceEvent", schema: "simulation-trace-0.1.0.schema.json", output: "simulation-trace.ts" },
   { name: "Graph", schema: "system-graph-0.3.0.schema.json", output: "system-graph.ts" },
@@ -115,6 +116,9 @@ export async function generateAll() {
   const relationships = declaredValues(graph, "Relationship");
   if ([reversed,nonRequest].some(list => !Array.isArray(list) || list.some(value => !relationships.includes(value)))) throw new Error("Invalid Rust flow mapping");
   compiled.push({ outputPath: join(sourceDir, "simulation-flow.ts"), contents: `/** GENERATED from backend/simulation; run export_trace_schema and pnpm contracts:gen. */\nimport type { Relationship } from "./system-graph";\nexport const REVERSED_FLOW_RELATIONSHIPS = ${JSON.stringify(reversed)} as const satisfies readonly Relationship[];\nexport const NON_REQUEST_RELATIONSHIPS = ${JSON.stringify(nonRequest)} as const satisfies readonly Relationship[];\n` });
+  const notModelled = JSON.parse(await readFile(join(schemaDir, "simulation-not-modelled.json"), "utf8"));
+  if (!Array.isArray(notModelled) || notModelled.some(value => typeof value !== "string")) throw new Error("Invalid Rust not-modelled list");
+  compiled.push({ outputPath: join(sourceDir, "simulation-not-modelled.ts"), contents: `/** GENERATED from backend/simulation NOT_MODELLED; run export_trace_schema and pnpm contracts:gen. */\nexport const NOT_MODELLED = ${JSON.stringify(notModelled, null, 2)} as const;\n` });
   return compiled;
 }
 

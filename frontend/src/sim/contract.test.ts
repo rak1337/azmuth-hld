@@ -41,7 +41,7 @@ describe("the recorded response", () => {
   it("is a completed run at the contract version this surface mirrors", () => {
     expect(response.outcome).toBe("completed");
     expect(response.report_version).toBe(SIMULATION_REPORT_VERSION);
-    expect(response.model_version).toBe("sim-0.3.0");
+    expect(response.model_version).toBe("sim-0.4.0");
     expect(response.result).toBeDefined();
   });
 

@@ -1,5 +1,77 @@
 {
   "$defs": {
+    "AutoscaleMetrics": {
+      "description": "What an autoscaling policy did at one component.",
+      "properties": {
+        "final_servers": {
+          "description": "Instances serving when the run stopped.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_servers": {
+          "description": "Most instances the policy allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mean_servers_milli": {
+          "description": "Mean instances serving over the covered window, in thousandths.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_servers": {
+          "description": "Fewest instances the policy allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "peak_servers": {
+          "description": "Most instances serving at once.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scale_downs": {
+          "description": "Decisions that retired idle instances.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scale_ups": {
+          "description": "Decisions that added instances and took effect.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_servers": {
+          "description": "Instances serving at time zero.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timeline": {
+          "description": "Every count in force, starting with the count at time zero.",
+          "items": {
+            "$ref": "#/$defs/ScalePoint"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "min_servers",
+        "max_servers",
+        "start_servers",
+        "final_servers",
+        "peak_servers",
+        "scale_ups",
+        "scale_downs",
+        "mean_servers_milli",
+        "timeline"
+      ],
+      "type": "object"
+    },
     "BrokerRestartMetrics": {
       "description": "Physical broker restart counters, independent of request trace retention.",
       "properties": {
@@ -229,6 +301,20 @@
               "minimum": 0,
               "type": "integer"
             },
+            "p999_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99.9th percentile: one request in a thousand is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p99_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99th percentile: one request in a hundred is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
             "status": {
               "const": "available",
               "type": "string"
@@ -311,6 +397,28 @@
         "queue_full",
         "queue_timeout",
         "unavailable"
+      ],
+      "type": "object"
+    },
+    "ScalePoint": {
+      "description": "One instance-count change, at the moment the new count took effect.",
+      "properties": {
+        "at_ms": {
+          "description": "When the count took effect, in simulated milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "servers": {
+          "description": "Instances serving from then on.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at_ms",
+        "servers"
       ],
       "type": "object"
     },
@@ -404,6 +512,17 @@
       "format": "uint64",
       "minimum": 0,
       "type": "integer"
+    },
+    "autoscaling": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AutoscaleMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Instance changes an autoscaling policy made here; absent when the component does not scale."
     },
     "broker_restarts": {
       "anyOf": [

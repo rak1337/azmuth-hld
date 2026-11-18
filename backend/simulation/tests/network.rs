@@ -176,6 +176,9 @@ fn run_inputs() -> RunInputs {
         max_events: 5_000_000,
         max_sim_time_ms: 86_400_000,
         max_trace_events: 2_000_000,
+        arrival_process: azmuth_hld_simulation::ArrivalProcess::Even,
+        slow_tail: None,
+        autoscaling: Vec::new(),
     }
 }
 

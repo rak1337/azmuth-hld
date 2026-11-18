@@ -83,9 +83,9 @@ pub const NOT_MODELLED: &[&str] = &[
     "cache values, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents and fixed TTL are supported",
     "database internals, consensus, replica repair and physical replication throughput are not modelled; declared keyed-register visibility and explicit physical read queries are supported",
     "automatic request/response round trips are not inferred; timing is declared per directed wire, including explicit returns and physical read replies",
-    "autoscaling is not modelled",
+    "autoscaling adds and retires whole instances by measured utilisation; it ignores per-instance CPU, memory and placement limits",
     "payload size has no effect on service time",
-    "no cost model exists",
+    "cost is not simulated; the workbench estimates it from engine-reported instance counts and prices you enter",
 ];
 
 /// Run inputs that change the model derived from a graph.
@@ -128,6 +128,78 @@ pub struct RunInputs {
     pub max_sim_time_ms: u64,
     /// Most trace events retained before the oldest are dropped.
     pub max_trace_events: u64,
+    /// How ingress arrivals are spaced. `even` (the default) keeps the fixed interval; `random` draws
+    /// exponential gaps with the interval as their mean, so arrivals bunch the way independent users do.
+    #[serde(default, skip_serializing_if = "ArrivalProcess::is_even")]
+    pub arrival_process: ArrivalProcess,
+    /// A share of services that take several times their declared time: the slow tail behind p99.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_tail: Option<SlowTail>,
+    /// Instance-count policies that add or remove servers at declared components while the run goes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub autoscaling: Vec<AutoscalePolicy>,
+}
+
+/// How arrivals are spaced at each ingress and in each workload segment.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ArrivalProcess {
+    /// One arrival every interval, starting at the segment start.
+    #[default]
+    Even,
+    /// Exponential gaps whose mean is the interval (a Poisson process), drawn from the seed.
+    Random,
+}
+
+impl ArrivalProcess {
+    /// Reports whether this is the default fixed spacing.
+    pub fn is_even(&self) -> bool {
+        *self == Self::Even
+    }
+}
+
+/// Most a slow-tail service may be stretched.
+pub const MAX_SLOW_TAIL_FACTOR: u32 = 100;
+/// Largest share of services a slow tail may cover, in permille.
+pub const MAX_SLOW_TAIL_PERMILLE: u32 = 500;
+
+/// A share of services that run `factor` times longer than declared, drawn independently per service.
+///
+/// It stands for the pauses, cold paths and slow queries that make a real p99 far worse than a median.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SlowTail {
+    /// Share of services that are slow, in permille (1 to 500).
+    pub permille: u32,
+    /// How many times longer a slow service takes (2 to 100).
+    pub factor: u32,
+}
+
+/// Most instances an autoscaled component may reach.
+pub const MAX_AUTOSCALE_SERVERS: u32 = 256;
+
+/// A target-tracking instance policy for one component.
+///
+/// Every `interval_ms` the engine measures the component's utilisation over the last interval and asks
+/// for `ceil(active * utilisation / target)` instances, bounded by `min` and `max`. New instances take
+/// `warmup_ms` before they serve; surplus instances retire as soon as they are idle.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AutoscalePolicy {
+    /// Component that scales; a service, worker or other non-database queueing component.
+    pub node_id: String,
+    /// Fewest instances kept running.
+    pub min_servers: u32,
+    /// Most instances allowed.
+    pub max_servers: u32,
+    /// Utilisation the policy aims for, in permille (100 to 1000).
+    pub target_utilisation_permille: u32,
+    /// How often the policy measures and decides, in milliseconds.
+    pub interval_ms: u64,
+    /// Time from deciding to add an instance until it serves, in milliseconds.
+    pub warmup_ms: u64,
 }
 
 /// One workload shares station capacity with every other workload in the same run.
@@ -1541,6 +1613,50 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
     if run.ingress.len() > MAX_INGRESS {
         return Err(ModelError::TooMuchIngress);
     }
+    if let Some(tail) = run.slow_tail {
+        if tail.permille == 0 || tail.permille > MAX_SLOW_TAIL_PERMILLE {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "slow_tail.permille",
+                reason: "must be between 1 and 500",
+            });
+        }
+        if tail.factor < 2 || tail.factor > MAX_SLOW_TAIL_FACTOR {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "slow_tail.factor",
+                reason: "must be between 2 and 100",
+            });
+        }
+    }
+    let mut scaled = BTreeSet::new();
+    for policy in &run.autoscaling {
+        if !scaled.insert(policy.node_id.as_str()) {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling",
+                reason: "names each component at most once",
+            });
+        }
+        if policy.min_servers == 0
+            || policy.min_servers > policy.max_servers
+            || policy.max_servers > MAX_AUTOSCALE_SERVERS
+        {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.servers",
+                reason: "needs 1 <= min_servers <= max_servers <= 256",
+            });
+        }
+        if !(100..=1000).contains(&policy.target_utilisation_permille) {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.target_utilisation_permille",
+                reason: "must be between 100 and 1000",
+            });
+        }
+        if policy.interval_ms == 0 || policy.warmup_ms > run.max_sim_time_ms {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.interval_ms",
+                reason: "needs a positive interval and a warm-up within the time budget",
+            });
+        }
+    }
     Ok(())
 }
 
@@ -1930,6 +2046,29 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared asynchronous handoff acknowledges the producer after queue or write-back cache acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
         assumptions.push("producer acceptance is independent of background completion; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; durable restart rules assume accepted-message persistence without physical disk or replication traffic; consumer-pull acknowledgements are not modelled".to_owned());
+    }
+    for policy in &run.autoscaling {
+        let Some(station) = stations.iter().find(|station| station.id == policy.node_id) else {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.node_id",
+                reason: "must name a component in the graph",
+            });
+        };
+        if station.is_pass_through() || station.kind == "database" {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.node_id",
+                reason: "must name a queueing component that is not a database",
+            });
+        }
+    }
+    if !run.autoscaling.is_empty() {
+        assumptions.push("autoscaled components start at their declared instance count clamped to the policy, add instances after the warm-up delay and retire idle instances immediately; capacity and utilisation integrate the instances actually running".to_owned());
+    }
+    if run.slow_tail.is_some() {
+        assumptions.push("the slow tail stretches a seeded share of services by a fixed factor, independently of component and request".to_owned());
+    }
+    if !run.arrival_process.is_even() {
+        assumptions.push("random arrivals draw exponential gaps from the seed with the declared interval as their mean".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

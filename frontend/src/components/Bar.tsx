@@ -14,6 +14,8 @@ import { useRef, useState } from "react";
 
 import { Icon, IconButton } from "@azmuth-hld/ui";
 
+import { PlaceTabs } from "../app/PlaceTabs";
+
 import { useSimulation } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
@@ -37,6 +39,8 @@ export interface BarProps {
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
   readonly onOpenRun: () => void;
+  /** Opens the design review: targets, capacity, cost, failure drills and assumptions. */
+  readonly onOpenReview: () => void;
   readonly onOpenExamples: () => void;
   /** How many named design checks the document fails, so the bar can say so. */
   readonly checkCount: number;
@@ -51,7 +55,7 @@ export interface BarProps {
  * canvas's own grammar and `currentColor`, so it follows the theme. Static copies live in
  * `frontend/public/favicon.svg` and `.github/assets/logo-*.svg`; keep their geometry in step with this one.
  */
-function BrandMark() {
+export function BrandMark() {
   return (
     <svg width={18} height={18} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={2.25}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -75,6 +79,7 @@ export function Bar({
   onToggleLibrary,
   onOpenDiagnostics,
   onOpenRun,
+  onOpenReview,
   onOpenExamples,
   checkCount,
   documentChecks,
@@ -122,7 +127,8 @@ export function Bar({
       <div className="bar__row bar__row--head">
       <div className="bar__brand">
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
-        <span className="studio-wordmark"><BrandMark />Azmuth</span>
+        <span className="studio-wordmark"><BrandMark /><span className="wordmark-name">Azmuth</span></span>
+        <PlaceTabs current="lab" />
         <span className="bar__slash" aria-hidden="true">/</span>
         <h1 className="bar__title">
           {editingTitle ? (
@@ -251,6 +257,9 @@ export function Bar({
       </button>
       <button type="button" className="bar__run bar__run--settings" data-testid="open-run" onClick={onOpenRun} title="Configure traffic, duration and simulation assumptions">
         <Icon name="sliders" size={13} /> Settings
+      </button>
+      <button type="button" className="bar__run bar__run--settings" data-testid="open-review" onClick={onOpenReview} title="Check targets, size capacity, estimate cost and run failure drills">
+        <Icon name="gauge" size={13} /> Review
       </button>
       </div> : null}
 

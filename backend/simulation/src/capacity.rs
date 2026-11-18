@@ -733,6 +733,9 @@ impl CapacityRunInputs {
             max_events: self.max_events,
             max_sim_time_ms: self.max_sim_time_ms,
             max_trace_events: self.max_trace_events,
+            arrival_process: crate::ArrivalProcess::Even,
+            slow_tail: None,
+            autoscaling: Vec::new(),
         }
     }
 }

@@ -1,0 +1,354 @@
+/**
+ * Review studies: short extra engine runs that answer one question each.
+ *
+ * - {@link solveCapacity}: the fewest instances of one component that meet a p99 target at a load.
+ * - {@link failureDrills}: the same traffic through a healthy, failed, slow and protected dependency.
+ * - {@link trafficShapes}: steady, burst and daily-curve traffic through the main flow.
+ * - {@link sensitivity}: how far p99 and turned-away requests move when the stated assumptions move.
+ *
+ * Every study is a real simulate call with the reader's settings and one change, run for a fixed
+ * {@link STUDY_DURATION_MS} with a small trace, so the answers are the engine's and stay quick. Nothing
+ * is written back to the document; a study that should become the run is applied through settings.
+ */
+
+import type { Graph, NodeKind, Workload } from "@azmuth-hld/contracts";
+
+import { simulate } from "../sim/client";
+import { flowEdges } from "../sim/flowWiring";
+import { buildRunRequest, type RunSettings } from "../sim/runInputs";
+import type { SimulationReport } from "../sim/types";
+import { summarize, type RunSummary } from "./summary";
+
+export const STUDY_DURATION_MS = 10_000;
+const STUDY_TRACE_EVENTS = 1_000;
+const STUDY_BUCKET_MS = 1_000;
+
+export type StudyRun =
+  | { readonly ok: true; readonly report: SimulationReport; readonly summary: RunSummary }
+  | { readonly ok: false; readonly message: string };
+
+/** One study run: the reader's settings, the study's change, a fixed short duration. */
+export async function runStudy(graph: Graph, settings: RunSettings, signal?: AbortSignal): Promise<StudyRun> {
+  const studied: RunSettings = {
+    ...settings,
+    durationMs: settings.workloads?.length ? settings.durationMs : STUDY_DURATION_MS,
+    bucketMs: STUDY_BUCKET_MS,
+    maxTraceEvents: STUDY_TRACE_EVENTS,
+  };
+  const attempt = await simulate(buildRunRequest(graph, studied), signal);
+  if (attempt.outcome === "completed") return { ok: true, report: attempt.report, summary: summarize(attempt.report) };
+  if (attempt.outcome === "unreachable") return { ok: false, message: attempt.message };
+  return { ok: false, message: attempt.refusal.message };
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Capacity solver                                                                                   */
+/* ------------------------------------------------------------------------------------------------ */
+
+/** The kinds whose instance count the engine reads from the document, and the field it reads. */
+export const SCALABLE_KINDS: Readonly<Partial<Record<NodeKind, "replicas" | "concurrency">>> = {
+  service: "replicas",
+  worker: "concurrency",
+};
+
+export const SOLVER_MAX_INSTANCES = 64;
+
+export function scalableNodes(graph: Graph): readonly { readonly id: string; readonly label: string; readonly kind: NodeKind }[] {
+  return graph.nodes.filter((node) => SCALABLE_KINDS[node.kind] !== undefined).map((node) => ({ id: node.id, label: node.label, kind: node.kind }));
+}
+
+/** A copy of the graph with one component's instance count set. */
+export function withInstances(graph: Graph, nodeId: string, count: number): Graph {
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) => {
+      const field = SCALABLE_KINDS[node.kind];
+      if (node.id !== nodeId || field === undefined) return node;
+      return { ...node, configuration: { ...node.configuration, [field]: count } };
+    }),
+  };
+}
+
+export interface SolverTrial {
+  readonly instances: number;
+  readonly p99: number | null;
+  readonly rejected: number;
+  readonly pass: boolean;
+}
+
+export type SolverResult =
+  | { readonly status: "solved"; readonly instances: number; readonly summary: RunSummary; readonly trials: readonly SolverTrial[]; readonly intervalMs: number }
+  | { readonly status: "unreachable"; readonly trials: readonly SolverTrial[]; readonly intervalMs: number }
+  | { readonly status: "failed"; readonly message: string; readonly trials: readonly SolverTrial[] };
+
+export function intervalFor(requestsPerSecond: number): number {
+  return Math.max(1, Math.round(1000 / requestsPerSecond));
+}
+
+/**
+ * The fewest instances of `nodeId` for which the run turns nothing away and its p99 meets `p99Ms`.
+ *
+ * Doubles from one until a count passes, then bisects between the last failure and that pass. This
+ * assumes more instances never make the run worse, which holds for the engine's queues; the trials are
+ * returned so the reader can see every count that was actually run.
+ */
+export async function solveCapacity(
+  graph: Graph,
+  settings: RunSettings,
+  nodeId: string,
+  requestsPerSecond: number,
+  p99Ms: number,
+  signal?: AbortSignal,
+): Promise<SolverResult> {
+  const intervalMs = intervalFor(requestsPerSecond);
+  const trials: SolverTrial[] = [];
+  const passed = new Map<number, RunSummary>();
+  const attempt = async (instances: number): Promise<boolean | string> => {
+    const run = await runStudy(withInstances(graph, nodeId, instances), { ...settings, arrivalIntervalMs: intervalMs }, signal);
+    if (!run.ok) return run.message;
+    const pass = run.summary.rejected === 0 && run.summary.p99 !== null && run.summary.p99 <= p99Ms;
+    trials.push({ instances, p99: run.summary.p99, rejected: run.summary.rejected, pass });
+    if (pass) passed.set(instances, run.summary);
+    return pass;
+  };
+
+  let low = 0;
+  let high = 1;
+  for (;;) {
+    const outcome = await attempt(high);
+    if (typeof outcome === "string") return { status: "failed", message: outcome, trials };
+    if (outcome) break;
+    low = high;
+    if (high >= SOLVER_MAX_INSTANCES) return { status: "unreachable", trials, intervalMs };
+    high = Math.min(high * 2, SOLVER_MAX_INSTANCES);
+  }
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    const outcome = await attempt(middle);
+    if (typeof outcome === "string") return { status: "failed", message: outcome, trials };
+    if (outcome) high = middle;
+    else low = middle;
+  }
+  return { status: "solved", instances: high, summary: passed.get(high)!, trials, intervalMs };
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* The main flow                                                                                     */
+/* ------------------------------------------------------------------------------------------------ */
+
+/**
+ * The longest simple request path from an entry point, following traffic direction.
+ *
+ * Entry points are the run's declared ingress, or nodes nothing sends traffic to. The search is bounded
+ * so a dense graph cannot stall the panel; ties keep the first path found in document order.
+ */
+export function mainFlow(graph: Graph, ingress: readonly string[] = []): readonly string[] | null {
+  const edges = flowEdges(graph.edges);
+  const next = new Map<string, string[]>();
+  const incoming = new Set<string>();
+  for (const edge of edges) {
+    if (edge.source === edge.target) continue;
+    next.set(edge.source, [...(next.get(edge.source) ?? []), edge.target]);
+    incoming.add(edge.target);
+  }
+  const known = new Set(graph.nodes.map((node) => node.id));
+  const starts = ingress.length
+    ? ingress.filter((id) => known.has(id))
+    : graph.nodes.filter((node) => !incoming.has(node.id) && next.has(node.id)).map((node) => node.id);
+  let best: string[] = [];
+  let budget = 20_000;
+  const walk = (path: string[]) => {
+    if (budget-- <= 0) return;
+    if (path.length > best.length) best = [...path];
+    for (const target of next.get(path[path.length - 1]!) ?? []) {
+      if (path.includes(target)) continue;
+      path.push(target);
+      walk(path);
+      path.pop();
+    }
+  };
+  for (const start of starts) walk([start]);
+  return best.length >= 2 ? best : null;
+}
+
+function flowWorkload(path: readonly string[], settings: RunSettings, change: Partial<Workload> = {}): Workload {
+  return {
+    id: "review",
+    path: [...path],
+    arrival_interval_ms: settings.arrivalIntervalMs,
+    duration_ms: STUDY_DURATION_MS,
+    ...change,
+  };
+}
+
+export function withWorkload(settings: RunSettings, workload: Workload): RunSettings {
+  return { ...settings, workloads: [workload], pathSource: undefined, pathTarget: undefined, durationMs: STUDY_DURATION_MS };
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Failure drills                                                                                    */
+/* ------------------------------------------------------------------------------------------------ */
+
+export type DrillId = "healthy" | "outage" | "slow" | "retry-storm" | "breaker" | "deadline" | "failover";
+
+export interface DrillResult {
+  readonly id: DrillId;
+  readonly title: string;
+  readonly change: string;
+  /** The workload the drill ran, so the reader can make it the run and watch it. */
+  readonly workload: Workload;
+  readonly run: StudyRun;
+  readonly retries: number;
+  readonly failovers: number;
+  readonly circuitBlocked: number;
+  readonly deadlineExpired: number;
+}
+
+export interface DrillPlan {
+  readonly path: readonly string[];
+  readonly dependency: string;
+  readonly caller: string;
+  readonly backup: string | null;
+}
+
+export function planDrills(graph: Graph, settings: RunSettings): DrillPlan | null {
+  const path = mainFlow(graph, settings.ingress);
+  if (path === null) return null;
+  const dependency = path[path.length - 1]!;
+  const caller = path[path.length - 2]!;
+  const kind = graph.nodes.find((node) => node.id === dependency)?.kind;
+  const backups = new Set(flowEdges(graph.edges).filter((edge) => edge.source === caller).map((edge) => edge.target));
+  const backup = graph.nodes.find((node) => node.id !== dependency && node.kind === kind && backups.has(node.id))?.id ?? null;
+  return { path, dependency, caller, backup };
+}
+
+function evidence(run: StudyRun): Omit<DrillResult, "id" | "title" | "change" | "run" | "workload"> {
+  if (!run.ok) return { retries: 0, failovers: 0, circuitBlocked: 0, deadlineExpired: 0 };
+  const workload = run.report.workloads?.[0];
+  const deadlineExpired = run.report.stations.reduce((sum, station) => sum + (station.rejection_counts?.deadline ?? 0), 0);
+  return {
+    retries: workload?.retries_scheduled ?? 0,
+    failovers: workload?.failovers ?? 0,
+    circuitBlocked: (run.report.circuits ?? []).reduce((sum, circuit) => sum + circuit.blocked_calls, 0),
+    deadlineExpired,
+  };
+}
+
+/** Runs each drill in turn on the main flow. The dependency is the flow's last component. */
+export async function failureDrills(graph: Graph, settings: RunSettings, plan: DrillPlan, signal?: AbortSignal): Promise<readonly DrillResult[]> {
+  const third = Math.round(STUDY_DURATION_MS / 3);
+  const outage = { outages: [{ node_id: plan.dependency, start_ms: third, end_ms: third * 2 }] };
+  const slow = { link_delays: [{ from: plan.caller, to: plan.dependency, latency_ms: 200 }] };
+  const retry = { retry: { max_retries: 3, backoff_ms: 10 } };
+  const results: DrillResult[] = [];
+  const run = async (id: DrillId, title: string, change: string, workload: Partial<Workload>) => {
+    const drill = flowWorkload(plan.path, settings, workload);
+    const outcome = await runStudy(graph, withWorkload(settings, drill), signal);
+    results.push({ id, title, change, workload: drill, run: outcome, ...evidence(outcome) });
+    return outcome;
+  };
+
+  const healthy = await run("healthy", "Healthy", "No faults: the baseline every drill is read against.", {});
+  await run("outage", "Dependency outage", `${plan.dependency} is down for the middle third of the run.`, outage);
+  await run("slow", "Slow dependency", `Every call from ${plan.caller} to ${plan.dependency} takes 200 ms longer.`, slow);
+  await run("retry-storm", "Retry storm", "The outage, with each failed call retried up to 3 times 10 ms apart.", { ...outage, ...retry });
+  await run("breaker", "Circuit breaker", "The retry storm, with a breaker that opens after 5 failures for 200 ms.", {
+    ...outage,
+    ...retry,
+    circuit_breakers: [{ node_id: plan.dependency, failure_threshold: 5, cooldown_ms: 200 }],
+  });
+  const budget = (healthy.ok ? (healthy.summary.p99 ?? 100) : 100) + 100;
+  await run("deadline", "Deadline", `The slow dependency, with every request cancelled after ${String(budget)} ms.`, { ...slow, deadline_ms: budget });
+  if (plan.backup !== null) {
+    await run("failover", "Failover", `The outage, with ${plan.caller} switching to ${plan.backup} while ${plan.dependency} is down.`, {
+      ...outage,
+      failover: [{ primary: plan.dependency, backup: plan.backup }],
+    });
+  }
+  return results;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Traffic shapes                                                                                    */
+/* ------------------------------------------------------------------------------------------------ */
+
+export type ShapeId = "steady" | "burst" | "daily";
+
+export const SHAPES: readonly { readonly id: ShapeId; readonly title: string; readonly change: string }[] = [
+  { id: "steady", title: "Steady", change: "The run's arrival rate for the whole window." },
+  { id: "burst", title: "Burst", change: "Three times the rate for the middle fifth of the window." },
+  { id: "daily", title: "Daily curve", change: "Half, normal, double, normal, half: a day compressed into the window." },
+];
+
+export function shapeWindows(shape: ShapeId, intervalMs: number, durationMs: number): Workload["traffic_windows"] {
+  const at = (share: number) => Math.round(durationMs * share);
+  const scaled = (rate: number) => Math.max(1, Math.round(intervalMs / rate));
+  if (shape === "burst") return [{ start_ms: at(0.4), end_ms: at(0.6), arrival_interval_ms: scaled(3) }];
+  if (shape === "daily") {
+    const rates = [0.5, 1, 2, 1, 0.5];
+    return rates.map((rate, index) => ({ start_ms: at(index / rates.length), end_ms: at((index + 1) / rates.length), arrival_interval_ms: scaled(rate) }));
+  }
+  return [];
+}
+
+/** The workload a shape study runs, so the panel can make it the reader's run. */
+export function shapeWorkload(path: readonly string[], settings: RunSettings, shape: ShapeId): Workload {
+  const windows = shapeWindows(shape, settings.arrivalIntervalMs, STUDY_DURATION_MS) ?? [];
+  return flowWorkload(path, settings, windows.length ? { traffic_windows: windows } : {});
+}
+
+export interface ShapeResult {
+  readonly id: ShapeId;
+  readonly run: StudyRun;
+  /** Deepest queue any component reached in any bucket. */
+  readonly peakQueue: number;
+}
+
+export async function trafficShapes(graph: Graph, settings: RunSettings, path: readonly string[], signal?: AbortSignal): Promise<readonly ShapeResult[]> {
+  const results: ShapeResult[] = [];
+  for (const shape of SHAPES) {
+    const run = await runStudy(graph, withWorkload(settings, shapeWorkload(path, settings, shape.id)), signal);
+    const peakQueue = run.ok ? Math.max(0, ...run.report.series.flatMap((series) => series.buckets.map((bucket) => bucket.max_queue_depth))) : 0;
+    results.push({ id: shape.id, run, peakQueue });
+  }
+  return results;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Sensitivity                                                                                       */
+/* ------------------------------------------------------------------------------------------------ */
+
+export interface SensitivityRow {
+  readonly label: string;
+  readonly run: StudyRun;
+}
+
+function scaleService(settings: RunSettings, factor: number): RunSettings {
+  const serviceMs = Object.fromEntries(
+    Object.entries(settings.serviceMs).map(([kind, ms]) => [kind, typeof ms === "number" ? Math.max(0, Math.round(ms * factor)) : ms]),
+  );
+  return { ...settings, serviceMs };
+}
+
+function scaleRate(settings: RunSettings, factor: number): RunSettings {
+  const interval = (ms: number) => Math.max(1, Math.round(ms / factor));
+  return {
+    ...settings,
+    arrivalIntervalMs: interval(settings.arrivalIntervalMs),
+    ...(settings.workloads?.length ? { workloads: settings.workloads.map((workload) => ({ ...workload, arrival_interval_ms: interval(workload.arrival_interval_ms) })) } : {}),
+  };
+}
+
+/** The run as stated, then with each load-bearing assumption moved by half in each direction. */
+export async function sensitivity(graph: Graph, settings: RunSettings, signal?: AbortSignal): Promise<readonly SensitivityRow[]> {
+  const variants: readonly [string, RunSettings][] = [
+    ["As stated", settings],
+    ["Service times ×0.5", scaleService(settings, 0.5)],
+    ["Service times ×1.5", scaleService(settings, 1.5)],
+    ["Traffic −50%", scaleRate(settings, 0.5)],
+    ["Traffic +50%", scaleRate(settings, 1.5)],
+  ];
+  const rows: SensitivityRow[] = [];
+  for (const [label, variant] of variants) rows.push({ label, run: await runStudy(graph, variant, signal) });
+  return rows;
+}

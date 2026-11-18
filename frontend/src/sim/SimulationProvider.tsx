@@ -1,3 +1,4 @@
+import { keepLabRun, keptLabRun } from "../app/labMemory";
 import { SimulationContext } from "./simulationContext";
 import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
 /**
@@ -183,8 +184,15 @@ export interface SimulationProviderProps {
  * request, one replaced trace, the playhead kept where it still exists.
  */
 export function SimulationProvider({ document, children }: SimulationProviderProps) {
-  const [state, dispatch] = useReducer(simulationReducer, INITIAL_SIMULATION_STATE);
-  const [settings, setSettingsState] = useState<RunSettings>(defaultRunSettings);
+  // A Lab that was left for Learn comes back set up as it was: same traffic, lens and speed.
+  const [state, dispatch] = useReducer(simulationReducer, INITIAL_SIMULATION_STATE, (initial) => {
+    const kept = keptLabRun();
+    return kept === null ? initial : { ...initial, lens: kept.lens, speed: kept.speed };
+  });
+  const [settings, setSettingsState] = useState<RunSettings>(() => keptLabRun()?.settings ?? defaultRunSettings());
+  useEffect(() => {
+    keepLabRun({ settings, lens: state.lens, speed: state.speed });
+  }, [settings, state.lens, state.speed]);
   const [runCount, setRunCount] = useState(0);
   /**
    * The capacity response the Pressure sentence reads, and its own phase.

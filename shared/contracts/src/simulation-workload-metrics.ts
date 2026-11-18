@@ -31,6 +31,14 @@ export type LatencyStats =
        * Nearest-rank 95th percentile.
        */
       p95_ms: number;
+      /**
+       * Nearest-rank 99.9th percentile: one request in a thousand is slower.
+       */
+      p999_ms?: number;
+      /**
+       * Nearest-rank 99th percentile: one request in a hundred is slower.
+       */
+      p99_ms?: number;
       status: "available";
     };
 
@@ -78,6 +86,14 @@ export interface WorkloadMetrics {
          * Nearest-rank 95th percentile.
          */
         p95_ms: number;
+        /**
+         * Nearest-rank 99.9th percentile: one request in a thousand is slower.
+         */
+        p999_ms?: number;
+        /**
+         * Nearest-rank 99th percentile: one request in a hundred is slower.
+         */
+        p99_ms?: number;
         status: "available";
       };
   /**
@@ -186,6 +202,14 @@ export interface AsyncHandoffMetrics {
          * Nearest-rank 95th percentile.
          */
         p95_ms: number;
+        /**
+         * Nearest-rank 99.9th percentile: one request in a thousand is slower.
+         */
+        p999_ms?: number;
+        /**
+         * Nearest-rank 99th percentile: one request in a hundred is slower.
+         */
+        p99_ms?: number;
         status: "available";
       };
   /**

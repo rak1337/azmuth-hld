@@ -30,6 +30,7 @@ Use it to learn system design, to explain an architecture to someone, or to comp
 - **Nothing to set up.** One static website. The engine is Rust compiled to WebAssembly and runs on your own device: no server, database or API key.
 - **A real engine, not an animation.** A deterministic discrete-event simulation decides every queue, wait and rejection. The replay shows only the events it reported.
 - **One named bottleneck.** The diagram, the verdict and the raw numbers all apply the same rule, so they always name the same part.
+- **A field guide on the same engine.** **Learn** (`#/learn`) is eight short, step-by-step chapters, from one request end to end through copies, caches, replicas and async queues. Every number in a chapter is an engine run, so moving a chapter's slider gives a true answer, and any step opens in the **Lab** (the workbench) to keep going. The two share one top bar: switching keeps your chapter step, your design with its undo history, and your run settings, and a chapter opened over a design leaves that design one Undo away.
 
 ![The home screen: a system written one wire per line on the left, drawn as a schematic of boxes and wires on the right, with the primary database drawn inverted because it can't keep up at 50 requests a second](.github/assets/home.png)
 
@@ -122,6 +123,44 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 
 **Typical time** is the median: half the requests finished faster. **95% within** is the time 95% of finished requests stayed under, which is usually the more honest number.
 
+## Reviewing a design
+
+**Review** in the Lab's top bar (or *Design review* in the command palette, `⌘K`) opens the questions a design review asks. Every answer comes from engine runs on your design and your run settings, with the same seed, so two answers can be compared.
+
+| Tab | What it answers |
+| --- | --- |
+| **Targets** | Does this run meet a p99, an error budget and a throughput floor? Pin a run as a baseline, change the design or the settings, and read both side by side. |
+| **Capacity & cost** | How many copies of one part keep p99 under the target at a given load, or why no number does (another part binds first). What the design costs a month, at prices you can edit. |
+| **Failures** | The same traffic through a healthy, failed, slow and protected dependency: an outage, a slow dependency, a retry storm, a circuit breaker, a deadline and a failover. Any drill can become the run, so you can watch it. |
+| **Traffic** | Steady, burst and daily-curve shapes with a preview of the offered load, Poisson or fixed arrivals, a slow tail of service times, and autoscaling with a reaction delay. |
+| **Assumptions** | What every figure rests on, how much p99 moves when each one changes (sensitivity), and what the engine does not model. |
+
+Tail latency is reported down to p99.9 wherever the run has enough completed requests.
+
+### Bring a design in, check it in CI
+
+- **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
+- **CI check**: *Download CI check* (Targets tab) writes `<graph>.azmuth-check.json`, holding the exact engine request and the targets. Commit it next to the design, and `azmuth-check` runs it through the same engine. It exits 0 when every target passes, 1 when one fails or can't be judged, and 2 when a file can't be read or the engine refuses it.
+
+```sh
+cargo run -q -p azmuth-hld-engine --bin azmuth-check -- designs/*.azmuth-check.json
+```
+
+```yaml
+# .github/workflows/design.yml
+on: [pull_request]
+jobs:
+  design-targets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: rak1337/azmuth-hld, path: azmuth }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo run -q -p azmuth-hld-engine --bin azmuth-check -- ../designs/*.azmuth-check.json
+        working-directory: azmuth   # so its rust-toolchain.toml applies
+```
+
 ## What you can model
 
 | Area | Covered |
@@ -165,6 +204,9 @@ The same Rust code can also run behind an optional HTTP API for development and 
 
 ```text
 frontend/                 React application and browser tooling
+  src/app/                The hash route (Learn or Lab), the shared place tabs, the lesson-to-Lab hand-off and what each place remembers
+  src/learn/              The course: lessons, the lesson player, the isometric stage and saved progress
+  src/review/             Design review: targets, baseline comparison, capacity solver, cost, failure drills, traffic shapes, sensitivity, imports and the CI check file
   src/atlas/              Home screen: the one-wire-per-line editor, the live stress test, guided questions
   src/components/         Header, canvas, component cards and editing controls
   src/graph/              Graph state, layout, wire routing and the one-wire-per-line notation
@@ -180,7 +222,7 @@ frontend/                 React application and browser tooling
 backend/                  The Rust implementation
   domain/                 Graph model, validation and contract generation
   simulation/             Deterministic simulation and capacity models
-  engine/                 Shared request execution
+  engine/                 Shared request execution, and the azmuth-check CI binary
   browser/                WebAssembly entry points
   api/                    Optional HTTP transport
 shared/

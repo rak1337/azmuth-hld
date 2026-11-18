@@ -26,6 +26,11 @@ import { vacantCardPosition, type PlacementAnchor } from "./graph/placement";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { browserDownload } from "./export/download";
+import { ciCheckFile, ciCheckFilename } from "./review/ciCheck";
+import { importFile } from "./review/imports";
+import { loadTargets } from "./review/targets";
+import { ReviewPanel } from "./review/ReviewPanel";
 import type { Graph, NodeId, NodeKind, Relationship } from "@azmuth-hld/contracts";
 import { Drawer, Icon, ToastViewport, useToasts } from "@azmuth-hld/ui";
 
@@ -44,6 +49,11 @@ import { ShortcutSheet } from "./components/ShortcutSheet";
 import { type ValidationState } from "./components/StatusBar";
 import { exampleGraph, EXAMPLE_GRAPH_LABEL } from "./graph/example";
 import { EXPORT_NOTES, EXPORT_ORDER, useWorkbenchTools } from "./tools/useWorkbenchTools";
+import { takeLabHandoff } from "./app/handoff";
+import { keepLabEditor, keepLabMode, keptLabEditor, keptLabMode } from "./app/labMemory";
+import { hrefFor, switchPlace, useRoute } from "./app/route";
+import { LESSONS } from "./learn/lessons";
+import { LearnApp } from "./learn/LearnApp";
 import { useWorkbenchKeys } from "./tools/useWorkbenchKeys";
 import { layeredLayout } from "./graph/layout";
 import { lintDocument } from "./graph/lint";
@@ -99,11 +109,15 @@ function seedEditorState(): EditorState {
   if (count !== null) return createEditorState(createSeededGraph(count));
   const retained = import.meta.hot?.data?.editorState as EditorState | undefined;
   if (retained !== undefined) return retained;
-  return createEmptyEditorState();
+  // Back from Learn: the drawing is where the reader left it.
+  return keptLabEditor() ?? createEmptyEditorState();
 }
 
 /** The workbench application. */
 export function App() {
+  const route = useRoute();
+  // The Lab unmounts while the course is open, so its keyboard shortcuts never fire on a lesson.
+  if (route.kind !== "lab") return <LearnApp route={route} />;
   return <SimulationProviderBridge />;
 }
 
@@ -148,6 +162,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   // HMR retains an active drawing; a fresh page always starts empty.
   useEffect(() => {
     if (import.meta.hot?.data !== undefined) import.meta.hot.data.editorState = editor;
+    keepLabEditor(editor);
   }, [editor]);
   const [validation, setValidation] = useState<ValidationState>({ kind: "unchecked" });
   const [pendingRelationship, setPendingRelationship] = useState<Relationship | null>(null);
@@ -155,7 +170,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
    * Everything around the canvas: the view, the library, the details panel and the one modal sheet.
    * Handlers send what the reader did; `workbench/surface.ts` decides the screen and documents each event.
    */
-  const [surface, send] = useReducer(surfaceReducer, INITIAL_SURFACE);
+  const [surface, send] = useReducer(surfaceReducer, INITIAL_SURFACE, (initial) => ({ ...initial, mode: keptLabMode() }));
+  useEffect(() => {
+    keepLabMode(surface.mode);
+  }, [surface.mode]);
   const viewMode = surface.mode;
   const showLibrary = libraryVisible(surface);
   const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
@@ -431,7 +449,14 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   /** Applies a document only when the authoritative validator accepted it. */
   const applyValidated = useCallback(
-    async (graph: Graph, successTitle: string, name?: string, settings: RunSettings = defaultRunSettings(), onApplied?: () => void) => {
+    async (
+      graph: Graph,
+      successTitle: string,
+      name?: string,
+      settings: RunSettings = defaultRunSettings(),
+      onApplied?: () => void,
+      undoable = false,
+    ) => {
       setValidation({ kind: "checking" });
       const verdict = await validateWithDomain(graph);
       if (verdict.kind === "invalid") {
@@ -472,6 +497,8 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         tone: "ok",
         title: successTitle,
         message: `${String(graph.nodes.length)} components, ${String(graph.edges.length)} connections.`,
+        // Opening over someone's design is one step in the undo history; say so where they will see it.
+        ...(undoable ? { action: { label: "Undo", run: () => { dispatch({ type: "history/undo" }); } } } : {}),
       });
     },
     [push, setSettings],
@@ -522,6 +549,28 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     },
     [applyValidated],
   );
+
+  // A lesson's "Open this in the Lab" lands here once, as a run ready to replay.
+  useEffect(() => {
+    const handoff = takeLabHandoff();
+    if (handoff === null) return;
+    // The design that was open stays one undo away rather than being lost.
+    const replacing = editor.document.nodes.length > 0;
+    void applyValidated(
+      handoff.graph,
+      `${handoff.label} opened from Learn`,
+      handoff.label,
+      handoff.settings,
+      () => {
+        armReplay();
+        setSpeed(0.25);
+        send({ type: "mode", mode: "simulate" });
+        if (handoff.focus !== undefined) handleSelect({ kind: "node", id: handoff.focus });
+      },
+      replacing,
+    );
+    // Taken once, on mount: a later render must not reapply it.
+  }, []);
 
   const handleSave = useCallback(async () => {
     const graph = toGraph(editor);
@@ -614,6 +663,26 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           handoffs,
         };
 
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  /** Reads a Terraform plan (`terraform show -json`) or an OTLP JSON trace and opens the design it describes. */
+  const handleImportFile = useCallback(
+    async (file: File) => {
+      const outcome = importFile(await file.text());
+      if (!outcome.ok) {
+        push({ tone: "error", title: `${file.name} was not imported`, message: outcome.message, persistent: true });
+        return;
+      }
+      const { format, graph, problems, notes, serviceMs } = outcome.result;
+      const source = format === "terraform" ? "a Terraform plan" : "an OpenTelemetry trace";
+      const defaults = defaultRunSettings();
+      const settings = { ...defaults, serviceMs: { ...defaults.serviceMs, ...serviceMs } };
+      await applyValidated(graph, `Imported from ${source}`, file.name.replace(/\.json$/i, ""), settings, undefined, true);
+      const lines = [...problems.map((problem) => `Skipped: ${problem}`), ...notes];
+      if (lines.length > 0) push({ tone: problems.length > 0 ? "warn" : "info", title: `What ${source} gave`, message: lines.join(" · "), persistent: true });
+    },
+    [applyValidated, push],
+  );
+
   /** The commands the palette offers, which is also where the old toolbar's actions went. */
   const commands = useMemo<readonly PaletteCommand[]>(
     () => [
@@ -641,7 +710,26 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       { id: "save", label: "Save to this browser", hint: "checked by the validator first", run: () => void handleSave() },
       { id: "load", label: "Load the stored document", hint: "the last document saved here", run: handleLoad },
       { id: "delete", label: "Delete the selection", hint: "Delete", run: handleDeleteSelection, disabled: editor.selection === null },
+      { id: "review", label: "Design review", hint: "targets, capacity, cost, failure drills, traffic shapes, assumptions", run: () => { send({ type: "sheet/open", sheet: "review" }); } },
+      { id: "import", label: "Import a Terraform plan or OpenTelemetry trace…", hint: "terraform show -json, or an OTLP JSON export", run: () => importInputRef.current?.click() },
+      {
+        id: "ci-check",
+        label: "Export a CI check file",
+        hint: "this design, these settings and the review targets, for azmuth-check",
+        disabled: editor.document.nodes.length === 0,
+        run: () => {
+          const file = ciCheckFile(editor.document, simulation.settings, loadTargets(editor.document.graph_id));
+          browserDownload.save(ciCheckFilename(editor.document), new Blob([`${JSON.stringify(file, null, 2)}\n`], { type: "application/json;charset=utf-8" }));
+        },
+      },
       { id: "checks", label: "Show the design checks", hint: "the rules the document fails, named", run: () => { send({ type: "sheet/open", sheet: "checks" }); } },
+      // Every chapter of the field guide is a jump away, so a name typed here finds the lesson too.
+      ...LESSONS.map((lesson, index) => ({
+        id: `chapter-${lesson.id}`,
+        label: `Chapter ${String(index + 1)}: ${lesson.title}`,
+        hint: lesson.summary,
+        run: () => { switchPlace(hrefFor({ kind: "lesson", lessonId: lesson.id, step: 0 })); },
+      })),
       // UI-006's tools, re-homed: the palette is where UI-005 put every command the old toolbar carried.
       ...EXPORT_ORDER.map((format) => {
         // A drawing export on a document with nothing to draw is disabled, and says why on the command
@@ -856,6 +944,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         onLoad={handleLoad}
         onOpenDiagnostics={() => { send({ type: "sheet/open", sheet: "diagnostics" }); }}
         onOpenRun={() => { send({ type: "sheet/open", sheet: "run" }); }}
+            onOpenReview={() => { send({ type: "sheet/open", sheet: "review" }); }}
         onOpenExamples={browseExamples}
         checkCount={checks.checks.length}
         documentChecks={checks.documentChecks}
@@ -874,6 +963,24 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         onSelectStation={(id) => handleSelect({ kind: "node", id })}
       />
       <ShortcutSheet viewMode={viewMode} open={simulationState.shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        data-testid="import-file"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void handleImportFile(file);
+        }}
+      />
+      <Drawer open={surface.sheet === "review"} onClose={() => { send({ type: "sheet/close", sheet: "review" }); }} title="Design review">
+
+        <ReviewPanel document={editor.document} />
+
+      </Drawer>
 
       <Drawer open={surface.sheet === "run"} onClose={closeRunSheet} title="Run settings">
         <RunPanel document={editor.document} />

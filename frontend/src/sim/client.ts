@@ -73,6 +73,9 @@ export const RUN_INPUT_FIELD_LABELS: Readonly<Record<string, string>> = {
   max_trace_events: "Retained trace events",
   service_ms: "Service time",
   ingress: "Ingress",
+  slow_tail: "Slow tail",
+  autoscaling: "Autoscaling",
+  arrival_process: "Arrival pattern",
 };
 
 /** Short human name for a refusal code, used as the heading above the engine's own message. */
