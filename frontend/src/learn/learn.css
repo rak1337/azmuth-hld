@@ -1526,6 +1526,145 @@
 
 /* ---------- Narrower screens ---------- */
 
+/* ---------- Cheatsheets ---------- */
+
+.learn-top__link {
+  color: var(--learn-muted);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.learn-top__link:hover,
+.learn-top__link[aria-current="page"] {
+  color: var(--color-text);
+}
+.learn-top__link[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.learn-top__link:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.learn-cheats {
+  gap: 18px;
+}
+.learn-cheats .learn-pills a {
+  color: inherit;
+  text-decoration: none;
+}
+.learn-cheats .learn-pills a:hover {
+  border-color: var(--learn-ink);
+}
+
+.learn-cheat {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 0;
+  border-top: var(--learn-bw) solid var(--learn-line);
+  /* A jump lands with the chapter title in view, not under the sheet's edge. */
+  scroll-margin-top: 8px;
+}
+.learn-cheat__head {
+  display: grid;
+  gap: 4px;
+}
+.learn-cheat__head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.learn-cheat__head p {
+  margin: 0;
+  color: var(--learn-ink-2);
+}
+.learn-cheat h3 {
+  margin: 0 0 6px;
+  font-family: var(--learn-font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.learn-cheat h3 small {
+  color: var(--learn-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.learn-cheat__rules {
+  padding: 10px 12px 11px 13px;
+  border-left: 3px solid var(--learn-heather-deep);
+  border-radius: 0 4px 4px 0;
+  background: var(--learn-heather-wash);
+}
+.learn-cheat__rules[data-tone="warn"] {
+  border-left-color: var(--learn-butter-deep);
+  background: var(--learn-butter);
+}
+.learn-cheat__rules ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--learn-ink-2);
+  font-size: 14.5px;
+}
+.learn-cheat__scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.learn-cheat__table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.learn-cheat__table th,
+.learn-cheat__table td {
+  padding: 6px 10px 6px 0;
+  text-align: left;
+  border-bottom: var(--learn-bw) solid var(--learn-line);
+}
+.learn-cheat__table thead th {
+  color: var(--learn-muted);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.learn-cheat__table tbody th {
+  font-weight: 550;
+}
+.learn-cheat__table td {
+  font-family: var(--learn-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.learn-cheat__table td small {
+  color: var(--learn-muted);
+}
+.learn-cheat__table tr[data-under="true"] th {
+  padding-left: 14px;
+  color: var(--learn-ink-2);
+  font-weight: 450;
+}
+.learn-cheat__group th {
+  padding-top: 10px;
+  color: var(--learn-muted);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.learn-cheat__table .learn-cheat__wait {
+  color: var(--learn-muted);
+  font-family: inherit;
+  white-space: normal;
+}
+.learn-cheat__foot {
+  margin: 0;
+}
+
 @media (max-width: 1180px) {
   .learn-body {
     grid-template-columns: minmax(0, 1fr);

@@ -30,7 +30,7 @@ Use it to learn system design, to explain an architecture to someone, or to comp
 - **Nothing to set up.** One static website. The engine is Rust compiled to WebAssembly and runs on your own device: no server, database or API key.
 - **A real engine, not an animation.** A deterministic discrete-event simulation decides every queue, wait and rejection. The replay shows only the events it reported.
 - **One named bottleneck.** The diagram, the verdict and the raw numbers all apply the same rule, so they always name the same part.
-- **A field guide on the same engine.** **Learn** (`#/learn`) is eight short, step-by-step chapters, from one request end to end through copies, caches, replicas and async queues. Every number in a chapter is an engine run, so moving a chapter's slider gives a true answer, and any step opens in the **Lab** (the workbench) to keep going. The two share one top bar: switching keeps your chapter step, your design with its undo history, and your run settings, and a chapter opened over a design leaves that design one Undo away.
+- **A field guide on the same engine.** **Learn** (`#/learn`) is eight short, step-by-step chapters, from one request end to end through copies, caches, replicas and async queues. Every number in a chapter is an engine run, so moving a chapter's slider gives a true answer, and any step opens in the **Lab** (the workbench) to keep going. **Cheatsheets** (`#/learn/sheets`) put each chapter on one page: its rules of thumb, and a table of what every step and every slider setting measured, run fresh by the engine. The two share one top bar: switching keeps your chapter step, your design with its undo history, and your run settings, and a chapter opened over a design leaves that design one Undo away.
 
 ![The home screen: a system written one wire per line on the left, drawn as a schematic of boxes and wires on the right, with the primary database drawn inverted because it can't keep up at 50 requests a second](.github/assets/home.png)
 
@@ -205,7 +205,7 @@ The same Rust code can also run behind an optional HTTP API for development and 
 ```text
 frontend/                 React application and browser tooling
   src/app/                The hash route (Learn or Lab), the shared place tabs, the lesson-to-Lab hand-off and what each place remembers
-  src/learn/              The course: lessons, the lesson player, the isometric stage and saved progress
+  src/learn/              The course: lessons, the lesson player, cheatsheets, the isometric stage and saved progress
   src/review/             Design review: targets, baseline comparison, capacity solver, cost, failure drills, traffic shapes, sensitivity, imports and the CI check file
   src/atlas/              Home screen: the one-wire-per-line editor, the live stress test, guided questions
   src/components/         Header, canvas, component cards and editing controls

@@ -12,15 +12,24 @@ import { flushSync } from "react-dom";
 export type Route =
   | { readonly kind: "learn" }
   | { readonly kind: "lesson"; readonly lessonId: string; readonly step: number }
+  /** The cheatsheets (`#/learn/sheets`), optionally opened at one chapter's sheet. */
+  | { readonly kind: "sheets"; readonly lessonId: string | null }
   | { readonly kind: "lab" };
 
-/** Reads a hash such as `#/learn/one-request/3`. Steps in the address count from 1. */
+/** The address segment for the cheatsheets. No lesson may take this id. */
+export const SHEETS = "sheets";
+
+/**
+ * Reads a hash such as `#/learn/one-request/3`. Steps in the address count from 1;
+ * `#/learn/sheets[/<lesson>]` is the cheatsheets.
+ */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
   if (!path.startsWith("/learn")) return { kind: "lab" };
   const [, , lessonId, rawStep] = path.split("/");
   if (path !== "/learn" && !path.startsWith("/learn/")) return { kind: "lab" };
   if (lessonId === undefined || lessonId === "") return { kind: "learn" };
+  if (lessonId === SHEETS) return { kind: "sheets", lessonId: rawStep === undefined || rawStep === "" ? null : decodeURIComponent(rawStep) };
   const parsed = rawStep === undefined ? 1 : Number.parseInt(rawStep, 10);
   const step = Number.isFinite(parsed) && parsed >= 1 ? parsed - 1 : 0;
   return { kind: "lesson", lessonId: decodeURIComponent(lessonId), step };
@@ -33,6 +42,8 @@ export function hrefFor(route: Route): string {
       return "#/learn";
     case "lesson":
       return `#/learn/${encodeURIComponent(route.lessonId)}/${String(route.step + 1)}`;
+    case "sheets":
+      return route.lessonId === null ? `#/learn/${SHEETS}` : `#/learn/${SHEETS}/${encodeURIComponent(route.lessonId)}`;
     case "lab":
       return "#/lab";
   }

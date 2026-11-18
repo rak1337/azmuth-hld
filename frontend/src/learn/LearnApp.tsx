@@ -1,6 +1,6 @@
 /**
  * The course: a slim top bar with the way to the Lab, the course outline on the left, and either the
- * course map or one lesson beside it. On a desktop the page never scrolls; each column scrolls itself.
+ * course map, the cheatsheets or one lesson beside it. On a desktop the page never scrolls; each column scrolls itself.
  */
 
 import { BrandMark } from "../components/Bar";
@@ -9,6 +9,7 @@ import { useEffect } from "react";
 
 import { PlaceTabs } from "../app/PlaceTabs";
 import { hrefFor, rememberLearnPlace, type Route } from "../app/route";
+import { Cheatsheets } from "./Cheatsheets";
 import { CourseMap } from "./CourseMap";
 import { CourseSidebar } from "./CourseSidebar";
 import { LessonPlayer } from "./LessonPlayer";
@@ -36,14 +37,19 @@ export function LearnApp({ route }: { readonly route: Exclude<Route, { kind: "la
         </a>
         <PlaceTabs current="learn" />
         <div className="learn-top__end">
+          <a className="learn-top__link" href={hrefFor({ kind: "sheets", lessonId: lesson?.id ?? null })} aria-current={route.kind === "sheets" ? "page" : undefined} data-testid="open-cheatsheets">
+            Cheatsheets
+          </a>
           <AppearanceMenu />
         </div>
       </header>
-      <div className="learn-body" data-view={route.kind === "learn" || lesson === undefined ? "map" : "lesson"}>
+      <div className="learn-body" data-view={route.kind === "lesson" && lesson !== undefined ? "lesson" : "map"}>
         <CourseSidebar current={lesson?.id ?? null} />
         <main id="learn-main" tabIndex={-1} className="learn-main">
           {route.kind === "learn" ? (
             <CourseMap />
+          ) : route.kind === "sheets" ? (
+            <Cheatsheets focus={route.lessonId} />
           ) : lesson === undefined ? (
             <section className="learn-sheet learn-missing">
               <h1>That chapter isn't here</h1>

@@ -20,8 +20,13 @@ describe("parseRoute", () => {
     expect(parseRoute("#/learn/one-request/-4")).toEqual({ kind: "lesson", lessonId: "one-request", step: 0 });
   });
 
+  it("reads the cheatsheets, with or without a chapter", () => {
+    expect(parseRoute("#/learn/sheets")).toEqual({ kind: "sheets", lessonId: null });
+    expect(parseRoute("#/learn/sheets/queues")).toEqual({ kind: "sheets", lessonId: "queues" });
+  });
+
   it("round-trips through hrefFor", () => {
-    for (const hash of ["#/learn", "#/lab", "#/learn/queues/2"]) expect(hrefFor(parseRoute(hash))).toBe(hash);
+    for (const hash of ["#/learn", "#/lab", "#/learn/queues/2", "#/learn/sheets", "#/learn/sheets/caching"]) expect(hrefFor(parseRoute(hash))).toBe(hash);
   });
 });
 

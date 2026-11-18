@@ -18,7 +18,8 @@ export type LessonRun =
   | { readonly kind: "ran"; readonly built: BuiltScenario; readonly reading: Reading }
   | { readonly kind: "failed"; readonly message: string; readonly graph: Graph | null };
 
-const MAX_CACHED = 48;
+/** Room for every cheatsheet run with space to spare, so opening a chapter after its sheet never waits. */
+export const MAX_CACHED = 128;
 const cache = new Map<string, Promise<LessonRun>>();
 
 function remember(key: string, run: Promise<LessonRun>): Promise<LessonRun> {

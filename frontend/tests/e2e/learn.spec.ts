@@ -73,3 +73,17 @@ test("switching between Learn and the Lab keeps each place, and a chapter never 
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(title).toHaveText(first);
 });
+
+test("a chapter's cheatsheet fills its numbers from engine runs and links back to the chapter", async ({ page }) => {
+  await page.goto("/#/learn/caching/2");
+  await expect(page.getByTestId("lesson-player")).toBeVisible();
+  await page.getByTestId("open-cheatsheets").click();
+  await expect(page).toHaveURL(/#\/learn\/sheets\/caching$/);
+  const sheet = page.getByTestId("sheet-caching");
+  await expect(sheet).toBeInViewport();
+  await expect(sheet.getByRole("heading", { name: "Remember the answer" })).toBeVisible();
+  await expect(sheet.locator(".learn-cheat__wait")).toHaveCount(0, { timeout: 20_000 });
+  await expect(sheet.locator("tbody td").first()).toHaveText(/^\d+\/\d+$/);
+  await sheet.getByRole("link", { name: "Open the chapter" }).click();
+  await expect(page).toHaveURL(/#\/learn\/caching\/1$/);
+});

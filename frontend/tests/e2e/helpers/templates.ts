@@ -42,11 +42,14 @@ export async function loadWebServiceExample(page: Page): Promise<void> {
   });
 }
 
-/** Open the video platform from the Components drawer's Examples tab, the way a first-time visitor would. */
+/**
+ * Open the video platform from the Components drawer's Examples tab, the way a first-time visitor would.
+ * Choosing an example closes the drawer before validation answers, so each attempt opens it again.
+ */
 export async function openVideoPlatformFromComponents(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Components", exact: true }).click();
-  await page.getByRole("button", { name: "Examples", exact: true }).click();
-  await chooseThroughValidator(page, () =>
-    page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click(),
-  );
+  await chooseThroughValidator(page, async () => {
+    await page.getByRole("button", { name: "Components", exact: true }).click();
+    await page.getByRole("button", { name: "Examples", exact: true }).click();
+    await page.getByTestId("component-library").getByRole("button", { name: /^Video platform 25 components/ }).click();
+  });
 }
