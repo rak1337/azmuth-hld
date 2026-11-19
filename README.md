@@ -132,14 +132,14 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 | **Targets** | Does this run meet a p99, an error budget and a throughput floor? Pin a run as a baseline, change the design or the settings, and read both side by side. |
 | **Capacity & cost** | How many copies of one part keep p99 under the target at a given load, or why no number does (another part binds first). What the design costs a month, at prices you can edit. |
 | **Failures** | The same traffic through a healthy, failed, slow and protected dependency: an outage, a slow dependency, a retry storm, a circuit breaker, a deadline and a failover. Any drill can become the run, so you can watch it. |
-| **Traffic** | Steady, burst and daily-curve shapes with a preview of the offered load, Poisson or fixed arrivals, a slow tail of service times, and autoscaling with a reaction delay. |
+| **Traffic** | Steady, burst and daily-curve shapes with a preview of the offered load, Poisson or fixed arrivals, a slow tail of service times, and autoscaling with a reaction delay. An endpoint mix splits the load across the routes to each place a request ends (say 60% cache, 30% database, 10% replica), runs them together and reports each route's p99 and turned-away count. |
 | **Assumptions** | What every figure rests on, how much p99 moves when each one changes (sensitivity), and what the engine does not model. |
 
 Tail latency is reported down to p99.9 wherever the run has enough completed requests.
 
 ### Bring a design in, check it in CI
 
-- **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
+- **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. A trace export with 10 or more user requests is also replayed: each request's route (followed down its deepest call) becomes a workload, and traffic windows send its requests at the times the trace recorded, to within a 32nd of the first 60 s. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
 - **CI check**: *Download CI check* (Targets tab) writes `<graph>.azmuth-check.json`, holding the exact engine request and the targets. Commit it next to the design, and `azmuth-check` runs it through the same engine. It exits 0 when every target passes, 1 when one fails or can't be judged, and 2 when a file can't be read or the engine refuses it.
 
 ```sh
@@ -206,7 +206,7 @@ The same Rust code can also run behind an optional HTTP API for development and 
 frontend/                 React application and browser tooling
   src/app/                The hash route (Learn or Lab), the shared place tabs, the lesson-to-Lab hand-off and what each place remembers
   src/learn/              The course: lessons, the lesson player, cheatsheets, the isometric stage and saved progress
-  src/review/             Design review: targets, baseline comparison, capacity solver, cost, failure drills, traffic shapes, sensitivity, imports and the CI check file
+  src/review/             Design review: targets, baseline comparison, capacity solver, cost, failure drills, traffic shapes, endpoint mix, sensitivity, imports and the CI check file
   src/atlas/              Home screen: the one-wire-per-line editor, the live stress test, guided questions
   src/components/         Header, canvas, component cards and editing controls
   src/graph/              Graph state, layout, wire routing and the one-wire-per-line notation

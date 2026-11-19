@@ -672,10 +672,15 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         push({ tone: "error", title: `${file.name} was not imported`, message: outcome.message, persistent: true });
         return;
       }
-      const { format, graph, problems, notes, serviceMs } = outcome.result;
+      const { format, graph, problems, notes, serviceMs, replay } = outcome.result;
       const source = format === "terraform" ? "a Terraform plan" : "an OpenTelemetry trace";
       const defaults = defaultRunSettings();
-      const settings = { ...defaults, serviceMs: { ...defaults.serviceMs, ...serviceMs } };
+      // A trace with enough requests replays them: its routes as workloads, over the stretch it recorded.
+      const settings = {
+        ...defaults,
+        serviceMs: { ...defaults.serviceMs, ...serviceMs },
+        ...(replay ? { workloads: replay.workloads, durationMs: replay.durationMs, pathSource: undefined, pathTarget: undefined } : {}),
+      };
       await applyValidated(graph, `Imported from ${source}`, file.name.replace(/\.json$/i, ""), settings, undefined, true);
       const lines = [...problems.map((problem) => `Skipped: ${problem}`), ...notes];
       if (lines.length > 0) push({ tone: problems.length > 0 ? "warn" : "info", title: `What ${source} gave`, message: lines.join(" · "), persistent: true });
@@ -710,7 +715,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       { id: "save", label: "Save to this browser", hint: "checked by the validator first", run: () => void handleSave() },
       { id: "load", label: "Load the stored document", hint: "the last document saved here", run: handleLoad },
       { id: "delete", label: "Delete the selection", hint: "Delete", run: handleDeleteSelection, disabled: editor.selection === null },
-      { id: "review", label: "Design review", hint: "targets, capacity, cost, failure drills, traffic shapes, assumptions", run: () => { send({ type: "sheet/open", sheet: "review" }); } },
+      { id: "review", label: "Design review", hint: "targets, capacity, cost, failure drills, traffic shapes, endpoint mix, assumptions", run: () => { send({ type: "sheet/open", sheet: "review" }); } },
       { id: "import", label: "Import a Terraform plan or OpenTelemetry trace…", hint: "terraform show -json, or an OTLP JSON export", run: () => importInputRef.current?.click() },
       {
         id: "ci-check",

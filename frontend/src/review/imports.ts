@@ -9,11 +9,16 @@
  * A Terraform plan says what exists, not how long anything takes, so it carries no service times. A trace
  * does: each service's self time (its handled spans minus the time its children covered) and each store's
  * client-span time become per-kind service-time seeds, which the import makes the run settings.
+ *
+ * A trace also says when each user request arrived and which way it went. {@link traceReplay} turns that
+ * into one workload per route, with traffic windows that send each route's requests at the times the
+ * trace recorded them, to the resolution the engine's 32 windows allow.
  */
 
-import type { Graph, NodeKind } from "@azmuth-hld/contracts";
+import type { Graph, NodeKind, TrafficWindow, Workload } from "@azmuth-hld/contracts";
 
 import { parseNotation, type NotationProblem } from "../graph/notation";
+import { flowEdges } from "../sim/flowWiring";
 
 export interface ImportResult {
   readonly format: "terraform" | "otel";
@@ -23,7 +28,29 @@ export interface ImportResult {
   readonly notes: readonly string[];
   /** Measured service-time seeds per kind, in whole milliseconds; empty when the file measures none. */
   readonly serviceMs: Readonly<Partial<Record<NodeKind, number>>>;
+  /** The trace's user requests as workloads, when it recorded when they arrived. */
+  readonly replay?: TraceReplay;
 }
+
+export interface TraceReplay {
+  /** One workload per route, its windows sending that route's requests when the trace saw them. */
+  readonly workloads: readonly Workload[];
+  /** The run length the replay needs: the recorded stretch, capped at {@link MAX_REPLAY_MS}. */
+  readonly durationMs: number;
+  /** User requests the trace recorded, and the arrivals the windows will make. */
+  readonly traced: number;
+  readonly replayed: number;
+  /** The timing resolution: arrivals keep their place to within one window of this many milliseconds. */
+  readonly windowMs: number;
+}
+
+/** A replay covers at most this much of a trace; later requests are dropped and counted. */
+export const MAX_REPLAY_MS = 60_000;
+/** Routes kept, by request count; the rest are dropped and counted. */
+export const MAX_REPLAY_ROUTES = 8;
+/** Fewer user requests than this are a sample of paths, not traffic; the run keeps its steady load. */
+export const MIN_REPLAY_REQUESTS = 10;
+const MAX_WINDOWS = 32;
 
 export type ImportOutcome = { readonly ok: true; readonly result: ImportResult } | { readonly ok: false; readonly message: string };
 
@@ -73,13 +100,26 @@ function finish(
   lines: readonly string[],
   notes: readonly string[],
   serviceMs: Readonly<Partial<Record<NodeKind, number>>> = {},
+  replay?: (graph: Graph) => { readonly replay: TraceReplay | null; readonly notes: readonly string[] },
 ): ImportOutcome {
   if (lines.length === 0) {
     return { ok: false, message: format === "terraform" ? "The plan declares no resource Azmuth can model." : "The trace has no spans Azmuth can read." };
   }
   const notation = lines.join("\n");
   const parsed = parseNotation(notation);
-  return { ok: true, result: { format, notation, graph: parsed.graph, problems: parsed.problems, notes, serviceMs } };
+  const replayed = replay?.(parsed.graph);
+  return {
+    ok: true,
+    result: {
+      format,
+      notation,
+      graph: parsed.graph,
+      problems: parsed.problems,
+      notes: [...notes, ...(replayed?.notes ?? [])],
+      serviceMs,
+      ...(replayed?.replay ? { replay: replayed.replay } : {}),
+    },
+  };
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -443,6 +483,111 @@ function median(values: readonly number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[Math.floor(middle)]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
+/** A user request the trace recorded: when it arrived, and the parts it went through, by name. */
+interface TracedRequest {
+  readonly atMs: number;
+  readonly route: readonly string[];
+}
+
+/**
+ * The windows that send `times` (sorted, relative to the run's start) within `durationMs`. The run is cut
+ * into equal slots; each slot with arrivals opens a window that runs to the next such slot, so the windows
+ * tile the run and no stretch between them makes an arrival the trace did not have. Within a window the
+ * engine spaces arrivals evenly from its start, so a request keeps its place to within one window.
+ */
+function replayWindows(times: readonly number[], durationMs: number, slotMs: number): { readonly windows: TrafficWindow[]; readonly arrivals: number } {
+  const counts = new Map<number, number>();
+  for (const time of times) counts.set(Math.floor(time / slotMs), (counts.get(Math.floor(time / slotMs)) ?? 0) + 1);
+  const slots = [...counts.keys()].sort((a, b) => a - b);
+  const windows: TrafficWindow[] = [];
+  let arrivals = 0;
+  slots.forEach((slot, index) => {
+    const start = index === 0 ? 0 : slot * slotMs;
+    const end = index + 1 < slots.length ? slots[index + 1]! * slotMs : durationMs;
+    const wanted = counts.get(slot)!;
+    const length = end - start;
+    // The engine sends ceil(length / interval) arrivals; pick the interval that comes closest to the count.
+    const candidates = [Math.floor(length / wanted), Math.ceil(length / wanted)].map((value) => Math.max(1, value));
+    const sent = (interval: number) => Math.ceil(length / interval);
+    const interval = candidates.reduce((best, value) => (Math.abs(sent(value) - wanted) < Math.abs(sent(best) - wanted) ? value : best));
+    windows.push({ start_ms: start, end_ms: end, arrival_interval_ms: interval });
+    arrivals += sent(interval);
+  });
+  return { windows, arrivals };
+}
+
+/**
+ * The requests as workloads on the imported design. Each route is matched to the design's parts by name
+ * and followed only along wires the design has; a route is cut where it leaves them.
+ */
+export function traceReplay(graph: Graph, requests: readonly TracedRequest[]): { readonly replay: TraceReplay | null; readonly notes: readonly string[] } {
+  const notes: string[] = [];
+  if (requests.length < MIN_REPLAY_REQUESTS) {
+    if (requests.length > 0) notes.push(`${String(requests.length)} user ${requests.length === 1 ? "request is" : "requests are"} too few to replay; the run keeps its steady load. A trace export with ${String(MIN_REPLAY_REQUESTS)} or more is replayed at its own timing.`);
+    return { replay: null, notes };
+  }
+  const idByName = new Map(graph.nodes.map((node) => [node.label.toLowerCase(), node.id]));
+  const hops = new Set(flowEdges(graph.edges).map((edge) => `${edge.source}\u0000${edge.target}`));
+  const first = Math.min(...requests.map((request) => request.atMs));
+  const recorded = Math.max(...requests.map((request) => request.atMs)) - first;
+  const durationMs = Math.min(MAX_REPLAY_MS, Math.max(1, Math.ceil(recorded) + 1));
+  const slotMs = Math.max(1, Math.ceil(durationMs / MAX_WINDOWS));
+
+  const groups = new Map<string, { path: string[]; times: number[] }>();
+  let late = 0;
+  let cut = 0;
+  let unplaced = 0;
+  for (const request of requests) {
+    const at = request.atMs - first;
+    if (at >= durationMs) {
+      late += 1;
+      continue;
+    }
+    const path: string[] = [];
+    for (const name of request.route) {
+      const id = idByName.get(name.toLowerCase());
+      if (id === undefined || (path.length > 0 && !hops.has(`${path[path.length - 1]!}\u0000${id}`))) break;
+      path.push(id);
+    }
+    if (path.length < 2) {
+      unplaced += 1;
+      continue;
+    }
+    if (path.length < request.route.length) cut += 1;
+    const key = path.join("\u0000");
+    const group = groups.get(key) ?? groups.set(key, { path, times: [] }).get(key)!;
+    group.times.push(at);
+  }
+  const ranked = [...groups.values()].sort((a, b) => b.times.length - a.times.length);
+  const kept = ranked.slice(0, MAX_REPLAY_ROUTES);
+  const dropped = ranked.slice(MAX_REPLAY_ROUTES).reduce((sum, group) => sum + group.times.length, 0);
+
+  const used = new Set<string>();
+  const workloads: Workload[] = [];
+  let replayed = 0;
+  for (const group of kept) {
+    const end = group.path[group.path.length - 1]!;
+    let id = `trace-${end}`;
+    for (let n = 2; used.has(id); n += 1) id = `trace-${end}-${String(n)}`;
+    used.add(id);
+    const { windows, arrivals } = replayWindows(group.times.sort((a, b) => a - b), durationMs, slotMs);
+    replayed += arrivals;
+    workloads.push({ id, path: group.path, arrival_interval_ms: durationMs, duration_ms: durationMs, traffic_windows: windows });
+  }
+
+  if (late > 0) notes.push(`Replay covers the trace's first ${String(MAX_REPLAY_MS / 1000)} s; ${String(late)} later ${late === 1 ? "request was" : "requests were"} left out.`);
+  if (unplaced > 0) notes.push(`${String(unplaced)} ${unplaced === 1 ? "request" : "requests"} could not be placed on the design and ${unplaced === 1 ? "was" : "were"} left out of the replay.`);
+  if (cut > 0) notes.push(`${String(cut)} ${cut === 1 ? "request's route was" : "requests' routes were"} cut where ${cut === 1 ? "it left" : "they left"} the design's wires.`);
+  if (dropped > 0) notes.push(`Replay keeps the ${String(MAX_REPLAY_ROUTES)} busiest routes; ${String(dropped)} ${dropped === 1 ? "request" : "requests"} on rarer routes ${dropped === 1 ? "was" : "were"} left out.`);
+  if (workloads.length === 0) return { replay: null, notes };
+  const placed = kept.reduce((sum, group) => sum + group.times.length, 0);
+  notes.push(
+    `Run set to replay ${String(placed)} user ${placed === 1 ? "request" : "requests"} on ${String(workloads.length)} ${workloads.length === 1 ? "route" : "routes"} over ${(durationMs / 1000).toFixed(durationMs < 10_000 ? 2 : 1)} s, each kept to within ${String(slotMs)} ms of when it arrived` +
+      (replayed === placed ? "." : `; the windows send ${String(replayed)}, as close as their even spacing comes.`),
+  );
+  return { replay: { workloads, durationMs, traced: requests.length, replayed, windowMs: slotMs }, notes };
+}
+
 export function importOtelTrace(input: unknown): ImportOutcome {
   const spans = readSpans(input);
   if (spans.length === 0) {
@@ -529,8 +674,29 @@ export function importOtelTrace(input: unknown): ImportOutcome {
   if (measured.length > 0) {
     notes.push(`Service times set from the trace's medians, per kind: ${measured.join(", ")}. Parts of one kind share one time; edit them in Run settings.`);
   }
-  notes.push("One trace shows the paths it took, not the traffic mix: wires seen once count the same as wires seen always.");
-  return finish("otel", lines, notes, serviceMs);
+  // Each user request: a parentless server span, followed down its calls to the deepest part it reached.
+  const deepest = (span: Span): string[] => {
+    let best: string[] = [];
+    for (const child of children.get(span.id) ?? []) {
+      let route: string[];
+      if (child.service !== span.service) route = [serviceNames.get(child.service)!, ...deepest(child)];
+      else if ((child.kind === "client" || child.kind === "producer") && !childServices.has(child.id)) {
+        const dependency = dependencyOf(child);
+        route = dependency && !dependency.consumes && dependency.name.toLowerCase() !== serviceNames.get(span.service)!.toLowerCase() ? [dependency.name] : [];
+      } else route = deepest(child);
+      if (route.length > best.length) best = route;
+    }
+    return best;
+  };
+  const requests = spans
+    .filter((span) => span.parent === null && span.kind === "server" && span.startMs !== null)
+    .map((span) => ({ atMs: span.startMs!, route: ["users", serviceNames.get(span.service)!, ...deepest(span)] }));
+  notes.push(
+    requests.length >= MIN_REPLAY_REQUESTS
+      ? "The replay follows each request down its deepest call; the calls it made alongside are left to the design's wiring."
+      : "One trace shows the paths it took, not the traffic mix: wires seen once count the same as wires seen always.",
+  );
+  return finish("otel", lines, notes, serviceMs, (graph) => traceReplay(graph, requests));
 }
 
 /** Read a file's text as whichever format it is. */

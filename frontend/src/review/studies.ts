@@ -4,6 +4,7 @@
  * - {@link solveCapacity}: the fewest instances of one component that meet a p99 target at a load.
  * - {@link failureDrills}: the same traffic through a healthy, failed, slow and protected dependency.
  * - {@link trafficShapes}: steady, burst and daily-curve traffic through the main flow.
+ * - {@link endpointMix}: the run's traffic split across several routes at once, read per route.
  * - {@link sensitivity}: how far p99 and turned-away requests move when the stated assumptions move.
  *
  * Every study is a real simulate call with the reader's settings and one change, run for a fixed
@@ -13,6 +14,7 @@
 
 import type { Graph, NodeKind, Workload } from "@azmuth-hld/contracts";
 
+import { declaredPath } from "../graph/declaredPath";
 import { simulate } from "../sim/client";
 import { flowEdges } from "../sim/flowWiring";
 import { buildRunRequest, type RunSettings } from "../sim/runInputs";
@@ -312,6 +314,118 @@ export async function trafficShapes(graph: Graph, settings: RunSettings, path: r
     results.push({ id: shape.id, run, peakQueue });
   }
   return results;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Endpoint mix                                                                                      */
+/* ------------------------------------------------------------------------------------------------ */
+
+/** A route a mix can send traffic down: from the entry to one place a request ends. */
+export interface MixRoute {
+  /** The end component's id, which also names the route's workload. */
+  readonly id: string;
+  readonly path: readonly string[];
+}
+
+/** More routes than this would make the share list hard to read; the engine allows up to 64 workloads. */
+export const MAX_MIX_ROUTES = 8;
+
+/**
+ * The routes from the main flow's entry to every component a request can end at (one with nothing
+ * downstream), shortest hop chain each, in document order. Fewer than two means there is no mix to make.
+ */
+export function mixRoutes(graph: Graph, ingress: readonly string[] = []): readonly MixRoute[] {
+  const entry = mainFlow(graph, ingress)?.[0];
+  if (entry === undefined) return [];
+  const edges = flowEdges(graph.edges);
+  const sends = new Set(edges.filter((edge) => edge.source !== edge.target).map((edge) => edge.source));
+  const routes: MixRoute[] = [];
+  for (const node of graph.nodes) {
+    if (node.id === entry || sends.has(node.id)) continue;
+    const path = declaredPath(graph.nodes, edges, entry, node.id);
+    if (path === null) continue;
+    routes.push({ id: node.id, path: path.nodeIds });
+    if (routes.length === MAX_MIX_ROUTES) break;
+  }
+  return routes;
+}
+
+/** Whole-percent shares that add up to 100, split as evenly as whole numbers allow. */
+export function evenShares(routes: readonly MixRoute[]): Readonly<Record<string, number>> {
+  const base = Math.floor(100 / Math.max(1, routes.length));
+  let left = 100 - base * routes.length;
+  return Object.fromEntries(routes.map((route) => [route.id, base + (left-- > 0 ? 1 : 0)]));
+}
+
+/**
+ * The shares a run's workloads already make, when they are a mix of these routes (as "Use for the run"
+ * leaves them), so reopening the tab shows the mix in use. Null when the run is not such a mix.
+ */
+export function sharesFromWorkloads(routes: readonly MixRoute[], workloads: readonly Workload[] | undefined): Readonly<Record<string, number>> | null {
+  if (workloads === undefined || workloads.length === 0) return null;
+  const byId = new Map(routes.map((route) => [route.id, route]));
+  const matches = workloads.every((workload) => {
+    const route = byId.get(workload.id);
+    return route !== undefined && route.path.join("\u0000") === workload.path.join("\u0000") && !workload.traffic_windows?.length;
+  });
+  if (!matches) return null;
+  const rates = workloads.map((workload) => 1000 / workload.arrival_interval_ms);
+  const total = rates.reduce((sum, rate) => sum + rate, 0);
+  const shares: Record<string, number> = Object.fromEntries(routes.map((route) => [route.id, 0]));
+  workloads.forEach((workload, index) => (shares[workload.id] = Math.round((100 * rates[index]!) / total)));
+  // Rounding can leave the sum a point off 100; the largest share takes the difference.
+  const largest = workloads.reduce((best, workload) => (shares[workload.id]! > shares[best.id]! ? workload : best)).id;
+  shares[largest] = shares[largest]! + 100 - Object.values(shares).reduce((sum, share) => sum + share, 0);
+  return shares;
+}
+
+/**
+ * One workload per route with a share, splitting the run's arrival rate by those shares. A route's rate
+ * is rounded to a whole-millisecond interval, so a very small share runs slightly fast or slow.
+ */
+export function mixWorkloads(routes: readonly MixRoute[], shares: Readonly<Record<string, number>>, settings: RunSettings): readonly Workload[] {
+  const total = 1000 / settings.arrivalIntervalMs;
+  return routes
+    .filter((route) => (shares[route.id] ?? 0) > 0)
+    .map((route) => ({
+      id: route.id,
+      path: [...route.path],
+      arrival_interval_ms: intervalFor((total * (shares[route.id] ?? 0)) / 100),
+      duration_ms: STUDY_DURATION_MS,
+    }));
+}
+
+/** Settings that run these workloads together, as a study does and as the reader's run will. */
+export function withWorkloads(settings: RunSettings, workloads: readonly Workload[]): RunSettings {
+  return { ...settings, workloads: [...workloads], pathSource: undefined, pathTarget: undefined, durationMs: STUDY_DURATION_MS };
+}
+
+export interface MixRouteResult {
+  readonly id: string;
+  readonly arrivals: number;
+  readonly completed: number;
+  readonly rejected: number;
+  readonly p99Ms: number | null;
+}
+
+export interface MixResult {
+  readonly run: StudyRun;
+  /** Per route, as the engine reported each workload. */
+  readonly routes: readonly MixRouteResult[];
+}
+
+/** Runs every route at once, so the routes share the components they have in common. */
+export async function endpointMix(graph: Graph, settings: RunSettings, workloads: readonly Workload[], signal?: AbortSignal): Promise<MixResult> {
+  const run = await runStudy(graph, withWorkloads(settings, workloads), signal);
+  if (!run.ok) return { run, routes: [] };
+  const routes = (run.report.workloads ?? []).map((metrics) => ({
+    id: metrics.id,
+    arrivals: metrics.ingress_arrivals,
+    completed: metrics.completed,
+    rejected: metrics.rejected,
+    p99Ms: metrics.end_to_end_latency.status === "available" ? (metrics.end_to_end_latency.p99_ms ?? null) : null,
+  }));
+  return { run, routes };
 }
 
 /* ------------------------------------------------------------------------------------------------ */

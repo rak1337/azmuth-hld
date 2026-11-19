@@ -5,7 +5,7 @@ import { useRealEngine } from "../learn/testEngine";
 import { defaultRunSettings, type RunSettings } from "../sim/runInputs";
 import { compareRows, compareWarnings } from "./compare";
 import { estimateCost, HOURS_PER_MONTH } from "./cost";
-import { failureDrills, mainFlow, planDrills, runStudy, sensitivity, shapeWindows, solveCapacity, trafficShapes, withInstances } from "./studies";
+import { endpointMix, evenShares, failureDrills, mainFlow, mixRoutes, mixWorkloads, sharesFromWorkloads, planDrills, runStudy, sensitivity, shapeWindows, solveCapacity, trafficShapes, withInstances } from "./studies";
 import { allPass, checkTargets } from "./targets";
 
 useRealEngine();
@@ -85,6 +85,36 @@ describe("review studies on the real engine", () => {
     expect(steady!.run.ok && burst!.run.ok).toBe(true);
     expect(burst!.peakQueue).toBeGreaterThan(steady!.peakQueue);
   }, 30_000);
+
+  it("splits the traffic across routes and reads each route on its own", async () => {
+    const system = graph("users -> api -> orders db\napi -> search\napi -> cache");
+    const routes = mixRoutes(system);
+    expect(routes.map((route) => route.id)).toEqual(["orders-db", "search", "cache"]);
+    expect(routes[0]?.path).toEqual(["users", "api", "orders-db"]);
+    const even = evenShares(routes);
+    expect(Object.values(even).reduce((sum, share) => sum + share, 0)).toBe(100);
+
+    // 100 a second split 80/20, with the cache route left out.
+    const run = settings({ arrivalIntervalMs: 10 });
+    const workloads = mixWorkloads(routes, { "orders-db": 80, search: 20, cache: 0 }, run);
+    expect(workloads.map((workload) => [workload.id, workload.arrival_interval_ms])).toEqual([["orders-db", 13], ["search", 50]]);
+
+    expect(sharesFromWorkloads(routes, workloads)).toEqual({ "orders-db": 79, search: 21, cache: 0 });
+    expect(sharesFromWorkloads(routes, undefined)).toBeNull();
+    expect(sharesFromWorkloads(routes, [{ ...workloads[0]!, path: ["users", "api"] }])).toBeNull();
+
+    const result = await endpointMix(system, run, workloads);
+    if (!result.run.ok) throw new Error(result.run.message);
+    const orders = result.routes.find((route) => route.id === "orders-db");
+    const search = result.routes.find((route) => route.id === "search");
+    expect(result.routes).toHaveLength(2);
+    expect(orders!.arrivals).toBeGreaterThan(search!.arrivals * 3);
+    expect(orders!.completed + orders!.rejected).toBeLessThanOrEqual(orders!.arrivals);
+  }, 30_000);
+
+  it("has no mix to make with a single route", () => {
+    expect(mixRoutes(graph("users -> api -> orders db"))).toHaveLength(1);
+  });
 
   it("moves p99 when the assumptions move", async () => {
     const rows = await sensitivity(graph("users -> api -> orders db"), settings({ arrivalIntervalMs: 25 }));

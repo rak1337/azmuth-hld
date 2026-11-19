@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { importFile, importOtelTrace, importTerraformPlan } from "./imports";
+import { useRealEngine } from "../learn/testEngine";
+import { defaultRunSettings } from "../sim/runInputs";
+import { importFile, importOtelTrace, importTerraformPlan, MAX_REPLAY_ROUTES } from "./imports";
+import { runStudy } from "./studies";
+
+useRealEngine();
 
 const ref = (...references: string[]) => ({ references });
 
@@ -38,13 +43,14 @@ const plan = {
 };
 
 const attr = (key: string, value: string) => ({ key, value: { stringValue: value } });
-const span = (spanId: string, parentSpanId: string, kind: number, ms: number, attributes: ReturnType<typeof attr>[] = []) => ({
+const EPOCH = 1700000000000000000n;
+const span = (spanId: string, parentSpanId: string, kind: number, ms: number, attributes: ReturnType<typeof attr>[] = [], atMs = 0) => ({
   traceId: "t1",
   spanId,
   parentSpanId,
   kind,
-  startTimeUnixNano: "1700000000000000000",
-  endTimeUnixNano: String(1700000000000000000n + BigInt(ms * 1e6)),
+  startTimeUnixNano: String(EPOCH + BigInt(atMs * 1e6)),
+  endTimeUnixNano: String(EPOCH + BigInt((atMs + ms) * 1e6)),
   attributes,
 });
 const resource = (service: string, instance: string, spans: ReturnType<typeof span>[]) => ({
@@ -119,5 +125,91 @@ describe("importing an OpenTelemetry trace", () => {
     expect(importFile("{}").ok).toBe(false);
     const terraform = importFile(JSON.stringify(plan));
     expect(terraform.ok && terraform.result.serviceMs).toEqual({});
+  });
+});
+
+/**
+ * A trace export with many requests: 30 checkouts that reach the database, in a burst in the first second
+ * then a trickle to the end of the third, and 10 searches spread evenly over the same three seconds.
+ */
+function busyTrace() {
+  const gateway: ReturnType<typeof span>[] = [];
+  const api: ReturnType<typeof span>[] = [];
+  const search: ReturnType<typeof span>[] = [];
+  const at = (index: number) => (index < 24 ? index * 40 : 1000 + (index - 24) * 330);
+  for (let index = 0; index < 30; index++) {
+    gateway.push(span(`g${index}`, "", 2, 30, [], at(index)), span(`gc${index}`, `g${index}`, 3, 25, [], at(index)));
+    api.push(span(`a${index}`, `gc${index}`, 2, 20, [], at(index)), span(`ad${index}`, `a${index}`, 3, 8, [attr("db.system", "postgresql"), attr("db.name", "orders")], at(index)));
+  }
+  for (let index = 0; index < 10; index++) {
+    gateway.push(span(`s${index}`, "", 2, 20, [], index * 300), span(`sc${index}`, `s${index}`, 3, 15, [], index * 300));
+    search.push(span(`q${index}`, `sc${index}`, 2, 10, [attr("db.system", "elasticsearch"), attr("db.name", "products")], index * 300));
+  }
+  return { resourceSpans: [resource("gateway", "gw-1", gateway), resource("checkout-api", "api-1", api), resource("search", "s-1", search)] };
+}
+
+/** Arrivals the engine makes for a workload: ceil(length / interval) per window, and the windows tile the run. */
+const sends = (workload: { traffic_windows?: { start_ms: number; end_ms: number; arrival_interval_ms: number }[] }, from = 0, to = Infinity) =>
+  (workload.traffic_windows ?? []).filter((window) => window.start_ms >= from && window.start_ms < to).reduce((sum, window) => sum + Math.ceil((window.end_ms - window.start_ms) / window.arrival_interval_ms), 0);
+
+describe("replaying a trace's arrivals", () => {
+  it("sends each route's requests at the times the trace recorded them", () => {
+    const outcome = importOtelTrace(busyTrace());
+    if (!outcome.ok) throw new Error(outcome.message);
+    const { replay, notes } = outcome.result;
+    if (!replay) throw new Error("no replay");
+    expect(replay.traced).toBe(40);
+    expect(replay.durationMs).toBe(2701);
+    const byId = Object.fromEntries(replay.workloads.map((workload) => [workload.id, workload]));
+    expect(byId["trace-orders-postgresql"]?.path).toEqual(["users", "gateway", "checkout-api", "orders-postgresql"]);
+    expect(byId["trace-search"]?.path).toEqual(["users", "gateway", "search"]);
+    for (const workload of replay.workloads) {
+      expect(workload.duration_ms).toBe(replay.durationMs);
+      const windows = workload.traffic_windows!;
+      expect(windows.length).toBeLessThanOrEqual(32);
+      // The windows tile the run, so no stretch between them adds an arrival the trace did not have.
+      expect(windows[0]!.start_ms).toBe(0);
+      expect(windows[windows.length - 1]!.end_ms).toBe(replay.durationMs);
+      windows.slice(1).forEach((window, index) => expect(window.start_ms).toBe(windows[index]!.end_ms));
+    }
+    expect(sends(byId["trace-orders-postgresql"]!)).toBe(30);
+    expect(sends(byId["trace-search"]!)).toBe(10);
+    expect(replay.replayed).toBe(40);
+    // The burst stays a burst: most checkouts arrive in the first second.
+    expect(sends(byId["trace-orders-postgresql"]!, 0, 1000)).toBeGreaterThanOrEqual(22);
+    expect(notes.some((note) => note.startsWith("Run set to replay 40 user requests on 2 routes"))).toBe(true);
+  });
+
+  it("is a run the engine accepts, and makes the arrivals the trace recorded", async () => {
+    const outcome = importOtelTrace(busyTrace());
+    if (!outcome.ok || !outcome.result.replay) throw new Error("no replay");
+    const { graph, replay } = outcome.result;
+    const run = await runStudy(graph, { ...defaultRunSettings(), workloads: replay.workloads, durationMs: replay.durationMs });
+    if (!run.ok) throw new Error(run.message);
+    const arrivals = Object.fromEntries((run.report.workloads ?? []).map((workload) => [workload.id, workload.ingress_arrivals]));
+    expect(arrivals).toEqual({ "trace-orders-postgresql": 30, "trace-search": 10 });
+  });
+
+  it("keeps a single trace to its paths, and leaves the run's load alone", () => {
+    const outcome = importOtelTrace(trace);
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.result.replay).toBeUndefined();
+    expect(outcome.result.notes.some((note) => note.includes("too few to replay"))).toBe(true);
+  });
+
+  it("caps the routes it keeps and says how many requests it left out", () => {
+    const services = Array.from({ length: MAX_REPLAY_ROUTES + 2 }, (_, index) => `store-${String(index)}`);
+    const gateway: ReturnType<typeof span>[] = [];
+    services.forEach((name, index) => {
+      // Route i is taken 12 - i times, so the last two are the rarest.
+      for (let n = 0; n < 12 - index; n++) {
+        const id = `${String(index)}-${String(n)}`;
+        gateway.push(span(`r${id}`, "", 2, 10, [], n * 50 + index), span(`c${id}`, `r${id}`, 3, 5, [attr("db.system", "postgresql"), attr("db.name", name)], n * 50 + index));
+      }
+    });
+    const outcome = importOtelTrace({ resourceSpans: [resource("gateway", "gw-1", gateway)] });
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.result.replay?.workloads).toHaveLength(MAX_REPLAY_ROUTES);
+    expect(outcome.result.notes).toContain(`Replay keeps the ${String(MAX_REPLAY_ROUTES)} busiest routes; 7 requests on rarer routes were left out.`);
   });
 });

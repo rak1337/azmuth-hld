@@ -137,7 +137,8 @@
 }
 
 .review-field input[type="number"],
-.review-field select {
+.review-field select,
+.review-mix input[type="number"] {
   width: 100%;
   min-width: 0;
   min-height: 32px;
@@ -153,13 +154,15 @@
 
 @media (pointer: fine) {
   .review-field input[type="number"],
-  .review-field select {
+  .review-field select,
+  .review-mix input[type="number"] {
     font-size: var(--text-sm);
   }
 }
 
 .review-field input:focus-visible,
-.review-field select:focus-visible {
+.review-field select:focus-visible,
+.review-mix input:focus-visible {
   outline: none;
   border-color: var(--color-border-focus);
 }
@@ -325,4 +328,23 @@
   .review-tabs__tab {
     transition: none;
   }
+}
+
+/* Endpoint mix: a route per row, its share and what the engine reported for it. */
+.review-mix input[type="number"] {
+  width: 4.5em;
+}
+
+.review-mix__path {
+  display: block;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.review-mix td small {
+  color: var(--color-text-faint);
+}
+
+.review-mix__idle {
+  color: var(--color-text-faint);
 }

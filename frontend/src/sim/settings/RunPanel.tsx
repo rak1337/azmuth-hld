@@ -382,7 +382,7 @@ export function RunPanel({ document }: RunPanelProps) {
           <li>
             <Badge tone="warn">assumption</Badge>
             <span>
-              demand: {settings.workloads?.length ? settings.workloads.map(workload => `${workload.id}: every ${workload.arrival_interval_ms} ms for ${workload.duration_ms} ms`).join("; ") : `${settings.arrivalIntervalMs} ms between arrivals at each ingress`},
+              demand: {settings.workloads?.length ? settings.workloads.map(workload => workload.traffic_windows?.length ? `${workload.id}: ${workload.traffic_windows.length} traffic ${workload.traffic_windows.length === 1 ? 'window' : 'windows'} over ${workload.duration_ms} ms` : `${workload.id}: every ${workload.arrival_interval_ms} ms for ${workload.duration_ms} ms`).join("; ") : `${settings.arrivalIntervalMs} ms between arrivals at each ingress`},
               {` ${String(settings.jitterMs)} ms jitter`}, seed {String(settings.seed)}
             </span>
           </li>

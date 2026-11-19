@@ -18,7 +18,12 @@ import { pinBaseline, useBaseline } from "./baseline";
 import { compareRows, compareWarnings } from "./compare";
 import { DEFAULT_PRICES, estimateCost, FALLBACK_PRICE, formatDollars, HOURS_PER_MONTH, priceFor, type Prices } from "./cost";
 import {
+  endpointMix,
+  evenShares,
   failureDrills,
+  mixRoutes,
+  mixWorkloads,
+  sharesFromWorkloads,
   planDrills,
   scalableNodes,
   sensitivity,
@@ -30,7 +35,9 @@ import {
   STUDY_DURATION_MS,
   trafficShapes,
   withWorkload,
+  withWorkloads,
   type DrillResult,
+  type MixResult,
   type SensitivityRow,
   type ShapeResult,
   type SolverResult,
@@ -457,6 +464,97 @@ function ShapePreview({ windows, intervalMs }: { readonly windows: ReturnType<ty
   );
 }
 
+function EndpointMix({ document }: { readonly document: Graph }) {
+  const { settings, updateSettings } = useSimulation();
+  const routes = useMemo(() => mixRoutes(document, settings.ingress), [document, settings.ingress]);
+  const routeKey = routes.map((route) => route.id).join("\u0000");
+  const startingShares = () => sharesFromWorkloads(routes, settings.workloads) ?? evenShares(routes);
+  const [shares, setShares] = useState(startingShares);
+  const [sharesFor, setSharesFor] = useState(routeKey);
+  if (sharesFor !== routeKey) {
+    setSharesFor(routeKey);
+    setShares(startingShares());
+  }
+  const mix = useStudy<MixResult>();
+  const label = (id: string) => document.nodes.find((node) => node.id === id)?.label ?? id;
+  const total = routes.reduce((sum, route) => sum + (shares[route.id] ?? 0), 0);
+  const rate = 1000 / settings.arrivalIntervalMs;
+  const workloads = mixWorkloads(routes, shares, settings);
+  const ready = total === 100 && workloads.length > 0;
+
+  return (
+    <section className="review-section" aria-labelledby="review-mix" data-testid="endpoint-mix">
+      <h3 id="review-mix">Endpoint mix</h3>
+      {routes.length < 2 ? <p className="review-hint">A mix needs at least two places a request can end, such as a database and a search index behind the same service.</p> : (
+        <>
+          <p className="review-hint">Real traffic is not one request repeated. Split the run's {formatRate(rate)} across the routes from {label(routes[0]!.path[0]!)}, run them together so they share every component they have in common, and read each route on its own.</p>
+          <table className="review-table review-mix ui-tabular">
+            <thead>
+              <tr><th scope="col">Route</th><th scope="col">Share</th><th scope="col">Finished</th><th scope="col">p99</th><th scope="col">Turned away</th></tr>
+            </thead>
+            <tbody>
+              {routes.map((route) => {
+                const result = mix.result?.routes.find((candidate) => candidate.id === route.id);
+                return (
+                  <tr key={route.id} data-testid={`mix-${route.id}`}>
+                    <th scope="row">
+                      <strong>{label(route.id)}</strong>
+                      <small className="review-mix__path">{route.path.map(label).join(" → ")}</small>
+                    </th>
+                    <td>
+                      <span className="review-field__control">
+                        <input
+                          className="ui-tabular"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={100}
+                          step={1}
+                          aria-label={`Share for ${label(route.id)}`}
+                          value={shares[route.id] ?? 0}
+                          data-testid={`mix-share-${route.id}`}
+                          onChange={(event) => {
+                            const next = Number(event.target.value);
+                            if (Number.isFinite(next) && next >= 0 && next <= 100) setShares({ ...shares, [route.id]: Math.round(next) });
+                          }}
+                        />
+                        <span className="review-field__unit">%</span>
+                      </span>
+                    </td>
+                    {result ? (
+                      <>
+                        <td>{result.completed.toLocaleString()}<small>/{result.arrivals.toLocaleString()}</small></td>
+                        <td>{result.p99Ms === null ? "–" : formatLatency(result.p99Ms)}</td>
+                        <td>{result.rejected.toLocaleString()}</td>
+                      </>
+                    ) : <td colSpan={3} className="review-mix__idle">{mix.result?.run.ok && (shares[route.id] ?? 0) === 0 ? "No share" : "–"}</td>}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className={total === 100 ? "review-hint" : "review-error"} role={total === 100 ? undefined : "alert"} data-testid="mix-total">
+            Shares add up to {total}%{total === 100 ? "." : "; make them add up to 100% to run the mix."}
+          </p>
+          <div className="review-actions">
+            <Button size="sm" variant="secondary" icon="shuffle" disabled={!ready || mix.pending} data-testid="mix-run" onClick={() => mix.start((signal) => endpointMix(document, settings, workloads, signal))}>
+              {mix.pending ? "Running…" : "Run the mix"}
+            </Button>
+            <Button size="sm" variant="ghost" data-testid="mix-even" onClick={() => setShares(evenShares(routes))}>Split evenly</Button>
+            <Button size="sm" variant="ghost" disabled={!ready} data-testid="mix-apply" onClick={() => updateSettings(withWorkloads(settings, workloads))}>Use for the run</Button>
+          </div>
+          {mix.result ? (mix.result.run.ok ? (
+            <dl className="review-facts ui-tabular" data-testid="mix-overall">
+              <div><dt>Overall p99</dt><dd>{formatLatency(mix.result.run.summary.p99)}</dd></div>
+              <div><dt>Turned away</dt><dd>{mix.result.run.summary.rejected.toLocaleString()}</dd></div>
+            </dl>
+          ) : failed(mix.result.run)) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
 function TrafficTab({ document }: { readonly document: Graph }) {
   const { settings, updateSettings } = useSimulation();
   const plan = useMemo(() => planDrills(document, settings), [document, settings]);
@@ -564,6 +662,8 @@ function TrafficTab({ document }: { readonly document: Graph }) {
           </>
         )}
       </section>
+
+      <EndpointMix document={document} />
     </div>
   );
 }

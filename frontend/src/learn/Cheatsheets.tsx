@@ -59,16 +59,39 @@ export function sheetRules(lesson: Lesson): { readonly keys: readonly string[]; 
 
 type Cell = { readonly kind: "ran"; readonly reading: Reading } | { readonly kind: "failed"; readonly message: string };
 
+/**
+ * Every sheet on the page shares one queue, so the engine runs one row at a time. The local API sheds
+ * work it cannot take with a 503, and eight sheets starting at once would trip it. A failed run is not
+ * kept in the lesson cache, so a row that still fails is tried again after a short wait.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+const ATTEMPTS = 3;
+
+function queuedRun(scenario: Scenario, live: () => boolean): Promise<Cell | null> {
+  const next = queue.then(async (): Promise<Cell | null> => {
+    let message = "";
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      if (!live()) return null;
+      const run = await runScenario(scenario);
+      if (run.kind === "ran") return { kind: "ran", reading: run.reading };
+      message = run.message;
+      if (attempt < ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    }
+    return { kind: "failed", message };
+  });
+  queue = next.catch(() => undefined);
+  return next;
+}
+
 function useSheetRuns(rows: readonly SheetRow[]): ReadonlyMap<string, Cell> {
   const [cells, setCells] = useState<ReadonlyMap<string, Cell>>(new Map());
   useEffect(() => {
     let live = true;
-    // One at a time, in reading order, so the top of the sheet fills first and the engine is never flooded.
+    // In reading order, so the top of the sheet fills first.
     void (async () => {
       for (const row of rows) {
-        const run = await runScenario(row.scenario);
-        if (!live) return;
-        const cell: Cell = run.kind === "ran" ? { kind: "ran", reading: run.reading } : { kind: "failed", message: run.message };
+        const cell = await queuedRun(row.scenario, () => live);
+        if (!live || cell === null) return;
         setCells((previous) => new Map(previous).set(row.key, cell));
       }
     })();
