@@ -520,42 +520,37 @@ function replayWindows(times: readonly number[], durationMs: number, slotMs: num
  * The requests as workloads on the imported design. Each route is matched to the design's parts by name
  * and followed only along wires the design has; a route is cut where it leaves them.
  */
-export function traceReplay(graph: Graph, requests: readonly TracedRequest[]): { readonly replay: TraceReplay | null; readonly notes: readonly string[] } {
-  const notes: string[] = [];
-  if (requests.length < MIN_REPLAY_REQUESTS) {
-    if (requests.length > 0) notes.push(`${String(requests.length)} user ${requests.length === 1 ? "request is" : "requests are"} too few to replay; the run keeps its steady load. A trace export with ${String(MIN_REPLAY_REQUESTS)} or more is replayed at its own timing.`);
-    return { replay: null, notes };
-  }
-  const idByName = new Map(graph.nodes.map((node) => [node.label.toLowerCase(), node.id]));
-  const hops = new Set(flowEdges(graph.edges).map((edge) => `${edge.source}\u0000${edge.target}`));
-  const first = Math.min(...requests.map((request) => request.atMs));
-  const recorded = Math.max(...requests.map((request) => request.atMs)) - first;
-  const durationMs = Math.min(MAX_REPLAY_MS, Math.max(1, Math.ceil(recorded) + 1));
-  const slotMs = Math.max(1, Math.ceil(durationMs / MAX_WINDOWS));
+/** A request already placed on the design: when it arrived, and the component ids it went through. */
+export interface PlacedRequest {
+  readonly atMs: number;
+  readonly path: readonly string[];
+}
 
-  const groups = new Map<string, { path: string[]; times: number[] }>();
+/**
+ * Turns placed requests into workloads whose traffic windows send each route's requests when they
+ * arrived. `firstMs` and `lastMs` span every request the source recorded, placed or not, so the run
+ * covers the stretch it saw. Workload ids are `<prefix>-<end component>`.
+ */
+export function replayPlaced(
+  prefix: string,
+  placed: readonly PlacedRequest[],
+  span: { readonly firstMs: number; readonly lastMs: number },
+  recorded: number,
+  noun: string,
+): { readonly replay: TraceReplay | null; readonly notes: readonly string[] } {
+  const notes: string[] = [];
+  const durationMs = Math.min(MAX_REPLAY_MS, Math.max(1, Math.ceil(span.lastMs - span.firstMs) + 1));
+  const slotMs = Math.max(1, Math.ceil(durationMs / MAX_WINDOWS));
+  const groups = new Map<string, { path: readonly string[]; times: number[] }>();
   let late = 0;
-  let cut = 0;
-  let unplaced = 0;
-  for (const request of requests) {
-    const at = request.atMs - first;
+  for (const request of placed) {
+    const at = request.atMs - span.firstMs;
     if (at >= durationMs) {
       late += 1;
       continue;
     }
-    const path: string[] = [];
-    for (const name of request.route) {
-      const id = idByName.get(name.toLowerCase());
-      if (id === undefined || (path.length > 0 && !hops.has(`${path[path.length - 1]!}\u0000${id}`))) break;
-      path.push(id);
-    }
-    if (path.length < 2) {
-      unplaced += 1;
-      continue;
-    }
-    if (path.length < request.route.length) cut += 1;
-    const key = path.join("\u0000");
-    const group = groups.get(key) ?? groups.set(key, { path, times: [] }).get(key)!;
+    const key = request.path.join("\u0000");
+    const group = groups.get(key) ?? groups.set(key, { path: request.path, times: [] }).get(key)!;
     group.times.push(at);
   }
   const ranked = [...groups.values()].sort((a, b) => b.times.length - a.times.length);
@@ -567,25 +562,55 @@ export function traceReplay(graph: Graph, requests: readonly TracedRequest[]): {
   let replayed = 0;
   for (const group of kept) {
     const end = group.path[group.path.length - 1]!;
-    let id = `trace-${end}`;
-    for (let n = 2; used.has(id); n += 1) id = `trace-${end}-${String(n)}`;
+    let id = `${prefix}-${end}`;
+    for (let n = 2; used.has(id); n += 1) id = `${prefix}-${end}-${String(n)}`;
     used.add(id);
     const { windows, arrivals } = replayWindows(group.times.sort((a, b) => a - b), durationMs, slotMs);
     replayed += arrivals;
-    workloads.push({ id, path: group.path, arrival_interval_ms: durationMs, duration_ms: durationMs, traffic_windows: windows });
+    workloads.push({ id, path: [...group.path], arrival_interval_ms: durationMs, duration_ms: durationMs, traffic_windows: windows });
   }
 
-  if (late > 0) notes.push(`Replay covers the trace's first ${String(MAX_REPLAY_MS / 1000)} s; ${String(late)} later ${late === 1 ? "request was" : "requests were"} left out.`);
-  if (unplaced > 0) notes.push(`${String(unplaced)} ${unplaced === 1 ? "request" : "requests"} could not be placed on the design and ${unplaced === 1 ? "was" : "were"} left out of the replay.`);
-  if (cut > 0) notes.push(`${String(cut)} ${cut === 1 ? "request's route was" : "requests' routes were"} cut where ${cut === 1 ? "it left" : "they left"} the design's wires.`);
+  if (late > 0) notes.push(`Replay covers the first ${String(MAX_REPLAY_MS / 1000)} s; ${String(late)} later ${late === 1 ? "request was" : "requests were"} left out.`);
   if (dropped > 0) notes.push(`Replay keeps the ${String(MAX_REPLAY_ROUTES)} busiest routes; ${String(dropped)} ${dropped === 1 ? "request" : "requests"} on rarer routes ${dropped === 1 ? "was" : "were"} left out.`);
   if (workloads.length === 0) return { replay: null, notes };
-  const placed = kept.reduce((sum, group) => sum + group.times.length, 0);
+  const count = kept.reduce((sum, group) => sum + group.times.length, 0);
   notes.push(
-    `Run set to replay ${String(placed)} user ${placed === 1 ? "request" : "requests"} on ${String(workloads.length)} ${workloads.length === 1 ? "route" : "routes"} over ${(durationMs / 1000).toFixed(durationMs < 10_000 ? 2 : 1)} s, each kept to within ${String(slotMs)} ms of when it arrived` +
-      (replayed === placed ? "." : `; the windows send ${String(replayed)}, as close as their even spacing comes.`),
+    `Run set to replay ${String(count)} ${noun}${count === 1 ? "" : "s"} on ${String(workloads.length)} ${workloads.length === 1 ? "route" : "routes"} over ${(durationMs / 1000).toFixed(durationMs < 10_000 ? 2 : 1)} s, each kept to within ${String(slotMs)} ms of when it arrived` +
+      (replayed === count ? "." : `; the windows send ${String(replayed)}, as close as their even spacing comes.`),
   );
-  return { replay: { workloads, durationMs, traced: requests.length, replayed, windowMs: slotMs }, notes };
+  return { replay: { workloads, durationMs, traced: recorded, replayed, windowMs: slotMs }, notes };
+}
+
+export function traceReplay(graph: Graph, requests: readonly TracedRequest[]): { readonly replay: TraceReplay | null; readonly notes: readonly string[] } {
+  if (requests.length < MIN_REPLAY_REQUESTS) {
+    const notes = requests.length > 0 ? [`${String(requests.length)} user ${requests.length === 1 ? "request is" : "requests are"} too few to replay; the run keeps its steady load. A trace export with ${String(MIN_REPLAY_REQUESTS)} or more is replayed at its own timing.`] : [];
+    return { replay: null, notes };
+  }
+  const idByName = new Map(graph.nodes.map((node) => [node.label.toLowerCase(), node.id]));
+  const hops = new Set(flowEdges(graph.edges).map((edge) => `${edge.source}\u0000${edge.target}`));
+  const placed: PlacedRequest[] = [];
+  let cut = 0;
+  let unplaced = 0;
+  for (const request of requests) {
+    const path: string[] = [];
+    for (const name of request.route) {
+      const id = idByName.get(name.toLowerCase());
+      if (id === undefined || (path.length > 0 && !hops.has(`${path[path.length - 1]!}\u0000${id}`))) break;
+      path.push(id);
+    }
+    if (path.length < 2) {
+      unplaced += 1;
+      continue;
+    }
+    if (path.length < request.route.length) cut += 1;
+    placed.push({ atMs: request.atMs, path });
+  }
+  const span = { firstMs: Math.min(...requests.map((request) => request.atMs)), lastMs: Math.max(...requests.map((request) => request.atMs)) };
+  const result = replayPlaced("trace", placed, span, requests.length, "user request");
+  const notes: string[] = [];
+  if (unplaced > 0) notes.push(`${String(unplaced)} ${unplaced === 1 ? "request" : "requests"} could not be placed on the design and ${unplaced === 1 ? "was" : "were"} left out of the replay.`);
+  if (cut > 0) notes.push(`${String(cut)} ${cut === 1 ? "request's route was" : "requests' routes were"} cut where ${cut === 1 ? "it left" : "they left"} the design's wires.`);
+  return { replay: result.replay, notes: [...notes, ...result.notes] };
 }
 
 export function importOtelTrace(input: unknown): ImportOutcome {

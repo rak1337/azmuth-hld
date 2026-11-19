@@ -496,12 +496,12 @@ export function Canvas({
     const right = Math.max(bounds.x + bounds.width + 16, ...vertices.map(p => p.x));
     const bottom = Math.max(bounds.y + bounds.height + 16, ...vertices.map(p => p.y));
     userMovedViewportRef.current = false;
-    // Keep the drawing clear of what floats over it. On a wide screen the right-hand column is kept free in
-    // both views when the story opens beside the drawing (the inspector while designing, the run story while simulating) and the bars above and
-    // below get the same room, so switching views leaves every box where it was.
+    // Keep the drawing clear of what floats over it. While simulating on a wide screen the run story opens
+    // beside the drawing, so its column is kept free; while designing nothing floats there (the inspector
+    // narrows the canvas instead), so the drawing is centred in the whole canvas.
     const wide = rect.width > 700;
     const leftInset = wide && dockSelection && libraryOpen ? 280 : 0;
-    const rightInset = rect.width >= STORY_BESIDE_MIN_WIDTH ? RUN_STORY_INSET : 0;
+    const rightInset = !dockSelection && rect.width >= STORY_BESIDE_MIN_WIDTH ? RUN_STORY_INSET : 0;
     const above = wide ? 16 : dockSelection ? 20 : 0, below = wide ? 32 : dockSelection ? 80 : 0;
     const fitted = fitViewport({ x: left, y: top, width: right - left, height: bottom - top },
       { width: Math.max(200, rect.width - leftInset - rightInset), height: rect.height - above - below });
@@ -608,6 +608,14 @@ export function Canvas({
   useEffect(() => {
     applyFitRef.current = applyFit;
   }, [applyFit]);
+  // The two views keep different room beside the drawing, so a view that is still the fit's is fitted again
+  // when the view changes; a view the reader moved is left where they put it.
+  const fittedViewRef = useRef(dockSelection);
+  useEffect(() => {
+    if (fittedViewRef.current === dockSelection) return;
+    fittedViewRef.current = dockSelection;
+    if (!userMovedViewportRef.current) applyFitRef.current?.();
+  }, [dockSelection]);
   const applyEntryViewRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     applyEntryViewRef.current = applyEntryView;

@@ -13,16 +13,22 @@ import { Badge, Button, Icon } from "@azmuth-hld/ui";
 import { NOT_MODELLED, type AutoscalePolicy, type Graph } from "@azmuth-hld/contracts";
 
 import { useSimulation } from "../sim/SimulationProvider";
-import type { RunSettings } from "../sim/runInputs";
+import { DEFAULT_DURATION_MS, type RunSettings } from "../sim/runInputs";
+import { logReplay, parseRequestLog } from "./requestLog";
+import { defaultSessionPlan, MAX_SESSION_STEPS, sessionLoad, type SessionPlan } from "./sessions";
 import { pinBaseline, useBaseline } from "./baseline";
+import { FIXTURE_DURATION_MS, runBenchmarks, TOLERANCE, type Comparison, type FixtureOutcome } from "./benchmarks";
 import { compareRows, compareWarnings } from "./compare";
 import { DEFAULT_PRICES, estimateCost, FALLBACK_PRICE, formatDollars, HOURS_PER_MONTH, priceFor, type Prices } from "./cost";
 import {
   endpointMix,
   evenShares,
   failureDrills,
+  mainFlow,
   mixRoutes,
   mixWorkloads,
+  offeredRates,
+  scheduledArrivals,
   sharesFromWorkloads,
   planDrills,
   scalableNodes,
@@ -453,16 +459,136 @@ function ShapePreview({ windows, intervalMs }: { readonly windows: ReturnType<ty
     const window = (windows ?? []).find((candidate) => candidate.start_ms <= at && at < candidate.end_ms);
     return 1000 / (window?.arrival_interval_ms ?? intervalMs);
   });
-  const peak = Math.max(...rates);
+  return <RateBars rates={rates} peak={Math.max(...rates)} />;
+}
+
+/** Offered load over time as bars; `peak` is shared when several are compared. */
+function RateBars({ rates, peak }: { readonly rates: readonly number[]; readonly peak: number }) {
   return (
-    <svg className="review-shape" viewBox={`0 0 ${String(segments * 6)} 24`} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="review-shape" viewBox={`0 0 ${String(rates.length * 6)} 24`} preserveAspectRatio="none" aria-hidden="true">
       {rates.map((rate, index) => {
-        const height = Math.max(2, (rate / peak) * 22);
+        const height = rate === 0 ? 0 : Math.max(2, (rate / Math.max(peak, Number.EPSILON)) * 22);
         return <rect key={index} x={index * 6 + 0.5} y={24 - height} width={5} height={height} rx={1} />;
       })}
     </svg>
   );
 }
+
+const PREVIEW_SLICES = 32;
+
+/**
+ * The workloads the run will send instead of its steady load (an imported trace's replay, a mix, a shape),
+ * with the load each one offers over the run, as the engine schedules it. Without this the only sign of a
+ * replay is the run's odd duration.
+ */
+function RunTraffic({ document }: { readonly document: Graph }) {
+  const { settings, updateSettings } = useSimulation();
+  const workloads = settings.workloads ?? [];
+  if (workloads.length === 0) return null;
+  const label = (id: string) => document.nodes.find((node) => node.id === id)?.label ?? id;
+  const series = workloads.map((workload) => ({ workload, rates: offeredRates(workload, PREVIEW_SLICES), arrivals: scheduledArrivals(workload) }));
+  const peak = Math.max(...series.flatMap((entry) => entry.rates));
+  const total = series.reduce((sum, entry) => sum + entry.arrivals, 0);
+  const longest = Math.max(...workloads.map((workload) => workload.duration_ms));
+  return (
+    <section className="review-section" aria-labelledby="review-run-traffic" data-testid="run-traffic">
+      <h3 id="review-run-traffic">Traffic in this run</h3>
+      <p className="review-hint">
+        The run sends {workloads.length === 1 ? "this workload" : `these ${String(workloads.length)} workloads`} instead of its steady load: {total.toLocaleString()} arrivals over {formatSeconds(longest)}. Bars share one scale, peak {formatRate(peak)}.
+      </p>
+      <ul className="review-shapes">
+        {series.map(({ workload, rates, arrivals }) => (
+          <li key={workload.id} data-testid={`run-workload-${workload.id}`}>
+            <div className="review-drill__head">
+              <strong>{label(workload.path[workload.path.length - 1] ?? workload.id)}</strong>
+              <span className="review-hint ui-tabular">{arrivals.toLocaleString()} arrivals{workload.traffic_windows?.length ? ` · ${String(workload.traffic_windows.length)} windows` : ""}</span>
+            </div>
+            <RateBars rates={rates} peak={peak} />
+            <p className="review-hint review-mix__path">{workload.path.map(label).join(" → ")}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="review-actions">
+        <Button size="sm" variant="ghost" data-testid="run-traffic-clear" onClick={() => updateSettings({ workloads: undefined, durationMs: DEFAULT_DURATION_MS })}>Back to steady load</Button>
+      </div>
+    </section>
+  );
+}
+
+/** Endpoint rows past this many are summed into one line, so a log with hundreds of ids stays readable. */
+const LOG_ROWS = 8;
+
+function LogReplay({ document }: { readonly document: Graph }) {
+  const { settings, updateSettings } = useSimulation();
+  const input = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<{ readonly name: string; readonly outcome: ReturnType<typeof logReplay> } | null>(null);
+  const label = (id: string) => document.nodes.find((node) => node.id === id)?.label ?? id;
+  const main = mainFlow(document, settings.ingress);
+  const read = async (file: File) => {
+    const outcome = logReplay(document, parseRequestLog(await file.text()), settings.ingress);
+    setResult({ name: file.name, outcome });
+    if (outcome.replay) updateSettings({ workloads: outcome.replay.workloads, durationMs: outcome.replay.durationMs, pathSource: undefined, pathTarget: undefined });
+  };
+  const endpoints = result?.outcome.endpoints ?? [];
+  const shown = endpoints.slice(0, LOG_ROWS);
+  const rest = endpoints.slice(LOG_ROWS);
+  const restRequests = rest.reduce((sum, entry) => sum + entry.requests, 0);
+
+  return (
+    <section className="review-section" aria-labelledby="review-log" data-testid="log-replay">
+      <h3 id="review-log">Replay a request log</h3>
+      <p className="review-hint">
+        Send this design the traffic a web server logged, at the times it logged it. Each endpoint goes down the route its path names (<code>/orders/42</code> to <em>orders db</em>); the rest follow the main flow{main ? ` to ${label(main[main.length - 1]!)}` : ""}. Reads Nginx and Apache access logs, load-balancer logs and JSON lines; the file stays in this browser.
+      </p>
+      <input
+        ref={input}
+        type="file"
+        accept=".log,.txt,.json,.jsonl,.ndjson,text/plain,application/json"
+        hidden
+        data-testid="log-file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void read(file);
+        }}
+      />
+      <div className="review-actions">
+        <Button size="sm" variant="secondary" data-testid="log-choose" disabled={main === null} onClick={() => input.current?.click()}>Choose a log…</Button>
+      </div>
+      {result ? (
+        <div className="review-log" role="status" data-testid="log-result">
+          {shown.length > 0 ? (
+            <table className="review-table ui-tabular">
+              <caption className="review-hint">{result.name}: where each endpoint went</caption>
+              <thead>
+                <tr><th scope="col">Endpoint</th><th scope="col">Requests</th><th scope="col">Route ends at</th></tr>
+              </thead>
+              <tbody>
+                {shown.map((entry) => (
+                  <tr key={entry.endpoint} data-testid="log-endpoint">
+                    <th scope="row">{entry.endpoint}</th>
+                    <td>{entry.requests.toLocaleString()}</td>
+                    <td>{entry.routeEnd ? label(entry.routeEnd) : <span className="review-hint">main flow</span>}</td>
+                  </tr>
+                ))}
+                {rest.length > 0 ? (
+                  <tr>
+                    <th scope="row">{rest.length.toLocaleString()} more endpoints</th>
+                    <td>{restRequests.toLocaleString()}</td>
+                    <td />
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          ) : null}
+          {result.outcome.notes.map((note) => <p key={note} className="review-hint">{note}</p>)}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const formatSeconds = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(2)} s` : `${(ms / 1000).toFixed(1)} s`);
 
 function EndpointMix({ document }: { readonly document: Graph }) {
   const { settings, updateSettings } = useSimulation();
@@ -555,6 +681,115 @@ function EndpointMix({ document }: { readonly document: Graph }) {
   );
 }
 
+function UserSessions({ document }: { readonly document: Graph }) {
+  const { settings, updateSettings } = useSimulation();
+  const routes = useMemo(() => mixRoutes(document, settings.ingress), [document, settings.ingress]);
+  const routeKey = routes.map((route) => route.id).join("\u0000");
+  const [plan, setPlan] = useState<SessionPlan>(() => defaultSessionPlan(routes));
+  const [planFor, setPlanFor] = useState(routeKey);
+  if (planFor !== routeKey) {
+    setPlanFor(routeKey);
+    setPlan(defaultSessionPlan(routes));
+  }
+  const study = useStudy<MixResult>();
+  const label = (id: string) => document.nodes.find((node) => node.id === id)?.label ?? id;
+  const load = useMemo(() => sessionLoad(routes, plan), [routes, plan]);
+  const totalRates = useMemo(() => {
+    const series = load.workloads.map((workload) => offeredRates(workload, PREVIEW_SLICES));
+    return Array.from({ length: PREVIEW_SLICES }, (_, slice) => series.reduce((sum, rates) => sum + rates[slice]!, 0));
+  }, [load]);
+  const ready = load.workloads.length > 0 && plan.sessionsPerSecond > 0;
+  const setStep = (index: number, change: Partial<SessionPlan["steps"][number]>) =>
+    setPlan({ ...plan, steps: plan.steps.map((step, at) => (at === index ? { ...step, ...change } : step)) });
+
+  return (
+    <section className="review-section" aria-labelledby="review-sessions" data-testid="user-sessions">
+      <h3 id="review-sessions">User sessions</h3>
+      {routes.length === 0 ? <p className="review-hint">Sessions need a flow from an entry to a place a request ends.</p> : (
+        <>
+          <p className="review-hint">People do not send one request and leave. Each session takes these steps in order, pausing between them, and only some go on to the next. Warm sessions are already under way when the run starts; cold ones all begin with it, as after a launch or an outage, so the later steps start late and the load builds.</p>
+          <div className="review-grid">
+            <NumberInput label="Sessions starting" unit="/s" min={0.1} step={1} testId="sessions-rate" value={plan.sessionsPerSecond} onChange={(rate) => rate !== null && rate > 0 && setPlan({ ...plan, sessionsPerSecond: rate })} />
+            <label className="review-field review-field--check">
+              <input type="checkbox" checked={plan.cold} data-testid="sessions-cold" onChange={(event) => setPlan({ ...plan, cold: event.target.checked })} />
+              <span className="review-field__label">Cold start</span>
+            </label>
+          </div>
+          <table className="review-table review-mix ui-tabular">
+            <thead>
+              <tr><th scope="col">Step</th><th scope="col">Go on</th><th scope="col">Pause</th><th scope="col">Finished</th><th scope="col">p99</th><th scope="col"><span className="ui-visually-hidden">Remove</span></th></tr>
+            </thead>
+            <tbody>
+              {plan.steps.map((step, index) => {
+                const shaped = load.steps[index]!;
+                const result = shaped.workload ? study.result?.routes.find((candidate) => candidate.id === shaped.workload!.id) : undefined;
+                return (
+                  <tr key={index} data-testid="session-step">
+                    <th scope="row">
+                      <span className="review-sessions__step">{String(index + 1)}</span>
+                      <select aria-label={`Route for step ${String(index + 1)}`} value={step.routeId} data-testid={`session-route-${String(index + 1)}`} onChange={(event) => setStep(index, { routeId: event.target.value })}>
+                        {routes.map((route) => <option key={route.id} value={route.id}>{label(route.id)}</option>)}
+                      </select>
+                      <small className="review-mix__path">{Math.round(shaped.reach * 1000) / 10}% of sessions{plan.cold && index > 0 ? ` · from ${(shaped.startsAtMs / 1000).toFixed(1)} s` : ""}</small>
+                    </th>
+                    <td>
+                      {index === 0 ? <span className="review-hint">all</span> : (
+                        <span className="review-field__control">
+                          <input className="ui-tabular" type="number" inputMode="numeric" min={0} max={100} step={1} aria-label={`Share going on to step ${String(index + 1)}`} value={step.continuePercent} data-testid={`session-continue-${String(index + 1)}`}
+                            onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next) && next >= 0 && next <= 100) setStep(index, { continuePercent: Math.round(next) }); }} />
+                          <span className="review-field__unit">%</span>
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {index === 0 ? <span className="review-hint">–</span> : (
+                        <span className="review-field__control">
+                          <input className="ui-tabular" type="number" inputMode="decimal" min={0} step={0.5} aria-label={`Pause before step ${String(index + 1)}`} value={step.thinkMs / 1000} data-testid={`session-pause-${String(index + 1)}`}
+                            onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next) && next >= 0) setStep(index, { thinkMs: Math.round(next * 1000) }); }} />
+                          <span className="review-field__unit">s</span>
+                        </span>
+                      )}
+                    </td>
+                    {result ? (
+                      <>
+                        <td>{result.completed.toLocaleString()}<small>/{result.arrivals.toLocaleString()}</small></td>
+                        <td>{result.p99Ms === null ? "–" : formatLatency(result.p99Ms)}</td>
+                      </>
+                    ) : <td colSpan={2} className="review-mix__idle">{shaped.workload === null && study.result ? "Nothing sent" : "–"}</td>}
+                    <td>
+                      {index > 0 ? <Button size="sm" variant="ghost" aria-label={`Remove step ${String(index + 1)}`} data-testid={`session-remove-${String(index + 1)}`} onClick={() => setPlan({ ...plan, steps: plan.steps.filter((_, at) => at !== index) })}>×</Button> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="review-sessions__load" data-testid="sessions-load">
+            <RateBars rates={totalRates} peak={Math.max(...totalRates)} />
+            <p className="review-hint ui-tabular">
+              {load.requestsPerSession.toFixed(2)} requests a session · {formatRate(plan.sessionsPerSecond * load.requestsPerSession)} once every step is under way · about {Math.round(load.concurrent).toLocaleString()} sessions in progress at once
+            </p>
+          </div>
+          {load.notes.map((note) => <p key={note} className="review-hint">{note}</p>)}
+          <div className="review-actions">
+            <Button size="sm" variant="secondary" icon="play" disabled={!ready || study.pending} data-testid="sessions-run" onClick={() => study.start((signal) => endpointMix(document, settings, load.workloads, signal))}>
+              {study.pending ? "Running…" : "Run the sessions"}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={plan.steps.length >= MAX_SESSION_STEPS} data-testid="sessions-add" onClick={() => setPlan({ ...plan, steps: [...plan.steps, { routeId: routes[Math.min(plan.steps.length, routes.length - 1)]!.id, continuePercent: 50, thinkMs: 5_000 }] })}>Add a step</Button>
+            <Button size="sm" variant="ghost" disabled={!ready} data-testid="sessions-apply" onClick={() => updateSettings(withWorkloads(settings, load.workloads))}>Use for the run</Button>
+          </div>
+          {study.result ? (study.result.run.ok ? (
+            <dl className="review-facts ui-tabular" data-testid="sessions-overall">
+              <div><dt>Overall p99</dt><dd>{formatLatency(study.result.run.summary.p99)}</dd></div>
+              <div><dt>Turned away</dt><dd>{study.result.run.summary.rejected.toLocaleString()}</dd></div>
+            </dl>
+          ) : failed(study.result.run)) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
 function TrafficTab({ document }: { readonly document: Graph }) {
   const { settings, updateSettings } = useSimulation();
   const plan = useMemo(() => planDrills(document, settings), [document, settings]);
@@ -573,6 +808,8 @@ function TrafficTab({ document }: { readonly document: Graph }) {
 
   return (
     <div className="review-tab">
+      <RunTraffic document={document} />
+      <LogReplay document={document} />
       <section className="review-section" aria-labelledby="review-arrivals">
         <h3 id="review-arrivals">Arrivals and the slow tail</h3>
         <p className="review-hint">These change the current run. Real traffic bunches up, and a few requests are always much slower than the rest; both move p99 far more than the average.</p>
@@ -664,11 +901,68 @@ function TrafficTab({ document }: { readonly document: Graph }) {
       </section>
 
       <EndpointMix document={document} />
+      <UserSessions document={document} />
     </div>
   );
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+
+function formatComparison(comparison: Comparison, value: number): string {
+  if (comparison.unit === "%") return `${value.toFixed(1)}%`;
+  return `${value.toFixed(value < 100 ? 1 : 0)} ms`;
+}
+
+/** Fixtures with a known answer, so a reader can see how closely the engine keeps to queueing theory. */
+function Benchmarks() {
+  const study = useStudy<readonly FixtureOutcome[]>();
+  const outcomes = study.result;
+  const verdict = outcomes === null ? null : outcomes.every((outcome) => !("error" in outcome) && outcome.comparisons.every((comparison) => comparison.agrees));
+  return (
+    <section className="review-section" aria-labelledby="review-benchmarks" data-testid="benchmarks">
+      <h3 id="review-benchmarks">Check the engine against theory</h3>
+      <p className="review-hint">
+        Runs one server with a fixed service time for {String(FIXTURE_DURATION_MS / 60_000)} simulated minutes, where queueing theory knows the answer: even arrivals never wait, and random ones follow the M/D/1 queue. Even arrivals must match exactly; random ones within {String(TOLERANCE.share * 100)}% or {String(TOLERANCE.floorMs)} ms, and the busy share within {String(TOLERANCE.utilisationPoints)} points. Your design is not involved.
+      </p>
+      <div className="review-actions">
+        <Button size="sm" variant="secondary" icon="check" disabled={study.pending} data-testid="benchmarks-run" onClick={() => study.start((signal) => runBenchmarks(signal))}>
+          {study.pending ? "Running…" : "Run the benchmarks"}
+        </Button>
+      </div>
+      {outcomes ? (
+        <>
+          <p className="review-verdict" data-testid="benchmarks-verdict" data-pass={String(verdict)}>
+            <Verdict pass={verdict} /> {verdict ? "The engine agrees with theory on every fixture." : "The engine strays from theory on at least one fixture."}
+          </p>
+          <table className="review-table" data-testid="benchmarks-table">
+            <thead><tr><th>Fixture</th><th>Measure</th><th>Theory</th><th>Engine</th><th><span className="ui-visually-hidden">Result</span></th></tr></thead>
+            <tbody>
+              {outcomes.map((outcome) => "error" in outcome ? (
+                <tr key={outcome.fixture.id} data-testid="benchmark-row">
+                  <th scope="row">{outcome.fixture.title}</th>
+                  <td colSpan={4}>The engine did not run this: {outcome.error}</td>
+                </tr>
+              ) : outcome.comparisons.map((comparison, index) => (
+                <tr key={`${outcome.fixture.id}-${comparison.quantity}`} data-testid="benchmark-row" data-agrees={String(comparison.agrees)}>
+                  {index === 0 ? (
+                    <th scope="rowgroup" rowSpan={outcome.comparisons.length}>
+                      {outcome.fixture.title}
+                      <span className="review-benchmarks__samples">{outcome.samples.toLocaleString()} requests</span>
+                    </th>
+                  ) : null}
+                  <td>{comparison.quantity}</td>
+                  <td className="ui-tabular">{formatComparison(comparison, comparison.theory)}</td>
+                  <td className="ui-tabular">{formatComparison(comparison, comparison.engine)}</td>
+                  <td><Verdict pass={comparison.agrees} /></td>
+                </tr>
+              )))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+    </section>
+  );
+}
 
 function AssumptionsTab({ document }: { readonly document: Graph }) {
   const { report, settings } = useSimulation();
@@ -714,6 +1008,8 @@ function AssumptionsTab({ document }: { readonly document: Graph }) {
           </table>
         ) : null}
       </section>
+
+      <Benchmarks />
 
       <section className="review-section" aria-labelledby="review-not-modelled">
         <h3 id="review-not-modelled">What the engine does not model</h3>

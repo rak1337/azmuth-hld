@@ -45,4 +45,14 @@ test("an imported trace replays its arrivals in the run", async ({ page }) => {
   expect(workloads[0]!.path).toEqual(["users", "gateway", "checkout-api", "orders-postgresql"]);
   expect(workloads[0]!.traffic_windows!.length).toBeGreaterThan(1);
   await expect(page.getByTestId("run-simulation")).toHaveText(/Run simulation/, { timeout: 30_000 });
+
+  // The review shows what the run sends, and can put the steady load back.
+  await page.getByTestId("open-review").click();
+  await page.getByTestId("review-tab-traffic").click();
+  const traffic = page.getByTestId("run-traffic");
+  await expect(traffic).toContainText("20 arrivals over");
+  await expect(page.getByTestId("run-workload-trace-orders-postgresql")).toContainText("users → gateway → checkout-api → orders postgresql");
+  await expect(traffic.locator("svg rect")).toHaveCount(32);
+  await page.getByTestId("run-traffic-clear").click();
+  await expect(traffic).toHaveCount(0);
 });

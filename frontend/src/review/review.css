@@ -348,3 +348,42 @@
 .review-mix__idle {
   color: var(--color-text-faint);
 }
+
+.review-table caption {
+  padding-bottom: 4px;
+  text-align: left;
+}
+
+.review-log {
+  display: grid;
+  gap: 6px;
+}
+
+.review-log .review-hint {
+  margin: 0;
+}
+
+.review-sessions__load {
+  display: grid;
+  gap: 4px;
+}
+
+.review-sessions__load .review-hint {
+  margin: 0;
+}
+
+.review-mix th select {
+  max-width: 100%;
+}
+
+.review-sessions__step {
+  display: inline-block;
+  min-width: 1.5em;
+  color: var(--color-text-muted);
+}
+
+.review-benchmarks__samples {
+  display: block;
+  font-weight: normal;
+  color: var(--color-text-muted);
+}

@@ -282,6 +282,40 @@ export const SHAPES: readonly { readonly id: ShapeId; readonly title: string; re
   { id: "daily", title: "Daily curve", change: "Half, normal, double, normal, half: a day compressed into the window." },
 ];
 
+/** A workload's stretches of steady arrivals, split the way the engine splits them: windows, and its base rate between. */
+function segments(workload: Workload): { start: number; end: number; interval: number }[] {
+  const out: { start: number; end: number; interval: number }[] = [];
+  let cursor = 0;
+  for (const window of workload.traffic_windows ?? []) {
+    if (window.start_ms > cursor) out.push({ start: cursor, end: window.start_ms, interval: workload.arrival_interval_ms });
+    out.push({ start: window.start_ms, end: window.end_ms, interval: window.arrival_interval_ms });
+    cursor = window.end_ms;
+  }
+  if (cursor < workload.duration_ms) out.push({ start: cursor, end: workload.duration_ms, interval: workload.arrival_interval_ms });
+  return out;
+}
+
+/** The arrivals a workload makes, counted as the engine schedules them: each stretch starts its own clock. */
+export function scheduledArrivals(workload: Workload): number {
+  return segments(workload).reduce((sum, segment) => sum + Math.ceil((segment.end - segment.start) / Math.max(1, segment.interval)), 0);
+}
+
+/**
+ * Arrivals per second across a workload's duration, in `slices` equal slices: the arrivals the engine
+ * schedules inside each slice, so a preview shows the load the run will offer, not a guess at it.
+ */
+export function offeredRates(workload: Workload, slices: number): number[] {
+  const width = workload.duration_ms / slices;
+  const counts = Array.from({ length: slices }, () => 0);
+  // Arrivals fall at start + k·interval; count the k that land in each slice without walking them.
+  const before = (segment: { start: number; end: number; interval: number }, at: number) =>
+    Math.ceil((Math.min(Math.max(at, segment.start), segment.end) - segment.start) / Math.max(1, segment.interval));
+  for (const segment of segments(workload)) {
+    for (let slice = 0; slice < slices; slice++) counts[slice]! += before(segment, (slice + 1) * width) - before(segment, slice * width);
+  }
+  return counts.map((count) => (count * 1000) / width);
+}
+
 export function shapeWindows(shape: ShapeId, intervalMs: number, durationMs: number): Workload["traffic_windows"] {
   const at = (share: number) => Math.round(durationMs * share);
   const scaled = (rate: number) => Math.max(1, Math.round(intervalMs / rate));

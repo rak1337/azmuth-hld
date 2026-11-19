@@ -5,7 +5,7 @@ import { useRealEngine } from "../learn/testEngine";
 import { defaultRunSettings, type RunSettings } from "../sim/runInputs";
 import { compareRows, compareWarnings } from "./compare";
 import { estimateCost, HOURS_PER_MONTH } from "./cost";
-import { endpointMix, evenShares, failureDrills, mainFlow, mixRoutes, mixWorkloads, sharesFromWorkloads, planDrills, runStudy, sensitivity, shapeWindows, solveCapacity, trafficShapes, withInstances } from "./studies";
+import { endpointMix, evenShares, failureDrills, mainFlow, mixRoutes, mixWorkloads, offeredRates, scheduledArrivals, sharesFromWorkloads, planDrills, runStudy, sensitivity, shapeWindows, solveCapacity, trafficShapes, withInstances } from "./studies";
 import { allPass, checkTargets } from "./targets";
 
 useRealEngine();
@@ -146,4 +146,37 @@ describe("review studies on the real engine", () => {
     const other = await ok(runStudy(system, settings({ seed: 7, arrivalIntervalMs: 5 })));
     expect(compareWarnings(base.summary, other.summary)).toHaveLength(2);
   }, 30_000);
+});
+
+describe("the load a run's workloads offer", () => {
+  const path = ["users", "api", "orders-db"];
+  // A gap before, a busy window, a gap, a quiet window, a tail: 100 ms base, 10 ms busy, 50 ms quiet.
+  const shaped = {
+    id: "shaped",
+    path,
+    arrival_interval_ms: 100,
+    duration_ms: 1_000,
+    traffic_windows: [
+      { start_ms: 200, end_ms: 400, arrival_interval_ms: 10 },
+      { start_ms: 600, end_ms: 700, arrival_interval_ms: 50 },
+    ],
+  };
+
+  it("counts arrivals as the engine schedules them, and the engine agrees", async () => {
+    // [0,200) 2 · [200,400) 20 · [400,600) 2 · [600,700) 2 · [700,1000) 3
+    expect(scheduledArrivals(shaped)).toBe(29);
+    // Each stretch starts its own clock, so a 1 ms stretch still makes an arrival.
+    expect(scheduledArrivals({ ...shaped, traffic_windows: [{ start_ms: 0, end_ms: 1, arrival_interval_ms: 1_000 }] })).toBe(1 + 10);
+    const system = graph("users -> api -> orders db");
+    const run = await ok(runStudy(system, settings({ workloads: [shaped], durationMs: 1_000 })));
+    expect(run.report.workloads?.[0]?.ingress_arrivals).toBe(29);
+  });
+
+  it("spreads those arrivals over the run, so the preview shows the burst where it falls", () => {
+    const rates = offeredRates(shaped, 10);
+    expect(rates).toHaveLength(10);
+    // Each slice is 100 ms; arrivals per slice × 10 is the rate per second.
+    expect(rates).toEqual([10, 10, 100, 100, 10, 10, 20, 10, 10, 10]);
+    expect(rates.reduce((sum, rate) => sum + rate / 10, 0)).toBe(29);
+  });
 });
