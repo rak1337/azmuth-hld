@@ -5,7 +5,7 @@ import { useRealEngine } from "../learn/testEngine";
 import { defaultRunSettings, type RunSettings } from "../sim/runInputs";
 import { compareRows, compareWarnings } from "./compare";
 import { estimateCost, HOURS_PER_MONTH } from "./cost";
-import { endpointMix, evenShares, failureDrills, mainFlow, mixRoutes, mixWorkloads, offeredRates, scheduledArrivals, sharesFromWorkloads, planDrills, runStudy, sensitivity, shapeWindows, solveCapacity, trafficShapes, withInstances } from "./studies";
+import { endpointMix, evenShares, failureDrills, mainFlow, mixRoutes, mixWorkloads, offeredRates, scheduledArrivals, sharesFromWorkloads, planDrills, runStudy, rateIsRounded, sensitivity, shapeWindows, solveCapacity, trafficFactor, trafficShapes, withInstances, withWorkloads } from "./studies";
 import { allPass, checkTargets } from "./targets";
 
 useRealEngine();
@@ -49,6 +49,37 @@ describe("review studies on the real engine", () => {
     expect(result.summary.rejected).toBe(0);
     const below = result.trials.find((trial) => trial.instances === result.instances - 1);
     expect(below?.pass).toBe(false);
+  }, 30_000);
+
+  it("solves at the typed load even when the run sends its own workloads", async () => {
+    const system = graph("users -> api -> orders db");
+    // A trickle the run would otherwise send instead of the typed 200 a second.
+    const trickle = withWorkloads(settings(), [{ id: "trickle", path: ["users", "api", "orders-db"], arrival_interval_ms: 1_000, duration_ms: 10_000 }]);
+    const result = await solveCapacity(system, trickle, "api", 200, 100);
+    expect(result.status).toBe("solved");
+    if (result.status !== "solved") return;
+    expect(result.instances).toBeGreaterThanOrEqual(4);
+    expect(result.summary.arrivals).toBe(2_000);
+    expect(result.load).toEqual({ intervalMs: 5, requestedPerSecond: 200, ratePerSecond: 200, setAsideWorkloads: 1 });
+  }, 30_000);
+
+  it("says when whole-millisecond spacing moves the typed rate", () => {
+    expect(rateIsRounded(200, 1000 / 5)).toBe(false);
+    expect(rateIsRounded(300, 1000 / 3)).toBe(true);
+    expect(rateIsRounded(600, 1000 / 2)).toBe(true);
+    expect(rateIsRounded(2_000, 1000 / 1)).toBe(true);
+  });
+
+  it("lets workloads that arrive in the same millisecond take turns at a full queue", async () => {
+    const system = graph("users -> api");
+    const both = ["a", "b"].map((id) => ({ id, path: ["users", "api"], arrival_interval_ms: 10, duration_ms: 10_000 }));
+    // One api copy at 20 ms of work and room for one waiting: about one of each pair can be served.
+    const run = await ok(runStudy(withInstances(system, "api", 1), settings({ durationMs: 10_000, queueCapacity: 1, workloads: both })));
+    const completed = Object.fromEntries((run.report.workloads ?? []).map((workload) => [workload.id, workload.completed]));
+    expect(completed.a! + completed.b!).toBeGreaterThan(400);
+    // Who wins each tie is drawn from the seed, so the split is a coin toss per slot: near half each.
+    expect(completed.a! / (completed.a! + completed.b!)).toBeGreaterThan(0.4);
+    expect(completed.a! / (completed.a! + completed.b!)).toBeLessThan(0.6);
   }, 30_000);
 
   it("reports when even the most copies cannot meet the target", async () => {
@@ -123,6 +154,19 @@ describe("review studies on the real engine", () => {
     expect(p99["Service times ×0.5"]!).toBeLessThan(p99["As stated"]!);
     expect(p99["Traffic +50%"]!).toBeGreaterThanOrEqual(p99["As stated"]!);
   }, 30_000);
+
+  it("moves a shaped workload's windows with the traffic, and reports the factor that really ran", async () => {
+    const system = graph("users -> api -> orders db");
+    const shaped = settings({ durationMs: 10_000, workloads: [{ id: "burst", path: ["users", "api", "orders-db"], arrival_interval_ms: 40, duration_ms: 10_000, traffic_windows: [{ start_ms: 2_000, end_ms: 8_000, arrival_interval_ms: 10 }] }] });
+    const rows = await sensitivity(system, shaped);
+    for (const row of rows) expect(row.run.ok, row.run.ok ? "" : row.run.message).toBe(true);
+    const factor = (label: string) => trafficFactor(rows[0]!.run, rows.find((row) => row.label === label)!.run);
+    expect(factor("Traffic +50%")!).toBeGreaterThan(1.35);
+    expect(factor("Traffic −50%")!).toBeLessThan(0.6);
+    // At a 1 ms interval the run cannot go faster, and the table says so rather than claim +50%.
+    const fast = await sensitivity(system, settings({ arrivalIntervalMs: 1, serviceMs: { service: 0, database: 0 } }));
+    expect(trafficFactor(fast[0]!.run, fast.find((row) => row.label === "Traffic +50%")!.run)).toBe(1);
+  }, 60_000);
 
   it("checks targets, compares runs and estimates cost from engine instance counts", async () => {
     const system = graph("users -> api x2 -> orders db");

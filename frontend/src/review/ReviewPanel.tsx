@@ -33,10 +33,13 @@ import {
   planDrills,
   scalableNodes,
   sensitivity,
+  trafficFactor,
   SHAPES,
   shapeWindows,
   shapeWorkload,
   solveCapacity,
+  rateIsRounded,
+  type SolverLoad,
   SOLVER_MAX_INSTANCES,
   STUDY_DURATION_MS,
   trafficShapes,
@@ -49,7 +52,7 @@ import {
   type SolverResult,
   type StudyRun,
 } from "./studies";
-import { formatLatency, formatRate, formatShare, summarize } from "./summary";
+import { formatLatency, formatPercentile, formatRate, formatShare, summarize } from "./summary";
 import { browserDownload } from "../export/download";
 import { ciCheckFile, ciCheckFilename } from "./ciCheck";
 import { allPass, checkTargets, loadTargets, saveTargets, type Targets } from "./targets";
@@ -152,9 +155,9 @@ function TargetsTab({ document }: { readonly document: Graph }) {
           <NumberInput
             label="Turned away at most"
             unit="%"
-            step={0.1}
-            value={targets.maxErrorPermille === null ? null : targets.maxErrorPermille / 10}
-            onChange={(share) => update({ maxErrorPermille: share === null ? null : Math.round(share * 10) })}
+            step={0.01}
+            value={targets.maxErrorPermille === null ? null : Number((targets.maxErrorPermille / 10).toFixed(4))}
+            onChange={(share) => update({ maxErrorPermille: share === null ? null : share * 10 })}
             testId="target-errors"
           />
           <NumberInput label="Throughput at least" unit="/s" value={targets.minThroughputPerS} onChange={(minThroughputPerS) => update({ minThroughputPerS })} testId="target-throughput" />
@@ -179,7 +182,7 @@ function TargetsTab({ document }: { readonly document: Graph }) {
         ) : (
           <>
             <p className="review-verdict" data-testid="review-verdict" data-pass={verdict === null ? "none" : String(verdict)}>
-              <Verdict pass={verdict} /> {verdict === null ? "No target can be judged from this run." : verdict ? "This run meets every target." : "This run misses at least one target."}
+              <Verdict pass={verdict} /> {verdict === null ? (checks.length ? "Not every target can be judged from this run." : "No target can be judged from this run.") : verdict ? "This run meets every target." : "This run misses at least one target."}
             </p>
             <table className="review-table">
               <thead><tr><th>Target</th><th>Wanted</th><th>This run</th><th /></tr></thead>
@@ -370,7 +373,7 @@ function SolverAnswer({ result, label, p99 }: { readonly result: SolverResult; r
     <div className="review-answer" data-testid="solver-answer" data-status={result.status}>
       {result.status === "solved" ? (
         <p>
-          <strong className="ui-tabular">{result.instances}</strong> {result.instances === 1 ? "copy" : "copies"} of {label} meet it: p99 {formatLatency(result.summary.p99)}, nothing turned away, at {formatRate(result.summary.throughputPerS)} completed.
+          <strong className="ui-tabular">{result.instances}</strong> {result.instances === 1 ? "copy" : "copies"} of {label} meet it: p99 {formatPercentile(result.summary.p99, result.summary)}, nothing turned away, at {formatRate(result.summary.throughputPerS)} completed.
         </p>
       ) : result.status === "unreachable" ? (
         <p>Even {SOLVER_MAX_INSTANCES} copies of {label} do not meet a p99 of {p99} ms with nothing turned away. Something else limits this path: look at the bottleneck after a run at this load.</p>
@@ -380,11 +383,24 @@ function SolverAnswer({ result, label, p99 }: { readonly result: SolverResult; r
       {result.trials.length ? (
         <p className="review-hint ui-tabular">
           Tried: {[...result.trials].sort((a, b) => a.instances - b.instances).map((trial) => `${String(trial.instances)} → ${formatLatency(trial.p99)}${trial.rejected ? `, ${String(trial.rejected)} turned away` : ""}`).join(" · ")}
-          {"intervalMs" in result ? ` (one arrival every ${String(result.intervalMs)} ms)` : ""}
+          {"load" in result ? ` (one arrival every ${String(result.load.intervalMs)} ms)` : ""}
         </p>
       ) : null}
+      {"load" in result ? <SolverLoadNote load={result.load} /> : null}
     </div>
   );
+}
+
+function SolverLoadNote({ load }: { readonly load: SolverLoad }) {
+  const notes: string[] = [];
+  if (rateIsRounded(load.requestedPerSecond, load.ratePerSecond)) {
+    notes.push(`The engine spaces arrivals in whole milliseconds, so the trials ran ${formatRate(load.ratePerSecond)} rather than ${formatRate(load.requestedPerSecond)}.`);
+  }
+  if (load.setAsideWorkloads > 0) {
+    notes.push(`The trials send one steady load down the main path; the run's ${load.setAsideWorkloads === 1 ? "workload was" : `${String(load.setAsideWorkloads)} workloads were`} set aside.`);
+  }
+  if (notes.length === 0) return null;
+  return <p className="review-hint" data-testid="solver-load-note">{notes.join(" ")}</p>;
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -432,7 +448,7 @@ function FailuresTab({ document }: { readonly document: Graph }) {
                 <p className="review-hint">{drill.change}</p>
                 {drill.run.ok ? (
                   <dl className="review-facts ui-tabular">
-                    <div><dt>p99</dt><dd>{formatLatency(drill.run.summary.p99)}</dd></div>
+                    <div><dt>p99</dt><dd>{formatPercentile(drill.run.summary.p99, drill.run.summary)}</dd></div>
                     <div><dt>Turned away</dt><dd>{drill.run.summary.rejected.toLocaleString()} ({formatShare(drill.run.summary.errorPermille)})</dd></div>
                     {drill.retries ? <div><dt>Retries</dt><dd>{drill.retries.toLocaleString()}</dd></div> : null}
                     {drill.circuitBlocked ? <div><dt>Blocked by breaker</dt><dd>{drill.circuitBlocked.toLocaleString()}</dd></div> : null}
@@ -457,7 +473,8 @@ function ShapePreview({ windows, intervalMs }: { readonly windows: ReturnType<ty
   const rates = Array.from({ length: segments }, (_, index) => {
     const at = ((index + 0.5) / segments) * STUDY_DURATION_MS;
     const window = (windows ?? []).find((candidate) => candidate.start_ms <= at && at < candidate.end_ms);
-    return 1000 / (window?.arrival_interval_ms ?? intervalMs);
+    const interval = window?.arrival_interval_ms ?? intervalMs;
+    return interval > 0 ? 1000 / interval : 0;
   });
   return <RateBars rates={rates} peak={Math.max(...rates)} />;
 }
@@ -613,7 +630,7 @@ function EndpointMix({ document }: { readonly document: Graph }) {
       <h3 id="review-mix">Endpoint mix</h3>
       {routes.length < 2 ? <p className="review-hint">A mix needs at least two places a request can end, such as a database and a search index behind the same service.</p> : (
         <>
-          <p className="review-hint">Real traffic is not one request repeated. Split the run's {formatRate(rate)} across the routes from {label(routes[0]!.path[0]!)}, run them together so they share every component they have in common, and read each route on its own.</p>
+          <p className="review-hint">Real traffic is not one request repeated. Split the run's {formatRate(rate)} across the routes from {label(routes[0]!.path[0]!)}, run them together so they share every component they have in common, and read each route on its own. This study sets the run's own workloads aside and sends only this mix.</p>
           <table className="review-table review-mix ui-tabular">
             <thead>
               <tr><th scope="col">Route</th><th scope="col">Share</th><th scope="col">Finished</th><th scope="col">p99</th><th scope="col">Turned away</th></tr>
@@ -671,7 +688,7 @@ function EndpointMix({ document }: { readonly document: Graph }) {
           </div>
           {mix.result ? (mix.result.run.ok ? (
             <dl className="review-facts ui-tabular" data-testid="mix-overall">
-              <div><dt>Overall p99</dt><dd>{formatLatency(mix.result.run.summary.p99)}</dd></div>
+              <div><dt>Overall p99</dt><dd>{formatPercentile(mix.result.run.summary.p99, mix.result.run.summary)}</dd></div>
               <div><dt>Turned away</dt><dd>{mix.result.run.summary.rejected.toLocaleString()}</dd></div>
             </dl>
           ) : failed(mix.result.run)) : null}
@@ -707,7 +724,7 @@ function UserSessions({ document }: { readonly document: Graph }) {
       <h3 id="review-sessions">User sessions</h3>
       {routes.length === 0 ? <p className="review-hint">Sessions need a flow from an entry to a place a request ends.</p> : (
         <>
-          <p className="review-hint">People do not send one request and leave. Each session takes these steps in order, pausing between them, and only some go on to the next. Warm sessions are already under way when the run starts; cold ones all begin with it, as after a launch or an outage, so the later steps start late and the load builds.</p>
+          <p className="review-hint">People do not send one request and leave. Each session takes these steps in order, pausing between them, and only some go on to the next. Warm sessions are already under way when the run starts; cold ones all begin with it, as after a launch or an outage, so the later steps start late and the load builds. A session does not stop when one of its steps is turned away: the share that goes on is the same either way. This study sets the run's own workloads aside and sends only these sessions.</p>
           <div className="review-grid">
             <NumberInput label="Sessions starting" unit="/s" min={0.1} step={1} testId="sessions-rate" value={plan.sessionsPerSecond} onChange={(rate) => rate !== null && rate > 0 && setPlan({ ...plan, sessionsPerSecond: rate })} />
             <label className="review-field review-field--check">
@@ -780,7 +797,7 @@ function UserSessions({ document }: { readonly document: Graph }) {
           </div>
           {study.result ? (study.result.run.ok ? (
             <dl className="review-facts ui-tabular" data-testid="sessions-overall">
-              <div><dt>Overall p99</dt><dd>{formatLatency(study.result.run.summary.p99)}</dd></div>
+              <div><dt>Overall p99</dt><dd>{formatPercentile(study.result.run.summary.p99, study.result.run.summary)}</dd></div>
               <div><dt>Turned away</dt><dd>{study.result.run.summary.rejected.toLocaleString()}</dd></div>
             </dl>
           ) : failed(study.result.run)) : null}
@@ -868,7 +885,7 @@ function TrafficTab({ document }: { readonly document: Graph }) {
         <h3 id="review-shapes">Traffic shapes</h3>
         {plan === null ? <p className="review-hint">Wire at least two components to compare traffic shapes.</p> : (
           <>
-            <p className="review-hint">The same mean traffic, shaped three ways, along {plan.path.map((id) => document.nodes.find((node) => node.id === id)?.label ?? id).join(" → ")}.</p>
+            <p className="review-hint">The same mean traffic, shaped three ways, along {plan.path.map((id) => document.nodes.find((node) => node.id === id)?.label ?? id).join(" → ")}. Each shape sets the run's own workloads aside and sends only this path.</p>
             <div className="review-actions">
               <Button size="sm" variant="secondary" icon="shuffle" disabled={shapes.pending} data-testid="shapes-run" onClick={() => shapes.start((signal) => trafficShapes(document, settings, plan.path, signal))}>
                 {shapes.pending ? "Running…" : "Compare shapes"}
@@ -887,7 +904,7 @@ function TrafficTab({ document }: { readonly document: Graph }) {
                     <p className="review-hint">{shape.change}</p>
                     {result ? (result.run.ok ? (
                       <dl className="review-facts ui-tabular">
-                        <div><dt>p99</dt><dd>{formatLatency(result.run.summary.p99)}</dd></div>
+                        <div><dt>p99</dt><dd>{formatPercentile(result.run.summary.p99, result.run.summary)}</dd></div>
                         <div><dt>Turned away</dt><dd>{result.run.summary.rejected.toLocaleString()}</dd></div>
                         <div><dt>Deepest queue</dt><dd>{result.peakQueue.toLocaleString()}</dd></div>
                       </dl>
@@ -975,7 +992,16 @@ function AssumptionsTab({ document }: { readonly document: Graph }) {
         <h3 id="review-stated">What this run assumes</h3>
         <ul className="review-list">
           <li>Service time per kind: {services.map(([kind, ms]) => `${kind.replace(/_/g, " ")} ${String(ms)} ms`).join(", ")}. The design itself carries none; edit them under Settings.</li>
-          <li>One arrival every {settings.arrivalIntervalMs} ms ({formatRate(1000 / settings.arrivalIntervalMs)}), {settings.arrivalProcess === "random" ? "randomly spaced" : "evenly spaced"}.</li>
+          {(settings.workloads?.length ?? 0) > 0 ? (
+            <li data-testid="assumed-arrivals">
+              {String(settings.workloads!.length)} {settings.workloads!.length === 1 ? "workload sets" : "workloads set"} the arrivals, {settings.arrivalProcess === "random" ? "randomly spaced" : "evenly spaced"}; the run’s own interval is not used.
+              {settings.arrivalProcess === "random" && settings.workloads!.some((workload) => (workload.traffic_windows?.length ?? 0) > 0)
+                ? " With random spacing each traffic window sends a random number of requests at random times inside it, so a replay keeps its recorded timing only with even arrivals."
+                : ""}
+            </li>
+          ) : (
+            <li data-testid="assumed-arrivals">One arrival every {settings.arrivalIntervalMs} ms ({formatRate(1000 / settings.arrivalIntervalMs)}), {settings.arrivalProcess === "random" ? "randomly spaced" : "evenly spaced"}.</li>
+          )}
           <li>{settings.queueCapacity === null ? "Queues never fill." : `Each component queues at most ${String(settings.queueCapacity)} requests.`}</li>
           {(report?.model.assumptions ?? []).map((assumption) => <li key={assumption}>{assumption}</li>)}
         </ul>
@@ -991,19 +1017,23 @@ function AssumptionsTab({ document }: { readonly document: Graph }) {
         </div>
         {study.result ? (
           <table className="review-table" data-testid="sensitivity-table">
-            <thead><tr><th>Change</th><th>p99</th><th>Turned away</th></tr></thead>
+            <thead><tr><th>Change</th><th>Arrivals</th><th>p99</th><th>Turned away</th></tr></thead>
             <tbody>
-              {study.result.map((row) => (
+              {study.result.map((row) => {
+                const factor = trafficFactor(study.result![0]!.run, row.run);
+                return (
                 <tr key={row.label}>
                   <th scope="row">{row.label}</th>
                   {row.run.ok ? (
                     <>
-                      <td className="ui-tabular">{formatLatency(row.run.summary.p99)}</td>
+                      <td className="ui-tabular" data-testid="sensitivity-arrivals">{row.run.summary.arrivals.toLocaleString()}{factor !== null && Math.abs(factor - 1) > 0.005 ? ` (×${factor.toFixed(2)})` : ""}</td>
+                      <td className="ui-tabular">{formatPercentile(row.run.summary.p99, row.run.summary)}</td>
                       <td className="ui-tabular">{row.run.summary.rejected.toLocaleString()} ({formatShare(row.run.summary.errorPermille)})</td>
                     </>
-                  ) : <td colSpan={2}>{row.run.message}</td>}
+                  ) : <td colSpan={3}>{row.run.message}</td>}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         ) : null}

@@ -45,12 +45,12 @@ describe("user sessions", () => {
     const load = sessionLoad(mixRoutes(shop()), funnel(true));
     expect(load.steps.map((step) => step.startsAtMs)).toEqual([0, 2_000, 5_000]);
     const orders = load.workloads[1]!;
-    expect(orders.traffic_windows).toEqual([{ start_ms: 2_000, end_ms: 10_000, arrival_interval_ms: 100 }]);
-    // One request at 0 s (the engine's quiet stretch), then 80 over the last 8 s.
-    expect(scheduledArrivals(orders)).toBe(81);
+    expect(orders.traffic_windows).toEqual([{ start_ms: 0, end_ms: 2_000, arrival_interval_ms: 0 }]);
+    // Nothing for the first 2 s, then 80 over the last 8 s.
+    expect(scheduledArrivals(orders)).toBe(80);
     const rates = offeredRates(orders, 10);
-    expect(rates.slice(2)).toEqual(Array.from({ length: 8 }, () => 10));
-    expect(load.notes.join(" ")).toContain("each of the 2 later steps also sends one request at 0 s");
+    expect(rates).toEqual([0, 0, ...Array.from({ length: 8 }, () => 10)]);
+    expect(load.notes).toEqual([]);
   });
 
   it("drops a step no session reaches inside the run", () => {

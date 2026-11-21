@@ -1,25 +1,20 @@
 /**
- * Simulation report mirrors, with TraceEvent generated from the Rust contract.
+ * The simulate response, generated from the Rust contract, plus the narrowings only the surface needs.
  *
- * Rust is canonical (ADR-0003). `backend/api/src/simulate.rs` owns the transport shape,
- * `backend/simulation/src/network.rs` owns the report shape and `backend/simulation/src/model.rs` owns the
- * model and run-input shapes; this module mirrors those names and nothing else. It is deliberately
- * written out rather than inferred, because a wrong field type here becomes a figure the surface
- * displays that the engine never sent.
+ * Rust is canonical (ADR-0003). `backend/engine/examples/export_response_schema.rs` writes the whole
+ * response as the engine serializes it, and `pnpm contracts:gen` turns that schema into
+ * `@azmuth-hld/contracts`' `SimulationContract`. This module only renames those types, makes what the
+ * engine echoes read-only, and keeps what a whole-response schema cannot state: reports made before
+ * sim-0.4.0 lack the p99 and p99.9 figures, and a completed run always carries its report. Run inputs,
+ * station metrics, the trace and the per-feature metrics keep their own generated types, which read the
+ * older reports a saved run or study may hold.
  *
- * The mirror is held to the real engine by `sim/contract.test.ts`, which asserts this module's field
- * lists against a response recorded from a live `POST /graphs/simulate` on the UI-002 example topology.
- * A field added to the engine without being added here fails that test; a field added here that the
- * engine does not send fails it too.
- *
- * Every optional field below is optional for one reason only: the engine omits it for that event or
- * that station. Nothing here is optional because the surface might not have a value.
+ * `sim/contract.test.ts` still checks the field lists against a response recorded from a live
+ * `POST /graphs/simulate`, so a recorded fixture that drifts from the engine fails too.
  */
 
-import type { TraceEvent as EngineTraceEvent } from "@azmuth-hld/contracts";
-import type { NodeKind } from "@azmuth-hld/contracts";
-
-import type { Graph } from "@azmuth-hld/contracts";
+import type * as Contracts from "@azmuth-hld/contracts";
+import type { Graph, SimulationContract as Engine } from "@azmuth-hld/contracts";
 
 /** Version of the response contract this module mirrors. */
 export const SIMULATION_REPORT_VERSION = "0.1.0";
@@ -31,247 +26,100 @@ export const SIMULATION_MODEL_VERSION = "sim-0.4.0";
 export const SIMULATE_ENDPOINT = "/api/graphs/simulate";
 
 /** What the boundary decided about a simulate request. */
-export type SimulationOutcome = "completed" | "refused" | "unparseable";
+export type SimulationOutcome = Engine.SimulationOutcome;
 
-/** Stable discriminator for one typed refusal. Mirrors `RefusalCode`. */
-export type RefusalCode =
-  | "validator_rejected"
-  | "no_nodes"
-  | "no_ingress"
-  | "unknown_ingress"
-  | "ingress_without_route"
-  | "too_many_stations"
-  | "too_many_routes"
-  | "unresolvable_route"
-  | "zero_servers"
-  | "too_many_servers"
-  | "too_much_ingress"
-  | "run_input_out_of_bounds"
-  | "duration_over_limit"
-  | "arrivals_over_limit"
-  | "trace_events_over_limit"
-  | "buckets_over_limit"
-  | "engine_refused"
-  | "unparseable";
+/** Stable discriminator for one typed refusal, shared by the simulate and capacity routes. */
+export type RefusalCode = Engine.RefusalCode;
 
 /** One validator failure carried through a refusal. */
-export interface ValidatorFailure {
-  readonly code: string;
-  readonly path: string;
-}
+export type ValidatorFailure = Frozen<Engine.ValidatorFailure>;
 
 /** A typed refusal. It never carries metrics. */
-export interface Refusal {
-  readonly code: RefusalCode;
-  readonly message: string;
-  readonly field?: string;
-  readonly cap?: string;
-  readonly limit?: number;
-  readonly observed?: number;
-  readonly validator_errors?: readonly ValidatorFailure[];
-}
+export type Refusal = Frozen<Engine.Refusal>;
 
 /** The transport bounds the service declares, echoed so a run control can state them. */
-export interface TransportBounds {
-  readonly max_body_bytes: number;
-  readonly max_duration_ms: number;
-  readonly max_scheduled_arrivals: number;
-  readonly max_retained_trace_events: number;
-  readonly max_buckets: number;
-}
+export type TransportBounds = Frozen<Engine.TransportBounds>;
 
 /** One transport cap that actually bound this request. */
-export interface AppliedCap {
-  readonly cap: string;
-  readonly limit: number;
-  readonly observed: number;
-}
+export type AppliedCap = Frozen<Engine.AppliedCap>;
 
 /** How the model treats one node kind. */
-export type StationRole = "queueing" | "pass_through";
+export type StationRole = Engine.StationRole;
 
 /** One station: one graph node as the engine modelled it. */
-export interface ModelStation {
-  readonly id: string;
-  readonly kind: string;
-  readonly role: StationRole;
-  readonly servers: number;
-  readonly service_ms: number;
-  readonly timeout_ms: number | null;
-  readonly retries: number | null;
-  readonly backoff_ms: number | null;
-  /** Distinct successor station indices, in station order. */
-  readonly successors: readonly number[];
-  readonly deduplicated_edges: number;
-}
+export type ModelStation = Frozen<Engine.Station>;
 
 /** One route out of a station, with the edge that declared it. */
-export interface ModelRoute {
-  readonly from: number;
-  readonly to: number;
-  readonly edge_id: string;
-  readonly relationship: string;
-  readonly timeout_ms: number | null;
-  readonly retries: number | null;
-  readonly backoff_ms: number | null;
-}
+export type ModelRoute = Frozen<Engine.Route>;
 
 /** Run inputs as the engine echoes them. A kind absent from `service_ms` falls back to the default. */
-export interface RunInputs {
-  readonly workloads?: readonly import("@azmuth-hld/contracts").Workload[];
-  readonly id: string;
-  readonly seed: number;
-  readonly duration_ms: number;
-  readonly arrival_interval_ms: number;
-  readonly service_ms: readonly (readonly [NodeKind, number])[];
-  readonly jitter_ms: number;
-  readonly queue_capacity: number | null;
-  readonly ingress: readonly string[];
-  readonly bucket_ms: number;
-  readonly max_hops: number;
-  readonly max_events: number;
-  readonly max_sim_time_ms: number;
-  readonly max_trace_events: number;
-  /** Even ticks when absent; "random" spaces arrivals by exponential gaps with the same mean. */
-  readonly arrival_process?: import("@azmuth-hld/contracts").ArrivalProcess;
-  readonly slow_tail?: import("@azmuth-hld/contracts").SlowTail;
-  readonly autoscaling?: readonly import("@azmuth-hld/contracts").AutoscalePolicy[];
-}
+export type RunInputs = Frozen<Contracts.RunInputs>;
+
+/** What the engine echoes is read, never changed, so a generated type's fields and lists are read-only here. */
+export type Frozen<T> = { readonly [K in keyof T]: ReadList<T[K]> };
+type ReadList<V> = V extends readonly (infer U)[] ? readonly U[] : V;
 
 /** The derived model the run executed. */
-export interface SimulationModel {
-  readonly graph_id: string;
-  readonly revision: string;
-  readonly contract_version: string;
-  readonly model_version: string;
-  readonly stations: readonly ModelStation[];
-  readonly routes: readonly ModelRoute[];
-  readonly ingress: readonly number[];
-  readonly run: RunInputs;
-  readonly deduplicated_edges: number;
-  readonly queue_unbounded: boolean;
-  readonly ingress_derived: boolean;
-  readonly assumptions: readonly string[];
-}
+export type SimulationModel = Frozen<Omit<Engine.Network, "run">> & { readonly run: RunInputs };
+
+type Available = Extract<Engine.LatencyStats, { status: "available" }>;
 
 /** Latency statistics over completed requests. An empty sample set is unavailable, never zero. */
 export type LatencyStats =
-  | { readonly status: "unavailable" }
-  | {
-      readonly status: "available";
-      readonly count: number;
-      readonly min_ms: number;
-      readonly median_ms: number;
-      readonly p95_ms: number;
-      /** Absent from reports made before sim-0.4.0. */
-      readonly p99_ms?: number;
-      readonly p999_ms?: number;
-      readonly max_ms: number;
-    };
+  | Extract<Engine.LatencyStats, { status: "unavailable" }>
+  // Absent from reports made before sim-0.4.0, which a saved run or study may still hold.
+  | Frozen<Omit<Available, "p99_ms" | "p999_ms"> & Partial<Pick<Available, "p99_ms" | "p999_ms">>>;
 
 /** Why a run stopped. */
-export type StopReason =
-  | "duration_reached"
-  | "drained"
-  | "event_budget_exhausted"
-  | "time_budget_exhausted"
-  | "cancelled"
-  | "bounded";
+export type StopReason = Engine.StopReason;
 
 /** Per-station metrics. Every value derives from events the engine processed. */
-export type StationMetrics = Readonly<import("@azmuth-hld/contracts").StationMetrics>;
+export type StationMetrics = Readonly<Contracts.StationMetrics>;
 
 /** Network totals and end-to-end metrics. */
-export interface NetworkMetrics {
-  readonly ingress_arrivals: number;
-  readonly arrivals: number;
-  readonly completed: number;
-  readonly rejected: number;
-  readonly in_system: number;
-  readonly truncated_journeys: number;
-  readonly busy_ms: number;
-  readonly capacity_ms: number;
-  readonly utilisation_permille: number | null;
-  readonly end_to_end_latency: LatencyStats;
-}
+export type NetworkMetrics = Frozen<Omit<Engine.NetworkMetrics, "end_to_end_latency">> & { readonly end_to_end_latency: LatencyStats };
 
 /** One declared time bucket. A bucket is a reduction of real events, not a curve. */
-export interface Bucket {
-  readonly index: number;
-  readonly start_ms: number;
-  readonly end_ms: number;
-  readonly mean_queue_depth: number;
-  readonly max_queue_depth: number;
-  readonly busy_ms: number;
-  readonly capacity_ms: number;
-  readonly utilisation_permille: number | null;
-  readonly arrivals: number;
-  readonly completions: number;
-  readonly rejections: number;
-}
+export type Bucket = Frozen<Engine.Bucket>;
 
 /** Declared time buckets for one station. */
-export interface StationSeries {
-  readonly station: number;
-  readonly station_id: string;
-  readonly buckets: readonly Bucket[];
-}
+export type StationSeries = Frozen<Engine.StationSeries>;
 
 /** What a trace event records. */
-export type TraceKind = EngineTraceEvent["kind"];
+export type TraceKind = Engine.TraceKind;
 
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
 // Preserve generated optional metadata; only these always-emitted nullable fields are required.
-export type TraceEvent = EngineTraceEvent & Required<Pick<EngineTraceEvent, "station_latency_ms" | "end_to_end_latency_ms">>;
+export type TraceEvent = Contracts.TraceEvent & Required<Pick<Contracts.TraceEvent, "station_latency_ms" | "end_to_end_latency_ms">>;
 
 /** The truncation report. Truncation is never silent. */
-export interface Truncation {
-  readonly truncated: boolean;
-  readonly kept: number;
-  readonly dropped: number;
-  readonly total: number;
-  readonly first_retained_sequence: number | null;
-  readonly last_retained_sequence: number | null;
-}
+export type Truncation = Frozen<Engine.Truncation>;
 
 /** Everything one run reports. */
-export interface SimulationReport {
+export type SimulationReport = Frozen<Omit<Engine.SimulationReport, OwnTyped>> & {
   readonly model: SimulationModel;
   readonly stations: readonly StationMetrics[];
   readonly network: NetworkMetrics;
-  readonly circuits?: readonly import("@azmuth-hld/contracts").CircuitMetrics[];
-  readonly replication?: readonly import("@azmuth-hld/contracts").ReplicationMetrics[];
-  readonly shards?: readonly import("@azmuth-hld/contracts").ShardMetrics[];
-  readonly links?: readonly import("@azmuth-hld/contracts").LinkMetrics[];
-  readonly workloads?: readonly import("@azmuth-hld/contracts").WorkloadMetrics[];
-  readonly series: readonly StationSeries[];
-  readonly bucket_width_ms: number;
-  readonly bucket_count: number;
   readonly trace: readonly TraceEvent[];
-  readonly truncation: Truncation;
-  readonly stop: StopReason | null;
-  readonly covered_ms: number;
-  readonly events_processed: number;
-}
+  readonly circuits?: readonly Contracts.CircuitMetrics[];
+  readonly replication?: readonly Contracts.ReplicationMetrics[];
+  readonly shards?: readonly Contracts.ShardMetrics[];
+  readonly links?: readonly Contracts.LinkMetrics[];
+  readonly workloads?: readonly Contracts.WorkloadMetrics[];
+};
+
+type OwnTyped = "model" | "stations" | "network" | "trace" | "circuits" | "replication" | "shards" | "links" | "workloads";
 
 /**
  * The single response shape every answered simulate request carries.
  *
- * `result` is present exactly when `outcome` is `completed`; `refusal` exactly when it is not. The union
- * below states that, so a surface cannot render metrics from a refusal.
+ * `result` is present exactly when `outcome` is `completed`; `refusal` exactly when it is not. The
+ * answer types below state that, so a surface cannot render metrics from a refusal.
  */
-export interface SimulationResponse {
-  readonly report_version: string;
-  readonly outcome: SimulationOutcome;
-  readonly model_version: string;
-  readonly contract_version: string;
-  readonly contract_version_seen: string | null;
-  readonly bounds: TransportBounds;
-  readonly caps_applied: readonly AppliedCap[];
-  readonly not_modelled: readonly string[];
+export type SimulationResponse = Frozen<Omit<Engine.SimulationResponse, "refusal" | "result">> & {
   readonly refusal?: Refusal;
   readonly result?: SimulationReport;
-}
+};
 
 /** One request body: the graph to simulate plus the explicit run inputs. */
 export interface SimulateRequest {

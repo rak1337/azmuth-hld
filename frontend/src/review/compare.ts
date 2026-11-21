@@ -38,6 +38,8 @@ export function compareRows(
     { label: "p95", baseline: formatLatency(baseline.p95), current: formatLatency(current.p95), better: lower(baseline.p95, current.p95) },
     { label: "p99", baseline: formatLatency(baseline.p99), current: formatLatency(current.p99), better: lower(baseline.p99, current.p99) },
     { label: "p99.9", baseline: formatLatency(baseline.p999), current: formatLatency(current.p999), better: lower(baseline.p999, current.p999) },
+    // Every percentile above is read from this many finished requests; queued ones are not in it.
+    { label: "Latency sample (n)", baseline: baseline.samples.toLocaleString(), current: current.samples.toLocaleString(), better: null },
     {
       label: "Turned away",
       baseline: `${baseline.rejected.toLocaleString()} (${formatShare(baseline.errorPermille)})`,

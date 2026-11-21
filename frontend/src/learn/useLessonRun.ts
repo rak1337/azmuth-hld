@@ -55,6 +55,19 @@ export function forgetLessonRuns(): void {
   cache.clear();
 }
 
+/**
+ * Warms runs one after another rather than all at once, so a chapter with many choices never asks the
+ * engine for more runs than it can take together. A newer warm-up replaces an older one between runs.
+ */
+let warming = 0;
+async function warm(scenarios: readonly Scenario[]): Promise<void> {
+  const mine = ++warming;
+  for (const next of scenarios) {
+    if (mine !== warming) return;
+    await runScenario(next);
+  }
+}
+
 /** The run for a scenario. The previous answer stays on screen while the next one lands. */
 export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scenario[] = []): { readonly run: LessonRun | null; readonly pending: boolean } {
   const [answer, setAnswer] = useState<{ readonly scenario: Scenario; readonly run: LessonRun } | null>(null);
@@ -64,7 +77,7 @@ export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scena
     void runScenario(scenario).then((run) => {
       if (live) setAnswer({ scenario, run });
       // Warm the steps around this one once this one is in.
-      for (const next of prefetch) void runScenario(next);
+      void warm(prefetch);
     });
     return () => {
       live = false;

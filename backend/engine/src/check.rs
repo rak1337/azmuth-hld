@@ -105,6 +105,22 @@ pub fn run(file: &[u8]) -> Result<Verdict, String> {
     })
 }
 
+/// A nearest-rank p99 from fewer samples than this is the slowest request, so it is not judged.
+pub const MIN_SAMPLES_P99: f64 = 100.0;
+
+/// A share per thousand as a percentage; a small nonzero share keeps two significant digits.
+fn share(permille: f64) -> String {
+    let percent = permille / 10.0;
+    if percent == 0.0 {
+        "0%".to_owned()
+    } else if percent < 0.1 {
+        let digits = (-percent.log10().floor()) as usize + 1;
+        format!("{percent:.digits$}%")
+    } else {
+        format!("{percent:.1}%")
+    }
+}
+
 /// Judges one report against targets, with the same arithmetic as the browser's review.
 #[must_use]
 pub fn judge(report: &Value, targets: &Targets) -> Vec<Row> {
@@ -114,13 +130,21 @@ pub fn judge(report: &Value, targets: &Targets) -> Vec<Row> {
         .as_f64()
         .unwrap_or(0.0);
     let latency = &network["end_to_end_latency"];
-    let p99 = if latency["status"] == "available" {
+    let available = latency["status"] == "available";
+    let p99 = if available {
         latency["p99_ms"].as_f64()
     } else {
         None
     };
+    let samples = if available {
+        latency["count"].as_f64().unwrap_or(0.0)
+    } else {
+        0.0
+    };
     let arrivals = count("ingress_arrivals");
-    let error_permille = (arrivals > 0.0).then(|| (count("rejected") * 1000.0 / arrivals).round());
+    let rejected = count("rejected");
+    // Unrounded: one turned away in three thousand is not 0%.
+    let error_permille = (arrivals > 0.0).then(|| rejected * 1000.0 / arrivals);
     let throughput = if duration_ms > 0.0 {
         count("completed") * 1000.0 / duration_ms
     } else {
@@ -129,23 +153,27 @@ pub fn judge(report: &Value, targets: &Targets) -> Vec<Row> {
 
     let mut rows = Vec::new();
     if let Some(limit) = targets.p99_ms {
+        let few = p99.is_some() && samples < MIN_SAMPLES_P99;
         rows.push(Row {
             label: "p99 latency",
             wanted: format!("<= {limit} ms"),
-            actual: p99.map_or_else(
-                || "no completed requests".to_owned(),
-                |value| format!("{value} ms"),
-            ),
-            pass: p99.map(|value| value <= limit),
+            actual: match p99 {
+                None => "no completed requests".to_owned(),
+                Some(value) if few => {
+                    format!("{value} ms from only {samples} requests (needs {MIN_SAMPLES_P99})")
+                }
+                Some(value) => format!("{value} ms (n = {samples})"),
+            },
+            pass: p99.filter(|_| !few).map(|value| value <= limit),
         });
     }
     if let Some(limit) = targets.max_error_permille {
         rows.push(Row {
             label: "turned away",
-            wanted: format!("<= {:.1}%", limit / 10.0),
+            wanted: format!("<= {}%", limit / 10.0),
             actual: error_permille.map_or_else(
                 || "no arrivals".to_owned(),
-                |value| format!("{:.1}%", value / 10.0),
+                |value| format!("{} ({rejected} of {arrivals})", share(value)),
             ),
             pass: error_permille.map(|value| value <= limit),
         });
@@ -158,5 +186,47 @@ pub fn judge(report: &Value, targets: &Targets) -> Vec<Row> {
             pass: Some(throughput >= limit),
         });
     }
+    if !rows.is_empty() {
+        // Requests still in the system at the end: a design that keeps up holds about its throughput
+        // times its latency in flight (Little's law), allowed here at p99. More is a growing queue whose
+        // requests no percentile or turned-away share counted.
+        let unfinished = count("in_system");
+        let limit = (throughput * p99.unwrap_or(0.0) / 1000.0).ceil().max(1.0);
+        rows.push(Row {
+            label: "keeps up",
+            wanted: format!("<= {limit} unfinished at the end"),
+            actual: format!("{unfinished} unfinished"),
+            pass: Some(unfinished <= limit),
+        });
+        if let Some(why) = early_stop(report, duration_ms) {
+            // A run the engine cut short measured only part of its window, so no row above speaks for it.
+            rows.push(Row {
+                label: "ran to the end",
+                wanted: format!("the whole {:.1} s", duration_ms / 1000.0),
+                actual: why,
+                pass: None,
+            });
+        }
+    }
     rows
+}
+
+/// Why a run covers less than its declared window, as the browser's review words it.
+fn early_stop(report: &Value, duration_ms: f64) -> Option<String> {
+    let stop = report["stop"].as_str()?;
+    let covered_ms = report["covered_ms"].as_f64().unwrap_or(0.0);
+    let why = match stop {
+        "drained" | "duration_reached" => return None,
+        "time_budget_exhausted" if covered_ms >= duration_ms => return None,
+        "event_budget_exhausted" => "the event budget ran out",
+        "time_budget_exhausted" => "the simulated-time budget ran out",
+        "cancelled" => "it was cancelled",
+        "bounded" => "it reached the engine's work limit",
+        other => other,
+    };
+    Some(format!(
+        "stopped at {:.1} s of {:.1} s because {why}",
+        covered_ms / 1000.0,
+        duration_ms / 1000.0
+    ))
 }

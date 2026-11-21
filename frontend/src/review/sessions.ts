@@ -83,19 +83,16 @@ export function sessionLoad(routes: readonly MixRoute[], plan: SessionPlan, dura
     const workload: Workload | null = reached ? {
       id: `session-${String(index + 1)}-${route.id}`,
       path: [...route.path],
-      // Before its first session arrives a cold step is quiet; the engine still starts that quiet stretch
-      // with one request, which the notes say.
-      arrival_interval_ms: offset > 0 ? offset : interval,
+      arrival_interval_ms: interval,
       duration_ms: durationMs,
-      ...(offset > 0 ? { traffic_windows: [{ start_ms: offset, end_ms: durationMs, arrival_interval_ms: interval }] } : {}),
+      // Before its first session arrives a cold step is quiet: a window with no arrivals at all.
+      ...(offset > 0 ? { traffic_windows: [{ start_ms: 0, end_ms: offset, arrival_interval_ms: 0 }] } : {}),
     } : null;
     steps.push({ step: index + 1, routeId: step.routeId, reach, startsAtMs, workload });
   });
 
   const late = steps.filter((step) => step.workload === null && step.reach > 0 && plan.cold && step.startsAtMs >= durationMs);
   if (late.length > 0) notes.push(`${late.length === 1 ? "Step" : "Steps"} ${late.map((step) => String(step.step)).join(", ")} ${late.length === 1 ? "starts" : "start"} after the ${String(durationMs / 1000)} s run ends, so ${late.length === 1 ? "it sends" : "they send"} nothing.`);
-  const quietStarts = steps.filter((step) => step.workload?.traffic_windows?.length).length;
-  if (quietStarts > 0) notes.push(`The engine starts every stretch of traffic with one request, so ${quietStarts === 1 ? "the later step also sends" : `each of the ${String(quietStarts)} later steps also sends`} one request at 0 s.`);
   const requestsPerSession = steps.reduce((sum, step) => sum + step.reach, 0);
   return {
     steps,

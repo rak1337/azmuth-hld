@@ -1,0 +1,1051 @@
+{
+  "$defs": {
+    "ArrivalProcess": {
+      "description": "How arrivals are spaced at each ingress and in each workload segment.",
+      "oneOf": [
+        {
+          "const": "even",
+          "description": "One arrival every interval, starting at the segment start.",
+          "type": "string"
+        },
+        {
+          "const": "random",
+          "description": "Exponential gaps whose mean is the interval (a Poisson process), drawn from the seed.",
+          "type": "string"
+        }
+      ]
+    },
+    "AutoscalePolicy": {
+      "additionalProperties": false,
+      "description": "A target-tracking instance policy for one component.\n\nEvery `interval_ms` the engine measures the component's utilisation over the last interval and asks\nfor `ceil(active * utilisation / target)` instances, bounded by `min` and `max`. New instances take\n`warmup_ms` before they serve; surplus instances retire as soon as they are idle.",
+      "properties": {
+        "interval_ms": {
+          "description": "How often the policy measures and decides, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_servers": {
+          "description": "Most instances allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_servers": {
+          "description": "Fewest instances kept running.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Component that scales; a service, worker or other non-database queueing component.",
+          "type": "string"
+        },
+        "target_utilisation_permille": {
+          "description": "Utilisation the policy aims for, in permille (100 to 1000).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "warmup_ms": {
+          "description": "Time from deciding to add an instance until it serves, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "min_servers",
+        "max_servers",
+        "target_utilisation_permille",
+        "interval_ms",
+        "warmup_ms"
+      ],
+      "type": "object"
+    },
+    "BrokerRestart": {
+      "additionalProperties": false,
+      "description": "A broker crash/recovery window with an explicit message-persistence assumption.",
+      "properties": {
+        "durable": {
+          "description": "Retain accepted messages and leases across the crash; false loses retained message records.",
+          "type": "boolean"
+        },
+        "end_ms": {
+          "description": "Exclusive recovery time within the observation window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Queue on the workload path; all traffic using it shares this physical crash.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive process-crash time.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
+      ],
+      "type": "object"
+    },
+    "CacheRule": {
+      "additionalProperties": false,
+      "description": "Declared cache policy: assumed hit probability or bounded logical read-through contents.",
+      "properties": {
+        "capacity_entries": {
+          "description": "Optional initially empty read-through LRU contents; zero assumed hit probability is required.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "hit_permille": {
+          "description": "Assumed hit probability in permille; must be zero when capacity_entries enables contents.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hit_return_to": {
+          "description": "Optional wired hit return to the final response component.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node_id": {
+          "description": "CDN or application cache on the workload path before its destination.",
+          "type": "string"
+        },
+        "ttl_ms": {
+          "description": "Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "write_policy": {
+          "$ref": "#/$defs/CacheWritePolicy",
+          "description": "Participating-write policy; write-through and write-back require content mode."
+        }
+      },
+      "required": [
+        "node_id",
+        "hit_permille"
+      ],
+      "type": "object"
+    },
+    "CacheWritePolicy": {
+      "description": "How participating writes affect a logical content cache.",
+      "oneOf": [
+        {
+          "const": "invalidate",
+          "description": "Remove the key before forwarding; successful writes do not populate it.",
+          "type": "string"
+        },
+        {
+          "const": "write_through",
+          "description": "Invalidate before forwarding, then populate only after successful downstream completion.",
+          "type": "string"
+        },
+        {
+          "const": "write_back",
+          "description": "Populate at cache acceptance, then run the origin write independently of producer acceptance.",
+          "type": "string"
+        }
+      ]
+    },
+    "CircuitBreakerRule": {
+      "additionalProperties": false,
+      "description": "Consecutive-failure circuit guard at a caller/dependency boundary.",
+      "properties": {
+        "cooldown_ms": {
+          "description": "Positive cooldown before a single recovery probe, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failure_threshold": {
+          "description": "Consecutive failed attempts required to open, from one to one thousand.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Dependency stage on the path or a configured backup.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "failure_threshold",
+        "cooldown_ms"
+      ],
+      "type": "object"
+    },
+    "ConsumerRedeliveryPolicy": {
+      "additionalProperties": false,
+      "description": "Retry a retained broker message after acknowledgement timeout, under the original job deadline.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Delay before another delivery can leave the broker.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_redeliveries": {
+          "description": "Additional deliveries after the first attempt, capped at eight.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_redeliveries",
+        "backoff_ms"
+      ],
+      "type": "object"
+    },
+    "DependencyOutage": {
+      "additionalProperties": false,
+      "description": "A half-open interval that rejects new arrivals and pauses queued dispatch.",
+      "properties": {
+        "end_ms": {
+          "description": "Exclusive recovery time within the run observation window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Dependency on this workload path; the outage affects every workload using it.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive outage start.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
+      ],
+      "type": "object"
+    },
+    "FailoverRule": {
+      "additionalProperties": false,
+      "description": "A same-kind backup for one unique dependency position.",
+      "properties": {
+        "backup": {
+          "description": "Same-kind backup outside the declared path.",
+          "type": "string"
+        },
+        "primary": {
+          "description": "Dependency on the declared path, after its entry.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "backup"
+      ],
+      "type": "object"
+    },
+    "LinkDelay": {
+      "additionalProperties": false,
+      "description": "Propagation latency for an existing directed hop; it occupies no station worker.",
+      "properties": {
+        "bandwidth_bytes_per_sec": {
+          "description": "Shared wire capacity in bytes per second; omitted means unlimited transmission.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cross_region_ms": {
+          "description": "Additional one-way regional propagation latency, at most one day.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "from": {
+          "description": "Source node on this workload path.",
+          "type": "string"
+        },
+        "latency_ms": {
+          "description": "One-way model latency in milliseconds, at most one day.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "payload_bytes": {
+          "description": "Workload payload bytes transmitted on this hop; defaults to zero.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "to": {
+          "description": "Next node on this workload path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "latency_ms"
+      ],
+      "type": "object"
+    },
+    "NodeKind": {
+      "description": "Kind of a System Graph node.\n\nGrouped by role. The first seven variants are the 0.1.0 vocabulary, retained unchanged so a 0.1.0\ndocument keeps parsing; `load_balancer` is the v0 generic distributor and `external` is the v0 name\nfor a system outside the boundary (see `external_system`). Both are documented as legacy in\nADR-0013 and are scheduled for removal only at 1.0.0.",
+      "oneOf": [
+        {
+          "const": "service",
+          "description": "Request-serving application component.",
+          "type": "string"
+        },
+        {
+          "const": "worker",
+          "description": "Background or asynchronous processor.",
+          "type": "string"
+        },
+        {
+          "const": "database",
+          "description": "Durable data store.",
+          "type": "string"
+        },
+        {
+          "const": "cache",
+          "description": "In-memory cache.",
+          "type": "string"
+        },
+        {
+          "const": "queue",
+          "description": "Message queue.",
+          "type": "string"
+        },
+        {
+          "const": "load_balancer",
+          "description": "Generic traffic distributor (0.1.0 name; prefer the L4/L7 kinds in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "System outside the modelled boundary (0.1.0 name; prefer `external_system` in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "dns",
+          "description": "Name resolution service.",
+          "type": "string"
+        },
+        {
+          "const": "cdn",
+          "description": "Content delivery network.",
+          "type": "string"
+        },
+        {
+          "const": "waf",
+          "description": "Web application firewall.",
+          "type": "string"
+        },
+        {
+          "const": "network_load_balancer",
+          "description": "Layer-4 (transport) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "application_load_balancer",
+          "description": "Layer-7 (application) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "api_gateway",
+          "description": "API gateway.",
+          "type": "string"
+        },
+        {
+          "const": "reverse_proxy",
+          "description": "Reverse proxy.",
+          "type": "string"
+        },
+        {
+          "const": "serverless_function",
+          "description": "Function executed on demand by a managed runtime.",
+          "type": "string"
+        },
+        {
+          "const": "container_platform",
+          "description": "Container orchestrator or cluster.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_machine",
+          "description": "Virtual machine.",
+          "type": "string"
+        },
+        {
+          "const": "search_index",
+          "description": "Full-text or faceted search index.",
+          "type": "string"
+        },
+        {
+          "const": "object_storage",
+          "description": "Object or blob storage.",
+          "type": "string"
+        },
+        {
+          "const": "data_warehouse",
+          "description": "Analytical data warehouse.",
+          "type": "string"
+        },
+        {
+          "const": "time_series_store",
+          "description": "Time-series store.",
+          "type": "string"
+        },
+        {
+          "const": "vector_store",
+          "description": "Vector store for embeddings.",
+          "type": "string"
+        },
+        {
+          "const": "event_stream",
+          "description": "Append-only event stream.",
+          "type": "string"
+        },
+        {
+          "const": "pub_sub_topic",
+          "description": "Publish/subscribe topic.",
+          "type": "string"
+        },
+        {
+          "const": "model_inference",
+          "description": "Model inference service.",
+          "type": "string"
+        },
+        {
+          "const": "embedding_service",
+          "description": "Embedding service.",
+          "type": "string"
+        },
+        {
+          "const": "training_job",
+          "description": "Model training job.",
+          "type": "string"
+        },
+        {
+          "const": "web_client",
+          "description": "Browser client.",
+          "type": "string"
+        },
+        {
+          "const": "mobile_client",
+          "description": "Mobile client.",
+          "type": "string"
+        },
+        {
+          "const": "external_system",
+          "description": "System outside the modelled boundary.",
+          "type": "string"
+        },
+        {
+          "const": "identity_provider",
+          "description": "Identity provider.",
+          "type": "string"
+        },
+        {
+          "const": "region",
+          "description": "Geographic region container.",
+          "type": "string"
+        },
+        {
+          "const": "availability_zone",
+          "description": "Availability-zone container.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_network",
+          "description": "Virtual-network container.",
+          "type": "string"
+        }
+      ]
+    },
+    "PhysicalReadQuorum": {
+      "additionalProperties": false,
+      "description": "Physical parallel query policy for the final database dependency.",
+      "properties": {
+        "required_replies": {
+          "description": "Successful replies required to complete the logical read, between one and target count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "response_payload_bytes": {
+          "description": "Payload size of each successful or negative response; reverse channels use the read wire's timing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "targets": {
+          "description": "Distinct databases in one declared copy group, each directly wired from the caller.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "targets",
+        "required_replies",
+        "response_payload_bytes"
+      ],
+      "type": "object"
+    },
+    "ReadConsistency": {
+      "description": "Read freshness requirement within a declared replication group for the request’s logical key.",
+      "oneOf": [
+        {
+          "const": "eventual",
+          "description": "Read the currently applied replica version without a freshness barrier.",
+          "type": "string"
+        },
+        {
+          "const": "primary_at_arrival",
+          "description": "Wait for the group primary version captured at read arrival; later writes are not included.",
+          "type": "string"
+        }
+      ]
+    },
+    "ReplicationRule": {
+      "additionalProperties": false,
+      "description": "Logical asynchronous replication of keyed registers between databases.",
+      "properties": {
+        "lag_ms": {
+          "description": "Fixed visibility delay after a write commits, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "primary": {
+          "description": "Primary database receiving writes.",
+          "type": "string"
+        },
+        "replica": {
+          "description": "Replica receiving delayed visibility updates.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "replica",
+        "lag_ms"
+      ],
+      "type": "object"
+    },
+    "RequestOperation": {
+      "description": "Request class used for explicit cache routing semantics.",
+      "oneOf": [
+        {
+          "const": "read",
+          "description": "Read traffic may use a configured cache lookup.",
+          "type": "string"
+        },
+        {
+          "const": "write",
+          "description": "Write traffic bypasses lookup and follows the full declared path.",
+          "type": "string"
+        }
+      ]
+    },
+    "RetryPolicy": {
+      "additionalProperties": false,
+      "description": "Additional read attempts shared across the whole journey.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Fixed delay between failed and new attempts, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_retries": {
+          "description": "Maximum additional attempts, from one to eight.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_retries",
+        "backoff_ms"
+      ],
+      "type": "object"
+    },
+    "SlowTail": {
+      "additionalProperties": false,
+      "description": "A share of services that run `factor` times longer than declared, drawn independently per service.\n\nIt stands for the pauses, cold paths and slow queries that make a real p99 far worse than a median.",
+      "properties": {
+        "factor": {
+          "description": "How many times longer a slow service takes (2 to 100).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "permille": {
+          "description": "Share of services that are slow, in permille (1 to 500).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "permille",
+        "factor"
+      ],
+      "type": "object"
+    },
+    "TrafficWindow": {
+      "additionalProperties": false,
+      "description": "A half-open traffic interval with an explicit offered rate.",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_ms": {
+          "description": "End of the override, exclusive; must lie within the workload duration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_ms": {
+          "description": "First arrival time in the window, inclusive.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms",
+        "arrival_interval_ms"
+      ],
+      "type": "object"
+    },
+    "Workload": {
+      "additionalProperties": false,
+      "description": "One workload shares station capacity with every other workload in the same run.",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between arrivals, at least one.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "async_handoff": {
+          "description": "Queue or write-back cache whose completed acceptance releases producer caller reservations.\nThe complete work lifecycle remains one journey; acceptance and background outcomes are separate.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "backpressure": {
+          "description": "Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "broker_restarts": {
+          "description": "Queue restarts: stop unaccepted broker work; durability controls retained-message survival.\nWindows affect all workloads using the queue; this is simulated persistence, not real storage.",
+          "items": {
+            "$ref": "#/$defs/BrokerRestart"
+          },
+          "type": "array"
+        },
+        "cache_rules": {
+          "description": "Explicit CDN cache lookups along this workload path.",
+          "items": {
+            "$ref": "#/$defs/CacheRule"
+          },
+          "type": "array"
+        },
+        "circuit_breakers": {
+          "description": "Circuit guards on declared dependency stages; shared by matching caller boundaries.",
+          "items": {
+            "$ref": "#/$defs/CircuitBreakerRule"
+          },
+          "type": "array"
+        },
+        "consumer_ack_delay_ms": {
+          "description": "Logical acknowledgement delay after the final consumer finishes processing.\nRequires an asynchronous queue immediately before the terminal worker.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "consumer_ack_timeout_ms": {
+          "description": "Acknowledgement budget after consumer processing ends, separate from the workflow deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "consumer_redelivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConsumerRedeliveryPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounded redelivery after acknowledgement-budget or receipt-lease expiry; processing can repeat."
+        },
+        "consumer_visibility_ms": {
+          "description": "Receipt-based visibility lease covering consumer queueing, processing and acknowledgement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "deadline_ms": {
+          "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "duration_ms": {
+          "description": "Window during which this workload generates arrivals, within the run duration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failover": {
+          "description": "Healthy wired alternatives considered when a declared dependency is unavailable at departure.",
+          "items": {
+            "$ref": "#/$defs/FailoverRule"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Unique name for trace attribution.",
+          "type": "string"
+        },
+        "link_delays": {
+          "description": "One-way link latency assumptions on existing path hops.",
+          "items": {
+            "$ref": "#/$defs/LinkDelay"
+          },
+          "type": "array"
+        },
+        "operation": {
+          "$ref": "#/$defs/RequestOperation",
+          "default": "read",
+          "description": "Reads may hit caches; writes always follow their declared origin path."
+        },
+        "outages": {
+          "description": "Physical dependency outages contributed to the shared run.",
+          "items": {
+            "$ref": "#/$defs/DependencyOutage"
+          },
+          "type": "array"
+        },
+        "partition_hot_key_permille": {
+          "description": "Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "partition_key": {
+          "description": "Optional stable request key selecting cache contents, shard affinity and the logical replicated register.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "partition_key_space": {
+          "description": "Deterministic synthetic keys for cache contents and shard/register selection, mutually exclusive with a fixed key.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "physical_read_quorum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhysicalReadQuorum"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Parallel physical reads with replies on existing read connections; distinct from visibility barriers."
+        },
+        "queue_timeout_ms": {
+          "description": "Maximum waiting time at each component queue; service time is excluded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "read_consistency": {
+          "$ref": "#/$defs/ReadConsistency",
+          "default": "eventual",
+          "description": "Replica read visibility policy, independent of physical replication lag."
+        },
+        "read_quorum_copies": {
+          "description": "Available copies exposing the primary version captured at the selected member’s read arrival.\nLogical visibility barrier; no physical quorum query traffic is modelled.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "replication": {
+          "description": "Explicit asynchronous visibility delays between wired databases.",
+          "items": {
+            "$ref": "#/$defs/ReplicationRule"
+          },
+          "type": "array"
+        },
+        "retry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetryPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounded same-component retries for read failures, under the original journey deadline."
+        },
+        "sharded": {
+          "default": false,
+          "description": "Explicitly enable configured database shard lanes, including unkeyed demand.",
+          "type": "boolean"
+        },
+        "synchronous_callers": {
+          "description": "Processing stages that retain their worker until this sequential journey terminates.\nEmpty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "traffic_windows": {
+          "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
+          "items": {
+            "$ref": "#/$defs/TrafficWindow"
+          },
+          "type": "array"
+        },
+        "write_ack_copies": {
+          "description": "Copies (primary included) that must expose this write before its journey can continue.\nThis is logical visibility acknowledgement, not durable consensus or physical ACK traffic.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "arrival_interval_ms",
+        "duration_ms"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Run inputs that change the model derived from a graph.\n\nEvery field is explicit. The response echoes them beside the metrics they produced, so no number\nis presented as a property of the architecture when it is a property of the run.\n\nThe wire form uses these field names, so the inputs a caller sends are the inputs the response\nechoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and\nlets a kind appear at most once.",
+  "properties": {
+    "arrival_interval_ms": {
+      "description": "Milliseconds between successive arrivals at each ingress. Must be at least 1.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "arrival_process": {
+      "$ref": "#/$defs/ArrivalProcess",
+      "description": "How ingress arrivals are spaced. `even` (the default) keeps the fixed interval; `random` draws\nexponential gaps with the interval as their mean, so arrivals bunch the way independent users do."
+    },
+    "autoscaling": {
+      "description": "Instance-count policies that add or remove servers at declared components while the run goes.",
+      "items": {
+        "$ref": "#/$defs/AutoscalePolicy"
+      },
+      "type": "array"
+    },
+    "bucket_ms": {
+      "description": "Width of one declustered reporting bucket, in whole milliseconds.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "duration_ms": {
+      "description": "Planned simulated window in whole milliseconds.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "id": {
+      "description": "Identifier echoed into the report so a run can be traced to its inputs.",
+      "type": "string"
+    },
+    "ingress": {
+      "description": "Ingress nodes named explicitly, or empty to derive them from in-degree zero.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "jitter_ms": {
+      "description": "Uniform jitter drawn per service, in whole milliseconds.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "max_events": {
+      "description": "Hard budget on events processed.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "max_hops": {
+      "description": "Most stations one request may traverse before its journey is truncated.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "max_sim_time_ms": {
+      "description": "Hard budget on simulated time.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "max_trace_events": {
+      "description": "Most trace events retained before the oldest are dropped.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "queue_capacity": {
+      "description": "Waiting-request bound applied to every non-pass-through station; `None` is unbounded.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "seed": {
+      "description": "Seed for every random draw. The same graph, inputs and seed replay exactly.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "service_ms": {
+      "description": "Service time per node kind. A kind that is absent falls back to [`DEFAULT_SERVICE_MS`].",
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "$ref": "#/$defs/NodeKind"
+          },
+          {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        ],
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "slow_tail": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SlowTail"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A share of services that take several times their declared time: the slow tail behind p99."
+    },
+    "workloads": {
+      "description": "Concurrent directed request paths. Empty retains the default ingress streams.",
+      "items": {
+        "$ref": "#/$defs/Workload"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "seed",
+    "duration_ms",
+    "arrival_interval_ms",
+    "service_ms",
+    "jitter_ms",
+    "ingress",
+    "bucket_ms",
+    "max_hops",
+    "max_events",
+    "max_sim_time_ms",
+    "max_trace_events",
+    "queue_capacity"
+  ],
+  "title": "RunInputs",
+  "type": "object"
+}

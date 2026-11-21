@@ -20,6 +20,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use azmuth_hld_domain::{Graph, MAX_DOCUMENT_BYTES, ValidationReport, validate};
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tokio::sync::Semaphore;
 
 mod security;
@@ -51,40 +53,61 @@ pub const ENV_ADDR: &str = "AZMUTH_HLD_API_ADDR";
 /// Path of the semantic validation route.
 pub const VALIDATE_PATH: &str = "/graphs/validate";
 
-/// CPU jobs admitted concurrently by one local API process. Admission never queues.
+/// CPU jobs run concurrently by one local API process.
 pub const MAX_CONCURRENT_CPU_JOBS: usize = 2;
+
+/// How long a CPU request waits for a free job before it is refused with 503. A short wait absorbs a
+/// burst of requests (a page prefetching several runs) without letting a queue grow unbounded.
+pub const ADMISSION_WAIT: Duration = Duration::from_secs(10);
 
 /// Shared transport admission state; every CPU route uses the same budget.
 #[derive(Clone)]
 pub struct ApiState {
     cpu_jobs: Arc<Semaphore>,
+    wait: Duration,
 }
 
 impl Default for ApiState {
     fn default() -> Self {
         Self {
             cpu_jobs: Arc::new(Semaphore::new(MAX_CONCURRENT_CPU_JOBS)),
+            wait: ADMISSION_WAIT,
         }
     }
 }
 
-/// Executes admitted CPU work without occupying an async runtime worker.
+/// Raised when the HTTP future is dropped, so a worker whose caller went away can stop early.
+struct Abandon(Arc<AtomicBool>);
+
+impl Drop for Abandon {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Executes admitted CPU work without occupying an async runtime worker. The work is told when its
+/// caller has gone; work that can stop early (a simulation) then frees its job sooner.
 async fn run_cpu<F>(state: ApiState, work: F) -> Response
 where
-    F: FnOnce() -> Response + Send + 'static,
+    F: FnOnce(&AtomicBool) -> Response + Send + 'static,
 {
-    let Ok(permit) = state.cpu_jobs.try_acquire_owned() else {
-        let mut response =
-            (StatusCode::SERVICE_UNAVAILABLE, "CPU job budget is full").into_response();
-        response
-            .headers_mut()
-            .insert(RETRY_AFTER, HeaderValue::from_static("1"));
-        return response;
+    let permit = match tokio::time::timeout(state.wait, state.cpu_jobs.acquire_owned()).await {
+        Ok(Ok(permit)) => permit,
+        _ => {
+            let mut response =
+                (StatusCode::SERVICE_UNAVAILABLE, "CPU job budget is full").into_response();
+            response
+                .headers_mut()
+                .insert(RETRY_AFTER, HeaderValue::from_static("1"));
+            return response;
+        }
     };
+    let abandoned = Arc::new(AtomicBool::new(false));
+    let _abandon = Abandon(abandoned.clone());
     match tokio::task::spawn_blocking(move || {
         // The worker owns the permit even if the HTTP future is cancelled.
         let _permit = permit;
-        work()
+        work(&abandoned)
     })
     .await
     {
@@ -149,7 +172,7 @@ pub async fn validate_graph(
     if !is_json_content_type(&headers) {
         return validate_graph_sync(headers, body);
     }
-    run_cpu(state, move || validate_graph_sync(headers, body)).await
+    run_cpu(state, move |_| validate_graph_sync(headers, body)).await
 }
 
 fn validate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
@@ -220,6 +243,8 @@ mod cpu_tests {
     use axum::http::{Request, StatusCode, header::RETRY_AFTER};
     use axum::response::IntoResponse;
     use azmuth_hld_domain::MAX_DOCUMENT_BYTES;
+    use std::sync::atomic::Ordering;
+    use std::time::Duration;
     use tokio::sync::{Semaphore, oneshot};
     use tower::ServiceExt;
 
@@ -231,6 +256,7 @@ mod cpu_tests {
     async fn all_cpu_routes_share_admission_and_health_stays_available() {
         let state = ApiState {
             cpu_jobs: Arc::new(Semaphore::new(1)),
+            wait: Duration::ZERO,
         };
         let _held = state
             .cpu_jobs
@@ -304,10 +330,11 @@ mod cpu_tests {
     async fn cancelled_caller_does_not_release_a_running_worker_permit() {
         let state = ApiState {
             cpu_jobs: Arc::new(Semaphore::new(1)),
+            wait: Duration::ZERO,
         };
         let (started_tx, started_rx) = oneshot::channel();
         let (release_tx, release_rx) = mpsc::channel();
-        let caller = tokio::spawn(run_cpu(state.clone(), move || {
+        let caller = tokio::spawn(run_cpu(state.clone(), move |_| {
             let _ = started_tx.send(());
             release_rx.recv().expect("worker is released");
             StatusCode::OK.into_response()
@@ -316,8 +343,53 @@ mod cpu_tests {
         caller.abort();
         let _ = caller.await;
 
-        let response = run_cpu(state, || StatusCode::OK.into_response()).await;
+        let response = run_cpu(state, |_| StatusCode::OK.into_response()).await;
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         release_tx.send(()).expect("worker is released");
+    }
+
+    #[tokio::test]
+    async fn a_request_waits_briefly_for_a_job_to_free() {
+        let state = ApiState {
+            cpu_jobs: Arc::new(Semaphore::new(1)),
+            wait: Duration::from_secs(5),
+        };
+        let held = state
+            .cpu_jobs
+            .clone()
+            .try_acquire_owned()
+            .expect("permit held");
+        let waiting = tokio::spawn(run_cpu(state, |_| StatusCode::OK.into_response()));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        drop(held);
+        let response = waiting.await.expect("caller finishes");
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn work_learns_when_its_caller_has_gone() {
+        let state = ApiState {
+            cpu_jobs: Arc::new(Semaphore::new(1)),
+            wait: Duration::ZERO,
+        };
+        let (started_tx, started_rx) = oneshot::channel();
+        let (seen_tx, seen_rx) = mpsc::channel();
+        let caller = tokio::spawn(run_cpu(state.clone(), move |abandoned| {
+            let _ = started_tx.send(());
+            while !abandoned.load(Ordering::Relaxed) {
+                std::thread::yield_now();
+            }
+            let _ = seen_tx.send(());
+            StatusCode::OK.into_response()
+        }));
+        started_rx.await.expect("worker started");
+        caller.abort();
+        let _ = caller.await;
+        tokio::task::spawn_blocking(move || {
+            seen_rx.recv_timeout(std::time::Duration::from_secs(5))
+        })
+        .await
+        .expect("waits")
+        .expect("worker saw its caller leave");
     }
 }

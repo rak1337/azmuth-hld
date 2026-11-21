@@ -79,12 +79,31 @@ export interface SolverTrial {
 }
 
 export type SolverResult =
-  | { readonly status: "solved"; readonly instances: number; readonly summary: RunSummary; readonly trials: readonly SolverTrial[]; readonly intervalMs: number }
-  | { readonly status: "unreachable"; readonly trials: readonly SolverTrial[]; readonly intervalMs: number }
+  | { readonly status: "solved"; readonly instances: number; readonly summary: RunSummary; readonly trials: readonly SolverTrial[]; readonly load: SolverLoad }
+  | { readonly status: "unreachable"; readonly trials: readonly SolverTrial[]; readonly load: SolverLoad }
   | { readonly status: "failed"; readonly message: string; readonly trials: readonly SolverTrial[] };
+
+/** The load the solver's trials actually ran, which the engine's whole-millisecond spacing can move. */
+export interface SolverLoad {
+  readonly intervalMs: number;
+  readonly requestedPerSecond: number;
+  readonly ratePerSecond: number;
+  /** The run's own workloads were set aside so the trials carry the typed load. */
+  readonly setAsideWorkloads: number;
+}
 
 export function intervalFor(requestsPerSecond: number): number {
   return Math.max(1, Math.round(1000 / requestsPerSecond));
+}
+
+/** The arrival rate an interval really gives, per second. */
+export function rateFor(intervalMs: number): number {
+  return 1000 / intervalMs;
+}
+
+/** A rate the engine's whole-millisecond spacing cannot hit within 2% of what was asked. */
+export function rateIsRounded(requested: number, actual: number): boolean {
+  return Math.abs(actual - requested) > requested * 0.02;
 }
 
 /**
@@ -103,10 +122,14 @@ export async function solveCapacity(
   signal?: AbortSignal,
 ): Promise<SolverResult> {
   const intervalMs = intervalFor(requestsPerSecond);
+  const load: SolverLoad = { intervalMs, requestedPerSecond: requestsPerSecond, ratePerSecond: rateFor(intervalMs), setAsideWorkloads: settings.workloads?.length ?? 0 };
+  // The run's own workloads would override the typed load (the engine ignores the run's interval once
+  // any are set), so every trial is the steady load at the typed rate.
+  const trial: RunSettings = { ...settings, workloads: undefined, arrivalIntervalMs: intervalMs };
   const trials: SolverTrial[] = [];
   const passed = new Map<number, RunSummary>();
   const attempt = async (instances: number): Promise<boolean | string> => {
-    const run = await runStudy(withInstances(graph, nodeId, instances), { ...settings, arrivalIntervalMs: intervalMs }, signal);
+    const run = await runStudy(withInstances(graph, nodeId, instances), trial, signal);
     if (!run.ok) return run.message;
     const pass = run.summary.rejected === 0 && run.summary.p99 !== null && run.summary.p99 <= p99Ms;
     trials.push({ instances, p99: run.summary.p99, rejected: run.summary.rejected, pass });
@@ -121,7 +144,7 @@ export async function solveCapacity(
     if (typeof outcome === "string") return { status: "failed", message: outcome, trials };
     if (outcome) break;
     low = high;
-    if (high >= SOLVER_MAX_INSTANCES) return { status: "unreachable", trials, intervalMs };
+    if (high >= SOLVER_MAX_INSTANCES) return { status: "unreachable", trials, load };
     high = Math.min(high * 2, SOLVER_MAX_INSTANCES);
   }
   while (high - low > 1) {
@@ -131,7 +154,7 @@ export async function solveCapacity(
     if (outcome) high = middle;
     else low = middle;
   }
-  return { status: "solved", instances: high, summary: passed.get(high)!, trials, intervalMs };
+  return { status: "solved", instances: high, summary: passed.get(high)!, trials, load };
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -288,14 +311,15 @@ function segments(workload: Workload): { start: number; end: number; interval: n
   let cursor = 0;
   for (const window of workload.traffic_windows ?? []) {
     if (window.start_ms > cursor) out.push({ start: cursor, end: window.start_ms, interval: workload.arrival_interval_ms });
-    out.push({ start: window.start_ms, end: window.end_ms, interval: window.arrival_interval_ms });
+    // A quiet window (interval zero) sends nothing, as in the engine.
+    if (window.arrival_interval_ms > 0) out.push({ start: window.start_ms, end: window.end_ms, interval: window.arrival_interval_ms });
     cursor = window.end_ms;
   }
   if (cursor < workload.duration_ms) out.push({ start: cursor, end: workload.duration_ms, interval: workload.arrival_interval_ms });
   return out;
 }
 
-/** The arrivals a workload makes, counted as the engine schedules them: each stretch starts its own clock. */
+/** The arrivals a workload makes, counted as the engine schedules them: each stretch starts its own clock, and a quiet window sends none. */
 export function scheduledArrivals(workload: Workload): number {
   return segments(workload).reduce((sum, segment) => sum + Math.ceil((segment.end - segment.start) / Math.max(1, segment.interval)), 0);
 }
@@ -483,8 +507,24 @@ function scaleRate(settings: RunSettings, factor: number): RunSettings {
   return {
     ...settings,
     arrivalIntervalMs: interval(settings.arrivalIntervalMs),
-    ...(settings.workloads?.length ? { workloads: settings.workloads.map((workload) => ({ ...workload, arrival_interval_ms: interval(workload.arrival_interval_ms) })) } : {}),
+    ...(settings.workloads?.length ? {
+      workloads: settings.workloads.map((workload) => ({
+        ...workload,
+        arrival_interval_ms: interval(workload.arrival_interval_ms),
+        // A shaped or replayed workload sends most of its load inside its windows, so they move too.
+        ...(workload.traffic_windows?.length ? { traffic_windows: workload.traffic_windows.map((window) => ({ ...window, arrival_interval_ms: window.arrival_interval_ms === 0 ? 0 : interval(window.arrival_interval_ms) })) } : {}),
+      })),
+    } : {}),
   };
+}
+
+/**
+ * How far a row's traffic really moved from the run as stated, read from the arrivals each run had.
+ * Whole-millisecond spacing makes a nominal ±50% something else at short intervals (1 ms cannot halve).
+ */
+export function trafficFactor(stated: StudyRun, row: StudyRun): number | null {
+  if (!stated.ok || !row.ok || stated.summary.arrivals === 0) return null;
+  return row.summary.arrivals / stated.summary.arrivals;
 }
 
 /** The run as stated, then with each load-bearing assumption moved by half in each direction. */

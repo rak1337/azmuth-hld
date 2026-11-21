@@ -491,19 +491,22 @@ interface TracedRequest {
 
 /**
  * The windows that send `times` (sorted, relative to the run's start) within `durationMs`. The run is cut
- * into equal slots; each slot with arrivals opens a window that runs to the next such slot, so the windows
- * tile the run and no stretch between them makes an arrival the trace did not have. Within a window the
- * engine spaces arrivals evenly from its start, so a request keeps its place to within one window.
+ * into equal slots; each slot with arrivals gets a window of just that slot, and each stretch of empty
+ * slots a quiet window, so the windows tile the run and send nothing the trace did not have. Within a
+ * window the engine spaces arrivals evenly from its start, so a request keeps its place to within one slot.
+ * Returns null when the windows would be more than the engine accepts.
  */
-function replayWindows(times: readonly number[], durationMs: number, slotMs: number): { readonly windows: TrafficWindow[]; readonly arrivals: number } {
+function replayWindows(times: readonly number[], durationMs: number, slotMs: number): { readonly windows: TrafficWindow[]; readonly arrivals: number } | null {
   const counts = new Map<number, number>();
   for (const time of times) counts.set(Math.floor(time / slotMs), (counts.get(Math.floor(time / slotMs)) ?? 0) + 1);
   const slots = [...counts.keys()].sort((a, b) => a - b);
   const windows: TrafficWindow[] = [];
   let arrivals = 0;
-  slots.forEach((slot, index) => {
-    const start = index === 0 ? 0 : slot * slotMs;
-    const end = index + 1 < slots.length ? slots[index + 1]! * slotMs : durationMs;
+  let cursor = 0;
+  for (const slot of slots) {
+    const start = slot * slotMs;
+    const end = Math.min(durationMs, start + slotMs);
+    if (start > cursor) windows.push({ start_ms: cursor, end_ms: start, arrival_interval_ms: 0 });
     const wanted = counts.get(slot)!;
     const length = end - start;
     // The engine sends ceil(length / interval) arrivals; pick the interval that comes closest to the count.
@@ -512,8 +515,10 @@ function replayWindows(times: readonly number[], durationMs: number, slotMs: num
     const interval = candidates.reduce((best, value) => (Math.abs(sent(value) - wanted) < Math.abs(sent(best) - wanted) ? value : best));
     windows.push({ start_ms: start, end_ms: end, arrival_interval_ms: interval });
     arrivals += sent(interval);
-  });
-  return { windows, arrivals };
+    cursor = end;
+  }
+  if (cursor < durationMs) windows.push({ start_ms: cursor, end_ms: durationMs, arrival_interval_ms: 0 });
+  return windows.length > MAX_WINDOWS ? null : { windows, arrivals };
 }
 
 /**
@@ -540,7 +545,6 @@ export function replayPlaced(
 ): { readonly replay: TraceReplay | null; readonly notes: readonly string[] } {
   const notes: string[] = [];
   const durationMs = Math.min(MAX_REPLAY_MS, Math.max(1, Math.ceil(span.lastMs - span.firstMs) + 1));
-  const slotMs = Math.max(1, Math.ceil(durationMs / MAX_WINDOWS));
   const groups = new Map<string, { path: readonly string[]; times: number[] }>();
   let late = 0;
   for (const request of placed) {
@@ -557,15 +561,24 @@ export function replayPlaced(
   const kept = ranked.slice(0, MAX_REPLAY_ROUTES);
   const dropped = ranked.slice(MAX_REPLAY_ROUTES).reduce((sum, group) => sum + group.times.length, 0);
 
+  // The finest slot at which every route's windows, quiet gaps included, fit what the engine accepts.
+  let slotMs = Math.max(1, Math.ceil(durationMs / MAX_WINDOWS));
+  const windowsAt = (size: number) => kept.map((group) => replayWindows(group.times.sort((a, b) => a - b), durationMs, size));
+  let routes = windowsAt(slotMs);
+  while (routes.some((route) => route === null)) {
+    slotMs *= 2;
+    routes = windowsAt(slotMs);
+  }
+
   const used = new Set<string>();
   const workloads: Workload[] = [];
   let replayed = 0;
-  for (const group of kept) {
+  for (const [index, group] of kept.entries()) {
     const end = group.path[group.path.length - 1]!;
     let id = `${prefix}-${end}`;
     for (let n = 2; used.has(id); n += 1) id = `${prefix}-${end}-${String(n)}`;
     used.add(id);
-    const { windows, arrivals } = replayWindows(group.times.sort((a, b) => a - b), durationMs, slotMs);
+    const { windows, arrivals } = routes[index]!;
     replayed += arrivals;
     workloads.push({ id, path: [...group.path], arrival_interval_ms: durationMs, duration_ms: durationMs, traffic_windows: windows });
   }

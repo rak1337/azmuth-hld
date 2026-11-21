@@ -79,7 +79,7 @@ pub const HEADROOM_DEFINITION: &str = "the highest swept load that completed at 
 pub const GUIDANCE_DEFINITION: &str = "each candidate is the smallest integer server count, or the largest service time, that clears the declared threshold for the binding station; the projection is the result of re-simulating the model with that single change, and is a model projection, not a measurement or a guarantee";
 
 /// Unit an offered load is declared in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum LoadUnit {
     /// Requests per second.
@@ -120,7 +120,7 @@ impl LoadUnit {
 }
 
 /// One offered load: a value and the unit it is expressed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LoadRate {
     /// Requests per `unit`. Must be at least one.
@@ -165,7 +165,7 @@ impl LoadRate {
 }
 
 /// The conversion of one offered rate into the arrival interval the engine takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct RateConversion {
     /// The rate the caller declared.
     pub requested: LoadRate,
@@ -185,7 +185,7 @@ pub struct RateConversion {
 /// seconds and a start in hours add without a unit conversion the caller cannot see. Each expanded
 /// point is echoed in requests per hour. An explicit list is kept verbatim and must be strictly
 /// increasing in requests per hour, so "the first load" and "the highest load" are well defined.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LoadSweep {
     /// `count` points starting at `start`, each `step` above the previous.
@@ -284,7 +284,7 @@ fn check_rate(index: usize, rate: LoadRate) -> Result<(), CapacityError> {
 ///
 /// This is the per-kind parameter table the analysis reads instead of branching on kind. A new
 /// [`NodeKind`] is one entry here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct KindCapacity {
     /// The kind this row describes.
     pub kind: NodeKind,
@@ -686,7 +686,7 @@ fn node_kind_of(wire: &str) -> Option<NodeKind> {
 ///
 /// The interval is deliberately absent rather than silently overridden: a request that declares one
 /// is refused as unreadable, so there is no input the caller sends that the analysis ignores.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CapacityRunInputs {
     /// Identifier echoed into the report so a run can be traced to its inputs.
@@ -741,7 +741,7 @@ impl CapacityRunInputs {
 }
 
 /// Budgets and thresholds the capacity analysis judges the sweep against.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalysisInputs {
     /// Utilisation, in whole per-mille, a station must exceed to be saturated.
@@ -893,7 +893,7 @@ impl std::fmt::Display for CapacityError {
 impl std::error::Error for CapacityError {}
 
 /// Per-station summary of one swept load.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct PointStation {
     /// Station index in the derived model's station order.
     pub station: usize,
@@ -914,7 +914,7 @@ pub struct PointStation {
 }
 
 /// Network totals for one swept load.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct PointNetwork {
     /// Requests that entered at an ingress.
     pub ingress_arrivals: u64,
@@ -931,7 +931,7 @@ pub struct PointNetwork {
 }
 
 /// Everything one swept load reported.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct LoadPoint {
     /// Position of this load in the sweep.
     pub index: usize,
@@ -976,7 +976,7 @@ impl LoadPoint {
 }
 
 /// The result of the saturation search.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum Saturation {
     /// A station exceeded the threshold at this load.
@@ -1010,7 +1010,7 @@ pub enum Saturation {
 }
 
 /// The result of the throughput-saturation search: where the network stops completing more work.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum ThroughputSaturation {
     /// Completed work stopped rising at this load.
@@ -1042,7 +1042,7 @@ pub enum ThroughputSaturation {
 }
 
 /// The result of the headroom search.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum Headroom {
     /// The highest swept load inside the declared budgets.
@@ -1086,7 +1086,7 @@ pub enum Headroom {
 }
 
 /// One scaling candidate: the smallest change of its kind that clears the threshold.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Candidate {
     /// `add_servers` or `reduce_service_ms`.
     pub change: &'static str,
@@ -1113,7 +1113,7 @@ pub struct Candidate {
 }
 
 /// The re-simulated result of applying one candidate at the binding load.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Projection {
     /// Utilisation the binding station reported after the change.
     pub observed_utilisation_permille: Option<u32>,
@@ -1138,7 +1138,7 @@ pub struct Projection {
 }
 
 /// Inputs the guidance derived each candidate from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct GuidanceInputs {
     /// Station-arrivals the binding point measured.
     pub station_arrivals: u64,
@@ -1155,7 +1155,7 @@ pub struct GuidanceInputs {
 }
 
 /// The result of the scaling-guidance derivation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum Guidance {
     /// No constraint was found to remove, so no change was derived.
@@ -1197,7 +1197,7 @@ pub enum Guidance {
 }
 
 /// One station as the capacity report describes the model.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct CapacityStation {
     /// Station index.
     pub station: usize,
@@ -1216,7 +1216,7 @@ pub struct CapacityStation {
 }
 
 /// The derived model the sweep executed, as the capacity report echoes it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct CapacityModel {
     /// Stations in station order.
     pub stations: Vec<CapacityStation>,
@@ -1233,7 +1233,7 @@ pub struct CapacityModel {
 }
 
 /// Counts over the sweep, so a caller can see how many points the analysis used.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct SweepSummary {
     /// Points declared and run.
     pub points: usize,
@@ -1246,7 +1246,7 @@ pub struct SweepSummary {
 }
 
 /// Everything one capacity sweep reports.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct CapacityReport {
     /// Graph identifier, echoed for provenance.
     pub graph_id: String,

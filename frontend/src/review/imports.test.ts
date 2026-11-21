@@ -148,9 +148,11 @@ function busyTrace() {
   return { resourceSpans: [resource("gateway", "gw-1", gateway), resource("checkout-api", "api-1", api), resource("search", "s-1", search)] };
 }
 
-/** Arrivals the engine makes for a workload: ceil(length / interval) per window, and the windows tile the run. */
+/** Arrivals the engine makes for a workload: ceil(length / interval) per window, none in a quiet one. */
 const sends = (workload: { traffic_windows?: { start_ms: number; end_ms: number; arrival_interval_ms: number }[] }, from = 0, to = Infinity) =>
-  (workload.traffic_windows ?? []).filter((window) => window.start_ms >= from && window.start_ms < to).reduce((sum, window) => sum + Math.ceil((window.end_ms - window.start_ms) / window.arrival_interval_ms), 0);
+  (workload.traffic_windows ?? [])
+    .filter((window) => window.arrival_interval_ms > 0 && window.start_ms >= from && window.start_ms < to)
+    .reduce((sum, window) => sum + Math.ceil((window.end_ms - window.start_ms) / window.arrival_interval_ms), 0);
 
 describe("replaying a trace's arrivals", () => {
   it("sends each route's requests at the times the trace recorded them", () => {
@@ -171,6 +173,8 @@ describe("replaying a trace's arrivals", () => {
       expect(windows[0]!.start_ms).toBe(0);
       expect(windows[windows.length - 1]!.end_ms).toBe(replay.durationMs);
       windows.slice(1).forEach((window, index) => expect(window.start_ms).toBe(windows[index]!.end_ms));
+      // A window that sends is one slot long, so no request moves by more than the stated resolution.
+      for (const window of windows.filter((candidate) => candidate.arrival_interval_ms > 0)) expect(window.end_ms - window.start_ms).toBeLessThanOrEqual(replay.windowMs);
     }
     expect(sends(byId["trace-orders-postgresql"]!)).toBe(30);
     expect(sends(byId["trace-search"]!)).toBe(10);

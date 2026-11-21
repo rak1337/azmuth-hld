@@ -49,17 +49,19 @@ pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
     ArrivalProcess, AutoscalePolicy, BrokerRestart, CacheRule, CacheWritePolicy,
     CircuitBreakerRule, ConsumerRedeliveryPolicy, DEFAULT_SERVICE_MS, DependencyOutage,
-    FailoverRule, LinkDelay, MAX_INGRESS, MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS,
-    ModelError, NOT_MODELLED, Network, PhysicalReadQuorum, ReadConsistency, ReplicationRule,
-    RequestOperation, RetryPolicy, Route, RunInputs, SlowTail, Station, StationRole, TrafficWindow,
-    Workload, from_graph, validate_run,
+    FailoverRule, LinkDelay, MAX_AUTOSCALE_CHECKS, MAX_EVENTS, MAX_HOPS, MAX_INGRESS,
+    MAX_JITTER_MS, MAX_ROUTES_PER_STATION, MAX_STATIONS, MAX_WORKLOAD_RULES, ModelError,
+    NOT_MODELLED, Network, PhysicalReadQuorum, ReadConsistency, ReplicationRule, RequestOperation,
+    RetryPolicy, Route, RunInputs, SlowTail, Station, StationRole, TrafficWindow, Workload,
+    from_graph, validate_run,
 };
 pub use network::{
     AsyncHandoffMetrics, AutoscaleMetrics, BrokerRestartMetrics, Bucket, CacheOutcome,
-    ConsumerAckMetrics, ConsumerVisibilityMetrics, KeyVisibility, LinkMetrics, MAX_SCHEDULABLE_MS,
-    MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot, PhysicalReadMetrics,
-    QueryTrace, RejectionReason, ReplicationMetrics, ShardMetrics, SimulationReport,
-    StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation, WorkloadMetrics,
+    ConsumerAckMetrics, ConsumerVisibilityMetrics, KeyVisibility, LinkMetrics, MAX_REQUEST_VISITS,
+    MAX_SCHEDULABLE_MS, MAX_SCHEDULER_SEQUENCE, NetworkEngine, NetworkMetrics, NetworkSnapshot,
+    PhysicalReadMetrics, QueryTrace, RejectionReason, ReplicationMetrics, ShardMetrics,
+    SimulationReport, StationMetrics, StationSeries, TraceEvent, TraceKind, Truncation,
+    WorkloadMetrics,
 };
 pub use rng::SplitMix64;
 pub use scenario::{

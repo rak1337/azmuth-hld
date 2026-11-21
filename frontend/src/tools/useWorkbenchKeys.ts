@@ -54,8 +54,8 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
       if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;
 
       if (event.key === "Escape") {
-        // Topmost first. A drawer's own Escape listener is not enough on its own: this handler runs first
-        // and its state update can re-render the drawer, tearing that listener down before the event lands.
+        // Topmost first. An open drawer takes its own Escape before this listener sees it; the sheet branch
+        // stays for a sheet whose drawer has not taken focus or the key.
         if (k.surface.sheet !== null) {
           k.send({ type: "sheet/close" });
         } else if (k.paletteOpen) {

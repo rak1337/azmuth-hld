@@ -65,7 +65,7 @@ pub struct CapacityRequest {
 }
 
 /// The transport bounds this boundary declares, echoed so a caller can see them without reading code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct CapacityBounds {
     /// Largest accepted request body, in bytes.
     pub max_body_bytes: usize,
@@ -99,7 +99,7 @@ impl CapacityBounds {
 }
 
 /// The single response shape every answered capacity request carries.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct CapacityResponse {
     /// Version of this response contract.
     pub report_version: &'static str,

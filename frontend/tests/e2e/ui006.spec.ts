@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test, type Download, type Page } from "@playwright/test";
+import { waitForCanvasToSettle } from "./helpers/settle";
 
 /**
  * UI-006's journeys.
@@ -599,7 +600,7 @@ test.describe("component presentation", () => {
       seen.push(step.title ?? "");
       await page.getByTestId("present-next").click();
       // The pan settles before the next measurement.
-      await page.waitForTimeout(320);
+      await waitForCanvasToSettle(page);
     }
 
     // Every component walked exactly once, and the walk wraps to the first.

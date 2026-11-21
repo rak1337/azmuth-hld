@@ -41,6 +41,7 @@ jobs:
         with:
           shared-key: web
       - run: cargo run -p azmuth-hld-simulation --example export_trace_schema -- --check
+      - run: cargo run -p azmuth-hld-engine --example export_response_schema -- --check
       - run: pnpm build:production
       - run: pnpm engine:check
       - uses: actions/upload-artifact@v4

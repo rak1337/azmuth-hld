@@ -98,7 +98,7 @@ From there, **Replay this run** opens it in Simulate, **Open in the workbench** 
 | Add a component | `N`, or double-click the canvas |
 | Select / pan | `V` / `H`, or hold Space |
 | Rename a component | Double-click its name, or `F2` |
-| Undo / redo | `⌘Z` / `⇧⌘Z` (`Ctrl` on Windows and Linux) |
+| Undo / redo | `⌘Z` / `⇧⌘Z` (`Ctrl` on Windows and Linux). The last 200 edits are kept, and undoing past an opened design or import also restores the run settings it brought. |
 | Play or pause the replay (Simulate) | `Enter` |
 | Step through the replay | `←` / `→` |
 | Jump to the next rejection or saturation | `R` / `S` |
@@ -118,10 +118,10 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 | **Ticks above a box** | Requests waiting their turn at that part. |
 | **An inverted box** (white on black) | The bottleneck: the overloaded part where most work piled up or was turned away. If nothing was overloaded, simply the busiest part. |
 | **What happened** | The verdict: which part limited the run, how many requests finished, were unfinished or turned away, and how long they took. |
-| **Run details** | The raw numbers per workload. |
+| **Run details** | The raw numbers per workload. If the engine stopped the run before its end (it ran out of its event budget, or a request passed too many hops or visits), a row says when and why, and no target is judged on it. |
 | **Try next** | Suggested experiments, like *Send twice the traffic* or *Give the database more capacity*. |
 
-**Typical time** is the median: half the requests finished faster. **95% within** is the time 95% of finished requests stayed under, which is usually the more honest number.
+**Typical time** is the median: half the requests finished faster. **95% within** is the time 95% of finished requests stayed under, which is usually the more honest number. In the Design review a percentile carries the number of finished requests it was read from (`n`), and says how many were still queued at the end, because those are not in it.
 
 ## Reviewing a design
 
@@ -129,18 +129,18 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 
 | Tab | What it answers |
 | --- | --- |
-| **Targets** | Does this run meet a p99, an error budget and a throughput floor? Pin a run as a baseline, change the design or the settings, and read both side by side. |
-| **Capacity & cost** | How many copies of one part keep p99 under the target at a given load, or why no number does (another part binds first). What the design costs a month, at prices you can edit. |
+| **Targets** | Does this run meet a p99, an error budget and a throughput floor, and does it keep up (no more requests left unfinished at the end than one p99's worth of throughput)? A p99 from fewer than 100 finished requests is not judged, and the turned-away share is exact, so one request in 3 000 still misses a zero budget. Pin a run as a baseline, change the design or the settings, and read both side by side. |
+| **Capacity & cost** | How many copies of one part keep p99 under the target at a given load, or why no number does (another part binds first). The solver runs steady load at the rate it shows, says when that rate was rounded to a whole-millisecond interval, and sets the run's own workloads aside. What the design costs a month, at prices you can edit. |
 | **Failures** | The same traffic through a healthy, failed, slow and protected dependency: an outage, a slow dependency, a retry storm, a circuit breaker, a deadline and a failover. Any drill can become the run, so you can watch it. |
-| **Traffic** | Steady, burst and daily-curve shapes with a preview of the offered load, Poisson or fixed arrivals, a slow tail of service times, and autoscaling with a reaction delay. An endpoint mix splits the load across the routes to each place a request ends (say 60% cache, 30% database, 10% replica), runs them together and reports each route's p99 and turned-away count. When the run carries its own workloads (an imported trace replay, a mix or a shape), the tab opens with what each one will send: its route, arrival count and offered rate over the run, all on one scale, and **Back to steady load** clears them. **Replay a request log** sends the open design the traffic a web server logged (Nginx or Apache access logs, load-balancer logs, or JSON lines with a time and a path), at the times it logged it: ids in paths collapse (`/orders/42` reads as `/orders/:id`), each endpoint goes down the route whose end it names (`/orders/:id` to *orders db*), the rest follow the main flow, and a table shows where each endpoint went. The log is read in the browser and never sent anywhere. **User sessions** model people rather than single requests: sessions start at a set rate and take a list of steps (each a route), pausing between them, with a share going on at each step. The section shows requests per session, the load once every step is under way and the sessions in progress at once, and runs each step as its own workload. A **cold start** begins every session with the run, as after a launch or an outage, so later steps start only once their pauses have passed. |
-| **Assumptions** | What every figure rests on, how much p99 moves when each one changes (sensitivity), benchmark fixtures that hold the engine to queueing theory (D/D/1 exactly, M/D/1 within 15%), and what the engine does not model. |
+| **Traffic** | Steady, burst and daily-curve shapes with a preview of the offered load, Poisson or fixed arrivals, a slow tail of service times, and autoscaling with a reaction delay. An endpoint mix splits the load across the routes to each place a request ends (say 60% cache, 30% database, 10% replica), runs them together and reports each route's p99 and turned-away count. When the run carries its own workloads (an imported trace replay, a mix or a shape), the tab opens with what each one will send: its route, arrival count and offered rate over the run, all on one scale, and **Back to steady load** clears them. **Replay a request log** sends the open design the traffic a web server logged (Nginx or Apache access logs, load-balancer logs, or JSON lines with a time and a path), at the times it logged it: ids in paths collapse (`/orders/42` reads as `/orders/:id`), each endpoint goes down the route whose end it names (`/orders/:id` to *orders db*), the rest follow the main flow, and a table shows where each endpoint went. The log is read in the browser and never sent anywhere. **User sessions** model people rather than single requests: sessions start at a set rate and take a list of steps (each a route), pausing between them, with a share going on at each step. The section shows requests per session, the load once every step is under way and the sessions in progress at once, and runs each step as its own workload. A **cold start** begins every session with the run, as after a launch or an outage, so later steps send nothing until their pauses have passed. A traffic window with an interval of 0 is quiet. When two workloads arrive in the same millisecond at a full queue, the seed decides which goes first, so neither always wins. |
+| **Assumptions** | What every figure rests on, how much p99 moves when each one changes (sensitivity, which also lists the arrivals each row really sent), benchmark fixtures that hold the engine to queueing theory (D/D/1 exactly, M/D/1 within 15%), and what the engine does not model. |
 
-Tail latency is reported down to p99.9 wherever the run has enough completed requests.
+Tail latency is reported down to p99.9 wherever the run has enough completed requests: p99 is judged from 100, p99.9 is shown from 1 000.
 
 ### Bring a design in, check it in CI
 
-- **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. A trace export with 10 or more user requests is also replayed: each request's route (followed down its deepest call) becomes a workload, and traffic windows send its requests at the times the trace recorded, to within a 32nd of the first 60 s. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
-- **CI check**: *Download CI check* (Targets tab) writes `<graph>.azmuth-check.json`, holding the exact engine request and the targets. Commit it next to the design, and `azmuth-check` runs it through the same engine. It exits 0 when every target passes, 1 when one fails or can't be judged, and 2 when a file can't be read or the engine refuses it.
+- **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. A trace export with 10 or more user requests is also replayed: each request's route (followed down its deepest call) becomes a workload, and traffic windows send its requests at the times the trace recorded, each within one slot (a 32nd of the run, up to its first 60 s, made coarser only when a route needs more windows than the engine takes), with quiet windows between. Replays keep that timing with even arrivals; random spacing scatters each window's requests. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
+- **CI check**: *Download CI check* (Targets tab) writes `<graph>.azmuth-check.json`, holding the exact engine request and the targets. Commit it next to the design, and `azmuth-check` runs it through the same engine. It exits 0 when every target passes, 1 when one fails or can't be judged (a run the engine stopped early is never judged), and 2 when a file can't be read or the engine refuses it.
 
 ```sh
 cargo run -q -p azmuth-hld-engine --bin azmuth-check -- designs/*.azmuth-check.json
@@ -228,7 +228,7 @@ backend/                  The Rust implementation
 shared/
   contracts/              Generated types, schemas and contract fixtures
   examples/               Reference architecture documents
-tools/                    Repository checks
+tools/                    Repository checks and the simulate-fixture refresher
 ```
 
 </details>
@@ -261,7 +261,8 @@ pnpm check:repo                            # Repository layout and local links
 | Run the web app | `pnpm dev:web` |
 | Rebuild the engine after Rust changes | `pnpm engine:build` |
 | Check the native and WebAssembly engines agree | `pnpm engine:check` |
-| Regenerate types after a contract change | `pnpm contracts:gen && pnpm validators:gen` |
+| Regenerate types after a contract change | `pnpm contracts:gen && pnpm validators:gen`; after an engine response change, run `cargo run -q -p azmuth-hld-engine --example export_response_schema` first |
+| Refresh the recorded simulate fixtures after the engine's not-modelled list changes | `cargo run -q -p azmuth-hld-simulation --example export_trace_schema && python3 tools/refresh_sim_fixtures.py` |
 | Browser journeys against the local API | `pnpm e2e` |
 | Browser journeys against the static site | `pnpm e2e:browser` |
 | Production build (engine and UI) | `pnpm build:production` |
@@ -269,7 +270,7 @@ pnpm check:repo                            # Repository layout and local links
 > [!WARNING]
 > Files in `frontend/src/engine/generated/`, `frontend/src/graph/generated/` and `shared/contracts/` are generated from the Rust contract. Regenerate them with the commands above; never edit them by hand.
 
-`pnpm e2e` builds the app, serves it on port 5173 and starts the local API on port 8080, so both ports must be free. The API runs at most two engine jobs at a time and answers extra ones with HTTP 503. The test helpers retry that, so a few 503 lines in the log are expected.
+`pnpm e2e` builds the app, serves it on port 5173 and starts the local API on port 8080, so both ports must be free. The API runs at most two engine jobs at a time. An extra request waits up to 10 s for a free job and is then answered with HTTP 503, and a run whose caller has gone away stops instead of finishing for no one. The test helpers retry a 503, so a few 503 lines in the log are expected. Canvas tests wait for the canvas to stop moving (`tests/e2e/helpers/settle.ts`) rather than for a fixed time, and `pnpm e2e:browser` also replays an imported trace through the WebAssembly engine with every API route blocked.
 
 <details>
 <summary><strong>Running against the optional HTTP API</strong></summary>

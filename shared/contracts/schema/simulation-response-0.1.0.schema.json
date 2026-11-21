@@ -1,0 +1,3905 @@
+{
+  "$defs": {
+    "AppliedCap": {
+      "description": "One transport cap that bound this request.",
+      "properties": {
+        "cap": {
+          "description": "Name of the cap.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Value the cap allows.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observed": {
+          "description": "Value the request or run produced.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cap",
+        "limit",
+        "observed"
+      ],
+      "type": "object"
+    },
+    "ArrivalProcess": {
+      "description": "How arrivals are spaced at each ingress and in each workload segment.",
+      "oneOf": [
+        {
+          "const": "even",
+          "description": "One arrival every interval, starting at the segment start.",
+          "type": "string"
+        },
+        {
+          "const": "random",
+          "description": "Exponential gaps whose mean is the interval (a Poisson process), drawn from the seed.",
+          "type": "string"
+        }
+      ]
+    },
+    "AsyncHandoffMetrics": {
+      "description": "Background work is a phase of the original lifecycle, not a duplicate ingress request.",
+      "properties": {
+        "accepted": {
+          "description": "Queue or write-back cache acceptances that acknowledged the producer.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "broker_restarts": {
+          "$ref": "#/$defs/BrokerRestartMetrics",
+          "description": "Executed restart evidence for the physical broker, shared across its workloads."
+        },
+        "broker_retained": {
+          "description": "Actual accepted broker messages still retained, independent of active delivery attempts.\nAbsent for cache acceptance or older reports; this does not imply crash durability.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Accepted work that completed its final background stage.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_ack": {
+          "$ref": "#/$defs/ConsumerAckMetrics",
+          "description": "Acknowledgement stages are independent of processing and producer acceptance."
+        },
+        "in_system": {
+          "description": "Accepted work whose background stage remains active.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "producer_ack_latency": {
+          "$ref": "#/$defs/LatencyStats",
+          "description": "Ingress-to-acceptance latency; excludes later background processing."
+        },
+        "rejected": {
+          "description": "Accepted work that subsequently failed, including workflow deadlines.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "accepted",
+        "completed",
+        "rejected",
+        "in_system",
+        "producer_ack_latency"
+      ],
+      "type": "object"
+    },
+    "AutoscaleMetrics": {
+      "description": "What an autoscaling policy did at one component.",
+      "properties": {
+        "final_servers": {
+          "description": "Instances serving when the run stopped.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_servers": {
+          "description": "Most instances the policy allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mean_servers_milli": {
+          "description": "Mean instances serving over the covered window, in thousandths.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_servers": {
+          "description": "Fewest instances the policy allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "peak_servers": {
+          "description": "Most instances serving at once.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scale_downs": {
+          "description": "Decisions that retired idle instances.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scale_ups": {
+          "description": "Decisions that added instances and took effect.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_servers": {
+          "description": "Instances serving at time zero.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timeline": {
+          "description": "Every count in force, starting with the count at time zero.",
+          "items": {
+            "$ref": "#/$defs/ScalePoint"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "min_servers",
+        "max_servers",
+        "start_servers",
+        "final_servers",
+        "peak_servers",
+        "scale_ups",
+        "scale_downs",
+        "mean_servers_milli",
+        "timeline"
+      ],
+      "type": "object"
+    },
+    "AutoscalePolicy": {
+      "additionalProperties": false,
+      "description": "A target-tracking instance policy for one component.\n\nEvery `interval_ms` the engine measures the component's utilisation over the last interval and asks\nfor `ceil(active * utilisation / target)` instances, bounded by `min` and `max`. New instances take\n`warmup_ms` before they serve; surplus instances retire as soon as they are idle.",
+      "properties": {
+        "interval_ms": {
+          "description": "How often the policy measures and decides, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_servers": {
+          "description": "Most instances allowed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_servers": {
+          "description": "Fewest instances kept running.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Component that scales; a service, worker or other non-database queueing component.",
+          "type": "string"
+        },
+        "target_utilisation_permille": {
+          "description": "Utilisation the policy aims for, in permille (100 to 1000).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "warmup_ms": {
+          "description": "Time from deciding to add an instance until it serves, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "min_servers",
+        "max_servers",
+        "target_utilisation_permille",
+        "interval_ms",
+        "warmup_ms"
+      ],
+      "type": "object"
+    },
+    "BrokerRestart": {
+      "additionalProperties": false,
+      "description": "A broker crash/recovery window with an explicit message-persistence assumption.",
+      "properties": {
+        "durable": {
+          "description": "Retain accepted messages and leases across the crash; false loses retained message records.",
+          "type": "boolean"
+        },
+        "end_ms": {
+          "description": "Exclusive recovery time within the observation window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Queue on the workload path; all traffic using it shares this physical crash.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive process-crash time.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
+      ],
+      "type": "object"
+    },
+    "BrokerRestartMetrics": {
+      "description": "Physical broker restart counters, independent of request trace retention.",
+      "properties": {
+        "crashes": {
+          "description": "Crash events processed by the engine.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ignored_acks": {
+          "default": 0,
+          "description": "Acknowledgements actually ignored after volatile record loss.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "interrupted_visits": {
+          "description": "Unaccepted broker visits interrupted by crashes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message_losses": {
+          "default": 0,
+          "description": "Retained broker records lost in volatile crashes, not unique processing visits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message_survivals": {
+          "description": "Retained messages at each crash, summed across restarts, not unique jobs.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "orphaned_completions": {
+          "default": 0,
+          "description": "Delivered visits that completed processing after their broker record was lost.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "recoveries": {
+          "description": "Restart-end events processed; another declared outage can still block admission.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "message_losses",
+        "orphaned_completions",
+        "ignored_acks",
+        "crashes",
+        "recoveries",
+        "message_survivals",
+        "interrupted_visits"
+      ],
+      "type": "object"
+    },
+    "Bucket": {
+      "description": "Bucketed series for one station.",
+      "properties": {
+        "arrivals": {
+          "description": "Requests that arrived at this station inside the bucket.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "busy_ms": {
+          "description": "Server time occupied inside the bucket, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capacity_ms": {
+          "description": "Server time available inside the bucket: `servers * (end_ms - start_ms)`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completions": {
+          "description": "Requests that completed service at this station inside the bucket.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_ms": {
+          "description": "Exclusive end of the bucket, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index": {
+          "description": "Zero-based bucket index.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_queue_depth": {
+          "description": "Largest waiting-request count observed inside the bucket.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mean_queue_depth": {
+          "description": "Time-weighted mean waiting-request count over the bucket, in whole requests.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejections": {
+          "description": "Requests refused at this station inside the bucket.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_ms": {
+          "description": "Inclusive start of the bucket, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utilisation_permille": {
+          "description": "`busy_ms / capacity_ms` in whole per-mille, truncated. `None` when capacity is zero, which is\nthe case for a pass-through station.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "index",
+        "start_ms",
+        "end_ms",
+        "mean_queue_depth",
+        "max_queue_depth",
+        "busy_ms",
+        "capacity_ms",
+        "utilisation_permille",
+        "arrivals",
+        "completions",
+        "rejections"
+      ],
+      "type": "object"
+    },
+    "CacheMetrics": {
+      "description": "Full-state evidence for a declared logical read-through cache.",
+      "properties": {
+        "abandoned_fills": {
+          "description": "Misses abandoned by failed or hop-limited downstream journeys.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capacity_entries": {
+          "description": "Maximum resident logical keys.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded_fills": {
+          "description": "Fills discarded because a participating write intervened or the cache was unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "entries": {
+          "description": "Resident keys at the observation boundary.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "evictions": {
+          "description": "Resident keys removed by LRU replacement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expired": {
+          "default": 0,
+          "description": "Keys whose fixed fill lifetime ended by the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fills": {
+          "description": "Successful downstream read-miss journeys that installed or refreshed a key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hits": {
+          "description": "Read lookups served from resident contents.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "invalidations": {
+          "description": "Cached keys actually removed by participating writes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "misses": {
+          "description": "Read lookups forwarded to the declared origin.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending_fills": {
+          "description": "Misses whose journey has not ended successfully or failed at the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ttl_ms": {
+          "description": "Fixed lifetime from successful fill; absent means no expiration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_back": {
+          "$ref": "#/$defs/WriteBackMetrics",
+          "description": "Write-back origin jobs; acceptance is not a durability guarantee."
+        },
+        "write_through": {
+          "$ref": "#/$defs/WriteThroughMetrics",
+          "description": "Logical write-through population when configured, independent of read-miss accounting."
+        },
+        "writes": {
+          "description": "Participating write lookups, including writes to a key not currently cached.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "capacity_entries",
+        "expired",
+        "entries",
+        "hits",
+        "misses",
+        "fills",
+        "evictions",
+        "writes",
+        "invalidations",
+        "discarded_fills",
+        "pending_fills",
+        "abandoned_fills"
+      ],
+      "type": "object"
+    },
+    "CacheOutcome": {
+      "description": "Outcome of an actual engine cache lookup.",
+      "oneOf": [
+        {
+          "const": "hit",
+          "description": "Served without visiting the origin.",
+          "type": "string"
+        },
+        {
+          "const": "bypass",
+          "description": "Write skipped lookup and followed the origin path.",
+          "type": "string"
+        },
+        {
+          "const": "miss",
+          "description": "Continued along the declared origin path.",
+          "type": "string"
+        }
+      ]
+    },
+    "CacheRule": {
+      "additionalProperties": false,
+      "description": "Declared cache policy: assumed hit probability or bounded logical read-through contents.",
+      "properties": {
+        "capacity_entries": {
+          "description": "Optional initially empty read-through LRU contents; zero assumed hit probability is required.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hit_permille": {
+          "description": "Assumed hit probability in permille; must be zero when capacity_entries enables contents.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hit_return_to": {
+          "description": "Optional wired hit return to the final response component.",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "CDN or application cache on the workload path before its destination.",
+          "type": "string"
+        },
+        "ttl_ms": {
+          "description": "Optional fixed lifetime from each successful fill, in milliseconds; hits do not extend it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_policy": {
+          "$ref": "#/$defs/CacheWritePolicy",
+          "description": "Participating-write policy; write-through and write-back require content mode."
+        }
+      },
+      "required": [
+        "node_id",
+        "hit_permille"
+      ],
+      "type": "object"
+    },
+    "CacheWritePolicy": {
+      "description": "How participating writes affect a logical content cache.",
+      "oneOf": [
+        {
+          "const": "invalidate",
+          "description": "Remove the key before forwarding; successful writes do not populate it.",
+          "type": "string"
+        },
+        {
+          "const": "write_through",
+          "description": "Invalidate before forwarding, then populate only after successful downstream completion.",
+          "type": "string"
+        },
+        {
+          "const": "write_back",
+          "description": "Populate at cache acceptance, then run the origin write independently of producer acceptance.",
+          "type": "string"
+        }
+      ]
+    },
+    "CircuitBreakerRule": {
+      "additionalProperties": false,
+      "description": "Consecutive-failure circuit guard at a caller/dependency boundary.",
+      "properties": {
+        "cooldown_ms": {
+          "description": "Positive cooldown before a single recovery probe, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failure_threshold": {
+          "description": "Consecutive failed attempts required to open, from one to one thousand.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Dependency stage on the path or a configured backup.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "failure_threshold",
+        "cooldown_ms"
+      ],
+      "type": "object"
+    },
+    "CircuitMetrics": {
+      "description": "Full-state evidence for one participating caller/dependency boundary.",
+      "properties": {
+        "blocked_calls": {
+          "description": "Calls actually skipped by the guard.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "caller": {
+          "description": "Calling component.",
+          "type": "string"
+        },
+        "consecutive_failures": {
+          "description": "Observed consecutive failures retained by the circuit.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "dependency": {
+          "description": "Guarded dependency.",
+          "type": "string"
+        },
+        "phase": {
+          "$ref": "#/$defs/CircuitPhase",
+          "description": "State at the observation boundary."
+        },
+        "probe_calls": {
+          "description": "Recovery probes actually admitted.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "probe_in_flight": {
+          "description": "Whether a probe still owns the half-open slot.",
+          "type": "boolean"
+        },
+        "retry_after_ms": {
+          "description": "Remaining cooldown; absent for closed or half-open circuits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "caller",
+        "dependency",
+        "phase",
+        "consecutive_failures",
+        "blocked_calls",
+        "probe_calls",
+        "probe_in_flight",
+        "retry_after_ms"
+      ],
+      "type": "object"
+    },
+    "CircuitPhase": {
+      "description": "Circuit state at the observation boundary.",
+      "oneOf": [
+        {
+          "const": "closed",
+          "description": "Calls are admitted normally.",
+          "type": "string"
+        },
+        {
+          "const": "open",
+          "description": "Calls are skipped until cooldown ends.",
+          "type": "string"
+        },
+        {
+          "const": "half_open",
+          "description": "One recovery probe is allowed or already in flight.",
+          "type": "string"
+        }
+      ]
+    },
+    "ConsumerAckMetrics": {
+      "description": "Logical broker acknowledgement outcomes, independent of worker occupancy.",
+      "properties": {
+        "acknowledged": {
+          "description": "Logical acknowledgements recorded before the workflow deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expired": {
+          "description": "Pending acknowledgements cancelled by workflow expiration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lost": {
+          "default": 0,
+          "description": "Pending ACK waits closed when volatile broker records were lost.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Consumer processing completed but acknowledgement has not been recorded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "redeliveries": {
+          "default": 0,
+          "description": "Additional broker deliveries scheduled for retained messages, not new ingress jobs.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timed_out": {
+          "default": 0,
+          "description": "Acknowledgements that missed their separate post-processing budget.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "lost",
+        "redeliveries",
+        "timed_out",
+        "pending",
+        "acknowledged",
+        "expired"
+      ],
+      "type": "object"
+    },
+    "ConsumerRedeliveryPolicy": {
+      "additionalProperties": false,
+      "description": "Retry a retained broker message after acknowledgement timeout, under the original job deadline.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Delay before another delivery can leave the broker.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_redeliveries": {
+          "description": "Additional deliveries after the first attempt, capped at eight.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_redeliveries",
+        "backoff_ms"
+      ],
+      "type": "object"
+    },
+    "ConsumerVisibilityMetrics": {
+      "description": "Receipt-lease outcomes, separate from original jobs and post-processing ACK budgets.",
+      "properties": {
+        "ack_waits_expired": {
+          "description": "Post-processing ACK waits invalidated by receipt-lease expiry.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "acknowledged": {
+          "description": "Valid leases acknowledged successfully.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "active": {
+          "description": "Delivered attempts retaining valid acknowledgement rights.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cancelled": {
+          "description": "Valid leases cancelled by the overall workflow outcome.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed_after_expiry": {
+          "description": "Expired attempts that physically finished processing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expired": {
+          "description": "Receipt leases that expired.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ignored_acks": {
+          "description": "Old acknowledgements actually ignored at the broker.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queued_expired": {
+          "description": "Queued visits closed when their lease expired.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "running_expired": {
+          "description": "Old attempts still occupying workers at the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "active",
+        "expired",
+        "acknowledged",
+        "cancelled",
+        "running_expired",
+        "completed_after_expiry",
+        "ignored_acks",
+        "queued_expired",
+        "ack_waits_expired"
+      ],
+      "type": "object"
+    },
+    "DependencyOutage": {
+      "additionalProperties": false,
+      "description": "A half-open interval that rejects new arrivals and pauses queued dispatch.",
+      "properties": {
+        "end_ms": {
+          "description": "Exclusive recovery time within the run observation window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_id": {
+          "description": "Dependency on this workload path; the outage affects every workload using it.",
+          "type": "string"
+        },
+        "start_ms": {
+          "description": "Inclusive outage start.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node_id",
+        "start_ms",
+        "end_ms"
+      ],
+      "type": "object"
+    },
+    "FailoverRule": {
+      "additionalProperties": false,
+      "description": "A same-kind backup for one unique dependency position.",
+      "properties": {
+        "backup": {
+          "description": "Same-kind backup outside the declared path.",
+          "type": "string"
+        },
+        "primary": {
+          "description": "Dependency on the declared path, after its entry.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "backup"
+      ],
+      "type": "object"
+    },
+    "KeyVisibility": {
+      "description": "Visibility and sampled reads for one logical database key.",
+      "properties": {
+        "key": {
+          "description": "Null denotes the default register used by workloads without a database key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "primary_version": {
+          "description": "Commit sequence of the latest write to this key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reads": {
+          "description": "Completed replica reads of this key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replica_version": {
+          "description": "Latest commit sequence applied for this key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stale_reads": {
+          "description": "Reads of this key behind its primary at service completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "primary_version",
+        "replica_version",
+        "reads",
+        "stale_reads"
+      ],
+      "type": "object"
+    },
+    "LatencyStats": {
+      "description": "Latency statistics over completed requests.",
+      "oneOf": [
+        {
+          "description": "No request completed inside the covered window, so no sample exists.",
+          "properties": {
+            "status": {
+              "const": "unavailable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Nearest-rank statistics over the completed requests.",
+          "properties": {
+            "count": {
+              "description": "Number of samples.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "max_ms": {
+              "description": "Largest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "median_ms": {
+              "description": "Nearest-rank median.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "min_ms": {
+              "description": "Smallest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p95_ms": {
+              "description": "Nearest-rank 95th percentile.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p999_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99.9th percentile: one request in a thousand is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p99_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99th percentile: one request in a hundred is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "available",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "count",
+            "min_ms",
+            "median_ms",
+            "p95_ms",
+            "p99_ms",
+            "p999_ms",
+            "max_ms"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LinkDelay": {
+      "additionalProperties": false,
+      "description": "Propagation latency for an existing directed hop; it occupies no station worker.",
+      "properties": {
+        "bandwidth_bytes_per_sec": {
+          "description": "Shared wire capacity in bytes per second; omitted means unlimited transmission.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cross_region_ms": {
+          "description": "Additional one-way regional propagation latency, at most one day.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "from": {
+          "description": "Source node on this workload path.",
+          "type": "string"
+        },
+        "latency_ms": {
+          "description": "One-way model latency in milliseconds, at most one day.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "payload_bytes": {
+          "description": "Workload payload bytes transmitted on this hop; defaults to zero.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "to": {
+          "description": "Next node on this workload path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "latency_ms"
+      ],
+      "type": "object"
+    },
+    "LinkMetrics": {
+      "description": "Full-state evidence for a declared physical wire at the observation boundary.",
+      "properties": {
+        "arrival_pending": {
+          "description": "Transfer time elapsed but destination arrival is not yet processed at this boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bandwidth_bytes_per_sec": {
+          "description": "Declared finite wire capacity; null means unlimited.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "busy_ms": {
+          "description": "Serialization slot time occupied inside the observed window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed_payload_bytes": {
+          "description": "Bytes in fully serialized payloads, excluding partial transmissions.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deliveries": {
+          "description": "Destination arrivals actually processed, including arrivals rejected there.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "departures": {
+          "description": "Requests handed to this wire.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "from": {
+          "description": "Source node.",
+          "type": "string"
+        },
+        "propagating": {
+          "description": "Serialized requests still propagating to the destination.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reply": {
+          "description": "Reverse response channel of a declared caller reads_from connection.",
+          "type": "boolean"
+        },
+        "to": {
+          "description": "Destination node.",
+          "type": "string"
+        },
+        "transmissions_completed": {
+          "description": "Payload serializations completed, including requests still propagating afterward.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "transmitting": {
+          "description": "Requests currently serializing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utilisation_permille": {
+          "description": "Serialization occupancy over the observed window; null for unlimited wires.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "waiting": {
+          "description": "Requests waiting for a serialization slot at the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "bandwidth_bytes_per_sec",
+        "departures",
+        "deliveries",
+        "arrival_pending",
+        "transmissions_completed",
+        "completed_payload_bytes",
+        "waiting",
+        "transmitting",
+        "propagating",
+        "busy_ms",
+        "utilisation_permille"
+      ],
+      "type": "object"
+    },
+    "Network": {
+      "description": "The derived model: stations, servers, service times, routes and ingress.\n\nThe structure of this value is published in the response beside the metrics, so a caller can see\nexactly what was simulated.",
+      "properties": {
+        "assumptions": {
+          "description": "Every assumption the mapping makes, stated for the caller.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "contract_version": {
+          "description": "Contract version of the document that produced the model.",
+          "type": "string"
+        },
+        "deduplicated_edges": {
+          "description": "Number of edge pairs collapsed by deduplication.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "graph_id": {
+          "description": "Graph identifier, echoed for provenance.",
+          "type": "string"
+        },
+        "ingress": {
+          "description": "Ingress station indices, in station order.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "ingress_derived": {
+          "description": "Whether ingress was derived from in-degree zero rather than named.",
+          "type": "boolean"
+        },
+        "model_version": {
+          "description": "Model version that will execute it.",
+          "type": "string"
+        },
+        "queue_unbounded": {
+          "description": "Whether an unbounded queue was declared rather than a bounded one.",
+          "type": "boolean"
+        },
+        "revision": {
+          "description": "Graph revision, echoed for provenance.",
+          "type": "string"
+        },
+        "routes": {
+          "description": "Routes in `(from, to)` order.",
+          "items": {
+            "$ref": "#/$defs/Route"
+          },
+          "type": "array"
+        },
+        "run": {
+          "$ref": "#/$defs/RunInputs",
+          "description": "Run inputs the model was derived from."
+        },
+        "stations": {
+          "description": "Stations in station order.",
+          "items": {
+            "$ref": "#/$defs/Station"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "graph_id",
+        "revision",
+        "contract_version",
+        "model_version",
+        "stations",
+        "routes",
+        "ingress",
+        "run",
+        "deduplicated_edges",
+        "queue_unbounded",
+        "ingress_derived",
+        "assumptions"
+      ],
+      "type": "object"
+    },
+    "NetworkMetrics": {
+      "description": "Network totals and end-to-end metrics.",
+      "properties": {
+        "arrivals": {
+          "description": "Request-arrivals summed over every station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "busy_ms": {
+          "description": "Server time occupied across the network.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capacity_ms": {
+          "description": "Server time available across the network: `sum(servers) * covered_ms`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Requests that finished their journey.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_to_end_latency": {
+          "$ref": "#/$defs/LatencyStats",
+          "description": "End-to-end latency from ingress arrival to journey end."
+        },
+        "in_system": {
+          "description": "Requests still in the system when the run stopped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ingress_arrivals": {
+          "description": "Requests that entered at an ingress.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejected": {
+          "description": "Requests refused at a full queue.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated_journeys": {
+          "description": "Journeys ended at the declared hop bound rather than by reaching a terminal station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utilisation_permille": {
+          "description": "Busy time over capacity in whole per-mille, or `None` when capacity is zero.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ingress_arrivals",
+        "arrivals",
+        "completed",
+        "rejected",
+        "in_system",
+        "truncated_journeys",
+        "busy_ms",
+        "capacity_ms",
+        "utilisation_permille",
+        "end_to_end_latency"
+      ],
+      "type": "object"
+    },
+    "NodeKind": {
+      "description": "Kind of a System Graph node.\n\nGrouped by role. The first seven variants are the 0.1.0 vocabulary, retained unchanged so a 0.1.0\ndocument keeps parsing; `load_balancer` is the v0 generic distributor and `external` is the v0 name\nfor a system outside the boundary (see `external_system`). Both are documented as legacy in\nADR-0013 and are scheduled for removal only at 1.0.0.",
+      "oneOf": [
+        {
+          "const": "service",
+          "description": "Request-serving application component.",
+          "type": "string"
+        },
+        {
+          "const": "worker",
+          "description": "Background or asynchronous processor.",
+          "type": "string"
+        },
+        {
+          "const": "database",
+          "description": "Durable data store.",
+          "type": "string"
+        },
+        {
+          "const": "cache",
+          "description": "In-memory cache.",
+          "type": "string"
+        },
+        {
+          "const": "queue",
+          "description": "Message queue.",
+          "type": "string"
+        },
+        {
+          "const": "load_balancer",
+          "description": "Generic traffic distributor (0.1.0 name; prefer the L4/L7 kinds in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "System outside the modelled boundary (0.1.0 name; prefer `external_system` in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "dns",
+          "description": "Name resolution service.",
+          "type": "string"
+        },
+        {
+          "const": "cdn",
+          "description": "Content delivery network.",
+          "type": "string"
+        },
+        {
+          "const": "waf",
+          "description": "Web application firewall.",
+          "type": "string"
+        },
+        {
+          "const": "network_load_balancer",
+          "description": "Layer-4 (transport) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "application_load_balancer",
+          "description": "Layer-7 (application) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "api_gateway",
+          "description": "API gateway.",
+          "type": "string"
+        },
+        {
+          "const": "reverse_proxy",
+          "description": "Reverse proxy.",
+          "type": "string"
+        },
+        {
+          "const": "serverless_function",
+          "description": "Function executed on demand by a managed runtime.",
+          "type": "string"
+        },
+        {
+          "const": "container_platform",
+          "description": "Container orchestrator or cluster.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_machine",
+          "description": "Virtual machine.",
+          "type": "string"
+        },
+        {
+          "const": "search_index",
+          "description": "Full-text or faceted search index.",
+          "type": "string"
+        },
+        {
+          "const": "object_storage",
+          "description": "Object or blob storage.",
+          "type": "string"
+        },
+        {
+          "const": "data_warehouse",
+          "description": "Analytical data warehouse.",
+          "type": "string"
+        },
+        {
+          "const": "time_series_store",
+          "description": "Time-series store.",
+          "type": "string"
+        },
+        {
+          "const": "vector_store",
+          "description": "Vector store for embeddings.",
+          "type": "string"
+        },
+        {
+          "const": "event_stream",
+          "description": "Append-only event stream.",
+          "type": "string"
+        },
+        {
+          "const": "pub_sub_topic",
+          "description": "Publish/subscribe topic.",
+          "type": "string"
+        },
+        {
+          "const": "model_inference",
+          "description": "Model inference service.",
+          "type": "string"
+        },
+        {
+          "const": "embedding_service",
+          "description": "Embedding service.",
+          "type": "string"
+        },
+        {
+          "const": "training_job",
+          "description": "Model training job.",
+          "type": "string"
+        },
+        {
+          "const": "web_client",
+          "description": "Browser client.",
+          "type": "string"
+        },
+        {
+          "const": "mobile_client",
+          "description": "Mobile client.",
+          "type": "string"
+        },
+        {
+          "const": "external_system",
+          "description": "System outside the modelled boundary.",
+          "type": "string"
+        },
+        {
+          "const": "identity_provider",
+          "description": "Identity provider.",
+          "type": "string"
+        },
+        {
+          "const": "region",
+          "description": "Geographic region container.",
+          "type": "string"
+        },
+        {
+          "const": "availability_zone",
+          "description": "Availability-zone container.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_network",
+          "description": "Virtual-network container.",
+          "type": "string"
+        }
+      ]
+    },
+    "PhysicalReadMetrics": {
+      "description": "Observed physical query protocol counters, independent of retained trace coverage.",
+      "properties": {
+        "deadline": {
+          "description": "Groups cancelled by their original workflow deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "late_replies": {
+          "description": "Replies received after the logical journey ended.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "negative_replies": {
+          "description": "Received rejection replies.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Logical groups still awaiting a result.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queries_cancelled": {
+          "description": "Queries cancelled by workflow expiration before a reply was sent.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queries_pending": {
+          "description": "Queries still awaiting replies, excluding explicit deadline cancellations.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queries_sent": {
+          "description": "Query packets actually sent, not new ingress journeys.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replies_received": {
+          "description": "Reply packets actually received, including late and negative replies.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "satisfied": {
+          "description": "Groups satisfied by actual successful replies.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stale_at_start": {
+          "description": "Successful results older than their primary version captured at fan-out start.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "started": {
+          "description": "Logical fan-out groups actually started.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unavailable": {
+          "description": "Groups whose reply threshold became impossible.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "started",
+        "satisfied",
+        "unavailable",
+        "deadline",
+        "pending",
+        "queries_sent",
+        "queries_pending",
+        "queries_cancelled",
+        "replies_received",
+        "negative_replies",
+        "late_replies",
+        "stale_at_start"
+      ],
+      "type": "object"
+    },
+    "PhysicalReadQuorum": {
+      "additionalProperties": false,
+      "description": "Physical parallel query policy for the final database dependency.",
+      "properties": {
+        "required_replies": {
+          "description": "Successful replies required to complete the logical read, between one and target count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "response_payload_bytes": {
+          "description": "Payload size of each successful or negative response; reverse channels use the read wire's timing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "targets": {
+          "description": "Distinct databases in one declared copy group, each directly wired from the caller.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "targets",
+        "required_replies",
+        "response_payload_bytes"
+      ],
+      "type": "object"
+    },
+    "QueryTrace": {
+      "description": "Protocol evidence accompanying query/response trace events.",
+      "properties": {
+        "arrival_due_ms": {
+          "description": "Scheduled packet arrival, distinct from a reported receipt.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "branch": {
+          "description": "Physical branch identity, absent for group-level events.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "peer": {
+          "description": "Other endpoint of a packet or reply, absent for group-level events.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "required_replies": {
+          "description": "Required successful replies.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "success": {
+          "description": "Whether this reply or group succeeded.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "successful_replies": {
+          "description": "Successful replies observed at this event.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "transmission_end_ms": {
+          "description": "Scheduled serialization end, absent without a packet.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "transmission_start_ms": {
+          "description": "Scheduled serialization start, absent without a packet.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "Actual sampled or selected logical register version; not a stored value.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "branch",
+        "peer",
+        "transmission_start_ms",
+        "transmission_end_ms",
+        "arrival_due_ms",
+        "required_replies",
+        "successful_replies",
+        "success",
+        "version"
+      ],
+      "type": "object"
+    },
+    "ReadConsistency": {
+      "description": "Read freshness requirement within a declared replication group for the request’s logical key.",
+      "oneOf": [
+        {
+          "const": "eventual",
+          "description": "Read the currently applied replica version without a freshness barrier.",
+          "type": "string"
+        },
+        {
+          "const": "primary_at_arrival",
+          "description": "Wait for the group primary version captured at read arrival; later writes are not included.",
+          "type": "string"
+        }
+      ]
+    },
+    "Refusal": {
+      "description": "A typed refusal. It never carries metrics.",
+      "properties": {
+        "cap": {
+          "description": "Name of the transport cap that applied, when one did.",
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/$defs/RefusalCode",
+          "description": "Stable discriminator."
+        },
+        "field": {
+          "description": "Offending run input, when a run input is at fault.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Value the cap allows.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "description": "Human-readable reason.",
+          "type": "string"
+        },
+        "observed": {
+          "description": "Value the request asked for.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "validator_errors": {
+          "description": "Validator failures, when the validator is what refused the document.",
+          "items": {
+            "$ref": "#/$defs/ValidatorFailure"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "RefusalCode": {
+      "description": "Stable discriminator for one typed refusal.",
+      "oneOf": [
+        {
+          "const": "validator_rejected",
+          "description": "The authoritative validator rejected the document.",
+          "type": "string"
+        },
+        {
+          "const": "no_nodes",
+          "description": "The document declares no nodes.",
+          "type": "string"
+        },
+        {
+          "const": "no_ingress",
+          "description": "In-degree zero derived no ingress and the run named none.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_ingress",
+          "description": "A named ingress is not a node.",
+          "type": "string"
+        },
+        {
+          "const": "ingress_without_route",
+          "description": "A non-`external` ingress has no outgoing route.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_stations",
+          "description": "The document has more nodes than the station bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_routes",
+          "description": "A station has more distinct successors than the route bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "unresolvable_route",
+          "description": "An edge endpoint is not a node.",
+          "type": "string"
+        },
+        {
+          "const": "zero_servers",
+          "description": "A node declares zero servers.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_servers",
+          "description": "A node declares more servers than the engine will size.",
+          "type": "string"
+        },
+        {
+          "const": "too_much_ingress",
+          "description": "The run named more ingress nodes than the bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "run_input_out_of_bounds",
+          "description": "A run input is outside its declared domain bound.",
+          "type": "string"
+        },
+        {
+          "const": "duration_over_limit",
+          "description": "The declared duration exceeds [`MAX_RUN_DURATION_MS`].",
+          "type": "string"
+        },
+        {
+          "const": "arrivals_over_limit",
+          "description": "The schedule exceeds [`MAX_SCHEDULED_ARRIVALS`].",
+          "type": "string"
+        },
+        {
+          "const": "trace_events_over_limit",
+          "description": "The retained-trace request exceeds [`MAX_RETAINED_TRACE_EVENTS`].",
+          "type": "string"
+        },
+        {
+          "const": "buckets_over_limit",
+          "description": "The declared bucket count exceeds [`MAX_BUCKETS`].",
+          "type": "string"
+        },
+        {
+          "const": "engine_refused",
+          "description": "The derived model could not be executed by the engine.",
+          "type": "string"
+        },
+        {
+          "const": "unparseable",
+          "description": "The body could not be read as a simulate request.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_empty",
+          "description": "The declared sweep is empty.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_over_limit",
+          "description": "The sweep declares more points than the transport allows.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_arrivals_over_limit",
+          "description": "The whole sweep would schedule more arrivals than the transport allows.",
+          "type": "string"
+        },
+        {
+          "const": "zero_rate",
+          "description": "A declared load rate is zero.",
+          "type": "string"
+        },
+        {
+          "const": "zero_step",
+          "description": "A range's step is zero.",
+          "type": "string"
+        },
+        {
+          "const": "rate_out_of_bounds",
+          "description": "A declared load rate exceeds the supported bound.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_not_increasing",
+          "description": "A sweep is not strictly increasing in offered load.",
+          "type": "string"
+        },
+        {
+          "const": "threshold_out_of_bounds",
+          "description": "The utilisation threshold is outside `1..=1000` per-mille.",
+          "type": "string"
+        },
+        {
+          "const": "tolerance_out_of_bounds",
+          "description": "The projection tolerance is outside `0..=1000` per-mille.",
+          "type": "string"
+        },
+        {
+          "const": "no_budget_declared",
+          "description": "Neither a latency budget nor a rejection budget was declared.",
+          "type": "string"
+        }
+      ]
+    },
+    "RejectionCounts": {
+      "description": "Rejection causes accumulated independently of retained trace. Scope is the containing metric.",
+      "properties": {
+        "broker_message_lost": {
+          "default": 0,
+          "description": "Accepted jobs whose volatile broker record was lost.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "circuit_open": {
+          "default": 0,
+          "description": "Calls skipped by open or occupied half-open circuits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_ack_timeout": {
+          "default": 0,
+          "description": "Post-processing consumer acknowledgement deadline failures.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_visibility_timeout": {
+          "default": 0,
+          "description": "Terminal visibility-lease exhaustion or expired queued component visits.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deadline": {
+          "default": 0,
+          "description": "End-to-end deadline failures.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_full": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_timeout": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "read_quorum_unavailable": {
+          "default": 0,
+          "description": "Logical reads whose successful-reply threshold became impossible.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unavailable": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "read_quorum_unavailable",
+        "broker_message_lost",
+        "consumer_visibility_timeout",
+        "consumer_ack_timeout",
+        "circuit_open",
+        "deadline",
+        "queue_full",
+        "queue_timeout",
+        "unavailable"
+      ],
+      "type": "object"
+    },
+    "RejectionReason": {
+      "description": "Reason an attempt or its post-processing acknowledgement failed.",
+      "oneOf": [
+        {
+          "const": "read_quorum_unavailable",
+          "description": "Physical read could no longer obtain the required successful replies.",
+          "type": "string"
+        },
+        {
+          "const": "broker_message_lost",
+          "description": "Accepted broker message record was lost during a volatile restart.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_visibility_timeout",
+          "description": "All bounded visibility deliveries expired without a valid acknowledgement.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_ack_timeout",
+          "description": "Consumer processing finished but its logical acknowledgement budget expired.",
+          "type": "string"
+        },
+        {
+          "const": "queue_full",
+          "description": "Waiting capacity was exhausted.",
+          "type": "string"
+        },
+        {
+          "const": "queue_timeout",
+          "description": "Waiting exceeded the workload queue timeout.",
+          "type": "string"
+        },
+        {
+          "const": "deadline",
+          "description": "End-to-end budget expired and active processing was cancelled.",
+          "type": "string"
+        },
+        {
+          "const": "circuit_open",
+          "description": "Caller circuit refused to issue a dependency call.",
+          "type": "string"
+        },
+        {
+          "const": "unavailable",
+          "description": "The dependency was in a declared outage interval.",
+          "type": "string"
+        }
+      ]
+    },
+    "ReplicationMetrics": {
+      "description": "Visibility and read observations for one declared logical replica.",
+      "properties": {
+        "applied_updates": {
+          "description": "Update events actually applied, including superseded versions.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keys": {
+          "description": "At most twenty keys in lexical order. Whole-replica read totals cover all keys.",
+          "items": {
+            "$ref": "#/$defs/KeyVisibility"
+          },
+          "type": "array"
+        },
+        "keys_total": {
+          "description": "Distinct keys with committed versions or sampled replica reads, when keyed studies participate.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lag_ms": {
+          "description": "Declared fixed visibility delay.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "primary": {
+          "description": "Primary component.",
+          "type": "string"
+        },
+        "primary_version": {
+          "description": "Latest primary commit sequence across all keys; not a per-key freshness proof.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reads": {
+          "description": "Replica service completions sampled as reads.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replica": {
+          "description": "Replica component.",
+          "type": "string"
+        },
+        "replica_version": {
+          "description": "Highest applied commit sequence across keys; other keys may still lag.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stale_reads": {
+          "description": "Reads whose replica version was behind the primary at service completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "primary",
+        "replica",
+        "lag_ms",
+        "primary_version",
+        "replica_version",
+        "applied_updates",
+        "reads",
+        "stale_reads"
+      ],
+      "type": "object"
+    },
+    "ReplicationRule": {
+      "additionalProperties": false,
+      "description": "Logical asynchronous replication of keyed registers between databases.",
+      "properties": {
+        "lag_ms": {
+          "description": "Fixed visibility delay after a write commits, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "primary": {
+          "description": "Primary database receiving writes.",
+          "type": "string"
+        },
+        "replica": {
+          "description": "Replica receiving delayed visibility updates.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "replica",
+        "lag_ms"
+      ],
+      "type": "object"
+    },
+    "RequestOperation": {
+      "description": "Request class used for explicit cache routing semantics.",
+      "oneOf": [
+        {
+          "const": "read",
+          "description": "Read traffic may use a configured cache lookup.",
+          "type": "string"
+        },
+        {
+          "const": "write",
+          "description": "Write traffic bypasses lookup and follows the full declared path.",
+          "type": "string"
+        }
+      ]
+    },
+    "RetryPolicy": {
+      "additionalProperties": false,
+      "description": "Additional read attempts shared across the whole journey.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Fixed delay between failed and new attempts, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_retries": {
+          "description": "Maximum additional attempts, from one to eight.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_retries",
+        "backoff_ms"
+      ],
+      "type": "object"
+    },
+    "Route": {
+      "description": "One route out of a station, with the edge that declared it.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Declared `backoff_ms`, carried but not executed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "edge_id": {
+          "description": "Edge identifier that declared the route.",
+          "type": "string"
+        },
+        "from": {
+          "description": "Source station index.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "relationship": {
+          "description": "Relationship as its stable wire name.",
+          "type": "string"
+        },
+        "retries": {
+          "description": "Declared `retries`, carried but not executed.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timeout_ms": {
+          "description": "Declared `timeout_ms`, carried but not executed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "Target station index.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "edge_id",
+        "relationship",
+        "timeout_ms",
+        "retries",
+        "backoff_ms"
+      ],
+      "type": "object"
+    },
+    "RunInputs": {
+      "additionalProperties": false,
+      "description": "Run inputs that change the model derived from a graph.\n\nEvery field is explicit. The response echoes them beside the metrics they produced, so no number\nis presented as a property of the architecture when it is a property of the run.\n\nThe wire form uses these field names, so the inputs a caller sends are the inputs the response\nechoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and\nlets a kind appear at most once.",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between successive arrivals at each ingress. Must be at least 1.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "arrival_process": {
+          "$ref": "#/$defs/ArrivalProcess",
+          "description": "How ingress arrivals are spaced. `even` (the default) keeps the fixed interval; `random` draws\nexponential gaps with the interval as their mean, so arrivals bunch the way independent users do."
+        },
+        "autoscaling": {
+          "description": "Instance-count policies that add or remove servers at declared components while the run goes.",
+          "items": {
+            "$ref": "#/$defs/AutoscalePolicy"
+          },
+          "type": "array"
+        },
+        "bucket_ms": {
+          "description": "Width of one declustered reporting bucket, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration_ms": {
+          "description": "Planned simulated window in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "Identifier echoed into the report so a run can be traced to its inputs.",
+          "type": "string"
+        },
+        "ingress": {
+          "description": "Ingress nodes named explicitly, or empty to derive them from in-degree zero.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "jitter_ms": {
+          "description": "Uniform jitter drawn per service, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_events": {
+          "description": "Hard budget on events processed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_hops": {
+          "description": "Most stations one request may traverse before its journey is truncated.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_sim_time_ms": {
+          "description": "Hard budget on simulated time.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_trace_events": {
+          "description": "Most trace events retained before the oldest are dropped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_capacity": {
+          "description": "Waiting-request bound applied to every non-pass-through station; `None` is unbounded.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "seed": {
+          "description": "Seed for every random draw. The same graph, inputs and seed replay exactly.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_ms": {
+          "description": "Service time per node kind. A kind that is absent falls back to [`DEFAULT_SERVICE_MS`].",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/NodeKind"
+              },
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "slow_tail": {
+          "$ref": "#/$defs/SlowTail",
+          "description": "A share of services that take several times their declared time: the slow tail behind p99."
+        },
+        "workloads": {
+          "description": "Concurrent directed request paths. Empty retains the default ingress streams.",
+          "items": {
+            "$ref": "#/$defs/Workload"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "seed",
+        "duration_ms",
+        "arrival_interval_ms",
+        "service_ms",
+        "jitter_ms",
+        "queue_capacity",
+        "ingress",
+        "bucket_ms",
+        "max_hops",
+        "max_events",
+        "max_sim_time_ms",
+        "max_trace_events"
+      ],
+      "type": "object"
+    },
+    "ScalePoint": {
+      "description": "One instance-count change, at the moment the new count took effect.",
+      "properties": {
+        "at_ms": {
+          "description": "When the count took effect, in simulated milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "servers": {
+          "description": "Instances serving from then on.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at_ms",
+        "servers"
+      ],
+      "type": "object"
+    },
+    "ShardMetrics": {
+      "description": "Full-state evidence for one database processing lane.",
+      "properties": {
+        "busy_ms": {
+          "description": "Actual service occupancy clipped to observation.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capacity_waiting": {
+          "default": 0,
+          "description": "Key-bound requests ready for service but held by an occupied lane, outside an outage.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Service-end events processed on this lane.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keyed_waiting": {
+          "description": "Bound-key requests still waiting; unkeyed pooled waits are not assigned to a lane.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "shard": {
+          "description": "Zero-based configured lane index.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Owning database component.",
+          "type": "string"
+        },
+        "utilisation_permille": {
+          "description": "Occupancy over one lane's observed window, or unavailable at zero time.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "capacity_waiting",
+        "station_id",
+        "shard",
+        "busy_ms",
+        "completed",
+        "keyed_waiting",
+        "utilisation_permille"
+      ],
+      "type": "object"
+    },
+    "SimulationOutcome": {
+      "description": "What the boundary decided about a simulate request.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "The model was derived, executed and reported.",
+          "type": "string"
+        },
+        {
+          "const": "refused",
+          "description": "The request was read but the graph, the run inputs or a transport bound refuses it.",
+          "type": "string"
+        },
+        {
+          "const": "unparseable",
+          "description": "The body could not be read as a simulate request, so nothing could be derived.",
+          "type": "string"
+        }
+      ]
+    },
+    "SimulationReport": {
+      "description": "Everything one run reports.",
+      "properties": {
+        "bucket_count": {
+          "description": "Bucket count, echoed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bucket_width_ms": {
+          "description": "Bucket width, in whole milliseconds, echoed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "circuits": {
+          "description": "Caller-boundary state sampled at the observation boundary.",
+          "items": {
+            "$ref": "#/$defs/CircuitMetrics"
+          },
+          "type": "array"
+        },
+        "covered_ms": {
+          "description": "The observation boundary in milliseconds. Utilisation and bucket capacity use this.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "events_processed": {
+          "description": "Events processed, including any whose trace event was dropped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "links": {
+          "description": "Declared wire evidence, independent of retained trace coverage.",
+          "items": {
+            "$ref": "#/$defs/LinkMetrics"
+          },
+          "type": "array"
+        },
+        "model": {
+          "$ref": "#/$defs/Network",
+          "description": "The derived model the run executed."
+        },
+        "network": {
+          "$ref": "#/$defs/NetworkMetrics",
+          "description": "Network totals and end-to-end metrics."
+        },
+        "replication": {
+          "description": "Actual logical replication and replica-read observations.",
+          "items": {
+            "$ref": "#/$defs/ReplicationMetrics"
+          },
+          "type": "array"
+        },
+        "series": {
+          "description": "Declared time buckets, one series per station in station order.",
+          "items": {
+            "$ref": "#/$defs/StationSeries"
+          },
+          "type": "array"
+        },
+        "shards": {
+          "description": "Per-lane database evidence for explicit shard studies.",
+          "items": {
+            "$ref": "#/$defs/ShardMetrics"
+          },
+          "type": "array"
+        },
+        "stations": {
+          "description": "Per-station metrics in station order.",
+          "items": {
+            "$ref": "#/$defs/StationMetrics"
+          },
+          "type": "array"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the run stopped, or `None` while it is still running."
+        },
+        "trace": {
+          "description": "The retained event trace.",
+          "items": {
+            "$ref": "#/$defs/TraceEvent"
+          },
+          "type": "array"
+        },
+        "truncation": {
+          "$ref": "#/$defs/Truncation",
+          "description": "Kept and dropped trace counts."
+        },
+        "workloads": {
+          "description": "Named workload journey totals, including events dropped from the replay trace.",
+          "items": {
+            "$ref": "#/$defs/WorkloadMetrics"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model",
+        "stations",
+        "network",
+        "series",
+        "bucket_width_ms",
+        "bucket_count",
+        "trace",
+        "truncation",
+        "stop",
+        "covered_ms",
+        "events_processed"
+      ],
+      "type": "object"
+    },
+    "SlowTail": {
+      "additionalProperties": false,
+      "description": "A share of services that run `factor` times longer than declared, drawn independently per service.\n\nIt stands for the pauses, cold paths and slow queries that make a real p99 far worse than a median.",
+      "properties": {
+        "factor": {
+          "description": "How many times longer a slow service takes (2 to 100).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "permille": {
+          "description": "Share of services that are slow, in permille (1 to 500).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "permille",
+        "factor"
+      ],
+      "type": "object"
+    },
+    "Station": {
+      "description": "One station: one graph node as the engine models it.",
+      "properties": {
+        "backoff_ms": {
+          "description": "Declared edge behavior for this route, carried but not executed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "deduplicated_edges": {
+          "description": "Number of edge pairs collapsed into this station's routes.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "Node identifier.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Node kind, as its stable wire name.",
+          "type": "string"
+        },
+        "retries": {
+          "description": "Declared edge behavior for this route, carried but not executed.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/StationRole",
+          "description": "Queueing or pass-through."
+        },
+        "servers": {
+          "description": "Parallel servers. Always one for a pass-through station.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_ms": {
+          "description": "Service time in whole milliseconds. Always zero for a pass-through station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "successors": {
+          "description": "Distinct successor station indices, in station order.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "timeout_ms": {
+          "description": "Declared edge behavior for this route, carried but not executed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "role",
+        "servers",
+        "service_ms",
+        "timeout_ms",
+        "retries",
+        "backoff_ms",
+        "successors",
+        "deduplicated_edges"
+      ],
+      "type": "object"
+    },
+    "StationMetrics": {
+      "description": "Per-station metrics. Every value derives from events the engine processed.",
+      "properties": {
+        "admission_waiting": {
+          "description": "Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "arrivals": {
+          "description": "Requests that arrived at this station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/AutoscaleMetrics",
+          "description": "Instance changes an autoscaling policy made here; absent when the component does not scale."
+        },
+        "broker_restarts": {
+          "$ref": "#/$defs/BrokerRestartMetrics",
+          "description": "Executed physical broker restart evidence, available even without producer acceptance."
+        },
+        "broker_retained": {
+          "description": "Actual retained broker messages at the observation boundary; absent without queue acceptance.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "busy_ms": {
+          "description": "Server time occupied, including service in progress at the boundary, clipped to it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache": {
+          "$ref": "#/$defs/CacheMetrics",
+          "description": "Logical content-cache evidence, independent of retained trace."
+        },
+        "capacity_ms": {
+          "description": "Server time available: `servers * covered_ms`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Requests that completed service here.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hop_limited": {
+          "default": 0,
+          "description": "Visits closed at arrival by the hop limit, without completing local service.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "in_system": {
+          "description": "Arrived visits not completed, rejected or closed by a hop limit when the run stopped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Node kind as its stable wire name.",
+          "type": "string"
+        },
+        "latency": {
+          "$ref": "#/$defs/LatencyStats",
+          "description": "Per-request latency through this station, over every completion it processed."
+        },
+        "pass_through": {
+          "description": "Whether the station is a pass-through and therefore has no capacity.",
+          "type": "boolean"
+        },
+        "rejected": {
+          "description": "Attempts refused or cancelled during this component visit; retries may recover the journey.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejection_counts": {
+          "$ref": "#/$defs/RejectionCounts",
+          "default": {
+            "broker_message_lost": 0,
+            "circuit_open": 0,
+            "consumer_ack_timeout": 0,
+            "consumer_visibility_timeout": 0,
+            "deadline": 0,
+            "queue_full": 0,
+            "queue_timeout": 0,
+            "read_quorum_unavailable": 0,
+            "unavailable": 0
+          },
+          "description": "Component-visit rejection causes, independent of retained trace and terminal journey totals."
+        },
+        "retries_scheduled": {
+          "default": 0,
+          "description": "Additional attempts scheduled after failures at this component.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "servers": {
+          "description": "Server count the model derived.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station": {
+          "description": "Station index.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Node identifier.",
+          "type": "string"
+        },
+        "utilisation_permille": {
+          "description": "Busy time over capacity in whole per-mille, or `None` when capacity is zero.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "station",
+        "station_id",
+        "kind",
+        "servers",
+        "pass_through",
+        "hop_limited",
+        "arrivals",
+        "completed",
+        "rejected",
+        "rejection_counts",
+        "retries_scheduled",
+        "in_system",
+        "busy_ms",
+        "capacity_ms",
+        "utilisation_permille",
+        "latency"
+      ],
+      "type": "object"
+    },
+    "StationRole": {
+      "description": "How the model treats one node kind.",
+      "oneOf": [
+        {
+          "const": "queueing",
+          "description": "Queues and serves: the ordinary case.",
+          "type": "string"
+        },
+        {
+          "const": "pass_through",
+          "description": "`external`: demand source outside the boundary, pass-through, no queueing, no service time.",
+          "type": "string"
+        }
+      ]
+    },
+    "StationSeries": {
+      "description": "Declared time buckets for one station.",
+      "properties": {
+        "buckets": {
+          "description": "Buckets in ascending time order.",
+          "items": {
+            "$ref": "#/$defs/Bucket"
+          },
+          "type": "array"
+        },
+        "station": {
+          "description": "Station index.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Node identifier.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "station",
+        "station_id",
+        "buckets"
+      ],
+      "type": "object"
+    },
+    "StopReason": {
+      "description": "Why a run stopped.",
+      "oneOf": [
+        {
+          "const": "duration_reached",
+          "description": "The next scheduled event lies beyond the planned window.",
+          "type": "string"
+        },
+        {
+          "const": "drained",
+          "description": "Every scheduled event was processed before the window ended.",
+          "type": "string"
+        },
+        {
+          "const": "event_budget_exhausted",
+          "description": "`limits.max_events` was reached.",
+          "type": "string"
+        },
+        {
+          "const": "time_budget_exhausted",
+          "description": "`limits.max_sim_time_ms` was reached.",
+          "type": "string"
+        },
+        {
+          "const": "cancelled",
+          "description": "The caller cancelled the run.",
+          "type": "string"
+        },
+        {
+          "const": "bounded",
+          "description": "A network run stopped at a declared work bound instead of at a time bound.\n\nThe network engine raises this when the scheduler's sequence space or the modelled routing\ndepth would otherwise be exceeded, so the bound is reported rather than silently clamped. The\nsingle-station engine never raises it.",
+          "type": "string"
+        }
+      ]
+    },
+    "TraceEvent": {
+      "description": "One entry of the bounded event trace.\n\nEvery field derives from an event the engine processed. `queue_depth` and `busy_servers` are the\nstate **after** the event's action, so a frame rendered between two consecutive events is exact\nwithout the client inferring anything.",
+      "properties": {
+        "arrival_due_ms": {
+          "description": "Scheduled destination arrival, not an observed completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "busy_servers": {
+          "description": "Occupied servers at this station after the event.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_outcome": {
+          "$ref": "#/$defs/CacheOutcome",
+          "description": "Cache outcome, present only after a declared lookup was executed."
+        },
+        "circuit_probe": {
+          "description": "True when this reported call was admitted as the circuit recovery probe.",
+          "type": "boolean"
+        },
+        "counts_as_station_rejection": {
+          "description": "False for a transit deadline: the emitting station had already completed its visit.",
+          "type": "boolean"
+        },
+        "delivery_expired": {
+          "description": "This delivered attempt has lost acknowledgement rights.",
+          "type": "boolean"
+        },
+        "delivery_orphaned": {
+          "description": "Delivered consumer work that remains physical after its broker record was lost.",
+          "type": "boolean"
+        },
+        "end_to_end_latency_ms": {
+          "description": "For a service completion or a journey end: how long this request has been in the system.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "failover_from": {
+          "description": "Original unavailable dependency replaced by the actual route destination.",
+          "type": "string"
+        },
+        "hop_limited": {
+          "description": "True when this journey-end is a hop-limit closure, not completion of remaining processing.",
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/TraceKind",
+          "description": "What happened."
+        },
+        "parent_request": {
+          "description": "Previous station visit that created this routed visit; null for ingress.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "query": {
+          "$ref": "#/$defs/QueryTrace",
+          "description": "Actual query protocol event/packet evidence."
+        },
+        "query_coordinator": {
+          "description": "Coordinator identity for a physical query branch; not another ingress journey.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_depth": {
+          "description": "Waiting requests at this station after the event.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "redelivery_broker": {
+          "description": "Broker retaining this message during a declared redelivery backoff, not a return-wire target.",
+          "type": "string"
+        },
+        "rejection_reason": {
+          "$ref": "#/$defs/RejectionReason",
+          "description": "Present on a rejection event, distinguishing overload from outage failure."
+        },
+        "request": {
+          "description": "Request identity.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "required_read_copies": {
+          "description": "Available copies required by the logical read visibility barrier.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "required_replica_version": {
+          "description": "Group primary version captured at this read arrival, when a freshness barrier was requested.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "required_write_copies": {
+          "description": "Logical copy requirement for a locally committed write, including its primary.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "retry_due_ms": {
+          "description": "Earliest retry or redelivery readiness time; broker outages can defer redelivery.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "retry_request": {
+          "description": "Identity of a scheduled same-component retry or retained-broker redelivery stage.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "route_to": {
+          "description": "Destination selected by the engine for a route event.",
+          "type": "string"
+        },
+        "sequence": {
+          "description": "Global event sequence, in processing order.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station": {
+          "description": "Station index in the derived model's station order.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Node identifier of that station.",
+          "type": "string"
+        },
+        "station_latency_ms": {
+          "description": "For a service completion: how long this request occupied this station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "storage_key": {
+          "description": "Actual database register key for this visit; absent denotes the default unkeyed register.",
+          "type": "string"
+        },
+        "time_ms": {
+          "description": "Simulated time in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "transmission_end_ms": {
+          "description": "Scheduled serialization end; propagation follows without occupying the wire.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "transmission_start_ms": {
+          "description": "Scheduled serialization start after waiting for shared wire capacity.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "visibility_deadline_ms": {
+          "description": "Actual consumer receipt lease deadline, when this visit has one.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "visible_read_copies": {
+          "description": "Available copies exposing the captured key version at this event, not a future count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "visible_write_copies": {
+          "description": "Copies observed at or beyond this key's committed write sequence.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workload_id": {
+          "description": "Named workload responsible for this visit, when running a concurrent mix.",
+          "type": "string"
+        },
+        "write_version": {
+          "description": "Primary commit sequence whose visibility this write is awaiting.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sequence",
+        "time_ms",
+        "station",
+        "station_id",
+        "request",
+        "parent_request",
+        "kind",
+        "queue_depth",
+        "busy_servers",
+        "station_latency_ms",
+        "end_to_end_latency_ms"
+      ],
+      "type": "object"
+    },
+    "TraceKind": {
+      "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
+      "oneOf": [
+        {
+          "const": "read_quorum_start",
+          "description": "Physical parallel read started at its caller.",
+          "type": "string"
+        },
+        {
+          "const": "read_query_send",
+          "description": "Query packet scheduled on an actual caller read connection.",
+          "type": "string"
+        },
+        {
+          "const": "read_query_received",
+          "description": "Query packet reached its database, including queries cancelled before arrival.",
+          "type": "string"
+        },
+        {
+          "const": "read_query_rejected",
+          "description": "Branch rejected locally without directly terminating the logical journey.",
+          "type": "string"
+        },
+        {
+          "const": "read_reply_send",
+          "description": "Successful or negative response scheduled back over its read connection.",
+          "type": "string"
+        },
+        {
+          "const": "read_reply_received",
+          "description": "Response actually received by the caller.",
+          "type": "string"
+        },
+        {
+          "const": "read_quorum_complete",
+          "description": "Successful-reply threshold reached or proven impossible.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_lease_start",
+          "description": "A consumer receipt started its visibility lease.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_lease_expired",
+          "description": "A delivered attempt lost visibility ownership.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_delivery_rejected",
+          "description": "A delivered attempt failed admission but its retained job remains active.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_ack_ignored",
+          "description": "An expired attempt acknowledged after losing ownership.",
+          "type": "string"
+        },
+        {
+          "const": "async_handoff",
+          "description": "Queue acceptance acknowledged the producer; the background lifecycle continues.",
+          "type": "string"
+        },
+        {
+          "const": "admission_wait",
+          "description": "Arrived transfer waiting outside a full destination queue; sender retains its worker.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_ack_wait",
+          "description": "Consumer processing ended; logical broker acknowledgement remains pending.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_redelivery",
+          "description": "A retained broker message is scheduled for another delivery after acknowledgement timeout.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_redelivery_ready",
+          "description": "The retained broker message is ready to traverse its existing consumer wire again.",
+          "type": "string"
+        },
+        {
+          "const": "consumer_ack",
+          "description": "The logical broker acknowledgement was recorded.",
+          "type": "string"
+        },
+        {
+          "const": "write_ack_wait",
+          "description": "Local commit is complete; the journey is waiting for its declared visible-copy threshold.",
+          "type": "string"
+        },
+        {
+          "const": "write_ack",
+          "description": "The committed write has reached its declared visible-copy threshold.",
+          "type": "string"
+        },
+        {
+          "const": "retry",
+          "description": "A failed read attempt scheduled a bounded retry, not a terminal rejection.",
+          "type": "string"
+        },
+        {
+          "const": "caller_wait",
+          "description": "A completed processing stage retains its worker for downstream dependency work.",
+          "type": "string"
+        },
+        {
+          "const": "caller_release",
+          "description": "A retained caller reservation ends at journey termination or response-worker resumption.",
+          "type": "string"
+        },
+        {
+          "const": "arrival",
+          "description": "A request enters a station.",
+          "type": "string"
+        },
+        {
+          "const": "enqueue",
+          "description": "A request joins a station's waiting line.",
+          "type": "string"
+        },
+        {
+          "const": "service_start",
+          "description": "A request begins service on one of a station's servers.",
+          "type": "string"
+        },
+        {
+          "const": "service_end",
+          "description": "A request finishes service at a station.",
+          "type": "string"
+        },
+        {
+          "const": "rejection",
+          "description": "A request was refused because the station's queue was full.",
+          "type": "string"
+        },
+        {
+          "const": "route",
+          "description": "A completed request leaves a station for its next station.",
+          "type": "string"
+        },
+        {
+          "const": "journey_end",
+          "description": "A request finished its journey and left the modelled system.",
+          "type": "string"
+        }
+      ]
+    },
+    "TrafficWindow": {
+      "additionalProperties": false,
+      "description": "A half-open traffic interval with an explicit offered rate.",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_ms": {
+          "description": "End of the override, exclusive; must lie within the workload duration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_ms": {
+          "description": "First arrival time in the window, inclusive.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms",
+        "arrival_interval_ms"
+      ],
+      "type": "object"
+    },
+    "TransportBounds": {
+      "description": "The transport bounds this boundary declares, echoed so a caller can see them without reading code.",
+      "properties": {
+        "max_body_bytes": {
+          "description": "Largest accepted request body, in bytes.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_buckets": {
+          "description": "Most declared time buckets.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_duration_ms": {
+          "description": "Longest declared simulated window, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_retained_trace_events": {
+          "description": "Most trace events one request may ask the engine to retain.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_scheduled_arrivals": {
+          "description": "Most scheduled request-arrivals, summed over every ingress.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_body_bytes",
+        "max_duration_ms",
+        "max_scheduled_arrivals",
+        "max_retained_trace_events",
+        "max_buckets"
+      ],
+      "type": "object"
+    },
+    "Truncation": {
+      "description": "The truncation report. Truncation is never silent.",
+      "properties": {
+        "dropped": {
+          "description": "Trace events dropped from the front of the retained window.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "first_retained_sequence": {
+          "description": "Global sequence of the first retained event, when any were retained.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "kept": {
+          "description": "Trace events retained.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "last_retained_sequence": {
+          "description": "Global sequence of the last retained event, when any were retained.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "total": {
+          "description": "Total trace events the engine generated.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated": {
+          "description": "Whether any trace event was dropped.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "truncated",
+        "kept",
+        "dropped",
+        "total",
+        "first_retained_sequence",
+        "last_retained_sequence"
+      ],
+      "type": "object"
+    },
+    "ValidatorFailure": {
+      "description": "One validator failure carried through a refusal: the stable code and the document path.",
+      "properties": {
+        "code": {
+          "description": "Stable validator error code.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Document path the failure points at.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "path"
+      ],
+      "type": "object"
+    },
+    "Workload": {
+      "additionalProperties": false,
+      "description": "One workload shares station capacity with every other workload in the same run.",
+      "properties": {
+        "arrival_interval_ms": {
+          "description": "Milliseconds between arrivals, at least one.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "async_handoff": {
+          "description": "Queue or write-back cache whose completed acceptance releases producer caller reservations.\nThe complete work lifecycle remains one journey; acceptance and background outcomes are separate.",
+          "type": "string"
+        },
+        "backpressure": {
+          "description": "Targets using stop-and-wait admission: the preceding worker stays occupied until accepted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "broker_restarts": {
+          "description": "Queue restarts: stop unaccepted broker work; durability controls retained-message survival.\nWindows affect all workloads using the queue; this is simulated persistence, not real storage.",
+          "items": {
+            "$ref": "#/$defs/BrokerRestart"
+          },
+          "type": "array"
+        },
+        "cache_rules": {
+          "description": "Explicit CDN cache lookups along this workload path.",
+          "items": {
+            "$ref": "#/$defs/CacheRule"
+          },
+          "type": "array"
+        },
+        "circuit_breakers": {
+          "description": "Circuit guards on declared dependency stages; shared by matching caller boundaries.",
+          "items": {
+            "$ref": "#/$defs/CircuitBreakerRule"
+          },
+          "type": "array"
+        },
+        "consumer_ack_delay_ms": {
+          "description": "Logical acknowledgement delay after the final consumer finishes processing.\nRequires an asynchronous queue immediately before the terminal worker.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_ack_timeout_ms": {
+          "description": "Acknowledgement budget after consumer processing ends, separate from the workflow deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_redelivery": {
+          "$ref": "#/$defs/ConsumerRedeliveryPolicy",
+          "description": "Bounded redelivery after acknowledgement-budget or receipt-lease expiry; processing can repeat."
+        },
+        "consumer_visibility_ms": {
+          "description": "Receipt-based visibility lease covering consumer queueing, processing and acknowledgement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deadline_ms": {
+          "description": "End-to-end budget from ingress arrival; expiration cancels the active visit.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration_ms": {
+          "description": "Window during which this workload generates arrivals, within the run duration.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failover": {
+          "description": "Healthy wired alternatives considered when a declared dependency is unavailable at departure.",
+          "items": {
+            "$ref": "#/$defs/FailoverRule"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Unique name for trace attribution.",
+          "type": "string"
+        },
+        "link_delays": {
+          "description": "One-way link latency assumptions on existing path hops.",
+          "items": {
+            "$ref": "#/$defs/LinkDelay"
+          },
+          "type": "array"
+        },
+        "operation": {
+          "$ref": "#/$defs/RequestOperation",
+          "default": "read",
+          "description": "Reads may hit caches; writes always follow their declared origin path."
+        },
+        "outages": {
+          "description": "Physical dependency outages contributed to the shared run.",
+          "items": {
+            "$ref": "#/$defs/DependencyOutage"
+          },
+          "type": "array"
+        },
+        "partition_hot_key_permille": {
+          "description": "Share of synthetic-key requests targeting key-0, in permille; remaining demand uses other keys.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "partition_key": {
+          "description": "Optional stable request key selecting cache contents, shard affinity and the logical replicated register.",
+          "type": "string"
+        },
+        "partition_key_space": {
+          "description": "Deterministic synthetic keys for cache contents and shard/register selection, mutually exclusive with a fixed key.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "description": "Ordered node IDs; every adjacent pair must be an existing directed route.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "physical_read_quorum": {
+          "$ref": "#/$defs/PhysicalReadQuorum",
+          "description": "Parallel physical reads with replies on existing read connections; distinct from visibility barriers."
+        },
+        "queue_timeout_ms": {
+          "description": "Maximum waiting time at each component queue; service time is excluded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "read_consistency": {
+          "$ref": "#/$defs/ReadConsistency",
+          "default": "eventual",
+          "description": "Replica read visibility policy, independent of physical replication lag."
+        },
+        "read_quorum_copies": {
+          "description": "Available copies exposing the primary version captured at the selected member’s read arrival.\nLogical visibility barrier; no physical quorum query traffic is modelled.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replication": {
+          "description": "Explicit asynchronous visibility delays between wired databases.",
+          "items": {
+            "$ref": "#/$defs/ReplicationRule"
+          },
+          "type": "array"
+        },
+        "retry": {
+          "$ref": "#/$defs/RetryPolicy",
+          "description": "Bounded same-component retries for read failures, under the original journey deadline."
+        },
+        "sharded": {
+          "default": false,
+          "description": "Explicitly enable configured database shard lanes, including unkeyed demand.",
+          "type": "boolean"
+        },
+        "synchronous_callers": {
+          "description": "Processing stages that retain their worker until this sequential journey terminates.\nEmpty preserves release-before-forwarding behavior. These are occupied workers, not CPU time.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "traffic_windows": {
+          "description": "Ordered, non-overlapping rate overrides; omitted means steady traffic.",
+          "items": {
+            "$ref": "#/$defs/TrafficWindow"
+          },
+          "type": "array"
+        },
+        "write_ack_copies": {
+          "description": "Copies (primary included) that must expose this write before its journey can continue.\nThis is logical visibility acknowledgement, not durable consensus or physical ACK traffic.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sharded",
+        "read_consistency",
+        "operation",
+        "id",
+        "path",
+        "arrival_interval_ms",
+        "duration_ms"
+      ],
+      "type": "object"
+    },
+    "WorkloadMetrics": {
+      "description": "Journey totals for one named workload, independent of retained trace coverage.",
+      "properties": {
+        "async_handoff": {
+          "$ref": "#/$defs/AsyncHandoffMetrics",
+          "description": "Producer acceptance and subsequent background outcomes, when async handoff was declared."
+        },
+        "completed": {
+          "description": "Journeys completed at their path destination.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "consumer_visibility": {
+          "$ref": "#/$defs/ConsumerVisibilityMetrics",
+          "description": "Receipt-lease evidence when enabled."
+        },
+        "end_to_end_latency": {
+          "$ref": "#/$defs/LatencyStats",
+          "description": "Latency distribution of completed journeys, including waiting."
+        },
+        "failovers": {
+          "default": 0,
+          "description": "Route decisions that selected a healthy wired backup.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "Workload name from the run inputs.",
+          "type": "string"
+        },
+        "in_system": {
+          "description": "Entered journeys that have neither completed nor been rejected.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ingress_arrivals": {
+          "description": "Journeys that actually entered before the observation boundary.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "physical_reads": {
+          "$ref": "#/$defs/PhysicalReadMetrics",
+          "description": "Physical query protocol evidence, independent of logical visibility barriers."
+        },
+        "rejected": {
+          "description": "Journeys rejected by queue limits, deadlines or unavailability.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejection_counts": {
+          "$ref": "#/$defs/RejectionCounts",
+          "description": "Terminal failures by reported cause; omitted when all counts are zero."
+        },
+        "retries_scheduled": {
+          "default": 0,
+          "description": "Additional read attempts actually scheduled, independent of retained trace.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_acks_cancelled": {
+          "default": 0,
+          "description": "Pending copy thresholds cancelled by terminal failures other than the workflow deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_acks_expired": {
+          "default": 0,
+          "description": "Pending copy thresholds cancelled by the original journey deadline.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_acks_pending": {
+          "default": 0,
+          "description": "Locally committed writes whose copy threshold is still pending.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "write_acks_satisfied": {
+          "default": 0,
+          "description": "Locally committed writes that reached the declared threshold, independently of later journey outcome.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "write_acks_pending",
+        "write_acks_satisfied",
+        "write_acks_expired",
+        "write_acks_cancelled",
+        "failovers",
+        "retries_scheduled",
+        "id",
+        "ingress_arrivals",
+        "completed",
+        "rejected",
+        "in_system",
+        "end_to_end_latency"
+      ],
+      "type": "object"
+    },
+    "WriteBackMetrics": {
+      "description": "Accepted cache writes and the independently observed downstream origin jobs.",
+      "properties": {
+        "accepted": {
+          "description": "Writes installed and acknowledged at cache processing completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Accepted writes whose downstream job completed successfully.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failed": {
+          "description": "Accepted writes whose downstream job failed or was hop-limited.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Accepted writes whose downstream job has no terminal outcome.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "accepted",
+        "pending",
+        "completed",
+        "failed"
+      ],
+      "type": "object"
+    },
+    "WriteThroughMetrics": {
+      "description": "Logical write-through cache population, separate from terminal write outcomes and read misses.",
+      "properties": {
+        "abandoned": {
+          "description": "Cache fills abandoned by failed or hop-limited write journeys.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded": {
+          "description": "Successful writes whose cache fill was superseded or unavailable.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "filled": {
+          "description": "Successful write journeys that populated or refreshed a key.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "description": "Write journeys whose fill awaits successful downstream completion.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "filled",
+        "pending",
+        "discarded",
+        "abandoned"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The single response shape every answered simulate request carries.",
+  "properties": {
+    "bounds": {
+      "$ref": "#/$defs/TransportBounds",
+      "description": "The transport bounds in force."
+    },
+    "caps_applied": {
+      "description": "Every transport cap that actually bound this request.",
+      "items": {
+        "$ref": "#/$defs/AppliedCap"
+      },
+      "type": "array"
+    },
+    "contract_version": {
+      "description": "Domain contract version this service was compiled against.",
+      "type": "string"
+    },
+    "contract_version_seen": {
+      "description": "`schema_version` read from the submitted graph, or `None` when it could not be read.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model_version": {
+      "description": "Simulation model version that produced the result.",
+      "type": "string"
+    },
+    "not_modelled": {
+      "description": "What was explicitly not modelled. Always stated, so no approximation is silent.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "outcome": {
+      "$ref": "#/$defs/SimulationOutcome",
+      "description": "What the boundary decided."
+    },
+    "refusal": {
+      "$ref": "#/$defs/Refusal",
+      "description": "The refusal, when the outcome is `refused` or `unparseable`."
+    },
+    "report_version": {
+      "description": "Version of this response contract.",
+      "type": "string"
+    },
+    "result": {
+      "$ref": "#/$defs/SimulationReport",
+      "description": "The run report, when the outcome is `completed`. Absent on every refusal."
+    }
+  },
+  "required": [
+    "report_version",
+    "outcome",
+    "model_version",
+    "contract_version",
+    "contract_version_seen",
+    "bounds",
+    "caps_applied",
+    "not_modelled"
+  ],
+  "title": "SimulationResponse",
+  "type": "object"
+}

@@ -26,6 +26,7 @@ import { engineBottleneck } from "../frame";
 import { bottleneckMetric, useSimulation } from "../SimulationProvider";
 import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, workloadGraph, toCapacityRunInputs } from "../runInputs";
 import type { SimulationReport } from "../types";
+import { earlyStop } from "../../review/summary";
 
 /** One editable numeric run input. */
 function NumberField({
@@ -469,17 +470,13 @@ export function RunPanel({ document }: RunPanelProps) {
             <div>
               <dt>Stop</dt>
               <dd data-testid="run-stop">
-                {report.stop === null
-                  ? "still running"
-                  : report.stop === "cancelled"
-                    ? "cancelled: the engine stopped this run early, so its window is partial"
-                    : report.stop}
+                {report.stop === null ? "still running" : earlyStop(report) === null ? report.stop : `${report.stop}: ${earlyStop(report) ?? ""}`}
               </dd>
             </div>
-            {report.stop === "cancelled" ? (
-              <p className="sim-panel__stale" data-testid="run-cancelled">
-                This run was cancelled. Every figure above covers only the simulated time up to the stop,
-                not the declared window.
+            {report.stop !== null && earlyStop(report) !== null ? (
+              <p className="sim-panel__stale" data-testid={report.stop === "cancelled" ? "run-cancelled" : "run-stopped-early"}>
+                This run {report.stop === "cancelled" ? "was cancelled" : "stopped before its end"}. Every figure above covers only
+                the simulated time up to the stop, not the declared window, so no target is judged on it.
               </p>
             ) : null}
             <div>

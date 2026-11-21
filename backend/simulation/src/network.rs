@@ -48,6 +48,10 @@ use crate::rng::SplitMix64;
 pub const MAX_SCHEDULABLE_MS: u64 = (1 << 40) - 1;
 /// Largest schedulable sequence number.
 pub const MAX_SCHEDULER_SEQUENCE: u64 = (1 << 24) - 1;
+/// Most request visits one run may hold. Every visit keeps a few hundred bytes for the whole run, so
+/// past this a long chain under heavy load would outgrow a browser tab; the run stops and reports
+/// [`StopReason::Bounded`] instead.
+pub const MAX_REQUEST_VISITS: usize = 3_000_000;
 
 /// One entry of the bounded event trace.
 ///
@@ -435,7 +439,7 @@ enum Scheduled {
 }
 
 /// Bucketed series for one station.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Bucket {
     /// Zero-based bucket index.
     pub index: u64,
@@ -463,7 +467,7 @@ pub struct Bucket {
 }
 
 /// Declared time buckets for one station.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct StationSeries {
     /// Station index.
     pub station: usize,
@@ -474,7 +478,7 @@ pub struct StationSeries {
 }
 
 /// The truncation report. Truncation is never silent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Truncation {
     /// Whether any trace event was dropped.
     pub truncated: bool,
@@ -614,6 +618,36 @@ fn ln_exact(x: f64) -> f64 {
     2.0 * sum + exponent as f64 * LN_2
 }
 
+/// Orders arrivals by time. Where several workloads arrive in the same millisecond, which goes first is
+/// drawn from the seed and that millisecond, so the first-listed workload does not win every tie for a
+/// free worker or a queue slot. A plain rotation would not do: it lines up with any service time that
+/// is a multiple of the arrival spacing and hands the same workload every freed slot.
+fn take_turns_on_ties(arrivals: &mut [(u64, usize)], workloads: usize, seed: u64) {
+    arrivals.sort_by_key(|&(time, _)| time);
+    let count = workloads.max(1);
+    let mut start = 0;
+    while start < arrivals.len() {
+        let time = arrivals[start].0;
+        let end = start + arrivals[start..].partition_point(|&(other, _)| other == time);
+        if arrivals[start..end]
+            .iter()
+            .any(|&(_, index)| index != arrivals[start].1)
+        {
+            let first =
+                (mix(seed ^ time.wrapping_mul(0x9E37_79B9_7F4A_7C15)) % count as u64) as usize;
+            arrivals[start..end].sort_by_key(|&(_, index)| (index + count - first) % count);
+        }
+        start = end;
+    }
+}
+
+/// SplitMix64's finaliser: a fixed, well-spread hash of one word.
+fn mix(mut value: u64) -> u64 {
+    value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    value ^ (value >> 31)
+}
+
 /// One exponential gap with the given mean, in whole milliseconds.
 fn exponential_gap(rng: &mut SplitMix64, mean_ms: u64) -> u64 {
     // 53 random bits give a uniform draw in (0, 1]; zero is excluded so the logarithm is finite.
@@ -624,7 +658,7 @@ fn exponential_gap(rng: &mut SplitMix64, mean_ms: u64) -> u64 {
 }
 
 /// Network totals and end-to-end metrics.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct NetworkMetrics {
     /// Requests that entered at an ingress.
     pub ingress_arrivals: u64,
@@ -957,7 +991,7 @@ pub struct LinkMetrics {
 }
 
 /// Everything one run reports.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct SimulationReport {
     /// The derived model the run executed.
     pub model: Network,
@@ -1525,18 +1559,34 @@ impl NetworkEngine {
     /// Schedules every ingress arrival: at each ingress, one stream starting at time zero.
     fn schedule_ingress(&mut self) {
         if !self.model.run.workloads.is_empty() {
-            for (index, workload) in self.model.run.workloads.clone().iter().enumerate() {
-                let station = self
-                    .model
-                    .index_of(&workload.path[0])
-                    .expect("audited workload");
+            let workloads = self.model.run.workloads.clone();
+            let stations: Vec<usize> = workloads
+                .iter()
+                .map(|workload| {
+                    self.model
+                        .index_of(&workload.path[0])
+                        .expect("audited workload")
+                })
+                .collect();
+            // Times are drawn workload by workload, so the random streams stay what they were.
+            let mut arrivals: Vec<(u64, usize)> = Vec::new();
+            for (index, workload) in workloads.iter().enumerate() {
                 for (start, end, interval) in workload.traffic_segments() {
-                    for time in self.arrival_times(start, end, interval) {
-                        let request = self.create_request(time, 0, false, true, None);
-                        self.state[request as usize].workload = Some(index);
-                        self.schedule(time, Scheduled::Arrival { station, request });
-                    }
+                    let times = self.arrival_times(start, end, interval);
+                    arrivals.extend(times.into_iter().map(|time| (time, index)));
                 }
+            }
+            take_turns_on_ties(&mut arrivals, workloads.len(), self.model.run.seed);
+            for (time, index) in arrivals {
+                let request = self.create_request(time, 0, false, true, None);
+                self.state[request as usize].workload = Some(index);
+                self.schedule(
+                    time,
+                    Scheduled::Arrival {
+                        station: stations[index],
+                        request,
+                    },
+                );
             }
             return;
         }
@@ -1636,6 +1686,10 @@ impl NetworkEngine {
         }
         if self.events_processed >= self.model.run.max_events {
             self.stop = Some(StopReason::EventBudgetExhausted);
+            return None;
+        }
+        if self.state.len() > MAX_REQUEST_VISITS {
+            self.stop = Some(StopReason::Bounded);
             return None;
         }
         let Some((&(time_ms, _sequence), _)) = self.queue.iter().next() else {
@@ -4511,5 +4565,40 @@ mod worker_ownership_tests {
         assert_eq!(engine.server_owners[api][0], None);
         engine.release_caller_slot(api, 0, 0);
         assert_eq!(engine.report(), completed);
+    }
+}
+
+#[cfg(test)]
+mod tie_order_tests {
+    use super::take_turns_on_ties;
+
+    #[test]
+    fn ties_are_ordered_by_time_and_shared_between_workloads() {
+        let mut arrivals: Vec<(u64, usize)> = (0..1_000)
+            .flat_map(|tick| [(tick * 10, 0), (tick * 10, 1)])
+            .collect();
+        arrivals.push((5, 1));
+        take_turns_on_ties(&mut arrivals, 2, 7);
+        assert!(arrivals.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        assert_eq!(arrivals[2], (5, 1));
+        // The first arrival of each tied millisecond: one before it is earlier.
+        let firsts = arrivals
+            .iter()
+            .enumerate()
+            .filter(|&(at, &(time, index))| {
+                time % 10 == 0 && index == 1 && (at == 0 || arrivals[at - 1].0 != time)
+            })
+            .count();
+        assert!(
+            (400..=600).contains(&firsts),
+            "workload 1 went first {firsts} times in 1000"
+        );
+        // The same seed orders the same ties the same way.
+        let mut again: Vec<(u64, usize)> = (0..1_000)
+            .flat_map(|tick| [(tick * 10, 0), (tick * 10, 1)])
+            .collect();
+        again.push((5, 1));
+        take_turns_on_ties(&mut again, 2, 7);
+        assert_eq!(arrivals, again);
     }
 }

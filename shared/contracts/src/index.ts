@@ -22,3 +22,8 @@ export * from "./simulation-flow";
 export * from "./simulation-not-modelled";
 
 export type { StationMetrics } from "./simulation-station-metrics";
+export type { RunInputs } from "./simulation-run-inputs";
+
+/** The whole simulate and capacity responses, as namespaces: their definitions repeat names the modules above already export. */
+export type * as SimulationContract from "./simulation-response";
+export type * as CapacityContract from "./capacity-response";

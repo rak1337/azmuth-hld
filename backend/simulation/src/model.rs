@@ -96,7 +96,7 @@ pub const NOT_MODELLED: &[&str] = &[
 /// The wire form uses these field names, so the inputs a caller sends are the inputs the response
 /// echoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and
 /// lets a kind appear at most once.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunInputs {
     /// Concurrent directed request paths. Empty retains the default ingress streams.
@@ -179,6 +179,18 @@ pub struct SlowTail {
 
 /// Most instances an autoscaled component may reach.
 pub const MAX_AUTOSCALE_SERVERS: u32 = 256;
+
+/// Most stations one request may visit, and so the largest `max_hops` a run may declare.
+pub const MAX_HOPS: u32 = 1_024;
+
+/// Most events one run may ask the engine to process.
+pub const MAX_EVENTS: u64 = 50_000_000;
+
+/// Most autoscaling checks one policy may make over the run; each check is an event.
+pub const MAX_AUTOSCALE_CHECKS: u64 = 100_000;
+
+/// Most entries in any one per-workload rule list (backpressure, callers, links, caches).
+pub const MAX_WORKLOAD_RULES: usize = 32;
 
 /// A target-tracking instance policy for one component.
 ///
@@ -560,13 +572,14 @@ pub struct TrafficWindow {
     pub start_ms: u64,
     /// End of the override, exclusive; must lie within the workload duration.
     pub end_ms: u64,
-    /// Milliseconds between arrivals in this window, at least one.
+    /// Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.
     pub arrival_interval_ms: u64,
 }
 
 impl Workload {
     /// Partition the generation window into steady and overridden intervals.
-    /// Each segment starts its own deterministic arrival clock at its inclusive boundary.
+    /// Each segment starts its own deterministic arrival clock at its inclusive boundary; a quiet
+    /// window (interval zero) is left out, so it sends nothing at all.
     pub fn traffic_segments(&self) -> Vec<(u64, u64, u64)> {
         let mut segments = Vec::new();
         let mut cursor = 0;
@@ -574,7 +587,9 @@ impl Workload {
             if window.start_ms > cursor {
                 segments.push((cursor, window.start_ms, self.arrival_interval_ms));
             }
-            segments.push((window.start_ms, window.end_ms, window.arrival_interval_ms));
+            if window.arrival_interval_ms > 0 {
+                segments.push((window.start_ms, window.end_ms, window.arrival_interval_ms));
+            }
             cursor = window.end_ms;
         }
         if cursor < self.duration_ms {
@@ -701,7 +716,7 @@ impl std::fmt::Display for ModelError {
 impl std::error::Error for ModelError {}
 
 /// How the model treats one node kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StationRole {
     /// Queues and serves: the ordinary case.
@@ -711,7 +726,7 @@ pub enum StationRole {
 }
 
 /// One station: one graph node as the engine models it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Station {
     /// Node identifier.
     pub id: String,
@@ -748,7 +763,7 @@ impl Station {
 }
 
 /// One route out of a station, with the edge that declared it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Route {
     /// Source station index.
     pub from: usize,
@@ -770,7 +785,7 @@ pub struct Route {
 ///
 /// The structure of this value is published in the response beside the metrics, so a caller can see
 /// exactly what was simulated.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Network {
     /// Graph identifier, echoed for provenance.
     pub graph_id: String,
@@ -834,6 +849,15 @@ impl Network {
         for workload in &self.run.workloads {
             if workload.replication.len() > 32 {
                 return Err("too many replication rules".into());
+            }
+            if workload.backpressure.len() > MAX_WORKLOAD_RULES
+                || workload.synchronous_callers.len() > MAX_WORKLOAD_RULES
+                || workload.link_delays.len() > MAX_WORKLOAD_RULES
+                || workload.cache_rules.len() > MAX_WORKLOAD_RULES
+            {
+                return Err(
+                    "too many backpressure, synchronous-caller, link-delay or cache rules".into(),
+                );
             }
             for rule in &workload.replication {
                 let primary = self
@@ -1289,7 +1313,6 @@ impl Network {
                 if window.start_ms < previous_end
                     || window.end_ms <= window.start_ms
                     || window.end_ms > workload.duration_ms
-                    || window.arrival_interval_ms == 0
                 {
                     return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
                 }
@@ -1571,16 +1594,16 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             reason: "must be at least 1",
         });
     }
-    if run.max_hops == 0 {
+    if run.max_hops == 0 || run.max_hops > MAX_HOPS {
         return Err(ModelError::RunInputOutOfBounds {
             field: "max_hops",
-            reason: "must be at least 1",
+            reason: "must be between 1 and 1024",
         });
     }
-    if run.max_events == 0 {
+    if run.max_events == 0 || run.max_events > MAX_EVENTS {
         return Err(ModelError::RunInputOutOfBounds {
             field: "max_events",
-            reason: "must be at least 1",
+            reason: "must be between 1 and 50000000",
         });
     }
     if run.max_sim_time_ms == 0 {
@@ -1627,6 +1650,12 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             });
         }
     }
+    if run.autoscaling.len() > MAX_STATIONS {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "autoscaling",
+            reason: "names each component at most once",
+        });
+    }
     let mut scaled = BTreeSet::new();
     for policy in &run.autoscaling {
         if !scaled.insert(policy.node_id.as_str()) {
@@ -1654,6 +1683,12 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             return Err(ModelError::RunInputOutOfBounds {
                 field: "autoscaling.interval_ms",
                 reason: "needs a positive interval and a warm-up within the time budget",
+            });
+        }
+        if run.duration_ms.min(run.max_sim_time_ms) / policy.interval_ms > MAX_AUTOSCALE_CHECKS {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.interval_ms",
+                reason: "checks at most 100000 times over the run; lengthen the interval",
             });
         }
     }

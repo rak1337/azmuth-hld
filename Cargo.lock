@@ -112,6 +112,7 @@ version = "1.0.0"
 dependencies = [
  "azmuth-hld-domain",
  "azmuth-hld-simulation",
+ "schemars",
  "serde",
  "serde_json",
 ]

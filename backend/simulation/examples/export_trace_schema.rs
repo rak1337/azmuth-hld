@@ -97,6 +97,10 @@ fn main() {
             schemars::schema_for!(RunTraffic),
         ),
         (
+            "simulation-run-inputs-0.1.0.schema.json",
+            schemars::schema_for!(azmuth_hld_simulation::RunInputs),
+        ),
+        (
             "simulation-link-metrics-0.1.0.schema.json",
             schemars::schema_for!(azmuth_hld_simulation::LinkMetrics),
         ),
@@ -111,6 +115,17 @@ fn main() {
             format!(
                 "{}\n",
                 serde_json::to_string_pretty(&value).expect("station schema JSON")
+            )
+        } else if name == "simulation-run-inputs-0.1.0.schema.json" {
+            // The engine always echoes the queue bound, as null when it is unbounded.
+            let mut value = serde_json::to_value(schema).expect("run inputs schema value");
+            value["required"]
+                .as_array_mut()
+                .expect("run inputs required fields")
+                .push(serde_json::json!("queue_capacity"));
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&value).expect("run inputs schema JSON")
             )
         } else {
             format!(

@@ -26,7 +26,7 @@ test("holds a document back when the validator cannot be reached", async ({ page
   // The answer is unknown, which is not the same as an accepted document.
   await page.route("**/api/graphs/validate", (route) => route.abort());
 
-  await loadWebServiceExample(page);
+  await loadWebServiceExample(page, { strict: false });
   await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
   await page.locator("summary.bar__menu-trigger").click();
   await expect(page.getByText("Validation unavailable, not checked")).toBeVisible();
@@ -47,7 +47,7 @@ test("does not apply a graph on a malformed HTTP-200 validation report", async (
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ outcome: "valid" }) }),
   );
 
-  await loadWebServiceExample(page);
+  await loadWebServiceExample(page, { strict: false });
   await expect(page.getByText("Validation unavailable, so nothing was applied")).toBeVisible();
   await page.locator("summary.bar__menu-trigger").click();
   await expect(page.locator(".bar").getByText("0 components", { exact: true })).toBeVisible();

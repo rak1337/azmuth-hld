@@ -381,7 +381,7 @@ export interface RetryPolicy {
  */
 export interface TrafficWindow {
   /**
-   * Milliseconds between arrivals in this window, at least one.
+   * Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.
    */
   arrival_interval_ms: number;
   /**

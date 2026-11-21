@@ -17,7 +17,7 @@ pub async fn capacity_graph(
     if !is_json_content_type(&headers) {
         return capacity_graph_sync(headers, body);
     }
-    run_cpu(state, move || capacity_graph_sync(headers, body)).await
+    run_cpu(state, move |_| capacity_graph_sync(headers, body)).await
 }
 
 fn capacity_graph_sync(headers: HeaderMap, body: Bytes) -> Response {

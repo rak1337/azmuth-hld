@@ -22,8 +22,11 @@ const artifacts = [
   { name: "LinkMetrics", schema: "simulation-link-metrics-0.1.0.schema.json", output: "simulation-link-metrics.ts" },
   { name: "WorkloadMetrics", schema: "simulation-workload-metrics-0.1.0.schema.json", output: "simulation-workload-metrics.ts" },
   { name: "RunTraffic", schema: "simulation-run-traffic-0.1.0.schema.json", output: "simulation-run-traffic.ts" },
+  { name: "RunInputs", schema: "simulation-run-inputs-0.1.0.schema.json", output: "simulation-run-inputs.ts" },
   { name: "Workload", schema: "simulation-workload-0.1.0.schema.json", output: "simulation-workload.ts" },
   { name: "TraceEvent", schema: "simulation-trace-0.1.0.schema.json", output: "simulation-trace.ts" },
+  { name: "SimulationResponse", schema: "simulation-response-0.1.0.schema.json", output: "simulation-response.ts", source: "engine" },
+  { name: "CapacityResponse", schema: "capacity-response-0.1.0.schema.json", output: "capacity-response.ts", source: "engine" },
   { name: "Graph", schema: "system-graph-0.3.0.schema.json", output: "system-graph.ts" },
   {
     name: "ValidationReport",
@@ -93,13 +96,30 @@ function valueListBlock(schema) {
   return `\n${sections.join("\n\n")}\n`;
 }
 
+/**
+ * schemars writes a fixed-length tuple, such as `service_ms`'s `[kind, ms]`, in the 2020-12 form
+ * (`prefixItems`); the TypeScript compiler reads only the draft-07 form (`items` as a list), and would
+ * otherwise type both members as unknown. Rewritten here, on a copy, so the committed schema stays
+ * exactly what Rust emits.
+ */
+function tuplesAsDraft07(node) {
+  if (Array.isArray(node)) return node.map(tuplesAsDraft07);
+  if (node === null || typeof node !== "object") return node;
+  const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, tuplesAsDraft07(value)]));
+  if (Array.isArray(copy.prefixItems)) {
+    copy.items = copy.prefixItems;
+    delete copy.prefixItems;
+  }
+  return copy;
+}
+
 /** Compiled TypeScript for every artifact, with the path each file must be written to. */
 export async function generateAll() {
   const compiled = [];
   for (const artifact of artifacts) {
     const schema = JSON.parse(await readFile(join(schemaDir, artifact.schema), "utf8"));
-    const types = await compile(schema, artifact.name, {
-      bannerComment: (artifact.name !== "Graph" && artifact.name !== "ValidationReport") ? "/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */" : banner,
+    const types = await compile(tuplesAsDraft07(schema), artifact.name, {
+      bannerComment: artifact.source === "engine" ? "/** GENERATED FILE - DO NOT EDIT. Source: backend/engine (Rust), the whole response as the engine serializes it. Regenerate with cargo run -p azmuth-hld-engine --example export_response_schema and pnpm contracts:gen. */" : (artifact.name !== "Graph" && artifact.name !== "ValidationReport") ? "/** GENERATED FILE - DO NOT EDIT. Source: backend/simulation (Rust). Regenerate with cargo run -p azmuth-hld-simulation --example export_trace_schema and pnpm contracts:gen. */" : banner,
       additionalProperties: false,
       declareExternallyReferenced: true,
       unreachableDefinitions: true,

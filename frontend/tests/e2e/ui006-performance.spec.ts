@@ -1,6 +1,7 @@
 import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForCanvasToSettle } from "./helpers/settle";
 
 /**
  * Perceived smoothness, measured rather than asserted.
@@ -137,7 +138,7 @@ test.describe("perceived smoothness", () => {
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
     for (let step = 0; step < 8; step += 1) {
       await page.getByTestId("present-next").click();
-      await page.waitForTimeout(300);
+      await waitForCanvasToSettle(page);
     }
     // Share is a palette command now; running it is the third panel change, and Escape leaves the walk.
     await runCommand(page, "share");
@@ -146,7 +147,9 @@ test.describe("perceived smoothness", () => {
     await expect(shareFallback).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(shareFallback).toHaveCount(0);
-    if (await page.locator(".present").isVisible()) await page.keyboard.press("Escape");
+    // The dialog took the first Escape for itself; the walk is still open and the next one leaves it.
+    await expect(page.locator(".present")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.locator(".present")).toHaveCount(0);
 
     const panel = await page.evaluate(() => {

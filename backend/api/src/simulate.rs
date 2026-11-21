@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use crate::{ApiState, is_json_content_type, run_cpu};
 use axum::{
     Json,
@@ -15,12 +17,15 @@ pub async fn simulate_graph(
     body: Bytes,
 ) -> Response {
     if !is_json_content_type(&headers) {
-        return simulate_graph_sync(headers, body);
+        return simulate_graph_sync(headers, body, &AtomicBool::new(false));
     }
-    run_cpu(state, move || simulate_graph_sync(headers, body)).await
+    run_cpu(state, move |abandoned| {
+        simulate_graph_sync(headers, body, abandoned)
+    })
+    .await
 }
 
-fn simulate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
+fn simulate_graph_sync(headers: HeaderMap, body: Bytes, abandoned: &AtomicBool) -> Response {
     if !is_json_content_type(&headers) {
         let response =
             SimulationResponse::unparseable("request content type must be application/json");
@@ -28,7 +33,9 @@ fn simulate_graph_sync(headers: HeaderMap, body: Bytes) -> Response {
     }
     (
         StatusCode::OK,
-        Json(azmuth_hld_engine::simulate::execute(&body)),
+        Json(azmuth_hld_engine::simulate::execute_unless(&body, &|| {
+            abandoned.load(Ordering::Relaxed)
+        })),
     )
         .into_response()
 }

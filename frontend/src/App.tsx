@@ -73,7 +73,7 @@ import {
   type Selection,
 } from "./graph/model";
 import { loadStoredGraph, saveGraph } from "./graph/persistence";
-import { canRedo, canUndo, editorReducer, relationshipForPair, edgeAddRefusal } from "./graph/reducer";
+import { canRedo, canUndo, editorReducer, MAX_HISTORY, relationshipForPair, edgeAddRefusal } from "./graph/reducer";
 import { isRelationshipAllowed } from "./graph/matrix";
 import { summariseErrors, validateWithDomain } from "./graph/validation";
 import { PressureHeadline } from "./sim/PressureHeadline";
@@ -397,9 +397,9 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   /**
    * Align or distribute several selected cards.
    *
-   * Several `node/move` actions in one handler: the reducer applies them in order, and undo sees one
-   * interaction because each move commits a step. Positions come from the layout the editor holds, not
-   * from React Flow's internal selection, so what is written is what the document already had.
+   * One `layout/apply` for every card, so a single undo puts them all back. Positions come from the
+   * layout the editor holds, not from React Flow's internal selection, so what is written is what the
+   * document already had.
    */
   const handleAlign = useCallback(
     (command: AlignCommand, ids: readonly NodeId[]) => {
@@ -412,6 +412,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       const xs = placed.map((entry) => entry.at.x);
       const ys = placed.map((entry) => entry.at.y);
       const ordered = [...placed].sort((left, right) => left.at.x - right.at.x);
+      const moved: Record<NodeId, Point> = {};
       for (const entry of placed) {
         let at = entry.at;
         switch (command) {
@@ -441,11 +442,49 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             break;
           }
         }
-        dispatch({ type: "node/move", id: entry.id, position: at });
+        moved[entry.id] = at;
       }
+      dispatch({ type: "layout/apply", layout: moved });
     },
     [editor.layout],
   );
+
+  /**
+   * Run settings travel with a loaded document but live outside the editor's history, so each load
+   * records the documents and settings on either side of it. Undo or redo across that load puts the
+   * matching settings back; every other undo leaves the settings alone.
+   */
+  const loadBoundaries = useRef<{ before: Graph; after: Graph | null; settingsBefore: RunSettings; settingsAfter: RunSettings }[]>([]);
+  const shownDocument = useRef(editor.document);
+  const settingsNow = useRef(simulation.settings);
+  settingsNow.current = simulation.settings;
+  const loadWithSettings = useCallback(
+    (graph: Graph, name: string | undefined, settings: RunSettings) => {
+      loadBoundaries.current = [
+        ...loadBoundaries.current.slice(-(MAX_HISTORY - 1)),
+        { before: shownDocument.current, after: null, settingsBefore: settingsNow.current, settingsAfter: settings },
+      ];
+      setSettings(settings);
+      dispatch({ type: "document/load", graph, name });
+    },
+    [setSettings],
+  );
+  useEffect(() => {
+    const previous = shownDocument.current;
+    const current = editor.document;
+    shownDocument.current = current;
+    if (previous === current) return;
+    const boundaries = loadBoundaries.current;
+    const pending = boundaries.at(-1);
+    if (pending !== undefined && pending.after === null && pending.before === previous) {
+      pending.after = current;
+      return;
+    }
+    for (const boundary of boundaries) {
+      if (boundary.after === previous && boundary.before === current) setSettings(boundary.settingsBefore);
+      else if (boundary.before === previous && boundary.after === current) setSettings(boundary.settingsAfter);
+    }
+  }, [editor.document, setSettings]);
 
   /** Applies a document only when the authoritative validator accepted it. */
   const applyValidated = useCallback(
@@ -479,8 +518,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           action: {
             label: "Apply unverified",
             run: () => {
-              setSettings(settings);
-              dispatch({ type: "document/load", graph, name });
+              loadWithSettings(graph, name, settings);
               onApplied?.();
               push({ tone: "warn", title: "Opened without a full check", message: "This system may not simulate correctly." });
             },
@@ -490,8 +528,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
       }
       setValidation({ kind: "valid" });
       send({ type: "library/close" });
-      setSettings(settings);
-      dispatch({ type: "document/load", graph, name });
+      loadWithSettings(graph, name, settings);
       onApplied?.();
       push({
         tone: "ok",
@@ -501,7 +538,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         ...(undoable ? { action: { label: "Undo", run: () => { dispatch({ type: "history/undo" }); } } } : {}),
       });
     },
-    [push, setSettings],
+    [push, loadWithSettings],
   );
 
   const handleLoadExample = useCallback(() => {

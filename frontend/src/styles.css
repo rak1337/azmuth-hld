@@ -267,7 +267,7 @@ p {
   z-index: var(--z-drawer);
   display: grid;
   place-items: start center;
-  padding-block-start: 8vh;
+  padding-block-start: 8dvh;
 }
 
 .palette-modal__scrim {
@@ -283,7 +283,7 @@ p {
   display: flex;
   flex-direction: column;
   width: min(760px, 92vw);
-  max-height: 78vh;
+  max-height: 78dvh;
   overflow: hidden;
   background: var(--color-surface-overlay);
   border-radius: var(--radius-lg);
@@ -764,7 +764,7 @@ p {
 .selection-panel {
   display: flex;
   flex-direction: column;
-  max-height: min(42vh, 420px);
+  max-height: min(42dvh, 420px);
   overflow: hidden;
   background: var(--color-surface-overlay);
   border-radius: var(--radius-lg);
@@ -2723,7 +2723,7 @@ p {
   flex-direction: column;
   gap: var(--space-3);
   width: min(620px, calc(100vw - var(--presentation-library-width, 0px) - var(--space-6)));
-  max-height: calc(100vh - var(--header-height) - var(--transport-height) - var(--status-height) - var(--space-7));
+  max-height: calc(100dvh - var(--header-height) - var(--transport-height) - var(--status-height) - var(--space-7));
   padding: var(--space-3);
   overflow-y: auto;
   background: var(--color-surface-overlay);
@@ -3132,7 +3132,7 @@ p {
 .connection-explorer__chain li { display: grid; gap: var(--space-1); }
 .connection-explorer__chain small { padding-inline-start: var(--space-2); }
 .connection-explorer__boundary { padding-block-start: var(--space-2); border-top: 1px solid var(--color-border-strong); }
-.selection-panel--expanded { max-height: min(74vh, 640px, calc(100vh - 168px)); }
+.selection-panel--expanded { max-height: min(74dvh, 640px, calc(100dvh - 168px)); }
 @media (max-width: 900px) {
   .templates__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -3274,7 +3274,7 @@ p {
 
 /* Keep the focused card visible while narrow detail content scrolls. */
 @media (min-width: 700px) and (max-width: 900px) {
-  .present { max-height: 45vh; }
+  .present { max-height: 45dvh; }
   .present__head, .present__foot { flex-shrink: 0; }
   .present__body { min-height: 0; flex: 1 1 auto; }
 }
@@ -3333,7 +3333,7 @@ p {
 .bar__menu:not([open]) .bar__menu-panel { display: none; }
 .bar__menu-panel .bar__doc { overflow: visible; }
 .bar__menu-panel .statusbar__group { flex: 1 0 100%; min-width: 0; }
-.present { max-height: 45vh; }
+.present { max-height: 45dvh; }
 .present__head, .present__foot { flex-shrink: 0; }
 .present__body { min-height: 0; overflow-y: auto; }
 
@@ -3437,7 +3437,7 @@ p {
 .app .graph-node[data-overview="true"] .graph-node__kind { display: none; }
 
 /* Requested only where several real wires share the pointer position. */
-.wire-picker { position: fixed; z-index: var(--z-drawer); width: min(320px, calc(100vw - 16px)); max-height: min(288px, calc(100vh - 16px)); display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface-overlay); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
+.wire-picker { position: fixed; z-index: var(--z-drawer); width: min(320px, calc(100vw - 16px)); max-height: min(288px, calc(100dvh - 16px)); display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface-overlay); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
 .wire-picker__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
 .wire-picker__head button { width: 28px; height: 28px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
 .wire-picker__list { overflow: auto; padding: var(--space-1); }

@@ -14,12 +14,12 @@ test("user sessions run step by step, and a cold start holds later steps back", 
 
   await page.getByTestId("sessions-cold").check();
   await expect(sessions).toContainText("from 5.0 s");
-  await expect(sessions).toContainText("the later step also sends one request at 0 s");
+  await expect(sessions).not.toContainText("one request at 0 s");
 
   await page.getByTestId("sessions-run").click();
-  // 20 sessions a second for 10 s; half go on after 5 s: 50 in the last 5 s, plus the engine's request at 0 s.
+  // 20 sessions a second for 10 s; half go on after 5 s: 50 in the last 5 s, and nothing before.
   await expect(page.getByTestId("session-step").nth(0)).toContainText("200/200", { timeout: 30_000 });
-  await expect(page.getByTestId("session-step").nth(1)).toContainText("/51");
+  await expect(page.getByTestId("session-step").nth(1)).toContainText("/50");
   await expect(page.getByTestId("sessions-overall")).toBeVisible();
 
   await page.getByTestId("sessions-add").click();
@@ -30,5 +30,5 @@ test("user sessions run step by step, and a cold start holds later steps back", 
   await page.getByTestId("sessions-apply").click();
   const traffic = page.getByTestId("run-traffic");
   await expect(traffic).toContainText("these 2 workloads");
-  await expect(traffic).toContainText("251 arrivals over 10.0 s");
+  await expect(traffic).toContainText("250 arrivals over 10.0 s");
 });

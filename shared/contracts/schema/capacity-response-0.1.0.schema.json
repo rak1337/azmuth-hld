@@ -1,0 +1,2141 @@
+{
+  "$defs": {
+    "AnalysisInputs": {
+      "additionalProperties": false,
+      "description": "Budgets and thresholds the capacity analysis judges the sweep against.",
+      "properties": {
+        "latency_budget_ms": {
+          "description": "End-to-end p95 latency budget in milliseconds, or `None` for no latency budget.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rejection_budget": {
+          "description": "Most rejections one point may produce, or `None` for no rejection budget.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tolerance_permille": {
+          "description": "How far, in per-mille, a projection may miss its prediction and still match.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utilisation_threshold_permille": {
+          "description": "Utilisation, in whole per-mille, a station must exceed to be saturated.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "utilisation_threshold_permille",
+        "latency_budget_ms",
+        "rejection_budget",
+        "tolerance_permille"
+      ],
+      "type": "object"
+    },
+    "AppliedCap": {
+      "description": "One transport cap that bound this request.",
+      "properties": {
+        "cap": {
+          "description": "Name of the cap.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Value the cap allows.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observed": {
+          "description": "Value the request or run produced.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cap",
+        "limit",
+        "observed"
+      ],
+      "type": "object"
+    },
+    "Candidate": {
+      "description": "One scaling candidate: the smallest change of its kind that clears the threshold.",
+      "properties": {
+        "change": {
+          "description": "`add_servers` or `reduce_service_ms`.",
+          "type": "string"
+        },
+        "derivation": {
+          "description": "The arithmetic that produced the change, with the numbers it used.",
+          "type": "string"
+        },
+        "expressed_as": {
+          "description": "Where the change is expressed.",
+          "type": "string"
+        },
+        "expressible_in_contract": {
+          "description": "Whether the contract declares a field that expresses this change.",
+          "type": "boolean"
+        },
+        "from_servers": {
+          "description": "Server count before the change, for a server change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "from_service_ms": {
+          "description": "Service time before the change, for a service-time change.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "Why the change could not be projected, when it could not.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "predicted_utilisation_permille": {
+          "description": "Utilisation the change is predicted to produce, in whole per-mille.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Projection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The re-simulated result, when the change was projected."
+        },
+        "to_servers": {
+          "description": "Server count after the change, for a server change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "to_service_ms": {
+          "description": "Service time after the change, for a service-time change.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "change",
+        "from_servers",
+        "to_servers",
+        "from_service_ms",
+        "to_service_ms",
+        "derivation",
+        "predicted_utilisation_permille",
+        "expressible_in_contract",
+        "expressed_as",
+        "projection",
+        "note"
+      ],
+      "type": "object"
+    },
+    "CapacityBounds": {
+      "description": "The transport bounds this boundary declares, echoed so a caller can see them without reading code.",
+      "properties": {
+        "max_body_bytes": {
+          "description": "Largest accepted request body, in bytes.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_buckets": {
+          "description": "Most declared time buckets.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_duration_ms": {
+          "description": "Longest declared simulated window, in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_retained_trace_events": {
+          "description": "Most trace events one request may ask the engine to retain.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_scheduled_arrivals": {
+          "description": "Most scheduled request-arrivals per point, summed over every ingress.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_sweep_points": {
+          "description": "Most points one sweep may declare.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_sweep_scheduled_arrivals": {
+          "description": "Most scheduled request-arrivals across a whole sweep, summed over every point.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_body_bytes",
+        "max_duration_ms",
+        "max_scheduled_arrivals",
+        "max_sweep_scheduled_arrivals",
+        "max_retained_trace_events",
+        "max_buckets",
+        "max_sweep_points"
+      ],
+      "type": "object"
+    },
+    "CapacityModel": {
+      "description": "The derived model the sweep executed, as the capacity report echoes it.",
+      "properties": {
+        "assumptions": {
+          "description": "The mapping assumptions the base model declared.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ingress": {
+          "description": "Ingress station indices, in station order.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "ingress_ids": {
+          "description": "Ingress node identifiers.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind_parameters": {
+          "description": "The per-kind capacity parameter table.",
+          "items": {
+            "$ref": "#/$defs/KindCapacity"
+          },
+          "type": "array"
+        },
+        "not_modelled": {
+          "description": "What the base model does not model.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stations": {
+          "description": "Stations in station order.",
+          "items": {
+            "$ref": "#/$defs/CapacityStation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "stations",
+        "ingress",
+        "ingress_ids",
+        "kind_parameters",
+        "assumptions",
+        "not_modelled"
+      ],
+      "type": "object"
+    },
+    "CapacityReport": {
+      "description": "Everything one capacity sweep reports.",
+      "properties": {
+        "analysis": {
+          "$ref": "#/$defs/AnalysisInputs",
+          "description": "The thresholds and budgets as declared."
+        },
+        "assumptions": {
+          "description": "Every assumption this analysis adds on top of the mapping's own.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "contract_version": {
+          "description": "Contract version of the document that produced the model.",
+          "type": "string"
+        },
+        "graph_id": {
+          "description": "Graph identifier, echoed for provenance.",
+          "type": "string"
+        },
+        "guidance": {
+          "$ref": "#/$defs/Guidance",
+          "description": "The derived scaling guidance."
+        },
+        "headroom": {
+          "$ref": "#/$defs/Headroom",
+          "description": "The modelled headroom."
+        },
+        "model": {
+          "$ref": "#/$defs/CapacityModel",
+          "description": "The derived model, summarised."
+        },
+        "model_version": {
+          "description": "Model version that executed the sweep.",
+          "type": "string"
+        },
+        "not_modelled": {
+          "description": "What is explicitly not modelled.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "points": {
+          "description": "One result per swept load, in sweep order.",
+          "items": {
+            "$ref": "#/$defs/LoadPoint"
+          },
+          "type": "array"
+        },
+        "revision": {
+          "description": "Graph revision, echoed for provenance.",
+          "type": "string"
+        },
+        "run": {
+          "$ref": "#/$defs/CapacityRunInputs",
+          "description": "Run inputs the sweep used, without an arrival interval; each point echoes its own."
+        },
+        "saturation": {
+          "$ref": "#/$defs/Saturation",
+          "description": "The modelled saturation point."
+        },
+        "seed": {
+          "description": "Seed every point used.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "summary": {
+          "$ref": "#/$defs/SweepSummary",
+          "description": "Counts over the sweep."
+        },
+        "sweep": {
+          "$ref": "#/$defs/LoadSweep",
+          "description": "The sweep as declared."
+        },
+        "throughput_saturation": {
+          "$ref": "#/$defs/ThroughputSaturation",
+          "description": "The modelled throughput saturation: where the network stops completing work it is offered."
+        }
+      },
+      "required": [
+        "graph_id",
+        "revision",
+        "contract_version",
+        "model_version",
+        "seed",
+        "run",
+        "sweep",
+        "analysis",
+        "model",
+        "summary",
+        "points",
+        "saturation",
+        "throughput_saturation",
+        "headroom",
+        "guidance",
+        "assumptions",
+        "not_modelled"
+      ],
+      "type": "object"
+    },
+    "CapacityRunInputs": {
+      "additionalProperties": false,
+      "description": "Run inputs for a capacity sweep: everything [`RunInputs`] carries except the arrival interval,\nwhich the load conversion supplies for every point.\n\nThe interval is deliberately absent rather than silently overridden: a request that declares one\nis refused as unreadable, so there is no input the caller sends that the analysis ignores.",
+      "properties": {
+        "bucket_ms": {
+          "description": "Width of one declustered reporting bucket, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration_ms": {
+          "description": "Planned simulated window in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "Identifier echoed into the report so a run can be traced to its inputs.",
+          "type": "string"
+        },
+        "ingress": {
+          "description": "Ingress nodes named explicitly, or empty to derive them from in-degree zero.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "jitter_ms": {
+          "description": "Uniform jitter drawn per service, in whole milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_events": {
+          "description": "Hard budget on events processed per point.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_hops": {
+          "description": "Most stations one request may traverse before its journey is truncated.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_sim_time_ms": {
+          "description": "Hard budget on simulated time per point.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_trace_events": {
+          "description": "Most trace events retained before the oldest are dropped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queue_capacity": {
+          "description": "Waiting-request bound applied to every non-pass-through station; `None` is unbounded.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "seed": {
+          "description": "Seed for every random draw. The same graph, inputs and seed replay exactly.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_ms": {
+          "description": "Service time per node kind. A kind that is absent falls back to the model default.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/NodeKind"
+              },
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "seed",
+        "duration_ms",
+        "service_ms",
+        "jitter_ms",
+        "queue_capacity",
+        "ingress",
+        "bucket_ms",
+        "max_hops",
+        "max_events",
+        "max_sim_time_ms",
+        "max_trace_events"
+      ],
+      "type": "object"
+    },
+    "CapacityStation": {
+      "description": "One station as the capacity report describes the model.",
+      "properties": {
+        "kind": {
+          "description": "Node kind, as its stable wire name.",
+          "type": "string"
+        },
+        "parameters": {
+          "$ref": "#/$defs/KindCapacity",
+          "description": "The per-kind parameter row that applies."
+        },
+        "role": {
+          "$ref": "#/$defs/StationRole",
+          "description": "Queueing or pass-through."
+        },
+        "servers": {
+          "description": "Parallel servers the model declares.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_ms": {
+          "description": "Service time the model declares.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station": {
+          "description": "Station index.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Node identifier.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "station",
+        "station_id",
+        "kind",
+        "role",
+        "servers",
+        "service_ms",
+        "parameters"
+      ],
+      "type": "object"
+    },
+    "Guidance": {
+      "description": "The result of the scaling-guidance derivation.",
+      "oneOf": [
+        {
+          "description": "No constraint was found to remove, so no change was derived.",
+          "properties": {
+            "definition": {
+              "description": "How guidance is defined.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "Why no guidance was derived.",
+              "type": "string"
+            },
+            "status": {
+              "const": "not_applicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "definition"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "One or more candidates, each re-simulated.",
+          "properties": {
+            "before_permille": {
+              "description": "Utilisation before the change.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "binding_kind": {
+              "description": "Kind of the binding station.",
+              "type": "string"
+            },
+            "binding_metric": {
+              "description": "Metric that binds.",
+              "type": "string"
+            },
+            "binding_station": {
+              "description": "Station the constraint binds at.",
+              "type": "string"
+            },
+            "candidates": {
+              "description": "Candidates, in the order they were derived.",
+              "items": {
+                "$ref": "#/$defs/Candidate"
+              },
+              "type": "array"
+            },
+            "definition": {
+              "description": "How guidance is defined.",
+              "type": "string"
+            },
+            "inputs": {
+              "$ref": "#/$defs/GuidanceInputs",
+              "description": "Inputs every candidate was derived from."
+            },
+            "interval_ms": {
+              "description": "The arrival interval it converts to.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "load": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "The load the guidance was derived at."
+            },
+            "point_index": {
+              "description": "Position of the load the guidance was derived at.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recommended": {
+              "description": "Index of the recommended candidate, when one is recommended.",
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "recommended_reason": {
+              "description": "Why that candidate is recommended.",
+              "type": "string"
+            },
+            "status": {
+              "const": "derived",
+              "type": "string"
+            },
+            "threshold_permille": {
+              "description": "Threshold the change must clear.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "status",
+            "point_index",
+            "load",
+            "interval_ms",
+            "binding_station",
+            "binding_kind",
+            "binding_metric",
+            "before_permille",
+            "threshold_permille",
+            "inputs",
+            "candidates",
+            "recommended",
+            "recommended_reason",
+            "definition"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GuidanceInputs": {
+      "description": "Inputs the guidance derived each candidate from.",
+      "properties": {
+        "covered_ms": {
+          "description": "Observation boundary the measurement covers.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offered_work_permille": {
+          "description": "Offered work in per-mille of one server's capacity: `ceil(arrivals * service_ms * 1000 / covered_ms)`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "parameters": {
+          "$ref": "#/$defs/KindCapacity",
+          "description": "The per-kind parameter row used."
+        },
+        "servers": {
+          "description": "Servers the model declares for the binding station.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "service_ms": {
+          "description": "Service time the model declares for the binding station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_arrivals": {
+          "description": "Station-arrivals the binding point measured.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "station_arrivals",
+        "covered_ms",
+        "service_ms",
+        "servers",
+        "offered_work_permille",
+        "parameters"
+      ],
+      "type": "object"
+    },
+    "Headroom": {
+      "description": "The result of the headroom search.",
+      "oneOf": [
+        {
+          "description": "The highest swept load inside the declared budgets.",
+          "properties": {
+            "definition": {
+              "description": "How headroom is defined.",
+              "type": "string"
+            },
+            "interval_ms": {
+              "description": "The arrival interval the qualifying load converts to.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "load": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "The qualifying load."
+            },
+            "p95_ms": {
+              "description": "End-to-end p95 latency the point reported, when it had samples.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "point_index": {
+              "description": "Position of the qualifying load in the sweep.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "rejected": {
+              "description": "Rejections the point reported.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "found",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "point_index",
+            "load",
+            "interval_ms",
+            "p95_ms",
+            "rejected",
+            "definition"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Every complete point was inside the budgets, so the sweep's top is the highest tested load,\nnot a proven ceiling.",
+          "properties": {
+            "definition": {
+              "description": "How headroom is defined.",
+              "type": "string"
+            },
+            "interval_ms": {
+              "description": "The arrival interval it converts to.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "load": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "The highest tested load."
+            },
+            "p95_ms": {
+              "description": "End-to-end p95 latency the point reported, when it had samples.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "point_index": {
+              "description": "Position of the highest complete load in the sweep.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "rejected": {
+              "description": "Rejections the point reported.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "sweep_exhausted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "point_index",
+            "load",
+            "interval_ms",
+            "p95_ms",
+            "rejected",
+            "definition"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "No complete point was inside both declared budgets.",
+          "properties": {
+            "definition": {
+              "description": "How headroom is defined.",
+              "type": "string"
+            },
+            "qualifying_points": {
+              "description": "Points that were complete and therefore considered.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "none_qualified",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "qualifying_points",
+            "definition"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "KindCapacity": {
+      "description": "Which capacity knob a node kind offers, and what changing it means.\n\nThis is the per-kind parameter table the analysis reads instead of branching on kind. A new\n[`NodeKind`] is one entry here.",
+      "properties": {
+        "expressed_as": {
+          "description": "Where a change to this kind is expressed.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NodeKind",
+          "description": "The kind this row describes."
+        },
+        "role": {
+          "description": "Whether the station queues and serves, or passes through.",
+          "type": "string"
+        },
+        "scalable": {
+          "description": "Whether the contract declares a field that raises this kind's server count.",
+          "type": "boolean"
+        },
+        "scale_field": {
+          "description": "The contract field that raises the server count, when one exists.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "role",
+        "scalable",
+        "scale_field",
+        "expressed_as"
+      ],
+      "type": "object"
+    },
+    "LatencyStats": {
+      "description": "Latency statistics over completed requests.",
+      "oneOf": [
+        {
+          "description": "No request completed inside the covered window, so no sample exists.",
+          "properties": {
+            "status": {
+              "const": "unavailable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Nearest-rank statistics over the completed requests.",
+          "properties": {
+            "count": {
+              "description": "Number of samples.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "max_ms": {
+              "description": "Largest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "median_ms": {
+              "description": "Nearest-rank median.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "min_ms": {
+              "description": "Smallest observed latency.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p95_ms": {
+              "description": "Nearest-rank 95th percentile.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p999_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99.9th percentile: one request in a thousand is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p99_ms": {
+              "default": 0,
+              "description": "Nearest-rank 99th percentile: one request in a hundred is slower.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "available",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "count",
+            "min_ms",
+            "median_ms",
+            "p95_ms",
+            "p99_ms",
+            "p999_ms",
+            "max_ms"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LoadPoint": {
+      "description": "Everything one swept load reported.",
+      "properties": {
+        "aggregate_effective_per_hour": {
+          "description": "Aggregate effective offered rate across every ingress stream, per hour.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "complete": {
+          "description": "Whether the run reached the observation boundary rather than stopping at a budget.",
+          "type": "boolean"
+        },
+        "conservation_holds": {
+          "description": "Whether `ingress_arrivals == completed + rejected + in_system` for this point.",
+          "type": "boolean"
+        },
+        "conversion": {
+          "$ref": "#/$defs/RateConversion",
+          "description": "The conversion to an arrival interval, echoed."
+        },
+        "covered_ms": {
+          "description": "The observation boundary in milliseconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_to_end_latency": {
+          "$ref": "#/$defs/LatencyStats",
+          "description": "End-to-end latency over the requests that finished a journey."
+        },
+        "events_processed": {
+          "description": "Events processed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "index": {
+          "description": "Position of this load in the sweep.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ingress_count": {
+          "description": "Ingress streams the rate applies to, one per ingress station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "load": {
+          "$ref": "#/$defs/LoadRate",
+          "description": "The declared load, echoed."
+        },
+        "network": {
+          "$ref": "#/$defs/PointNetwork",
+          "description": "Network totals."
+        },
+        "stations": {
+          "description": "Per-station summaries in station order.",
+          "items": {
+            "$ref": "#/$defs/PointStation"
+          },
+          "type": "array"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the run stopped."
+        }
+      },
+      "required": [
+        "index",
+        "load",
+        "conversion",
+        "ingress_count",
+        "aggregate_effective_per_hour",
+        "network",
+        "stations",
+        "end_to_end_latency",
+        "conservation_holds",
+        "complete",
+        "stop",
+        "covered_ms",
+        "events_processed"
+      ],
+      "type": "object"
+    },
+    "LoadRate": {
+      "additionalProperties": false,
+      "description": "One offered load: a value and the unit it is expressed in.",
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/LoadUnit",
+          "description": "Unit the value is expressed in."
+        },
+        "value": {
+          "description": "Requests per `unit`. Must be at least one.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "LoadSweep": {
+      "description": "A declared range of loads, or an explicit list.\n\nA range is expanded in requests per hour: `start + i * step` for `i` in `0..count`, so a step in\nseconds and a start in hours add without a unit conversion the caller cannot see. Each expanded\npoint is echoed in requests per hour. An explicit list is kept verbatim and must be strictly\nincreasing in requests per hour, so \"the first load\" and \"the highest load\" are well defined.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "`count` points starting at `start`, each `step` above the previous.",
+          "properties": {
+            "count": {
+              "description": "Number of points. Must be at least one.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "range",
+              "type": "string"
+            },
+            "start": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "Lowest load in the sweep."
+            },
+            "step": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "Amount added to reach each successive load. Must be greater than zero."
+            }
+          },
+          "required": [
+            "kind",
+            "start",
+            "step",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The loads exactly as declared, in strictly increasing order.",
+          "properties": {
+            "kind": {
+              "const": "explicit",
+              "type": "string"
+            },
+            "loads": {
+              "description": "The declared loads.",
+              "items": {
+                "$ref": "#/$defs/LoadRate"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "loads"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LoadUnit": {
+      "description": "Unit an offered load is declared in.",
+      "oneOf": [
+        {
+          "const": "per_second",
+          "description": "Requests per second.",
+          "type": "string"
+        },
+        {
+          "const": "per_minute",
+          "description": "Requests per minute.",
+          "type": "string"
+        },
+        {
+          "const": "per_hour",
+          "description": "Requests per hour.",
+          "type": "string"
+        }
+      ]
+    },
+    "NodeKind": {
+      "description": "Kind of a System Graph node.\n\nGrouped by role. The first seven variants are the 0.1.0 vocabulary, retained unchanged so a 0.1.0\ndocument keeps parsing; `load_balancer` is the v0 generic distributor and `external` is the v0 name\nfor a system outside the boundary (see `external_system`). Both are documented as legacy in\nADR-0013 and are scheduled for removal only at 1.0.0.",
+      "oneOf": [
+        {
+          "const": "service",
+          "description": "Request-serving application component.",
+          "type": "string"
+        },
+        {
+          "const": "worker",
+          "description": "Background or asynchronous processor.",
+          "type": "string"
+        },
+        {
+          "const": "database",
+          "description": "Durable data store.",
+          "type": "string"
+        },
+        {
+          "const": "cache",
+          "description": "In-memory cache.",
+          "type": "string"
+        },
+        {
+          "const": "queue",
+          "description": "Message queue.",
+          "type": "string"
+        },
+        {
+          "const": "load_balancer",
+          "description": "Generic traffic distributor (0.1.0 name; prefer the L4/L7 kinds in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "System outside the modelled boundary (0.1.0 name; prefer `external_system` in new graphs).",
+          "type": "string"
+        },
+        {
+          "const": "dns",
+          "description": "Name resolution service.",
+          "type": "string"
+        },
+        {
+          "const": "cdn",
+          "description": "Content delivery network.",
+          "type": "string"
+        },
+        {
+          "const": "waf",
+          "description": "Web application firewall.",
+          "type": "string"
+        },
+        {
+          "const": "network_load_balancer",
+          "description": "Layer-4 (transport) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "application_load_balancer",
+          "description": "Layer-7 (application) load balancer.",
+          "type": "string"
+        },
+        {
+          "const": "api_gateway",
+          "description": "API gateway.",
+          "type": "string"
+        },
+        {
+          "const": "reverse_proxy",
+          "description": "Reverse proxy.",
+          "type": "string"
+        },
+        {
+          "const": "serverless_function",
+          "description": "Function executed on demand by a managed runtime.",
+          "type": "string"
+        },
+        {
+          "const": "container_platform",
+          "description": "Container orchestrator or cluster.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_machine",
+          "description": "Virtual machine.",
+          "type": "string"
+        },
+        {
+          "const": "search_index",
+          "description": "Full-text or faceted search index.",
+          "type": "string"
+        },
+        {
+          "const": "object_storage",
+          "description": "Object or blob storage.",
+          "type": "string"
+        },
+        {
+          "const": "data_warehouse",
+          "description": "Analytical data warehouse.",
+          "type": "string"
+        },
+        {
+          "const": "time_series_store",
+          "description": "Time-series store.",
+          "type": "string"
+        },
+        {
+          "const": "vector_store",
+          "description": "Vector store for embeddings.",
+          "type": "string"
+        },
+        {
+          "const": "event_stream",
+          "description": "Append-only event stream.",
+          "type": "string"
+        },
+        {
+          "const": "pub_sub_topic",
+          "description": "Publish/subscribe topic.",
+          "type": "string"
+        },
+        {
+          "const": "model_inference",
+          "description": "Model inference service.",
+          "type": "string"
+        },
+        {
+          "const": "embedding_service",
+          "description": "Embedding service.",
+          "type": "string"
+        },
+        {
+          "const": "training_job",
+          "description": "Model training job.",
+          "type": "string"
+        },
+        {
+          "const": "web_client",
+          "description": "Browser client.",
+          "type": "string"
+        },
+        {
+          "const": "mobile_client",
+          "description": "Mobile client.",
+          "type": "string"
+        },
+        {
+          "const": "external_system",
+          "description": "System outside the modelled boundary.",
+          "type": "string"
+        },
+        {
+          "const": "identity_provider",
+          "description": "Identity provider.",
+          "type": "string"
+        },
+        {
+          "const": "region",
+          "description": "Geographic region container.",
+          "type": "string"
+        },
+        {
+          "const": "availability_zone",
+          "description": "Availability-zone container.",
+          "type": "string"
+        },
+        {
+          "const": "virtual_network",
+          "description": "Virtual-network container.",
+          "type": "string"
+        }
+      ]
+    },
+    "PointNetwork": {
+      "description": "Network totals for one swept load.",
+      "properties": {
+        "arrivals": {
+          "description": "Request-arrivals summed over every station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Requests that finished their journey.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "in_system": {
+          "description": "Requests still in the system when the run stopped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ingress_arrivals": {
+          "description": "Requests that entered at an ingress.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejected": {
+          "description": "Requests refused at a full queue.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utilisation_permille": {
+          "description": "Busy time over capacity across the network, in whole per-mille.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ingress_arrivals",
+        "arrivals",
+        "completed",
+        "rejected",
+        "in_system",
+        "utilisation_permille"
+      ],
+      "type": "object"
+    },
+    "PointStation": {
+      "description": "Per-station summary of one swept load.",
+      "properties": {
+        "arrivals": {
+          "description": "Requests that arrived at this station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "description": "Requests that completed service here.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "in_system": {
+          "description": "Requests arrived, not completed and not rejected, when the run stopped.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_queue_depth": {
+          "description": "Largest waiting-request count observed at this station.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejected": {
+          "description": "Requests refused here because the queue was full.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station": {
+          "description": "Station index in the derived model's station order.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "station_id": {
+          "description": "Node identifier.",
+          "type": "string"
+        },
+        "utilisation_permille": {
+          "description": "Busy time over capacity in whole per-mille, or `None` for a pass-through station.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "station",
+        "station_id",
+        "utilisation_permille",
+        "max_queue_depth",
+        "arrivals",
+        "completed",
+        "rejected",
+        "in_system"
+      ],
+      "type": "object"
+    },
+    "Projection": {
+      "description": "The re-simulated result of applying one candidate at the binding load.",
+      "properties": {
+        "clears_threshold": {
+          "description": "Whether the projected utilisation is at or below the declared threshold.",
+          "type": "boolean"
+        },
+        "conservation_holds": {
+          "description": "Whether the projected run conserved requests.",
+          "type": "boolean"
+        },
+        "explanation": {
+          "description": "Why the verdict is what it is, with the numbers.",
+          "type": "string"
+        },
+        "improved": {
+          "description": "Whether the projected utilisation is strictly below the pre-change value.",
+          "type": "boolean"
+        },
+        "observed_completed": {
+          "description": "Requests that finished a journey after the change.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observed_p95_ms": {
+          "description": "End-to-end p95 latency after the change, when it had samples.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "observed_rejected": {
+          "description": "Requests rejected after the change.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observed_utilisation_permille": {
+          "description": "Utilisation the binding station reported after the change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "verdict": {
+          "description": "`matched`, `did_not_match` or `not_projected`.",
+          "type": "string"
+        },
+        "within_tolerance": {
+          "description": "Whether the projected utilisation is at or below the prediction plus the tolerance.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "observed_utilisation_permille",
+        "observed_p95_ms",
+        "observed_completed",
+        "observed_rejected",
+        "conservation_holds",
+        "improved",
+        "clears_threshold",
+        "within_tolerance",
+        "verdict",
+        "explanation"
+      ],
+      "type": "object"
+    },
+    "RateConversion": {
+      "description": "The conversion of one offered rate into the arrival interval the engine takes.",
+      "properties": {
+        "effective_per_hour": {
+          "description": "Requests per hour the interval actually produces, truncated.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "interval_ms": {
+          "description": "Arrival interval handed to the engine: `ceil(unit_ms / value)`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "requested": {
+          "$ref": "#/$defs/LoadRate",
+          "description": "The rate the caller declared."
+        },
+        "rounding": {
+          "description": "The rule that produced the interval, echoed.",
+          "type": "string"
+        },
+        "unit_ms": {
+          "description": "Milliseconds in the declared unit.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requested",
+        "unit_ms",
+        "interval_ms",
+        "effective_per_hour",
+        "rounding"
+      ],
+      "type": "object"
+    },
+    "Refusal": {
+      "description": "A typed refusal. It never carries metrics.",
+      "properties": {
+        "cap": {
+          "description": "Name of the transport cap that applied, when one did.",
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/$defs/RefusalCode",
+          "description": "Stable discriminator."
+        },
+        "field": {
+          "description": "Offending run input, when a run input is at fault.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Value the cap allows.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "description": "Human-readable reason.",
+          "type": "string"
+        },
+        "observed": {
+          "description": "Value the request asked for.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "validator_errors": {
+          "description": "Validator failures, when the validator is what refused the document.",
+          "items": {
+            "$ref": "#/$defs/ValidatorFailure"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "RefusalCode": {
+      "description": "Stable discriminator for one typed refusal.",
+      "oneOf": [
+        {
+          "const": "validator_rejected",
+          "description": "The authoritative validator rejected the document.",
+          "type": "string"
+        },
+        {
+          "const": "no_nodes",
+          "description": "The document declares no nodes.",
+          "type": "string"
+        },
+        {
+          "const": "no_ingress",
+          "description": "In-degree zero derived no ingress and the run named none.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_ingress",
+          "description": "A named ingress is not a node.",
+          "type": "string"
+        },
+        {
+          "const": "ingress_without_route",
+          "description": "A non-`external` ingress has no outgoing route.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_stations",
+          "description": "The document has more nodes than the station bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_routes",
+          "description": "A station has more distinct successors than the route bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "unresolvable_route",
+          "description": "An edge endpoint is not a node.",
+          "type": "string"
+        },
+        {
+          "const": "zero_servers",
+          "description": "A node declares zero servers.",
+          "type": "string"
+        },
+        {
+          "const": "too_many_servers",
+          "description": "A node declares more servers than the engine will size.",
+          "type": "string"
+        },
+        {
+          "const": "too_much_ingress",
+          "description": "The run named more ingress nodes than the bound allows.",
+          "type": "string"
+        },
+        {
+          "const": "run_input_out_of_bounds",
+          "description": "A run input is outside its declared domain bound.",
+          "type": "string"
+        },
+        {
+          "const": "duration_over_limit",
+          "description": "The declared duration exceeds [`MAX_RUN_DURATION_MS`].",
+          "type": "string"
+        },
+        {
+          "const": "arrivals_over_limit",
+          "description": "The schedule exceeds [`MAX_SCHEDULED_ARRIVALS`].",
+          "type": "string"
+        },
+        {
+          "const": "trace_events_over_limit",
+          "description": "The retained-trace request exceeds [`MAX_RETAINED_TRACE_EVENTS`].",
+          "type": "string"
+        },
+        {
+          "const": "buckets_over_limit",
+          "description": "The declared bucket count exceeds [`MAX_BUCKETS`].",
+          "type": "string"
+        },
+        {
+          "const": "engine_refused",
+          "description": "The derived model could not be executed by the engine.",
+          "type": "string"
+        },
+        {
+          "const": "unparseable",
+          "description": "The body could not be read as a simulate request.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_empty",
+          "description": "The declared sweep is empty.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_over_limit",
+          "description": "The sweep declares more points than the transport allows.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_arrivals_over_limit",
+          "description": "The whole sweep would schedule more arrivals than the transport allows.",
+          "type": "string"
+        },
+        {
+          "const": "zero_rate",
+          "description": "A declared load rate is zero.",
+          "type": "string"
+        },
+        {
+          "const": "zero_step",
+          "description": "A range's step is zero.",
+          "type": "string"
+        },
+        {
+          "const": "rate_out_of_bounds",
+          "description": "A declared load rate exceeds the supported bound.",
+          "type": "string"
+        },
+        {
+          "const": "sweep_not_increasing",
+          "description": "A sweep is not strictly increasing in offered load.",
+          "type": "string"
+        },
+        {
+          "const": "threshold_out_of_bounds",
+          "description": "The utilisation threshold is outside `1..=1000` per-mille.",
+          "type": "string"
+        },
+        {
+          "const": "tolerance_out_of_bounds",
+          "description": "The projection tolerance is outside `0..=1000` per-mille.",
+          "type": "string"
+        },
+        {
+          "const": "no_budget_declared",
+          "description": "Neither a latency budget nor a rejection budget was declared.",
+          "type": "string"
+        }
+      ]
+    },
+    "Saturation": {
+      "description": "The result of the saturation search.",
+      "oneOf": [
+        {
+          "description": "A station exceeded the threshold at this load.",
+          "properties": {
+            "binding_metric": {
+              "description": "Metric that made it binding.",
+              "type": "string"
+            },
+            "binding_station": {
+              "description": "Station that first exceeded the threshold.",
+              "type": "string"
+            },
+            "definition": {
+              "description": "How the crossing is defined.",
+              "type": "string"
+            },
+            "interval_ms": {
+              "description": "The arrival interval the crossing load converts to.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "load": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "The crossing load."
+            },
+            "observed_permille": {
+              "description": "Value the station reported.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "point_index": {
+              "description": "Position of the crossing load in the sweep.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "reached",
+              "type": "string"
+            },
+            "threshold_permille": {
+              "description": "Threshold the station exceeded.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "status",
+            "point_index",
+            "load",
+            "interval_ms",
+            "binding_station",
+            "binding_metric",
+            "observed_permille",
+            "threshold_permille",
+            "definition"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "No complete point in the sweep exceeded the threshold.",
+          "properties": {
+            "definition": {
+              "description": "How the crossing is defined.",
+              "type": "string"
+            },
+            "highest_observed_permille": {
+              "description": "Highest station utilisation any complete point reported.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "not_reached",
+              "type": "string"
+            },
+            "threshold_permille": {
+              "description": "Threshold that was not exceeded.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "status",
+            "threshold_permille",
+            "highest_observed_permille",
+            "definition"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SimulationOutcome": {
+      "description": "What the boundary decided about a simulate request.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "The model was derived, executed and reported.",
+          "type": "string"
+        },
+        {
+          "const": "refused",
+          "description": "The request was read but the graph, the run inputs or a transport bound refuses it.",
+          "type": "string"
+        },
+        {
+          "const": "unparseable",
+          "description": "The body could not be read as a simulate request, so nothing could be derived.",
+          "type": "string"
+        }
+      ]
+    },
+    "StationRole": {
+      "description": "How the model treats one node kind.",
+      "oneOf": [
+        {
+          "const": "queueing",
+          "description": "Queues and serves: the ordinary case.",
+          "type": "string"
+        },
+        {
+          "const": "pass_through",
+          "description": "`external`: demand source outside the boundary, pass-through, no queueing, no service time.",
+          "type": "string"
+        }
+      ]
+    },
+    "StopReason": {
+      "description": "Why a run stopped.",
+      "oneOf": [
+        {
+          "const": "duration_reached",
+          "description": "The next scheduled event lies beyond the planned window.",
+          "type": "string"
+        },
+        {
+          "const": "drained",
+          "description": "Every scheduled event was processed before the window ended.",
+          "type": "string"
+        },
+        {
+          "const": "event_budget_exhausted",
+          "description": "`limits.max_events` was reached.",
+          "type": "string"
+        },
+        {
+          "const": "time_budget_exhausted",
+          "description": "`limits.max_sim_time_ms` was reached.",
+          "type": "string"
+        },
+        {
+          "const": "cancelled",
+          "description": "The caller cancelled the run.",
+          "type": "string"
+        },
+        {
+          "const": "bounded",
+          "description": "A network run stopped at a declared work bound instead of at a time bound.\n\nThe network engine raises this when the scheduler's sequence space or the modelled routing\ndepth would otherwise be exceeded, so the bound is reported rather than silently clamped. The\nsingle-station engine never raises it.",
+          "type": "string"
+        }
+      ]
+    },
+    "SweepSummary": {
+      "description": "Counts over the sweep, so a caller can see how many points the analysis used.",
+      "properties": {
+        "complete_points": {
+          "description": "Points that reached the observation boundary.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "incomplete_points": {
+          "description": "Positions excluded by a processing budget or hop-limited workflow endings.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "points": {
+          "description": "Points declared and run.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total_scheduled_arrivals": {
+          "description": "Request-arrivals scheduled across the whole sweep.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "points",
+        "complete_points",
+        "incomplete_points",
+        "total_scheduled_arrivals"
+      ],
+      "type": "object"
+    },
+    "ThroughputSaturation": {
+      "description": "The result of the throughput-saturation search: where the network stops completing more work.",
+      "oneOf": [
+        {
+          "description": "Completed work stopped rising at this load.",
+          "properties": {
+            "binding_metric": {
+              "description": "Metric that makes it binding.",
+              "type": "string"
+            },
+            "binding_station": {
+              "description": "Station the sweep reports as the peak-utilisation station at this load, when one exists.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definition": {
+              "description": "How the saturation is defined.",
+              "type": "string"
+            },
+            "interval_ms": {
+              "description": "The arrival interval the saturation load converts to.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "load": {
+              "$ref": "#/$defs/LoadRate",
+              "description": "The saturation load."
+            },
+            "observed_completed": {
+              "description": "Requests the network completed at this load.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "point_index": {
+              "description": "Position of the saturation load in the sweep.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "previous_completed": {
+              "description": "Requests it completed at the load below.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "reached",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "point_index",
+            "load",
+            "interval_ms",
+            "binding_station",
+            "binding_metric",
+            "observed_completed",
+            "previous_completed",
+            "definition"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Every complete point in the swept range completed more work than the point below it.",
+          "properties": {
+            "definition": {
+              "description": "How the saturation is defined.",
+              "type": "string"
+            },
+            "highest_observed_completed": {
+              "description": "Requests the network completed at the highest complete load.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "not_reached",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "highest_observed_completed",
+            "definition"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ValidatorFailure": {
+      "description": "One validator failure carried through a refusal: the stable code and the document path.",
+      "properties": {
+        "code": {
+          "description": "Stable validator error code.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Document path the failure points at.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The single response shape every answered capacity request carries.",
+  "properties": {
+    "bounds": {
+      "$ref": "#/$defs/CapacityBounds",
+      "description": "The transport bounds in force."
+    },
+    "caps_applied": {
+      "description": "Every transport cap that actually bound this request.",
+      "items": {
+        "$ref": "#/$defs/AppliedCap"
+      },
+      "type": "array"
+    },
+    "contract_version": {
+      "description": "Domain contract version this service was compiled against.",
+      "type": "string"
+    },
+    "contract_version_seen": {
+      "description": "`schema_version` read from the submitted graph, or `None` when it could not be read.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model_version": {
+      "description": "Simulation model version that produced the result.",
+      "type": "string"
+    },
+    "not_modelled": {
+      "description": "What was explicitly not modelled. Always stated, so no approximation is silent.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "outcome": {
+      "$ref": "#/$defs/SimulationOutcome",
+      "description": "What the boundary decided."
+    },
+    "refusal": {
+      "$ref": "#/$defs/Refusal",
+      "description": "The refusal, when the outcome is `refused` or `unparseable`."
+    },
+    "report_version": {
+      "description": "Version of this response contract.",
+      "type": "string"
+    },
+    "result": {
+      "$ref": "#/$defs/CapacityReport",
+      "description": "The capacity report, when the outcome is `completed`. Absent on every refusal."
+    }
+  },
+  "required": [
+    "report_version",
+    "outcome",
+    "model_version",
+    "contract_version",
+    "contract_version_seen",
+    "bounds",
+    "caps_applied",
+    "not_modelled"
+  ],
+  "title": "CapacityResponse",
+  "type": "object"
+}

@@ -27,6 +27,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { waitForCanvasToSettle } from "./helpers/settle";
 
 const EVIDENCE = join(process.cwd(), "test-results", "ui-007");
 
@@ -59,7 +60,7 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 60_000 })
     .toBe(expected);
   // Let the entry animation and the fit settle before measuring.
-  await page.waitForTimeout(1200);
+  await waitForCanvasToSettle(page);
 }
 
 /** Opens one of the reference architectures from the empty state, through the validator. */
@@ -70,7 +71,7 @@ async function loadTemplate(page: Page, id: string, nodes: number): Promise<void
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 90_000 })
     .toBe(nodes);
-  await page.waitForTimeout(1200);
+  await waitForCanvasToSettle(page);
 }
 
 /**
@@ -238,7 +239,7 @@ test.describe("a resize never leaves a card cut", () => {
         expect(before.cut).toEqual([]);
 
         await page.setViewportSize({ width: to.width, height: to.height });
-        await page.waitForTimeout(800);
+        await waitForCanvasToSettle(page);
         const after = await measure(page);
 
         // React Flow keeps its transform across a container resize; the canvas re-fits while the view is
@@ -265,7 +266,7 @@ test.describe("a reference architecture is not cut either", () => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await loadTemplate(page, template.id, template.nodes);
         await page.getByRole("button", { name: "Fit", exact: true }).click();
-        await page.waitForTimeout(150);
+        await waitForCanvasToSettle(page);
         const measured = await measure(page);
         expect(measured.cardCount).toBe(template.nodes);
         expect(measured.cut).toEqual([]);
@@ -360,7 +361,7 @@ test.describe("the ribbon", () => {
     await loadExample(page);
     await page.keyboard.press("f");
     await expect(page.getByTestId("ribbon")).toBeVisible();
-    await page.waitForTimeout(600);
+    await waitForCanvasToSettle(page);
     // The ribbon is an overlay, not a region: it must not have resized the canvas the cards are fitted in.
     const measured = await measure(page);
     expect(measured.cut).toEqual([]);

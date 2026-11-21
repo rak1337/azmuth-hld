@@ -1,13 +1,13 @@
 import { type Page, type Request } from "@playwright/test";
 
 /**
- * The local API sheds CPU work with a 503 once its job budget is full, and with two workers a validation can
- * land while the other worker's run holds that budget. The surface reports that honestly and applies nothing,
- * so a setup step that meant to open an example would go on against an empty document. Only that answer is
- * retried; an aborted, malformed or invalid answer is returned to the caller unchanged. The static build
- * validates in a Web Worker and sends no request, so there is nothing to wait for or retry.
+ * The local API waits briefly for a free CPU job and then sheds the request with a 503. The surface reports
+ * that honestly and applies nothing, so a setup step that meant to open an example would go on against an
+ * empty document. A 503 is retried; any other failure, or a 503 on the last attempt, fails the setup here
+ * rather than in some later assertion. The static build validates in a Web Worker and sends no request, so
+ * there is nothing to wait for or retry. A test that breaks validation on purpose passes `strict: false`.
  */
-async function chooseThroughValidator(page: Page, choose: () => Promise<void>): Promise<void> {
+async function chooseThroughValidator(page: Page, choose: () => Promise<void>, strict = true): Promise<void> {
   const attempts = 4;
   const isValidate = (request: Request) => request.url().includes("/graphs/validate");
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -20,7 +20,11 @@ async function chooseThroughValidator(page: Page, choose: () => Promise<void>): 
     if (!(await sent)) return;
     const request = await settled;
     const status = request ? (await request.response())?.status() : undefined;
-    if (status !== 503 || attempt === attempts) return;
+    if (status === 200) return;
+    if (status !== 503 || attempt === attempts) {
+      if (!strict) return;
+      throw new Error(`Opening the example failed: validation answered ${status === undefined ? "nothing" : String(status)}`);
+    }
     await page.waitForTimeout(200 * attempt);
   }
 }
@@ -35,11 +39,11 @@ export async function selectReferenceTemplate(page: Page, id: string): Promise<v
 }
 
 /** Choose the basic example explicitly; opening the gallery alone never changes the graph. */
-export async function loadWebServiceExample(page: Page): Promise<void> {
+export async function loadWebServiceExample(page: Page, { strict = true }: { readonly strict?: boolean } = {}): Promise<void> {
   await chooseThroughValidator(page, async () => {
     await page.getByTestId("load-example").click();
     await page.getByRole("button", { name: "Web service example 8 components · 10 relationships", exact: true }).click();
-  });
+  }, strict);
 }
 
 /**
