@@ -616,6 +616,9 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::ReadReplySend
                 | TraceKind::ReadReplyReceived
                 | TraceKind::ReadQuorumComplete => panic!("undeclared physical read quorum"),
+                TraceKind::CallTimeout | TraceKind::CallRetry | TraceKind::AbandonedEnd => {
+                    panic!("undeclared edge timeout")
+                }
                 TraceKind::ConsumerLeaseStart
                 | TraceKind::ConsumerLeaseExpired
                 | TraceKind::ConsumerDeliveryRejected
@@ -3843,6 +3846,11 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::ReadReplyReceived
                                     | TraceKind::ReadQuorumComplete => {
                                         panic!("undeclared physical read quorum")
+                                    }
+                                    TraceKind::CallTimeout
+                                    | TraceKind::CallRetry
+                                    | TraceKind::AbandonedEnd => {
+                                        panic!("{label}: undeclared edge timeout")
                                     }
                                     TraceKind::ConsumerLeaseStart
                                     | TraceKind::ConsumerLeaseExpired

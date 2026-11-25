@@ -15,6 +15,20 @@
         }
       ]
     },
+    "call_retries": {
+      "description": "Timed-out calls re-sent under declared edge retries.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
+    "call_timeouts": {
+      "description": "Calls over timed edges whose timeout passed before the journey returned.",
+      "type": "integer",
+      "format": "uint64",
+      "default": 0,
+      "minimum": 0
+    },
     "completed": {
       "description": "Journeys completed at their path destination.",
       "type": "integer",
@@ -71,7 +85,7 @@
       ]
     },
     "rejected": {
-      "description": "Journeys rejected by queue limits, deadlines or unavailability.",
+      "description": "Journeys rejected by queue limits, deadlines, unavailability or call timeouts.",
       "type": "integer",
       "format": "uint64",
       "minimum": 0
@@ -553,6 +567,13 @@
       "properties": {
         "broker_message_lost": {
           "description": "Accepted jobs whose volatile broker record was lost.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        },
+        "call_timeout": {
+          "description": "Calls abandoned at a timed edge with no edge retries left.",
           "type": "integer",
           "format": "uint64",
           "default": 0,

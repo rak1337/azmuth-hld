@@ -13,6 +13,12 @@ impl NetworkEngine {
             self.state[root as usize].current_visit = request;
         }
         self.state[request as usize].station = Some(station);
+        // The response of abandoned work reaching the caller that gave up on it is discarded there.
+        if self.state[root as usize].abandoned_by == Some(station) {
+            self.close_abandoned(station, request);
+            return;
+        }
+        self.answer_calls(root, station);
         if let Some(index) = self.state[request as usize].workload
             && self.state[root as usize].async_accepted
             && self.state[request as usize].hops as usize + 1
@@ -52,6 +58,9 @@ impl NetworkEngine {
             );
         }
         self.arrivals[station] = self.arrivals[station].saturating_add(1);
+        if self.state[root as usize].abandoned_by.is_some() {
+            self.station_abandoned_arrivals[station] += 1;
+        }
         let index = self.bucket_of(self.now.millis());
         if let Some(bucket) = self
             .bucket_arrivals
@@ -75,7 +84,9 @@ impl NetworkEngine {
         // still counts the arrival it is closing.
         if state.is_some_and(|state| state.end_on_arrival) {
             self.hop_limited_visits[station] += 1;
-            self.truncated_journeys = self.truncated_journeys.saturating_add(1);
+            if self.state[root as usize].abandoned_by.is_none() {
+                self.truncated_journeys = self.truncated_journeys.saturating_add(1);
+            }
             let end_to_end = self.end_to_end_for(request);
             self.finish_journey(station, request, end_to_end);
             return;
@@ -227,6 +238,11 @@ impl NetworkEngine {
                 *slot += 1;
             }
         }
+        // Abandoned work has no caller left to retry or fail; it simply stops.
+        if self.state[root as usize].abandoned_by.is_some() {
+            self.close_abandoned(station, request);
+            return;
+        }
         let workload = self.state[request as usize].workload;
         if self.state[request as usize].consumer_lease_active
             && !matches!(
@@ -311,6 +327,7 @@ impl NetworkEngine {
         }
         self.cancel_write_ack(request, reason);
         self.state[root as usize].terminal = true;
+        self.drop_calls(root);
         self.retained_messages.remove(&root);
         for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
             self.cache_contents

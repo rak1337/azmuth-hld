@@ -212,6 +212,30 @@ impl NetworkEngine {
             rejections: vec![0; station_count],
             station_rejection_counts: vec![RejectionCounts::default(); station_count],
             station_retries_scheduled: vec![0; station_count],
+            edge_calls: model
+                .routes
+                .iter()
+                .filter(|route| !matches!(route.relationship, "replicates_to" | "shards_to"))
+                .filter_map(|route| {
+                    route.timeout_ms.map(|timeout| {
+                        (
+                            (route.from, route.to),
+                            (
+                                u64::from(timeout),
+                                route.retries.unwrap_or(0),
+                                u64::from(route.backoff_ms.unwrap_or(0)),
+                            ),
+                        )
+                    })
+                })
+                .collect(),
+            calls: BTreeMap::new(),
+            call_stacks: BTreeMap::new(),
+            next_call: 0,
+            call_trace: None,
+            station_call_timeouts: vec![0; station_count],
+            station_call_retries: vec![0; station_count],
+            station_abandoned_arrivals: vec![0; station_count],
             held_callers: BTreeMap::new(),
             admission_holds: BTreeSet::new(),
             blocked_admissions: BTreeMap::new(),

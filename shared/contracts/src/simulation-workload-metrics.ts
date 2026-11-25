@@ -51,6 +51,14 @@ export interface WorkloadMetrics {
    */
   async_handoff?: AsyncHandoffMetrics | null;
   /**
+   * Timed-out calls re-sent under declared edge retries.
+   */
+  call_retries?: number;
+  /**
+   * Calls over timed edges whose timeout passed before the journey returned.
+   */
+  call_timeouts?: number;
+  /**
    * Journeys completed at their path destination.
    */
   completed: number;
@@ -117,7 +125,7 @@ export interface WorkloadMetrics {
    */
   physical_reads?: PhysicalReadMetrics | null;
   /**
-   * Journeys rejected by queue limits, deadlines or unavailability.
+   * Journeys rejected by queue limits, deadlines, unavailability or call timeouts.
    */
   rejected: number;
   rejection_counts?: RejectionCounts;
@@ -394,6 +402,10 @@ export interface RejectionCounts {
    */
   broker_message_lost?: number;
   /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
@@ -428,6 +440,10 @@ export interface RejectionCounts1 {
    * Accepted jobs whose volatile broker record was lost.
    */
   broker_message_lost?: number;
+  /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

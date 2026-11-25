@@ -139,7 +139,12 @@ impl NetworkEngine {
         if self.state[root as usize].terminal {
             return;
         }
+        if self.state[root as usize].abandoned_by.is_some() {
+            self.close_abandoned(station, request);
+            return;
+        }
         self.state[root as usize].terminal = true;
+        self.drop_calls(root);
         self.retained_messages.remove(&root);
         for cache in self.pending_write_backs.remove(&root).unwrap_or_default() {
             self.cache_contents
@@ -204,6 +209,11 @@ impl NetworkEngine {
             self.model
                 .index_of(&self.model.run.workloads[index].path[hops + 1])
                 .expect("audited path")
+        } else if let Some(target) = self.state[request as usize]
+            .call_target
+            .filter(|target| successors.contains(target))
+        {
+            target
         } else {
             successors[offset % successors.len()]
         };
@@ -233,6 +243,13 @@ impl NetworkEngine {
             self.dispatch(station);
             return;
         }
+        let edge = self.edge_calls.get(&(station, successor)).copied();
+        let call_due = edge.map(|(timeout, _, _)| self.now.millis().saturating_add(timeout));
+        if call_due.is_some_and(|due| due > MAX_SCHEDULABLE_MS) {
+            self.stop = Some(StopReason::Bounded);
+            return;
+        }
+        let attempt = self.state[request as usize].call_attempt.max(1);
         let local = workload.and_then(|index| {
             self.model.run.workloads[index]
                 .link_delays
@@ -265,6 +282,15 @@ impl NetworkEngine {
         self.state[request as usize].route_from = Some(station);
         self.state[request as usize].payload_bytes = local.map_or(0, |link| link.payload_bytes);
         self.state[request as usize].route_plan = Some((successor, due));
+        if let Some(due_ms) = call_due {
+            self.call_trace = Some(CallTrace {
+                target: successor,
+                due_ms: Some(due_ms),
+                attempt,
+                abandoned: None,
+                retry: None,
+            });
+        }
         self.emit(station, request, TraceKind::Route, None, None);
         self.routed_from[station] = self.routed_from[station].saturating_add(1);
 
@@ -291,6 +317,257 @@ impl NetworkEngine {
                 request: next_request,
             },
         );
+        if let (Some((_, retries, backoff_ms)), Some(due_ms)) = (edge, call_due) {
+            let root = self.state[request as usize].root;
+            let call = self.next_call;
+            self.next_call += 1;
+            self.calls.insert(
+                call,
+                Call {
+                    root,
+                    caller: station,
+                    target: successor,
+                    caller_visit: request,
+                    child: next_request,
+                    attempt,
+                    retries,
+                    backoff_ms,
+                    backing_off: false,
+                },
+            );
+            self.call_stacks.entry(root).or_default().push(call);
+            self.schedule(due_ms, Scheduled::CallTimeout { call });
+        }
+    }
+
+    /// Closes every call the journey has now answered by arriving back at its caller.
+    ///
+    /// Arriving at a station answers that station's outstanding call and every call nested inside it.
+    pub(super) fn answer_calls(&mut self, root: u64, station: usize) {
+        let Some(stack) = self.call_stacks.get_mut(&root) else {
+            return;
+        };
+        let calls = &mut self.calls;
+        if let Some(position) = stack.iter().position(|id| calls[id].caller == station) {
+            for id in stack.drain(position..) {
+                calls.remove(&id);
+            }
+        }
+        if stack.is_empty() {
+            self.call_stacks.remove(&root);
+        }
+    }
+
+    /// Forgets every outstanding call of a journey that has ended; their timers become no-ops.
+    pub(super) fn drop_calls(&mut self, root: u64) {
+        for id in self.call_stacks.remove(&root).unwrap_or_default() {
+            self.calls.remove(&id);
+        }
+    }
+
+    /// The caller stops waiting. The called work is handed to a separate abandoned root, which keeps
+    /// running and occupying capacity but is never counted as a journey; the caller re-sends after
+    /// the edge's backoff while retries remain, and otherwise fails the journey.
+    pub(super) fn call_timeout(&mut self, id: u64) {
+        let Some(call) = self.calls.get(&id).copied() else {
+            return;
+        };
+        let root = call.root;
+        if call.backing_off || self.state[root as usize].terminal {
+            return;
+        }
+        let mut stack = self.call_stacks.remove(&root).unwrap_or_default();
+        let position = stack
+            .iter()
+            .position(|&other| other == id)
+            .expect("outstanding call is on its journey's stack");
+        let deeper = stack.split_off(position + 1);
+        stack.pop();
+        if !stack.is_empty() {
+            self.call_stacks.insert(root, stack);
+        }
+        self.calls.remove(&id);
+
+        let journey = self.state[root as usize];
+        let ghost = self.create_request(journey.created_ms, 0, false, false, None);
+        self.state[ghost as usize].abandoned_by = Some(call.caller);
+        self.state[ghost as usize].workload = journey.workload;
+        self.state[ghost as usize].retries = journey.retries;
+        self.state[ghost as usize].current_visit = journey.current_visit.max(call.child);
+        for visit in call.child..ghost {
+            if self.state[visit as usize].root == root {
+                self.state[visit as usize].root = ghost;
+            }
+        }
+        if let Some(held) = self.held_callers.remove(&root) {
+            let (moved, kept): (Vec<_>, Vec<_>) = held
+                .into_iter()
+                .partition(|&(_, _, visit)| visit >= call.child);
+            if !kept.is_empty() {
+                self.held_callers.insert(root, kept);
+            }
+            if !moved.is_empty() {
+                self.held_callers.insert(ghost, moved);
+            }
+        }
+        if let Some(fills) = self.pending_cache_fills.remove(&root) {
+            let (moved, kept): (Vec<_>, Vec<_>) = fills
+                .into_iter()
+                .partition(|fill| fill.request >= call.child);
+            if !kept.is_empty() {
+                self.pending_cache_fills.insert(root, kept);
+            }
+            if !moved.is_empty() {
+                self.pending_cache_fills.insert(ghost, moved);
+            }
+        }
+        for &nested in &deeper {
+            if let Some(nested) = self.calls.get_mut(&nested) {
+                nested.root = ghost;
+            }
+        }
+        if !deeper.is_empty() {
+            self.call_stacks.insert(ghost, deeper);
+        }
+        self.state[root as usize].current_visit = call.caller_visit;
+        self.station_call_timeouts[call.caller] += 1;
+        if let Some(index) = journey.workload {
+            self.workload_accounting[index].call_timeouts += 1;
+        }
+
+        if call.attempt <= call.retries {
+            let due = self.now.millis().saturating_add(call.backoff_ms);
+            if due > MAX_SCHEDULABLE_MS {
+                self.stop = Some(StopReason::Bounded);
+                return;
+            }
+            let visit = self.state[call.caller_visit as usize];
+            let resend = self.create_request(
+                visit.created_ms,
+                visit.hops,
+                visit.end_on_arrival,
+                false,
+                Some(call.caller_visit),
+            );
+            let state = &mut self.state[resend as usize];
+            state.workload = visit.workload;
+            state.station = Some(call.caller);
+            state.arrived = true;
+            state.visit_completed = true;
+            state.cache_outcome = visit.cache_outcome;
+            state.call_attempt = call.attempt + 1;
+            state.call_target = Some(call.target);
+            self.state[root as usize].current_visit = resend;
+            let retry = self.next_call;
+            self.next_call += 1;
+            self.calls.insert(
+                retry,
+                Call {
+                    caller_visit: resend,
+                    child: resend,
+                    attempt: call.attempt + 1,
+                    backing_off: true,
+                    ..call
+                },
+            );
+            self.call_stacks.entry(root).or_default().push(retry);
+            self.schedule(due, Scheduled::CallRetry { call: retry });
+            self.call_trace = Some(CallTrace {
+                target: call.target,
+                due_ms: Some(self.now.millis()),
+                attempt: call.attempt,
+                abandoned: Some(call.child),
+                retry: Some((resend, due)),
+            });
+            self.emit(
+                call.caller,
+                call.caller_visit,
+                TraceKind::CallTimeout,
+                None,
+                None,
+            );
+            return;
+        }
+        self.call_trace = Some(CallTrace {
+            target: call.target,
+            due_ms: Some(self.now.millis()),
+            attempt: call.attempt,
+            abandoned: Some(call.child),
+            retry: None,
+        });
+        self.emit(
+            call.caller,
+            call.caller_visit,
+            TraceKind::CallTimeout,
+            None,
+            None,
+        );
+        self.reject_request(
+            call.caller,
+            call.caller_visit,
+            self.bucket_of(self.now.millis()),
+            RejectionReason::CallTimeout,
+        );
+    }
+
+    /// The backoff after a timed-out call has passed: the caller sends the call again.
+    pub(super) fn call_retry(&mut self, id: u64) {
+        let Some(call) = self.calls.get(&id).copied() else {
+            return;
+        };
+        if !call.backing_off || self.state[call.root as usize].terminal {
+            return;
+        }
+        if let Some(stack) = self.call_stacks.get_mut(&call.root) {
+            stack.retain(|&other| other != id);
+            if stack.is_empty() {
+                self.call_stacks.remove(&call.root);
+            }
+        }
+        self.calls.remove(&id);
+        self.station_call_retries[call.caller] += 1;
+        if let Some(index) = self.state[call.caller_visit as usize].workload {
+            self.workload_accounting[index].call_retries += 1;
+        }
+        self.call_trace = Some(CallTrace {
+            target: call.target,
+            due_ms: None,
+            attempt: call.attempt,
+            abandoned: None,
+            retry: None,
+        });
+        self.emit(
+            call.caller,
+            call.caller_visit,
+            TraceKind::CallRetry,
+            None,
+            None,
+        );
+        self.route_to_successors(call.caller, call.caller_visit);
+    }
+
+    /// Ends abandoned work without counting it as a journey, and frees what it still holds.
+    pub(super) fn close_abandoned(&mut self, station: usize, request: u64) {
+        let ghost = self.state[request as usize].root;
+        self.state[ghost as usize].terminal = true;
+        self.drop_calls(ghost);
+        for fill in self.pending_cache_fills.remove(&ghost).unwrap_or_default() {
+            let cache = self.cache_contents.get_mut(&fill.station).unwrap();
+            if fill.write {
+                cache.abandon_write();
+            } else {
+                cache.abandon();
+            }
+        }
+        let end_to_end = self.end_to_end_for(request);
+        self.emit(
+            station,
+            request,
+            TraceKind::AbandonedEnd,
+            None,
+            Some(end_to_end),
+        );
+        self.release_callers(ghost);
     }
 
     pub(super) fn circuit_allows(

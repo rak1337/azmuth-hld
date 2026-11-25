@@ -9,6 +9,18 @@ use super::*;
 /// without the client inferring anything.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct TraceEvent {
+    /// True when this visit is abandoned work: its caller timed out but the work keeps running.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abandoned: Option<bool>,
+    /// When the caller gives up on this call: on a route over a timed edge and on its timeout.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_timeout_due_ms: Option<u64>,
+    /// One-based send number of a timed edge call; 2 and above are edge retries.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_attempt: Option<u16>,
+    /// First visit of the work the caller abandoned when this call timed out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abandoned_request: Option<u64>,
     /// Coordinator identity for a physical query branch; not another ingress journey.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub query_coordinator: Option<u64>,
@@ -183,6 +195,12 @@ pub enum TraceKind {
     Route,
     /// A request finished its journey and left the modelled system.
     JourneyEnd,
+    /// A caller stopped waiting for a call over a timed edge; the called work keeps running.
+    CallTimeout,
+    /// A caller re-sent a timed-out call after the edge's backoff.
+    CallRetry,
+    /// Abandoned work stopped: it finished, was refused, or its response reached the caller that gave up.
+    AbandonedEnd,
 }
 
 impl TraceKind {
@@ -218,6 +236,9 @@ impl TraceKind {
             Self::Rejection => "rejection",
             Self::Route => "route",
             Self::JourneyEnd => "journey_end",
+            Self::CallTimeout => "call_timeout",
+            Self::CallRetry => "call_retry",
+            Self::AbandonedEnd => "abandoned_end",
         }
     }
 }
@@ -256,4 +277,6 @@ pub enum RejectionReason {
     CircuitOpen,
     /// The dependency was in a declared outage interval.
     Unavailable,
+    /// The caller gave up on a call over a timed edge and had no edge retries left.
+    CallTimeout,
 }

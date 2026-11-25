@@ -171,7 +171,16 @@ impl NetworkEngine {
         {
             *slot = (*slot).max(depth);
         }
+        let call = self.call_trace.take();
+        let abandoned = self.state[self.state[request as usize].root as usize]
+            .abandoned_by
+            .is_some()
+            .then_some(true);
         let event = TraceEvent {
+            abandoned,
+            call_timeout_due_ms: call.and_then(|call| call.due_ms),
+            call_attempt: call.map(|call| call.attempt),
+            abandoned_request: call.and_then(|call| call.abandoned),
             query_coordinator: self.state[request as usize].query_coordinator,
             query: self.query_trace.clone(),
             visibility_deadline_ms: self.state[request as usize].consumer_lease_deadline,
@@ -208,12 +217,12 @@ impl NetworkEngine {
             retry_request: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
                 self.state[request as usize].retry_plan.map(|plan| plan.1)
             } else {
-                None
+                call.and_then(|call| call.retry).map(|(visit, _)| visit)
             },
             retry_due_ms: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
                 self.state[request as usize].retry_plan.map(|plan| plan.0)
             } else {
-                None
+                call.and_then(|call| call.retry).map(|(_, due)| due)
             },
             counts_as_station_rejection: if matches!(
                 kind,
@@ -222,7 +231,9 @@ impl NetworkEngine {
                     | TraceKind::ConsumerDeliveryRejected
                     | TraceKind::ConsumerLeaseExpired
                     | TraceKind::ReadQueryRejected
-            ) {
+            ) || (kind == TraceKind::AbandonedEnd
+                && self.state[request as usize].rejection_reason.is_some())
+            {
                 Some(self.state[request as usize].rejection_accounted)
             } else {
                 None
@@ -279,7 +290,7 @@ impl NetworkEngine {
                     .and_then(|state| state.route_plan)
                     .map(|(to, _)| self.model.stations[to].id.clone())
             } else {
-                None
+                call.map(|call| self.model.stations[call.target].id.clone())
             },
             arrival_due_ms: if kind == TraceKind::Route {
                 self.state
@@ -312,6 +323,7 @@ impl NetworkEngine {
                     | TraceKind::ConsumerDeliveryRejected
                     | TraceKind::ConsumerLeaseExpired
                     | TraceKind::ReadQueryRejected
+                    | TraceKind::AbandonedEnd
             ) {
                 self.state
                     .get(request as usize)
@@ -373,6 +385,8 @@ impl NetworkEngine {
 
     pub(super) fn handle(&mut self, kind: Scheduled) {
         match kind {
+            Scheduled::CallTimeout { call } => self.call_timeout(call),
+            Scheduled::CallRetry { call } => self.call_retry(call),
             Scheduled::ConsumerVisibility { station, request } => {
                 self.expire_consumer_visibility(station, request)
             }

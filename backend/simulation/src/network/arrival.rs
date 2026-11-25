@@ -81,6 +81,9 @@ impl NetworkEngine {
         let request = self.state.len() as u64;
         let root = parent_request.map_or(request, |parent| self.state[parent as usize].root);
         self.state.push(RequestState {
+            abandoned_by: None,
+            call_attempt: 0,
+            call_target: None,
             circuit_caller: None,
             circuit_epoch: None,
             circuit_token: None,

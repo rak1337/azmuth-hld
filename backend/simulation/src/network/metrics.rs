@@ -98,6 +98,15 @@ pub struct StationMetrics {
     /// Additional attempts scheduled after failures at this component.
     #[serde(default)]
     pub retries_scheduled: u64,
+    /// Calls this component stopped waiting for because a timed edge's timeout passed.
+    #[serde(default)]
+    pub call_timeouts: u64,
+    /// Timed-out calls this component re-sent under the edge's declared retries.
+    #[serde(default)]
+    pub call_retries: u64,
+    /// Arrivals here that were abandoned work, already counted in `arrivals`.
+    #[serde(default)]
+    pub abandoned_arrivals: u64,
     /// Arrived visits not completed, rejected or closed by a hop limit when the run stopped.
     pub in_system: u64,
     /// Server time occupied, including service in progress at the boundary, clipped to it.
@@ -216,6 +225,9 @@ pub struct RejectionCounts {
     /// End-to-end deadline failures.
     #[serde(default)]
     pub deadline: u64,
+    /// Calls abandoned at a timed edge with no edge retries left.
+    #[serde(default)]
+    pub call_timeout: u64,
     pub queue_full: u64,
     pub queue_timeout: u64,
     pub unavailable: u64,
@@ -231,6 +243,7 @@ impl RejectionCounts {
             && self.unavailable == 0
             && self.deadline == 0
             && self.circuit_open == 0
+            && self.call_timeout == 0
     }
     pub(super) fn record(&mut self, reason: RejectionReason) {
         match reason {
@@ -243,6 +256,7 @@ impl RejectionCounts {
             RejectionReason::QueueFull => self.queue_full += 1,
             RejectionReason::QueueTimeout => self.queue_timeout += 1,
             RejectionReason::Unavailable => self.unavailable += 1,
+            RejectionReason::CallTimeout => self.call_timeout += 1,
         }
     }
 }
@@ -338,6 +352,12 @@ pub struct WorkloadMetrics {
     /// Additional read attempts actually scheduled, independent of retained trace.
     #[serde(default)]
     pub retries_scheduled: u64,
+    /// Calls over timed edges whose timeout passed before the journey returned.
+    #[serde(default)]
+    pub call_timeouts: u64,
+    /// Timed-out calls re-sent under declared edge retries.
+    #[serde(default)]
+    pub call_retries: u64,
     /// Workload name from the run inputs.
     pub id: String,
     /// Journeys that actually entered before the observation boundary.
@@ -347,7 +367,7 @@ pub struct WorkloadMetrics {
     /// Terminal failures by reported cause; omitted when all counts are zero.
     #[serde(default, skip_serializing_if = "RejectionCounts::is_empty")]
     pub rejection_counts: RejectionCounts,
-    /// Journeys rejected by queue limits, deadlines or unavailability.
+    /// Journeys rejected by queue limits, deadlines, unavailability or call timeouts.
     pub rejected: u64,
     /// Entered journeys that have neither completed nor been rejected.
     pub in_system: u64,

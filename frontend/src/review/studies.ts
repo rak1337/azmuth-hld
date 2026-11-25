@@ -227,6 +227,15 @@ export interface DrillResult {
   readonly failovers: number;
   readonly circuitBlocked: number;
   readonly deadlineExpired: number;
+  /** Calls the caller stopped waiting for because a timed wire's timeout passed. */
+  readonly timedOut: number;
+}
+
+/** The timeout, retries and backoff declared on the wire from the caller to the dependency. */
+export interface DrillWire {
+  readonly timeoutMs: number;
+  readonly retries: number;
+  readonly backoffMs: number;
 }
 
 export interface DrillPlan {
@@ -234,6 +243,8 @@ export interface DrillPlan {
   readonly dependency: string;
   readonly caller: string;
   readonly backup: string | null;
+  /** The caller-to-dependency wire's declared timeout, or null when the wire has none. */
+  readonly wire: DrillWire | null;
 }
 
 export function planDrills(graph: Graph, settings: RunSettings): DrillPlan | null {
@@ -242,24 +253,37 @@ export function planDrills(graph: Graph, settings: RunSettings): DrillPlan | nul
   const dependency = path[path.length - 1]!;
   const caller = path[path.length - 2]!;
   const kind = graph.nodes.find((node) => node.id === dependency)?.kind;
-  const backups = new Set(flowEdges(graph.edges).filter((edge) => edge.source === caller).map((edge) => edge.target));
+  const fromCaller = flowEdges(graph.edges).filter((edge) => edge.source === caller);
+  const backups = new Set(fromCaller.map((edge) => edge.target));
   const backup = graph.nodes.find((node) => node.id !== dependency && node.kind === kind && backups.has(node.id))?.id ?? null;
-  return { path, dependency, caller, backup };
+  const behavior = fromCaller.find((edge) => edge.target === dependency)?.behavior;
+  const wire = behavior?.timeout_ms
+    ? { timeoutMs: behavior.timeout_ms, retries: behavior.retries ?? 0, backoffMs: behavior.backoff_ms ?? 0 }
+    : null;
+  return { path, dependency, caller, backup, wire };
 }
 
 function evidence(run: StudyRun): Omit<DrillResult, "id" | "title" | "change" | "run" | "workload"> {
-  if (!run.ok) return { retries: 0, failovers: 0, circuitBlocked: 0, deadlineExpired: 0 };
+  if (!run.ok) return { retries: 0, failovers: 0, circuitBlocked: 0, deadlineExpired: 0, timedOut: 0 };
   const workload = run.report.workloads?.[0];
   const deadlineExpired = run.report.stations.reduce((sum, station) => sum + (station.rejection_counts?.deadline ?? 0), 0);
   return {
-    retries: workload?.retries_scheduled ?? 0,
+    retries: (workload?.retries_scheduled ?? 0) + (workload?.call_retries ?? 0),
     failovers: workload?.failovers ?? 0,
     circuitBlocked: (run.report.circuits ?? []).reduce((sum, circuit) => sum + circuit.blocked_calls, 0),
     deadlineExpired,
+    timedOut: workload?.call_timeouts ?? 0,
   };
 }
 
-/** Runs each drill in turn on the main flow. The dependency is the flow's last component. */
+/**
+ * Runs each drill in turn on the main flow. The dependency is the flow's last component.
+ *
+ * Every drill runs the document as drawn, so a timeout declared on a wire is executed in all of
+ * them. When the caller-to-dependency wire declares one, the retry storm is the slow dependency
+ * against that wire's own timeout and retries, which is how a storm starts in practice: callers
+ * give up, re-send, and the abandoned calls keep the slow dependency busy.
+ */
 export async function failureDrills(graph: Graph, settings: RunSettings, plan: DrillPlan, signal?: AbortSignal): Promise<readonly DrillResult[]> {
   const third = Math.round(STUDY_DURATION_MS / 3);
   const outage = { outages: [{ node_id: plan.dependency, start_ms: third, end_ms: third * 2 }] };
@@ -276,14 +300,25 @@ export async function failureDrills(graph: Graph, settings: RunSettings, plan: D
   const healthy = await run("healthy", "Healthy", "No faults: the baseline every drill is read against.", {});
   await run("outage", "Dependency outage", `${plan.dependency} is down for the middle third of the run.`, outage);
   await run("slow", "Slow dependency", `Every call from ${plan.caller} to ${plan.dependency} takes 200 ms longer.`, slow);
-  await run("retry-storm", "Retry storm", "The outage, with each failed call retried up to 3 times 10 ms apart.", { ...outage, ...retry });
-  await run("breaker", "Circuit breaker", "The retry storm, with a breaker that opens after 5 failures for 200 ms.", {
+  const wire = plan.wire;
+  if (wire !== null && wire.retries > 0) {
+    await run(
+      "retry-storm",
+      "Retry storm",
+      `The slow dependency, with ${plan.caller} giving up after its wire's ${String(wire.timeoutMs)} ms timeout and re-sending up to ${String(wire.retries)} times ${String(wire.backoffMs)} ms apart while the abandoned calls keep running.`,
+      slow,
+    );
+  } else {
+    await run("retry-storm", "Retry storm", "The outage, with each failed call retried up to 3 times 10 ms apart.", { ...outage, ...retry });
+  }
+  await run("breaker", "Circuit breaker", "The outage with each failed call retried up to 3 times, and a breaker that opens after 5 failures for 200 ms.", {
     ...outage,
     ...retry,
     circuit_breakers: [{ node_id: plan.dependency, failure_threshold: 5, cooldown_ms: 200 }],
   });
   const budget = (healthy.ok ? (healthy.summary.p99 ?? 100) : 100) + 100;
-  await run("deadline", "Deadline", `The slow dependency, with every request cancelled after ${String(budget)} ms.`, { ...slow, deadline_ms: budget });
+  const timedWire = wire === null ? "" : ` ${plan.caller} also gives up on each call after its wire's ${String(wire.timeoutMs)} ms timeout.`;
+  await run("deadline", "Deadline", `The slow dependency, with every request cancelled after ${String(budget)} ms.${timedWire}`, { ...slow, deadline_ms: budget });
   if (plan.backup !== null) {
     await run("failover", "Failover", `The outage, with ${plan.caller} switching to ${plan.backup} while ${plan.dependency} is down.`, {
       ...outage,

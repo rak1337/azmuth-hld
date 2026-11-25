@@ -65,6 +65,7 @@ export function FailuresTab({ document }: { readonly document: Graph }) {
                     {drill.retries ? <div><dt>Retries</dt><dd>{drill.retries.toLocaleString()}</dd></div> : null}
                     {drill.circuitBlocked ? <div><dt>Blocked by breaker</dt><dd>{drill.circuitBlocked.toLocaleString()}</dd></div> : null}
                     {drill.deadlineExpired ? <div><dt>Past deadline</dt><dd>{drill.deadlineExpired.toLocaleString()}</dd></div> : null}
+                    {drill.timedOut ? <div><dt>Calls timed out</dt><dd>{drill.timedOut.toLocaleString()}</dd></div> : null}
                     {drill.failovers ? <div><dt>Failed over</dt><dd>{drill.failovers.toLocaleString()}</dd></div> : null}
                   </dl>
                 ) : failed(drill.run)}
@@ -72,7 +73,11 @@ export function FailuresTab({ document }: { readonly document: Graph }) {
             ))}
           </ol>
         ) : null}
-        <p className="review-hint">Timeouts and retries declared on individual wires are not simulated yet; these drills set them on the workload instead.</p>
+        <p className="review-hint">
+          {plan.wire === null
+            ? `Set a timeout and retries on the wire from ${label(plan.caller)} to ${label(plan.dependency)} and the retry storm runs against that wire instead of retrying the outage.`
+            : `Every drill runs the ${String(plan.wire.timeoutMs)} ms timeout declared on the wire from ${label(plan.caller)} to ${label(plan.dependency)}. A timed-out call keeps running at ${label(plan.dependency)} and is not counted.`}
+        </p>
       </section>
     </div>
   );

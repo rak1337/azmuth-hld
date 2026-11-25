@@ -77,6 +77,12 @@ pub const MAX_REQUEST_VISITS: usize = 3_000_000;
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    /// Set on the root of abandoned work: the caller station that timed out and gave up on it.
+    abandoned_by: Option<usize>,
+    /// Send number the next timed route from this visit carries; zero means a first send.
+    call_attempt: u16,
+    /// Destination a timed-out call is re-sent to, for runs without a workload path.
+    call_target: Option<usize>,
     async_accepted: bool,
     consumer_ack_pending: bool,
     consumer_lease_active: bool,
@@ -131,6 +137,12 @@ struct RequestState {
 /// the single-station [`crate::EventKind`], whose variants stay exactly as SIM-001 declared them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scheduled {
+    CallTimeout {
+        call: u64,
+    },
+    CallRetry {
+        call: u64,
+    },
     ScaleCheck {
         station: usize,
     },
@@ -230,6 +242,8 @@ struct WorkloadAccounting {
     write_acks_cancelled: u64,
     failovers: u64,
     retries_scheduled: u64,
+    call_timeouts: u64,
+    call_retries: u64,
     rejection_counts: RejectionCounts,
     arrivals: u64,
     completed: u64,
@@ -248,10 +262,39 @@ struct RetainedMessage {
 
 #[derive(Debug, Clone)]
 struct PendingCacheFill {
+    /// Visit that scheduled the fill, so a timed-out call can hand it to the abandoned work.
+    request: u64,
     station: usize,
     key: Option<String>,
     generation: u64,
     write: bool,
+}
+
+/// One outstanding call over a timed edge, or a timed-out call waiting out its backoff.
+#[derive(Debug, Clone, Copy)]
+struct Call {
+    root: u64,
+    caller: usize,
+    target: usize,
+    /// Visit at the caller that made the call, or the re-send visit while waiting out the backoff.
+    caller_visit: u64,
+    /// First visit of the called work; unused while waiting out the backoff.
+    child: u64,
+    /// One-based send number.
+    attempt: u16,
+    retries: u16,
+    backoff_ms: u64,
+    backing_off: bool,
+}
+
+/// Transient call evidence the next emitted trace event carries.
+#[derive(Debug, Clone, Copy)]
+struct CallTrace {
+    target: usize,
+    due_ms: Option<u64>,
+    attempt: u16,
+    abandoned: Option<u64>,
+    retry: Option<(u64, u64)>,
 }
 
 type WriteAckWaiters = BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64)>>;
@@ -259,6 +302,16 @@ type WriteAckWaiters = BTreeMap<(usize, Option<String>, u32), BTreeSet<(u64, u64
 /// The multi-station discrete-event engine.
 #[derive(Debug, Clone)]
 pub struct NetworkEngine {
+    /// Declared `(timeout_ms, retries, backoff_ms)` of each timed request route, by `(from, to)`.
+    edge_calls: BTreeMap<(usize, usize), (u64, u16, u64)>,
+    calls: BTreeMap<u64, Call>,
+    /// Outstanding calls per journey root, outermost first.
+    call_stacks: BTreeMap<u64, Vec<u64>>,
+    next_call: u64,
+    call_trace: Option<CallTrace>,
+    station_call_timeouts: Vec<u64>,
+    station_call_retries: Vec<u64>,
+    station_abandoned_arrivals: Vec<u64>,
     query_groups: BTreeMap<u64, quorum::ReadGroup>,
     query_packets: Vec<quorum::QueryPacket>,
     query_reply_wires: BTreeSet<(usize, usize)>,

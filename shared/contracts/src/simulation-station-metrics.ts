@@ -47,6 +47,10 @@ export type LatencyStats =
  */
 export interface StationMetrics {
   /**
+   * Arrivals here that were abandoned work, already counted in `arrivals`.
+   */
+  abandoned_arrivals?: number;
+  /**
    * Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
    */
   admission_waiting?: number | null;
@@ -74,6 +78,14 @@ export interface StationMetrics {
    * Logical content-cache evidence, independent of retained trace.
    */
   cache?: CacheMetrics | null;
+  /**
+   * Timed-out calls this component re-sent under the edge's declared retries.
+   */
+  call_retries?: number;
+  /**
+   * Calls this component stopped waiting for because a timed edge's timeout passed.
+   */
+  call_timeouts?: number;
   /**
    * Server time available: `servers * covered_ms`.
    */
@@ -383,6 +395,10 @@ export interface RejectionCounts {
    */
   broker_message_lost?: number;
   /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
@@ -417,6 +433,10 @@ export interface RejectionCounts1 {
    * Accepted jobs whose volatile broker record was lost.
    */
   broker_message_lost?: number;
+  /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

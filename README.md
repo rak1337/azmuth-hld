@@ -169,7 +169,7 @@ jobs:
 | Capacity | Worker counts, service times, waiting queues, synchronous callers that hold a worker while they wait, backpressure |
 | Traffic and networks | Several workloads at once, bursts, hot keys, propagation delay, payload size, bandwidth |
 | Caching and storage | Hits and misses, LRU and TTL, write-through and write-back, shard contention, replica visibility |
-| Failures | Outages, deadlines, bounded retries, failover, circuit breakers, broker restarts |
+| Failures | Outages, deadlines, bounded retries, per-wire timeouts with retries and backoff (abandoned calls keep running), failover, circuit breakers, broker restarts |
 | Trade-offs | Side-by-side comparisons of capacity, cache size, bandwidth, key distribution and replication |
 
 Seven editable reference systems ship with the app: a web service (built in), plus a video platform, streaming service, cloud control plane, code-hosting service, LLM chat product and LLM API product in [shared/examples](shared/examples). They illustrate common patterns and aren't copies of any company's real infrastructure.

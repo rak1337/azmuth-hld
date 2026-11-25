@@ -180,7 +180,8 @@ export type RejectionReason =
   | "queue_timeout"
   | "deadline"
   | "circuit_open"
-  | "unavailable";
+  | "unavailable"
+  | "call_timeout";
 /**
  * Request class used for explicit cache routing semantics.
  *
@@ -240,7 +241,10 @@ export type TraceKind =
   | "service_end"
   | "rejection"
   | "route"
-  | "journey_end";
+  | "journey_end"
+  | "call_timeout"
+  | "call_retry"
+  | "abandoned_end";
 
 /**
  * The single response shape every answered simulate request carries.
@@ -622,7 +626,7 @@ export interface Network {
  */
 export interface Route {
   /**
-   * Declared `backoff_ms`, carried but not executed.
+   * Wait before each re-send after a timeout.
    */
   backoff_ms: number | null;
   /**
@@ -638,11 +642,11 @@ export interface Route {
    */
   relationship: string;
   /**
-   * Declared `retries`, carried but not executed.
+   * Re-sends after a timeout; ignored without `timeout_ms`.
    */
   retries: number | null;
   /**
-   * Declared `timeout_ms`, carried but not executed.
+   * How long the caller waits for a call over this route before giving up.
    */
   timeout_ms: number | null;
   /**
@@ -1134,7 +1138,7 @@ export interface TrafficWindow {
  */
 export interface Station {
   /**
-   * Declared edge behavior for this route, carried but not executed.
+   * `backoff_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
    */
   backoff_ms: number | null;
   /**
@@ -1150,7 +1154,7 @@ export interface Station {
    */
   kind: string;
   /**
-   * Declared edge behavior for this route, carried but not executed.
+   * `retries` of the last request edge out of this station; the run executes each [`Route`]'s own.
    */
   retries: number | null;
   /**
@@ -1170,7 +1174,7 @@ export interface Station {
    */
   successors: number[];
   /**
-   * Declared edge behavior for this route, carried but not executed.
+   * `timeout_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
    */
   timeout_ms: number | null;
 }
@@ -1446,6 +1450,10 @@ export interface ShardMetrics {
  */
 export interface StationMetrics {
   /**
+   * Arrivals here that were abandoned work, already counted in `arrivals`.
+   */
+  abandoned_arrivals: number;
+  /**
    * Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
    */
   admission_waiting?: number;
@@ -1464,6 +1472,14 @@ export interface StationMetrics {
    */
   busy_ms: number;
   cache?: CacheMetrics;
+  /**
+   * Timed-out calls this component re-sent under the edge's declared retries.
+   */
+  call_retries: number;
+  /**
+   * Calls this component stopped waiting for because a timed edge's timeout passed.
+   */
+  call_timeouts: number;
   /**
    * Server time available: `servers * covered_ms`.
    */
@@ -1752,6 +1768,10 @@ export interface RejectionCounts {
    */
   broker_message_lost: number;
   /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open: number;
@@ -1787,6 +1807,14 @@ export interface RejectionCounts {
  */
 export interface TraceEvent {
   /**
+   * True when this visit is abandoned work: its caller timed out but the work keeps running.
+   */
+  abandoned?: boolean;
+  /**
+   * First visit of the work the caller abandoned when this call timed out.
+   */
+  abandoned_request?: number;
+  /**
    * Scheduled destination arrival, not an observed completion.
    */
   arrival_due_ms?: number;
@@ -1798,6 +1826,14 @@ export interface TraceEvent {
    * Cache outcome, present only after a declared lookup was executed.
    */
   cache_outcome?: "hit" | "bypass" | "miss";
+  /**
+   * One-based send number of a timed edge call; 2 and above are edge retries.
+   */
+  call_attempt?: number;
+  /**
+   * When the caller gives up on this call: on a route over a timed edge and on its timeout.
+   */
+  call_timeout_due_ms?: number;
   /**
    * True when this reported call was admitted as the circuit recovery probe.
    */
@@ -1858,7 +1894,10 @@ export interface TraceEvent {
     | "service_end"
     | "rejection"
     | "route"
-    | "journey_end";
+    | "journey_end"
+    | "call_timeout"
+    | "call_retry"
+    | "abandoned_end";
   /**
    * Previous station visit that created this routed visit; null for ingress.
    */
@@ -1888,7 +1927,8 @@ export interface TraceEvent {
     | "queue_timeout"
     | "deadline"
     | "circuit_open"
-    | "unavailable";
+    | "unavailable"
+    | "call_timeout";
   /**
    * Request identity.
    */
@@ -2049,6 +2089,14 @@ export interface Truncation {
 export interface WorkloadMetrics {
   async_handoff?: AsyncHandoffMetrics;
   /**
+   * Timed-out calls re-sent under declared edge retries.
+   */
+  call_retries: number;
+  /**
+   * Calls over timed edges whose timeout passed before the journey returned.
+   */
+  call_timeouts: number;
+  /**
    * Journeys completed at their path destination.
    */
   completed: number;
@@ -2109,7 +2157,7 @@ export interface WorkloadMetrics {
   ingress_arrivals: number;
   physical_reads?: PhysicalReadMetrics;
   /**
-   * Journeys rejected by queue limits, deadlines or unavailability.
+   * Journeys rejected by queue limits, deadlines, unavailability or call timeouts.
    */
   rejected: number;
   rejection_counts?: RejectionCounts1;
@@ -2364,6 +2412,10 @@ export interface RejectionCounts1 {
    * Accepted jobs whose volatile broker record was lost.
    */
   broker_message_lost: number;
+  /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */
@@ -3024,6 +3076,10 @@ export interface RejectionCounts2 {
    * Accepted jobs whose volatile broker record was lost.
    */
   broker_message_lost: number;
+  /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

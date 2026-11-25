@@ -149,6 +149,7 @@ impl NetworkEngine {
                         .entry(root)
                         .or_default()
                         .push(PendingCacheFill {
+                            request,
                             station,
                             key,
                             generation,

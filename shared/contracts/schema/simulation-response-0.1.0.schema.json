@@ -1929,6 +1929,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "call_timeout": {
+          "default": 0,
+          "description": "Calls abandoned at a timed edge with no edge retries left.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "circuit_open": {
           "default": 0,
           "description": "Calls skipped by open or occupied half-open circuits.",
@@ -1987,6 +1994,7 @@
         "consumer_ack_timeout",
         "circuit_open",
         "deadline",
+        "call_timeout",
         "queue_full",
         "queue_timeout",
         "unavailable"
@@ -2039,6 +2047,11 @@
         {
           "const": "unavailable",
           "description": "The dependency was in a declared outage interval.",
+          "type": "string"
+        },
+        {
+          "const": "call_timeout",
+          "description": "The caller gave up on a call over a timed edge and had no edge retries left.",
           "type": "string"
         }
       ]
@@ -2185,7 +2198,7 @@
       "description": "One route out of a station, with the edge that declared it.",
       "properties": {
         "backoff_ms": {
-          "description": "Declared `backoff_ms`, carried but not executed.",
+          "description": "Wait before each re-send after a timeout.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -2208,7 +2221,7 @@
           "type": "string"
         },
         "retries": {
-          "description": "Declared `retries`, carried but not executed.",
+          "description": "Re-sends after a timeout; ignored without `timeout_ms`.",
           "format": "uint16",
           "maximum": 65535,
           "minimum": 0,
@@ -2218,7 +2231,7 @@
           ]
         },
         "timeout_ms": {
-          "description": "Declared `timeout_ms`, carried but not executed.",
+          "description": "How long the caller waits for a call over this route before giving up.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -2631,7 +2644,7 @@
       "description": "One station: one graph node as the engine models it.",
       "properties": {
         "backoff_ms": {
-          "description": "Declared edge behavior for this route, carried but not executed.",
+          "description": "`backoff_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -2654,7 +2667,7 @@
           "type": "string"
         },
         "retries": {
-          "description": "Declared edge behavior for this route, carried but not executed.",
+          "description": "`retries` of the last request edge out of this station; the run executes each [`Route`]'s own.",
           "format": "uint16",
           "maximum": 65535,
           "minimum": 0,
@@ -2689,7 +2702,7 @@
           "type": "array"
         },
         "timeout_ms": {
-          "description": "Declared edge behavior for this route, carried but not executed.",
+          "description": "`timeout_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -2715,6 +2728,13 @@
     "StationMetrics": {
       "description": "Per-station metrics. Every value derives from events the engine processed.",
       "properties": {
+        "abandoned_arrivals": {
+          "default": 0,
+          "description": "Arrivals here that were abandoned work, already counted in `arrivals`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "admission_waiting": {
           "description": "Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.",
           "format": "uint64",
@@ -2750,6 +2770,20 @@
         "cache": {
           "$ref": "#/$defs/CacheMetrics",
           "description": "Logical content-cache evidence, independent of retained trace."
+        },
+        "call_retries": {
+          "default": 0,
+          "description": "Timed-out calls this component re-sent under the edge's declared retries.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "call_timeouts": {
+          "default": 0,
+          "description": "Calls this component stopped waiting for because a timed edge's timeout passed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         },
         "capacity_ms": {
           "description": "Server time available: `servers * covered_ms`.",
@@ -2798,6 +2832,7 @@
           "$ref": "#/$defs/RejectionCounts",
           "default": {
             "broker_message_lost": 0,
+            "call_timeout": 0,
             "circuit_open": 0,
             "consumer_ack_timeout": 0,
             "consumer_visibility_timeout": 0,
@@ -2854,6 +2889,9 @@
         "rejected",
         "rejection_counts",
         "retries_scheduled",
+        "call_timeouts",
+        "call_retries",
+        "abandoned_arrivals",
         "in_system",
         "busy_ms",
         "capacity_ms",
@@ -2943,6 +2981,16 @@
     "TraceEvent": {
       "description": "One entry of the bounded event trace.\n\nEvery field derives from an event the engine processed. `queue_depth` and `busy_servers` are the\nstate **after** the event's action, so a frame rendered between two consecutive events is exact\nwithout the client inferring anything.",
       "properties": {
+        "abandoned": {
+          "description": "True when this visit is abandoned work: its caller timed out but the work keeps running.",
+          "type": "boolean"
+        },
+        "abandoned_request": {
+          "description": "First visit of the work the caller abandoned when this call timed out.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "arrival_due_ms": {
           "description": "Scheduled destination arrival, not an observed completion.",
           "format": "uint64",
@@ -2958,6 +3006,19 @@
         "cache_outcome": {
           "$ref": "#/$defs/CacheOutcome",
           "description": "Cache outcome, present only after a declared lookup was executed."
+        },
+        "call_attempt": {
+          "description": "One-based send number of a timed edge call; 2 and above are edge retries.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "call_timeout_due_ms": {
+          "description": "When the caller gives up on this call: on a route over a timed edge and on its timeout.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         },
         "circuit_probe": {
           "description": "True when this reported call was admitted as the circuit recovery probe.",
@@ -3306,6 +3367,21 @@
         {
           "const": "journey_end",
           "description": "A request finished its journey and left the modelled system.",
+          "type": "string"
+        },
+        {
+          "const": "call_timeout",
+          "description": "A caller stopped waiting for a call over a timed edge; the called work keeps running.",
+          "type": "string"
+        },
+        {
+          "const": "call_retry",
+          "description": "A caller re-sent a timed-out call after the edge's backoff.",
+          "type": "string"
+        },
+        {
+          "const": "abandoned_end",
+          "description": "Abandoned work stopped: it finished, was refused, or its response reached the caller that gave up.",
           "type": "string"
         }
       ]
@@ -3661,6 +3737,20 @@
           "$ref": "#/$defs/AsyncHandoffMetrics",
           "description": "Producer acceptance and subsequent background outcomes, when async handoff was declared."
         },
+        "call_retries": {
+          "default": 0,
+          "description": "Timed-out calls re-sent under declared edge retries.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "call_timeouts": {
+          "default": 0,
+          "description": "Calls over timed edges whose timeout passed before the journey returned.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "completed": {
           "description": "Journeys completed at their path destination.",
           "format": "uint64",
@@ -3703,7 +3793,7 @@
           "description": "Physical query protocol evidence, independent of logical visibility barriers."
         },
         "rejected": {
-          "description": "Journeys rejected by queue limits, deadlines or unavailability.",
+          "description": "Journeys rejected by queue limits, deadlines, unavailability or call timeouts.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -3755,6 +3845,8 @@
         "write_acks_cancelled",
         "failovers",
         "retries_scheduled",
+        "call_timeouts",
+        "call_retries",
         "id",
         "ingress_arrivals",
         "completed",

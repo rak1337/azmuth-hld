@@ -106,6 +106,26 @@ describe("review studies on the real engine", () => {
     expect(summary("failover").rejected).toBeLessThan(summary("outage").rejected);
   }, 30_000);
 
+  it("runs the retry storm against the timeout declared on the dependency's wire", async () => {
+    const system = graph("users -> api -> orders db");
+    const wire = system.edges.find((edge) => edge.target === "orders-db")!;
+    const timed = { ...system, edges: system.edges.map((edge) => (edge === wire ? { ...edge, behavior: { timeout_ms: 100, retries: 2, backoff_ms: 10 } } : edge)) };
+    const plan = planDrills(timed, settings());
+    expect(plan?.wire).toEqual({ timeoutMs: 100, retries: 2, backoffMs: 10 });
+    const drills = await failureDrills(timed, settings({ arrivalIntervalMs: 50 }), plan!);
+    const byId = Object.fromEntries(drills.map((drill) => [drill.id, drill]));
+    for (const drill of drills) expect(drill.run.ok, `${drill.id}: ${drill.run.ok ? "" : drill.run.message}`).toBe(true);
+    const storm = byId["retry-storm"]!;
+    expect(storm.workload.outages ?? []).toEqual([]);
+    expect(storm.timedOut).toBeGreaterThan(0);
+    expect(storm.retries).toBeGreaterThan(0);
+    expect(byId.healthy!.timedOut).toBe(0);
+    if (!storm.run.ok) return;
+    const db = storm.run.report.stations.find((station) => station.station_id === "orders-db")!;
+    // Every journey's calls time out, and the abandoned ones keep the database busy.
+    expect(db.arrivals).toBeGreaterThan(storm.run.report.network.ingress_arrivals);
+  }, 30_000);
+
   it("shapes traffic into bursts and a daily curve", async () => {
     expect(shapeWindows("steady", 20, 10_000)).toEqual([]);
     expect(shapeWindows("burst", 30, 10_000)).toEqual([{ start_ms: 4_000, end_ms: 6_000, arrival_interval_ms: 10 }]);

@@ -24,9 +24,10 @@
 //! - **Service time** is a run input, per node kind, with declared defaults. `external` is a
 //!   pass-through: no queueing and no service time, so a request takes zero simulated time to cross
 //!   it.
-//! - **Only the first declared edge behavior is kept** for a deduplicated route, and a run does not
-//!   yet execute `timeout_ms`, `retries` or `backoff_ms`. That is reported in [`NOT_MODELLED`], not
-//!   approximated.
+//! - **Only the first declared edge behavior is kept** for a deduplicated route. The run executes
+//!   each route's `timeout_ms`, `retries` and `backoff_ms`: a caller stops waiting when the timeout
+//!   passes, the abandoned work keeps running, and the call is re-sent after the backoff while
+//!   retries remain. `retries` and `backoff_ms` do nothing on an edge without `timeout_ms`.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -78,8 +79,6 @@ pub const MAX_INGRESS: usize = 64;
 ///
 /// Each is a declared assumption of the mapping, not a measurement of a real system.
 pub const NOT_MODELLED: &[&str] = &[
-    "declared edge timeout_ms is carried into the model but not executed",
-    "declared edge retries and backoff_ms are carried into the model but not executed",
     "cache values, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents and fixed TTL are supported",
     "database internals, consensus, replica repair and physical replication throughput are not modelled; declared keyed-register visibility and explicit physical read queries are supported",
     "automatic request/response round trips are not inferred; timing is declared per directed wire, including explicit returns and physical read replies",
@@ -738,11 +737,11 @@ pub struct Station {
     pub servers: u32,
     /// Service time in whole milliseconds. Always zero for a pass-through station.
     pub service_ms: u64,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `timeout_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub timeout_ms: Option<u32>,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `retries` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub retries: Option<u16>,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `backoff_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub backoff_ms: Option<u32>,
     /// Distinct successor station indices, in station order.
     pub successors: Vec<usize>,
@@ -773,11 +772,11 @@ pub struct Route {
     pub edge_id: String,
     /// Relationship as its stable wire name.
     pub relationship: &'static str,
-    /// Declared `timeout_ms`, carried but not executed.
+    /// How long the caller waits for a call over this route before giving up.
     pub timeout_ms: Option<u32>,
-    /// Declared `retries`, carried but not executed.
+    /// Re-sends after a timeout; ignored without `timeout_ms`.
     pub retries: Option<u16>,
-    /// Declared `backoff_ms`, carried but not executed.
+    /// Wait before each re-send after a timeout.
     pub backoff_ms: Option<u32>,
 }
 
@@ -898,6 +897,38 @@ impl Network {
                 .or_else(|| primaries.contains(&station).then_some(station))
         };
         for workload in &self.run.workloads {
+            let timed = workload.permitted_hops().iter().any(|(from, to)| {
+                let (Some(from), Some(to)) = (self.index_of(from), self.index_of(to)) else {
+                    return false;
+                };
+                self.routes.iter().any(|route| {
+                    route.from == from
+                        && route.to == to
+                        && route.timeout_ms.is_some()
+                        && !matches!(route.relationship, "replicates_to" | "shards_to")
+                })
+            });
+            if timed
+                && (workload.async_handoff.is_some()
+                    || workload.consumer_ack_delay_ms.is_some()
+                    || workload.consumer_ack_timeout_ms.is_some()
+                    || workload.consumer_visibility_ms.is_some()
+                    || workload.consumer_redelivery.is_some()
+                    || !workload.broker_restarts.is_empty()
+                    || workload.physical_read_quorum.is_some()
+                    || workload.write_ack_copies.is_some()
+                    || workload.read_quorum_copies.is_some()
+                    || !workload.backpressure.is_empty()
+                    || workload
+                        .cache_rules
+                        .iter()
+                        .any(|rule| rule.write_policy == CacheWritePolicy::WriteBack))
+            {
+                return Err(format!(
+                    "workload {} crosses an edge with timeout_ms; edge timeouts and async handoff, consumer acknowledgement, broker restarts, physical read quorum, write or read copy barriers, admission backpressure and write-back caches cannot be combined yet",
+                    workload.id
+                ));
+            }
             if let Some(policy) = &workload.physical_read_quorum {
                 if workload.operation != RequestOperation::Read
                     || workload.read_quorum_copies.is_some()
@@ -1956,8 +1987,18 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             "service times, jitter, interval and seed are run inputs, not properties of the graph; the model version is {}",
             super::MODEL_VERSION
         ),
-        "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
+    if routes.iter().any(|route| route.timeout_ms.is_some()) {
+        assumptions.push("a call over an edge with timeout_ms is answered when the journey next arrives at the caller or ends; if the timeout passes first, the caller gives up".to_owned());
+        assumptions.push("work a caller gave up on keeps running and occupying capacity until it finishes, is refused, or its response reaches that caller; it is reported as abandoned and never counted as a completed or rejected journey".to_owned());
+        assumptions.push("after a timeout the caller re-sends the call after backoff_ms while the edge's retries remain, keeping any synchronously held worker through the backoff; with none left the journey fails with call_timeout".to_owned());
+        assumptions.push("edge retries fire only after that edge's timeout; refusals downstream follow the workload retry policy, and timeouts do not count as circuit-breaker failures".to_owned());
+    } else if routes
+        .iter()
+        .any(|route| route.retries.is_some() || route.backoff_ms.is_some())
+    {
+        assumptions.push("edge retries and backoff_ms fire only after that edge's timeout_ms; no edge here declares one, so they have no effect".to_owned());
+    }
     if run.workloads.iter().any(|workload| {
         workload
             .cache_rules
