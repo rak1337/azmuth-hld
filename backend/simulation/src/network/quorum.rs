@@ -110,7 +110,7 @@ impl NetworkEngine {
         kind: TraceKind,
         observation: QueryTrace,
     ) {
-        self.query_trace = Some(observation);
+        self.query_trace = Some(Box::new(observation));
         self.emit(station, request, kind, None, None);
         self.query_trace = None;
     }
@@ -427,9 +427,9 @@ impl NetworkEngine {
             }) else {
                 continue;
             };
-            if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+            if let Some(position) = self.waiting_position(station, request) {
                 self.account_queue(station);
-                self.waiting[station].remove(position);
+                self.remove_waiting(station, position);
             }
             if let Some((owner, server)) = self.state[request as usize].reservation.take()
                 && let Some(start) = self.release_worker(owner, server, request)

@@ -185,11 +185,39 @@ impl NetworkEngine {
         })
     }
 
+    pub(super) fn enqueue_waiting(&mut self, station: usize, request: u64) {
+        self.state[request as usize].queued = true;
+        self.waiting[station].push_back(request);
+    }
+
+    /// Position of a request in a station's waiting queue; requests that are not queued skip the search.
+    pub(super) fn waiting_position(&self, station: usize, request: u64) -> Option<usize> {
+        if !self.state[request as usize].queued {
+            return None;
+        }
+        self.waiting[station].iter().position(|&id| id == request)
+    }
+
+    pub(super) fn remove_waiting(&mut self, station: usize, position: usize) {
+        if let Some(request) = self.waiting[station].remove(position) {
+            self.state[request as usize].queued = false;
+        }
+    }
+
     pub(super) fn dispatch(&mut self, station: usize) {
         if self.unavailable(station) {
             return;
         }
         loop {
+            // Affinity and freshness only narrow the free servers, so with none free nothing starts.
+            let now = self.now.millis();
+            let any_free = self.servers_free_at[station]
+                .iter()
+                .zip(&self.busy_since[station])
+                .any(|(free_at, busy)| busy.is_none() && free_at.millis() <= now);
+            if !any_free {
+                break;
+            }
             let next = self.waiting[station]
                 .iter()
                 .enumerate()
@@ -201,7 +229,7 @@ impl NetworkEngine {
                 break;
             };
             self.account_queue(station);
-            self.waiting[station].remove(position);
+            self.remove_waiting(station, position);
             self.reserve_start(station, request, server);
         }
         loop {
@@ -238,7 +266,7 @@ impl NetworkEngine {
                 self.reserve_start(station, request, server);
             } else {
                 self.account_queue(station);
-                self.waiting[station].push_back(request);
+                self.enqueue_waiting(station, request);
                 self.emit(station, request, TraceKind::Enqueue, None, None);
             }
             self.release_admission(request);

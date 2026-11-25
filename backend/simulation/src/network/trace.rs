@@ -26,7 +26,7 @@ pub struct TraceEvent {
     pub query_coordinator: Option<u64>,
     /// Actual query protocol event/packet evidence.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub query: Option<QueryTrace>,
+    pub query: Option<Box<QueryTrace>>,
     /// Actual consumer receipt lease deadline, when this visit has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub visibility_deadline_ms: Option<u64>,
@@ -53,13 +53,15 @@ pub struct TraceEvent {
     pub circuit_probe: Option<bool>,
     /// Original unavailable dependency replaced by the actual route destination.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub failover_from: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub failover_from: Option<Id>,
     /// Identity of a scheduled same-component retry or retained-broker redelivery stage.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_request: Option<u64>,
     /// Broker retaining this message during a declared redelivery backoff, not a return-wire target.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub redelivery_broker: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub redelivery_broker: Option<Id>,
     /// Earliest retry or redelivery readiness time; broker outages can defer redelivery.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_due_ms: Option<u64>,
@@ -85,20 +87,23 @@ pub struct TraceEvent {
     /// Station index in the derived model's station order.
     pub station: usize,
     /// Node identifier of that station.
-    pub station_id: String,
+    #[schemars(with = "String")]
+    pub station_id: Id,
     /// Request identity.
     pub request: u64,
     /// Previous station visit that created this routed visit; null for ingress.
     pub parent_request: Option<u64>,
     /// Named workload responsible for this visit, when running a concurrent mix.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub workload_id: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub workload_id: Option<Id>,
     /// Cache outcome, present only after a declared lookup was executed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_outcome: Option<CacheOutcome>,
     /// Destination selected by the engine for a route event.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub route_to: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub route_to: Option<Id>,
     /// Scheduled destination arrival, not an observed completion.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub arrival_due_ms: Option<u64>,
@@ -279,4 +284,64 @@ pub enum RejectionReason {
     Unavailable,
     /// The caller gave up on a call over a timed edge and had no edge retries left.
     CallTimeout,
+}
+
+impl TraceEvent {
+    /// An empty slot for the trace ring; the engine fills every field before anyone reads it.
+    pub(super) fn blank() -> Self {
+        Self {
+            abandoned: None,
+            call_timeout_due_ms: None,
+            call_attempt: None,
+            abandoned_request: None,
+            query_coordinator: None,
+            query: None,
+            visibility_deadline_ms: None,
+            delivery_orphaned: None,
+            delivery_expired: None,
+            required_write_copies: None,
+            visible_write_copies: None,
+            write_version: None,
+            storage_key: None,
+            circuit_probe: None,
+            failover_from: None,
+            retry_request: None,
+            redelivery_broker: None,
+            retry_due_ms: None,
+            counts_as_station_rejection: None,
+            required_replica_version: None,
+            hop_limited: None,
+            required_read_copies: None,
+            visible_read_copies: None,
+            sequence: 0,
+            time_ms: 0,
+            station: 0,
+            station_id: Id::default(),
+            request: 0,
+            parent_request: None,
+            workload_id: None,
+            cache_outcome: None,
+            route_to: None,
+            arrival_due_ms: None,
+            transmission_start_ms: None,
+            transmission_end_ms: None,
+            rejection_reason: None,
+            kind: TraceKind::Arrival,
+            queue_depth: 0,
+            busy_servers: 0,
+            station_latency_ms: None,
+            end_to_end_latency_ms: None,
+        }
+    }
+}
+
+/// Sets an optional id field, reusing its buffer when it already holds one.
+pub(super) fn set_id(field: &mut Option<String>, value: Option<&str>) {
+    match (field.as_mut(), value) {
+        (Some(current), Some(value)) => {
+            current.clear();
+            current.push_str(value);
+        }
+        (_, value) => *field = value.map(str::to_owned),
+    }
 }

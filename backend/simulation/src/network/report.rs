@@ -5,6 +5,22 @@ use super::*;
 impl NetworkEngine {
     /// Builds the report from the events processed so far.
     pub fn report(&self) -> SimulationReport {
+        let mut report = self.report_without_trace();
+        report.trace = self.trace.iter().cloned().collect();
+        report
+    }
+
+    /// Runs until a stop condition is reached and reports the result, moving the trace into the
+    /// report instead of copying it. The report equals what [`Self::run`] returns.
+    pub fn finish(mut self) -> SimulationReport {
+        while self.advance() && !self.trace.is_empty() {}
+        let mut report = self.report_without_trace();
+        report.trace = Vec::from(std::mem::take(&mut self.trace));
+        report
+    }
+
+    /// Every part of the report except the retained trace, which is left empty.
+    fn report_without_trace(&self) -> SimulationReport {
         let covered_ms = self.observation_ms();
         let bucket_count = self
             .model
@@ -276,7 +292,7 @@ impl NetworkEngine {
             series,
             bucket_width_ms: self.model.run.bucket_ms,
             bucket_count,
-            trace: self.trace.iter().cloned().collect(),
+            trace: Vec::new(),
             truncation: self.truncation(),
             stop: self.stop,
             covered_ms,

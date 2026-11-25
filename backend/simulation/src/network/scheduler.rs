@@ -45,45 +45,55 @@ impl NetworkEngine {
         }
     }
 
-    /// Processes exactly one event, returning the trace event it emitted.
-    pub fn step(&mut self) -> Option<TraceEvent> {
+    /// Processes exactly one event, returning the latest retained trace event.
+    pub fn step(&mut self) -> Option<&TraceEvent> {
+        if self.advance() {
+            self.trace.back()
+        } else {
+            None
+        }
+    }
+
+    /// Processes exactly one event, reporting whether one was processed.
+    pub(super) fn advance(&mut self) -> bool {
         if self.stop.is_some() {
-            return None;
+            return false;
         }
         if self.cancelled {
             self.stop = Some(StopReason::Cancelled);
-            return None;
+            return false;
         }
         if self.events_processed >= self.model.run.max_events {
             self.stop = Some(StopReason::EventBudgetExhausted);
-            return None;
+            return false;
         }
         if self.state.len() > MAX_REQUEST_VISITS {
             self.stop = Some(StopReason::Bounded);
-            return None;
+            return false;
         }
-        let Some((&(time_ms, _sequence), _)) = self.queue.iter().next() else {
+        let cutoff_ms = self.cutoff_ms();
+        let Some(entry) = self.queue.first_entry() else {
             self.stop = Some(StopReason::Drained);
-            return None;
+            return false;
         };
-        if time_ms > self.cutoff_ms() {
+        let (time_ms, _sequence) = *entry.key();
+        if time_ms > cutoff_ms {
             // The next event lies past the observation boundary; it is left scheduled, not processed.
             self.stop = Some(self.cutoff_stop());
-            return None;
+            return false;
         }
-        let Some((_, kind)) = self.queue.pop_first() else {
-            self.stop = Some(StopReason::Drained);
-            return None;
-        };
+        let kind = entry.remove();
         self.now = SimTime::from_millis(time_ms);
         self.events_processed = self.events_processed.saturating_add(1);
         self.handle(kind);
-        self.trace.back().cloned()
+        true
     }
 
     /// Runs until a stop condition is reached and reports the result.
+    ///
+    /// Like repeated [`Self::step`], it stops once a processed event leaves no retained trace event.
     pub fn run(&mut self) -> SimulationReport {
-        while self.step().is_some() {}
+        while self.advance() && !self.trace.is_empty() {}
         self.report()
     }
 
@@ -171,183 +181,200 @@ impl NetworkEngine {
         {
             *slot = (*slot).max(depth);
         }
+        // Taken even when nothing is retained, so it never leaks into a later event.
         let call = self.call_trace.take();
-        let abandoned = self.state[self.state[request as usize].root as usize]
-            .abandoned_by
-            .is_some()
-            .then_some(true);
-        let event = TraceEvent {
-            abandoned,
-            call_timeout_due_ms: call.and_then(|call| call.due_ms),
-            call_attempt: call.map(|call| call.attempt),
-            abandoned_request: call.and_then(|call| call.abandoned),
-            query_coordinator: self.state[request as usize].query_coordinator,
-            query: self.query_trace.clone(),
-            visibility_deadline_ms: self.state[request as usize].consumer_lease_deadline,
-            delivery_orphaned: self.state[request as usize]
-                .consumer_orphaned
-                .then_some(true),
-            delivery_expired: self.state[request as usize]
-                .consumer_lease_deadline
-                .map(|_| self.state[request as usize].consumer_detached),
-            circuit_probe: if matches!(kind, TraceKind::Route | TraceKind::Arrival)
-                && (self.state[request as usize].recovery_probe
-                    || self.state[request as usize]
-                        .circuit_token
-                        .is_some_and(|token| self.state[token as usize].recovery_probe))
-            {
-                Some(true)
-            } else {
-                None
-            },
-            failover_from: if kind == TraceKind::Route {
-                self.state[request as usize]
-                    .failover_from
-                    .map(|index| self.model.stations[index].id.clone())
-            } else {
-                None
-            },
-            redelivery_broker: if kind == TraceKind::ConsumerRedelivery {
-                self.state[request as usize]
-                    .workload
-                    .and_then(|index| self.model.run.workloads[index].async_handoff.clone())
-            } else {
-                None
-            },
-            retry_request: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
-                self.state[request as usize].retry_plan.map(|plan| plan.1)
-            } else {
-                call.and_then(|call| call.retry).map(|(visit, _)| visit)
-            },
-            retry_due_ms: if matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery) {
-                self.state[request as usize].retry_plan.map(|plan| plan.0)
-            } else {
-                call.and_then(|call| call.retry).map(|(_, due)| due)
-            },
-            counts_as_station_rejection: if matches!(
-                kind,
-                TraceKind::Rejection
-                    | TraceKind::Retry
-                    | TraceKind::ConsumerDeliveryRejected
-                    | TraceKind::ConsumerLeaseExpired
-                    | TraceKind::ReadQueryRejected
-            ) || (kind == TraceKind::AbandonedEnd
-                && self.state[request as usize].rejection_reason.is_some())
-            {
-                Some(self.state[request as usize].rejection_accounted)
-            } else {
-                None
-            },
-            required_write_copies: self.state[request as usize]
-                .write_ack
-                .map(|(_, _, required)| required),
-            write_version: self.state[request as usize]
-                .write_ack
-                .map(|(_, version, _)| version),
-            visible_write_copies: self.state[request as usize].write_ack.map(
-                |(primary, version, _)| {
-                    self.visible_write_copies(primary, &self.storage_key(request), version)
-                },
-            ),
-            storage_key: if self.model.stations[station].kind == "database" {
-                self.storage_key(request)
-            } else {
-                None
-            },
-            required_read_copies: self
-                .read_copy_visibility(station, request)
-                .map(|(required, _)| required),
-            visible_read_copies: self
-                .read_copy_visibility(station, request)
-                .map(|(_, visible)| visible),
-            hop_limited: (kind == TraceKind::JourneyEnd)
-                .then_some(self.state[request as usize].end_on_arrival),
-            required_replica_version: self
-                .state
-                .get(request as usize)
-                .and_then(|state| state.freshness_target),
-            sequence: self.trace_sequence,
-            time_ms: self.now.millis(),
-            station,
-            station_id: self.model.stations[station].id.clone(),
-            request,
-            parent_request: self
-                .state
-                .get(request as usize)
-                .and_then(|state| state.parent_request),
-            workload_id: self
-                .state
-                .get(request as usize)
-                .and_then(|state| state.workload)
-                .map(|index| self.model.run.workloads[index].id.clone()),
-            cache_outcome: self
-                .state
-                .get(request as usize)
-                .and_then(|state| state.cache_outcome),
-            route_to: if kind == TraceKind::Route {
-                self.state
-                    .get(request as usize)
-                    .and_then(|state| state.route_plan)
-                    .map(|(to, _)| self.model.stations[to].id.clone())
-            } else {
-                call.map(|call| self.model.stations[call.target].id.clone())
-            },
-            arrival_due_ms: if kind == TraceKind::Route {
-                self.state
-                    .get(request as usize)
-                    .and_then(|state| state.route_plan)
-                    .map(|(_, due)| due)
-            } else {
-                None
-            },
-            transmission_start_ms: if kind == TraceKind::Route {
-                self.state
-                    .get(request as usize)
-                    .and_then(|state| state.transmission)
-                    .map(|(start, _)| start)
-            } else {
-                None
-            },
-            transmission_end_ms: if kind == TraceKind::Route {
-                self.state
-                    .get(request as usize)
-                    .and_then(|state| state.transmission)
-                    .map(|(_, end)| end)
-            } else {
-                None
-            },
-            rejection_reason: if matches!(
-                kind,
-                TraceKind::Rejection
-                    | TraceKind::Retry
-                    | TraceKind::ConsumerDeliveryRejected
-                    | TraceKind::ConsumerLeaseExpired
-                    | TraceKind::ReadQueryRejected
-                    | TraceKind::AbandonedEnd
-            ) {
-                self.state
-                    .get(request as usize)
-                    .and_then(|state| state.rejection_reason)
-            } else {
-                None
-            },
-            kind,
-            queue_depth: depth,
-            busy_servers: self.busy_servers[station],
-            station_latency_ms,
-            end_to_end_latency_ms,
-        };
-        self.trace_total = self.trace_total.saturating_add(1);
-        self.trace_sequence = self.trace_sequence.saturating_add(1);
         if cap == 0 {
+            self.trace_total = self.trace_total.saturating_add(1);
+            self.trace_sequence = self.trace_sequence.saturating_add(1);
             self.trace_dropped = self.trace_dropped.saturating_add(1);
             return;
         }
-        if self.trace.len() >= cap {
-            self.trace.pop_front();
+        // The oldest retained event's slot is overwritten in place, reusing its allocations.
+        let mut trace = std::mem::take(&mut self.trace);
+        if trace.len() >= cap {
+            trace.rotate_left(1);
             self.trace_dropped = self.trace_dropped.saturating_add(1);
+        } else {
+            trace.push_back(TraceEvent::blank());
         }
-        self.trace.push_back(event);
+        let slot = trace.back_mut().expect("a slot was just made");
+        self.fill_event(
+            slot,
+            EventSite {
+                station,
+                request,
+                kind,
+                depth,
+                call,
+            },
+            station_latency_ms,
+            end_to_end_latency_ms,
+        );
+        self.trace = trace;
+        self.trace_total = self.trace_total.saturating_add(1);
+        self.trace_sequence = self.trace_sequence.saturating_add(1);
+    }
+
+    /// Writes one trace event into `slot`, every field, keeping the slot's string buffers.
+    fn fill_event(
+        &self,
+        slot: &mut TraceEvent,
+        site: EventSite,
+        station_latency_ms: Option<u64>,
+        end_to_end_latency_ms: Option<u64>,
+    ) {
+        let EventSite {
+            station,
+            request,
+            kind,
+            depth,
+            call,
+        } = site;
+        let state = &self.state[request as usize];
+        let rejection_like = matches!(
+            kind,
+            TraceKind::Rejection
+                | TraceKind::Retry
+                | TraceKind::ConsumerDeliveryRejected
+                | TraceKind::ConsumerLeaseExpired
+                | TraceKind::ReadQueryRejected
+        );
+        let abandoned_end = kind == TraceKind::AbandonedEnd;
+        let retry_like = matches!(kind, TraceKind::Retry | TraceKind::ConsumerRedelivery);
+        let is_route = kind == TraceKind::Route;
+        let is_database = self.model.stations[station].kind == "database";
+        let storage_key = if is_database || state.write_ack.is_some() {
+            self.storage_key(request)
+        } else {
+            None
+        };
+        let read_copies = self.read_copy_visibility(station, request);
+        // Exhaustive on purpose: a new field fails to compile here until it is filled.
+        let TraceEvent {
+            abandoned,
+            call_timeout_due_ms,
+            call_attempt,
+            abandoned_request,
+            query_coordinator,
+            query,
+            visibility_deadline_ms,
+            delivery_orphaned,
+            delivery_expired,
+            required_write_copies,
+            visible_write_copies,
+            write_version,
+            storage_key: event_storage_key,
+            circuit_probe,
+            failover_from,
+            retry_request,
+            redelivery_broker,
+            retry_due_ms,
+            counts_as_station_rejection,
+            required_replica_version,
+            hop_limited,
+            required_read_copies,
+            visible_read_copies,
+            sequence,
+            time_ms,
+            station: event_station,
+            station_id,
+            request: event_request,
+            parent_request,
+            workload_id,
+            cache_outcome,
+            route_to,
+            arrival_due_ms,
+            transmission_start_ms,
+            transmission_end_ms,
+            rejection_reason,
+            kind: event_kind,
+            queue_depth,
+            busy_servers,
+            station_latency_ms: event_station_latency_ms,
+            end_to_end_latency_ms: event_end_to_end_latency_ms,
+        } = slot;
+        *abandoned = self.state[state.root as usize]
+            .abandoned_by
+            .is_some()
+            .then_some(true);
+        *call_timeout_due_ms = call.and_then(|call| call.due_ms);
+        *call_attempt = call.map(|call| call.attempt);
+        *abandoned_request = call.and_then(|call| call.abandoned);
+        *query_coordinator = state.query_coordinator;
+        query.clone_from(&self.query_trace);
+        *visibility_deadline_ms = state.consumer_lease_deadline;
+        *delivery_orphaned = state.consumer_orphaned.then_some(true);
+        *delivery_expired = state
+            .consumer_lease_deadline
+            .map(|_| state.consumer_detached);
+        *circuit_probe = (matches!(kind, TraceKind::Route | TraceKind::Arrival)
+            && (state.recovery_probe
+                || state
+                    .circuit_token
+                    .is_some_and(|token| self.state[token as usize].recovery_probe)))
+        .then_some(true);
+        *failover_from = state
+            .failover_from
+            .filter(|_| is_route)
+            .map(|index| self.station_ids[index].clone());
+        *redelivery_broker = state
+            .workload
+            .filter(|_| kind == TraceKind::ConsumerRedelivery)
+            .and_then(|index| self.broker_ids[index].clone());
+        let call_retry = call.and_then(|call| call.retry);
+        *retry_request = if retry_like {
+            state.retry_plan.map(|plan| plan.1)
+        } else {
+            call_retry.map(|(visit, _)| visit)
+        };
+        *retry_due_ms = if retry_like {
+            state.retry_plan.map(|plan| plan.0)
+        } else {
+            call_retry.map(|(_, due)| due)
+        };
+        *counts_as_station_rejection = (rejection_like
+            || (abandoned_end && state.rejection_reason.is_some()))
+        .then_some(state.rejection_accounted);
+        *required_write_copies = state.write_ack.map(|(_, _, required)| required);
+        *write_version = state.write_ack.map(|(_, version, _)| version);
+        *visible_write_copies = state
+            .write_ack
+            .map(|(primary, version, _)| self.visible_write_copies(primary, &storage_key, version));
+        trace::set_id(
+            event_storage_key,
+            storage_key.as_deref().filter(|_| is_database),
+        );
+        *required_read_copies = read_copies.map(|(required, _)| required);
+        *visible_read_copies = read_copies.map(|(_, visible)| visible);
+        *hop_limited = (kind == TraceKind::JourneyEnd).then_some(state.end_on_arrival);
+        *required_replica_version = state.freshness_target;
+        *sequence = self.trace_sequence;
+        *time_ms = self.now.millis();
+        *event_station = station;
+        station_id.clone_from(&self.station_ids[station]);
+        *event_request = request;
+        *parent_request = state.parent_request;
+        *workload_id = state.workload.map(|index| self.workload_ids[index].clone());
+        *cache_outcome = state.cache_outcome;
+        *route_to = if is_route {
+            state.route_plan.map(|(to, _)| self.station_ids[to].clone())
+        } else {
+            call.map(|call| self.station_ids[call.target].clone())
+        };
+        *arrival_due_ms = state.route_plan.filter(|_| is_route).map(|(_, due)| due);
+        *transmission_start_ms = state
+            .transmission
+            .filter(|_| is_route)
+            .map(|(start, _)| start);
+        *transmission_end_ms = state.transmission.filter(|_| is_route).map(|(_, end)| end);
+        *rejection_reason = state
+            .rejection_reason
+            .filter(|_| rejection_like || abandoned_end);
+        *event_kind = kind;
+        *queue_depth = depth;
+        *busy_servers = self.busy_servers[station];
+        *event_station_latency_ms = station_latency_ms;
+        *event_end_to_end_latency_ms = end_to_end_latency_ms;
     }
 
     /// Records a finished service interval: it joins the station total and the buckets it spans.
@@ -527,9 +554,9 @@ impl NetworkEngine {
                     self.dispatch(station);
                     return;
                 }
-                if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+                if let Some(position) = self.waiting_position(station, request) {
                     self.account_queue(station);
-                    self.waiting[station].remove(position);
+                    self.remove_waiting(station, position);
                     self.reject_request(
                         station,
                         request,
@@ -684,9 +711,9 @@ impl NetworkEngine {
         let Some(station) = self.state[request as usize].station else {
             return;
         };
-        if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+        if let Some(position) = self.waiting_position(station, request) {
             self.account_queue(station);
-            self.waiting[station].remove(position);
+            self.remove_waiting(station, position);
         }
         if let Some(blocked) = self.blocked_admissions.get_mut(&station) {
             blocked.retain(|&id| id != request);
@@ -702,4 +729,14 @@ impl NetworkEngine {
         self.reject_request(station, request, self.bucket_of(self.now.millis()), reason);
         self.dispatch(station);
     }
+}
+
+/// Where and what one trace event records, as [`NetworkEngine::emit`] hands it to the slot filler.
+#[derive(Debug, Clone, Copy)]
+struct EventSite {
+    station: usize,
+    request: u64,
+    kind: TraceKind,
+    depth: u64,
+    call: Option<CallTrace>,
 }

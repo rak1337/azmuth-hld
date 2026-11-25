@@ -27,9 +27,9 @@ impl NetworkEngine {
                 .consumer_visibility
                 .running_expired += 1;
         }
-        if let Some(position) = self.waiting[station].iter().position(|&id| id == request) {
+        if let Some(position) = self.waiting_position(station, request) {
             self.account_queue(station);
-            self.waiting[station].remove(position);
+            self.remove_waiting(station, position);
             self.state[request as usize].visit_completed = true;
             self.state[request as usize].rejection_accounted = true;
             self.state[request as usize].rejection_reason =

@@ -27,6 +27,7 @@ pub use circuit::{CircuitMetrics, CircuitPhase};
 mod capacity;
 mod engine;
 mod event;
+mod id;
 mod metrics;
 pub mod model;
 mod network;
@@ -45,6 +46,7 @@ pub use capacity::{
 };
 pub use engine::{Engine, EngineSnapshot};
 pub use event::{Event, EventKind, SimTime};
+pub use id::Id;
 pub use metrics::{LatencyStats, Metrics, StopReason};
 pub use model::{
     ArrivalProcess, AutoscalePolicy, BrokerRestart, CacheRule, CacheWritePolicy,

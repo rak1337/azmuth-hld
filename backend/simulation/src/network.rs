@@ -61,6 +61,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::event::SimTime;
+use crate::id::Id;
 use crate::metrics::{LatencyStats, StopReason};
 use crate::model::Network;
 use crate::rng::SplitMix64;
@@ -77,6 +78,8 @@ pub const MAX_REQUEST_VISITS: usize = 3_000_000;
 /// The request's own state, which is all a routing decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RequestState {
+    /// Whether the request sits in its station's waiting queue, so removal can skip the search.
+    queued: bool,
     /// Set on the root of abandoned work: the caller station that timed out and gave up on it.
     abandoned_by: Option<usize>,
     /// Send number the next timed route from this visit carries; zero means a first send.
@@ -315,7 +318,13 @@ pub struct NetworkEngine {
     query_groups: BTreeMap<u64, quorum::ReadGroup>,
     query_packets: Vec<quorum::QueryPacket>,
     query_reply_wires: BTreeSet<(usize, usize)>,
-    query_trace: Option<QueryTrace>,
+    query_trace: Option<Box<QueryTrace>>,
+    /// Station ids shared by every trace event that names them.
+    station_ids: Vec<Id>,
+    /// Workload ids shared by every trace event that names them.
+    workload_ids: Vec<Id>,
+    /// Each workload's async broker id, shared by its redelivery events.
+    broker_ids: Vec<Option<Id>>,
     // Group by copy threshold so resolving one committed key never scans unrelated requests.
     pending_write_acks: WriteAckWaiters,
     circuits: BTreeMap<(usize, usize), crate::circuit::Breaker>,

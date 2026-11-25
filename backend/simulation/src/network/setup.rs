@@ -153,6 +153,23 @@ impl NetworkEngine {
             query_packets: Vec::new(),
             query_reply_wires,
             query_trace: None,
+            station_ids: model
+                .stations
+                .iter()
+                .map(|station| Id::from(&station.id))
+                .collect(),
+            workload_ids: model
+                .run
+                .workloads
+                .iter()
+                .map(|workload| Id::from(&workload.id))
+                .collect(),
+            broker_ids: model
+                .run
+                .workloads
+                .iter()
+                .map(|workload| workload.async_handoff.as_deref().map(Id::from))
+                .collect(),
             circuits: BTreeMap::new(),
             replication,
             versions: BTreeMap::new(),

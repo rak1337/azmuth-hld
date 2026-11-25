@@ -511,7 +511,8 @@ pub fn execute_unless(body: &[u8], abandoned: &dyn Fn() -> bool) -> SimulationRe
             engine.cancel();
         }
     }
-    let report = engine.report();
+    // Stopped already, so this only moves the trace into the report.
+    let report = engine.finish();
 
     // Truncation is never silent: when the declared retention cap applied, it is named here as well as
     // reported with kept and dropped counts in `result.truncation`.

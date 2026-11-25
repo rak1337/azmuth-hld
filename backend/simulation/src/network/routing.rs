@@ -193,8 +193,8 @@ impl NetworkEngine {
 
     /// Routes one completed request to its next station under the equal-split rule.
     pub(super) fn route_to_successors(&mut self, station: usize, request: u64) {
-        let successors = self.model.stations[station].successors.clone();
-        if successors.is_empty() {
+        let successor_count = self.model.stations[station].successors.len();
+        if successor_count == 0 {
             return;
         }
         // Equal split, made reproducible: a station's completions rotate through its successor list in
@@ -211,11 +211,11 @@ impl NetworkEngine {
                 .expect("audited path")
         } else if let Some(target) = self.state[request as usize]
             .call_target
-            .filter(|target| successors.contains(target))
+            .filter(|target| self.model.stations[station].successors.contains(target))
         {
             target
         } else {
-            successors[offset % successors.len()]
+            self.model.stations[station].successors[offset % successor_count]
         };
         if let Some(index) = workload
             && self.unavailable(successor)
@@ -225,7 +225,7 @@ impl NetworkEngine {
                 .find(|rule| rule.primary == self.model.stations[successor].id)
                 .and_then(|rule| self.model.index_of(&rule.backup))
             && !self.unavailable(backup)
-            && successors.contains(&backup)
+            && self.model.stations[station].successors.contains(&backup)
         {
             self.state[request as usize].failover_from = Some(successor);
             successor = backup;
@@ -597,7 +597,7 @@ impl NetworkEngine {
         allowed
     }
     pub(super) fn circuit_result(&mut self, target: usize, request: u64, success: bool) {
-        let state = self.state[request as usize];
+        let state = &self.state[request as usize];
         let Some(index) = state.workload else {
             return;
         };

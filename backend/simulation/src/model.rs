@@ -29,9 +29,9 @@
 //!   passes, the abandoned work keeps running, and the call is re-sent after the backoff while
 //!   retries remain. `retries` and `backoff_ms` do nothing on an edge without `timeout_ms`.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
-use azmuth_hld_domain::{Graph, NodeKind, Relationship};
+use azmuth_hld_domain::{Graph, Node, NodeKind, Relationship};
 
 /// Message delivery follows the subscription from its queue to its consumer.
 /// The document arrow describes who consumes from whom, not message direction.
@@ -1768,6 +1768,11 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     }
 
     // Station order is node-identifier order, so a reordered document maps to the same model.
+    let node_by_id: HashMap<&str, &Node> = graph
+        .nodes
+        .iter()
+        .map(|node| (node.id.as_str(), node))
+        .collect();
     let mut ids: Vec<&str> = graph.nodes.iter().map(|node| node.id.as_str()).collect();
     ids.sort_unstable();
     let index_of: BTreeMap<&str, usize> = ids
@@ -1778,10 +1783,9 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
 
     let mut stations: Vec<Station> = Vec::with_capacity(graph.nodes.len());
     for id in &ids {
-        let node = graph
-            .nodes
-            .iter()
-            .find(|node| node.id.as_str() == *id)
+        let node = node_by_id
+            .get(id)
+            .copied()
             .ok_or_else(|| ModelError::UnresolvableRoute {
                 edge: String::new(),
                 endpoint: (*id).to_owned(),

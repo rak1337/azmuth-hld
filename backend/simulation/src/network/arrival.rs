@@ -96,6 +96,7 @@ impl NetworkEngine {
             current_visit: request,
             station: None,
             visit_completed: false,
+            queued: false,
             reservation: None,
             rejection_accounted: true,
             async_accepted: false,

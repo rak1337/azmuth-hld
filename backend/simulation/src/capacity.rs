@@ -1429,9 +1429,9 @@ fn run_point(base: &Network, index: usize, load: LoadRate) -> Result<LoadPoint, 
     let mut model = base.clone();
     model.run.arrival_interval_ms = conversion.interval_ms;
     model.run.max_trace_events = model.run.max_trace_events.min(SWEEP_POINT_TRACE_EVENTS);
-    let mut engine =
+    let engine =
         NetworkEngine::new(model).map_err(|message| CapacityError::EngineRefused { message })?;
-    let report = engine.run();
+    let report = engine.finish();
 
     let stations = report
         .stations
@@ -1876,8 +1876,8 @@ fn project(
     if let Some(service_ms) = service_ms {
         model.stations[station].service_ms = service_ms;
     }
-    let mut engine = NetworkEngine::new(model).ok()?;
-    let report = engine.run();
+    let engine = NetworkEngine::new(model).ok()?;
+    let report = engine.finish();
     let observed = report
         .stations
         .get(station)

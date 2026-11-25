@@ -157,7 +157,7 @@ impl NetworkEngine {
             return;
         }
         self.account_queue(station);
-        self.waiting[station].push_back(request);
+        self.enqueue_waiting(station, request);
         if let Some(timeout) = state
             .and_then(|state| state.workload)
             .and_then(|index| self.model.run.workloads[index].queue_timeout_ms)
