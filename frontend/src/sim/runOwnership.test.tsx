@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SimulationProvider, useSimulation, RERUN_DEBOUNCE_MS } from './SimulationProvider';
+import { SimulationProvider, useSimulation, useSimulationFrame, RERUN_DEBOUNCE_MS } from './SimulationProvider';
 import { simulate, type SimulationAttempt } from './client';
 import { capacity, type CapacityAttempt } from './capacityClient';
 import { exampleGraph } from '../graph/example';
@@ -16,7 +16,8 @@ let runs:Pending<SimulationAttempt>[]=[];
 let sweeps:Pending<CapacityAttempt>[]=[];
 function Probe() {
   const simulation=useSimulation();
-  return <><output data-testid="state">{JSON.stringify({ report:simulation.report?.model.graph_id ?? null,frame:simulation.frame?.stations.length ?? null,previous:simulation.previousReport?.model.graph_id ?? null,count:simulation.runCount,playable:simulation.playable,selected:simulation.selectedRequest,capacity:simulation.capacity?.run.id ?? null })}</output>
+  const { frame }=useSimulationFrame();
+  return <><output data-testid="state">{JSON.stringify({ report:simulation.report?.model.graph_id ?? null,frame:frame?.stations.length ?? null,previous:simulation.previousReport?.model.graph_id ?? null,count:simulation.runCount,playable:simulation.playable,selected:simulation.selectedRequest,capacity:simulation.capacity?.run.id ?? null })}</output>
     <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:7 })}>Change demand</button>
     <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:simulation.settings.arrivalIntervalMs })}>Same demand</button>
     <button onClick={() => simulation.updateSettings({ arrivalIntervalMs:defaultRunSettings().arrivalIntervalMs })}>Restore demand</button>

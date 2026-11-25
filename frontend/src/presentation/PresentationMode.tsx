@@ -36,7 +36,7 @@ import { NODE_HEIGHT } from "../graph/layout";
 import { NODE_KIND_LABELS, type Point } from "../graph/model";
 import { ComponentInterior } from "../sim/ComponentInterior";
 import { stationMetrics, stationSeries } from "../sim/frame";
-import { useSimulation } from "../sim/SimulationProvider";
+import { useSimulation, useSimulationFrame } from "../sim/SimulationProvider";
 import { nextStepIndex, previousStepIndex, walkSteps } from "./walk";
 
 /**
@@ -70,7 +70,8 @@ export function PresentationMode({
   const stepIndexById = useMemo(() => new Map(steps.map((item, at) => [item.node.id, at])), [steps]);
 
   const panelRef = useRef<HTMLElement | null>(null);
-  const { frame, report } = useSimulation();
+  const { report } = useSimulation();
+  const { frame } = useSimulationFrame();
   // Reserve the focused card's actual screen height above the reading panel.
   // A viewport-height cap alone ignores the simulation chrome and can cover the card.
   useLayoutEffect(() => {

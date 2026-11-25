@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { useSimulation } from "../sim/SimulationProvider";
+import { useSimulation, useSimulationFrame } from "../sim/SimulationProvider";
 import { formatMs } from "../sim/runInputs";
 import { queuedBehind, segmentLabel, type RibbonSegment } from "../sim/ribbon";
 
@@ -32,15 +32,14 @@ export function Ribbon() {
   const {
     ribbon,
     frameIndex,
-    frame,
     state,
     following,
     followDwell,
-    followStop,
     selectRequest,
     selectStation,
     seek,
   } = useSimulation();
+  const { frame, followStop } = useSimulationFrame();
   const [inspected, setInspected] = useState<number | null>(null);
 
   if (ribbon === null) {

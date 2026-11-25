@@ -78,7 +78,7 @@ async function runCommand(page: Page, id: string): Promise<void> {
 }
 
 /** Plays the whole covered window at `speed`, returning the surface's own reading. */
-async function playAt(page: Page, speed: string): Promise<{ fps: number; frames: number; longestFrameMs: number; drivenMs: number }> {
+async function playAt(page: Page, speed: string): Promise<{ fps: number; frames: number; longestFrameMs: number; drivenMs: number; renders: Record<string, number> }> {
   if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
     await page.getByTestId("transport-play").click();
   }
@@ -86,6 +86,9 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
   await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
+  await page.evaluate(() => {
+    (window as unknown as { __azmuthRenderProbe?: Record<string, number> }).__azmuthRenderProbe = {};
+  });
   await page.getByTestId("transport-play").click();
   const measured = await page.evaluate(async () => {
     const probe = (
@@ -111,6 +114,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
       longestFrameMs: probe?.longestFrameMs ?? 0,
       startedAtMs: probe?.startedAtMs ?? 0,
       position: read(),
+      renders: { ...((window as unknown as { __azmuthRenderProbe?: Record<string, number> }).__azmuthRenderProbe ?? {}) },
     };
   });
   if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
@@ -121,6 +125,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
     frames: measured.frames,
     longestFrameMs: Math.round(measured.longestFrameMs * 100) / 100,
     drivenMs: measured.position - measured.startedAtMs,
+    renders: measured.renders,
   };
 }
 
@@ -186,6 +191,12 @@ test.describe("perceived smoothness", () => {
     expect(reading.frames).toBeGreaterThan(20);
     expect(reading.fps).toBeGreaterThan(30);
     expect(reading.drivenMs).toBeGreaterThanOrEqual(990);
+    // The playhead moves on every frame, but only what draws the frame may re-render with it. The workbench
+    // and the React Flow canvas commit when play starts and stops, not once per animation frame.
+    for (const shell of ["Workbench", "Canvas", "Bar"]) {
+      expect(reading.renders[shell] ?? 0, `${shell} commits during playback`).toBeLessThan(reading.frames / 4);
+    }
+    expect(reading.renders["Playhead"] ?? 0).toBeGreaterThan(reading.frames / 2);
     expect(playback.cls).toBeLessThan(0.0005);
   });
 });

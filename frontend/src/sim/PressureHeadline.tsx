@@ -2,12 +2,13 @@
 
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { useSimulation } from "./SimulationProvider";
+import { useSimulation, useSimulationFrame } from "./SimulationProvider";
 import { pressureConstraint } from "./pressure";
 
 /** The sentence, and the evidence under it. Renders nothing when there is no run to be constrained. */
 export function PressureHeadline() {
-  const { report, frameIndex, frame, capacity, capacityPhase, runSweep, state } = useSimulation();
+  const { report, frameIndex, capacity, capacityPhase, runSweep, state } = useSimulation();
+  const { frame } = useSimulationFrame();
   const constraint = pressureConstraint({
     report,
     index: frameIndex,

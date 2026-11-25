@@ -89,9 +89,9 @@ import { SimulationProvider, useSimulation } from "./sim/SimulationProvider";
 import { defaultRunSettings, type RunSettings } from "./sim/runInputs";
 import { StationDrilldown } from "./sim/StationDrilldown";
 import { LENSES } from "./sim/playback";
-import { recentHandoffs } from "./sim/frame";
 import { applyTheme } from "./theme";
 import { INITIAL_SURFACE, libraryVisible, surfaceReducer, type ViewMode } from "./workbench/surface";
+import { useRenderProbe } from "./sim/renderProbe";
 
 /** Reads `?benchmark=<n>`, the opt-in rendering-scale seed. Never a default. */
 function benchmarkNodeCount(search: string): number | null {
@@ -153,10 +153,8 @@ function emptyDocument(): Graph {
 }
 
 /** The workbench surface. Everything below the provider. */
-/** Wall-clock milliseconds a reported handoff stays visible as a pulse along its wire. */
-const HANDOFF_PULSE_MS = 700;
-
 function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document: Graph) => void }) {
+  useRenderProbe("Workbench");
   const { toasts, push, dismiss } = useToasts();
   const [editor, dispatch] = useReducer(editorReducer, undefined, seedEditorState);
   // HMR retains an active drawing; a fresh page always starts empty.
@@ -184,7 +182,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
 
   const simulation = useSimulation();
   const {
-    frame,
     state: simulationState,
     selectStation,
     setSettings,
@@ -198,7 +195,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     followLongestWaiting,
     pathStationIds,
     following,
-    followStop,
     ribbon,
     selectedRequest,
   } = simulation;
@@ -316,10 +312,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     const newReport = simulation.report !== null && previous.report !== simulation.report;
     const enteredSimulation = previous.viewMode !== viewMode && viewMode === "simulate";
     inspectorRunRef.current = { report: simulation.report, viewMode };
-    if ((newReport || enteredSimulation) && viewMode === "simulate" && frame !== null && simulationState.selectedStationId === null && editor.selection?.kind === "node" && frame.stations.some(station => station.id === editor.selection?.id)) {
+    if ((newReport || enteredSimulation) && viewMode === "simulate" && simulation.frameIndex !== null && simulationState.selectedStationId === null && editor.selection?.kind === "node" && simulation.frameIndex.report.model.stations.some(station => station.id === editor.selection?.id)) {
       selectStation(editor.selection.id);
     }
-  }, [editor.selection, frame, selectStation, simulation.report, simulationState.selectedStationId, viewMode]);
+  }, [editor.selection, simulation.frameIndex, selectStation, simulation.report, simulationState.selectedStationId, viewMode]);
 
   const handleAddNode = useCallback(
     (kind: NodeKind, dropPosition?: Point) => {
@@ -678,26 +674,18 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     playback: simulation,
   });
 
-  // A handoff stays visible for this long on screen, whatever the playback speed, so the wires read as busy.
-  const handoffWindowMs = HANDOFF_PULSE_MS * simulationState.speed;
-  const handoffs = useMemo(
-    () => (simulation.frameIndex === null || simulation.reducedMotion ? [] : recentHandoffs(simulation.frameIndex, simulationState.position, handoffWindowMs)),
-    [simulation.frameIndex, simulation.reducedMotion, simulationState.position, handoffWindowMs],
-  );
-
   const traffic: CanvasTraffic | null =
-    frame === null
+    simulation.frameIndex === null
       ? null
       : {
-          frame,
+          readFrame: simulation.readFrame,
           selectedStationId: simulationState.selectedStationId,
           reducedMotion: simulation.reducedMotion,
           pressure: lens === "pressure" || lens === "levers" || lens === "flow",
           flowReplay: lens === "flow",
           pathStationIds: selectedRequest === null ? null : pathStationIds,
           followedRequest: selectedRequest,
-          followStationId: following ? (followStop?.stationId ?? null) : null,
-          handoffs,
+          followStationId: following ? simulation.followStationId : null,
         };
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
@@ -853,7 +841,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         subtitle={
           selectedNode === undefined
             ? "relationship"
-            : `${selectedNode.kind.replace(/_/g, " ")}${viewMode === "simulate" && simulationState.selectedStationId === selectedNode.id && frame !== null ? " · followed on the canvas" : ""}`
+            : `${selectedNode.kind.replace(/_/g, " ")}${viewMode === "simulate" && simulationState.selectedStationId === selectedNode.id && simulation.frameIndex !== null ? " · followed on the canvas" : ""}`
         }
         checks={selectedNode === undefined ? [] : (checks.byNode.get(selectedNode.id) ?? [])}
         onPresent={selectedNode === undefined ? undefined : () => tools.startPresenting(selectedNode.id)}
@@ -873,7 +861,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             }
           />
         )}
-        {viewMode !== "simulate" || frame === null || simulationState.selectedStationId === null ? null : (
+        {viewMode !== "simulate" || simulation.frameIndex === null || simulationState.selectedStationId === null ? null : (
           <div className="app__inspector-drill">
             <StationDrilldown />
           </div>
@@ -966,7 +954,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
          * never covers the empty state either, which is the one screen a first-time visitor has to be able
          * to click through. How to follow one is in the bar's note, next to the state it belongs to.
          */}
-        {viewMode !== "simulate" || frame === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
+        {viewMode !== "simulate" || simulation.frameIndex === null ? null : lens === "trace" || ribbon !== null ? <Ribbon /> : null}
         {viewMode === "simulate" && editor.document.nodes.length > 0 ? <SimulationOverlay document={editor.document} /> : null}
         {viewMode === "simulate" && editor.document.nodes.length > 0 && !tools.presenting ? <RunStory document={editor.document} onInspect={(id) => handleSelect({ kind: "node", id })} /> : null}
         </div>

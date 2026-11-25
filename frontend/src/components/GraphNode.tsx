@@ -18,8 +18,9 @@ import { Icon } from "@azmuth-hld/ui";
 
 import { NODE_KIND_CAPTIONS } from "../graph/model";
 import { kindColorVar, kindSoftVar, NODE_KIND_ICONS } from "../graph/families";
-import { useSimulation } from "../sim/SimulationProvider";
+import { useSimulation, useSimulationFrame } from "../sim/SimulationProvider";
 import { liveBand } from "../sim/stationPressure";
+import { useRenderProbe } from "../sim/renderProbe";
 
 /** Keyboard activation follows React Flow's existing click-to-connect path and validation. */
 function activatePort(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -88,7 +89,9 @@ function focusNameInput(input: HTMLInputElement | null): void { input?.focus(); 
  * keeps the canvas node list stable and the figures live.
  */
 export function GraphNode(props: NodeProps<CanvasFlowNode>) {
-  const { frame, state, ghostFrame } = useSimulation();
+  useRenderProbe("GraphNode");
+  const { state } = useSimulation();
+  const { frame, ghostFrame } = useSimulationFrame();
   const station = frame?.stations.find((candidate) => candidate.id === props.id) ?? null;
   const queueDepth = station?.queueDepth;
   const previousStation = ghostFrame?.stations.find(candidate => candidate.id === props.id);

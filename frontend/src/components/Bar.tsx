@@ -16,7 +16,7 @@ import { Icon, IconButton } from "@azmuth-hld/ui";
 
 import { PlaceTabs } from "../app/PlaceTabs";
 
-import { useSimulation } from "../sim/SimulationProvider";
+import { useSimulation, useSimulationFrame } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
 import { AppearanceMenu } from "./AppearanceMenu";
@@ -24,6 +24,7 @@ import { StatusBar, type ValidationState } from "./StatusBar";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import type { Selection } from "../graph/model";
+import { useRenderProbe } from "../sim/renderProbe";
 
 /** Props for the bar. */
 export interface BarProps {
@@ -66,6 +67,76 @@ export function BrandMark() {
   );
 }
 
+/**
+ * The jumps to the next rejection and the next saturation. They name a time after the playhead, so they
+ * read the frame context and re-render with playback; the rest of the bar does not.
+ */
+function NextEventButtons() {
+  const { playable, nextRejection, nextSaturation } = useSimulation();
+  const { nextRejectionMs, nextSaturationMs } = useSimulationFrame();
+  return (
+    <>
+      <IconButton
+        icon="warn"
+        label={
+          nextRejectionMs === null
+            ? "No rejection after this point"
+            : `Jump to the next rejection at ${formatMs(nextRejectionMs)}`
+        }
+        data-testid="transport-next-rejection"
+        disabled={!playable || nextRejectionMs === null}
+        onClick={nextRejection}
+      />
+      <IconButton
+        icon="stop"
+        label={
+          nextSaturationMs === null
+            ? "No saturation after this point"
+            : `Jump to the next saturation at ${formatMs(nextSaturationMs)}`
+        }
+        data-testid="transport-next-saturation"
+        disabled={!playable || nextSaturationMs === null}
+        onClick={nextSaturation}
+      />
+    </>
+  );
+}
+
+/** The scrubber and the transport time: the two parts of the bar that move with the playhead. */
+function Playhead() {
+  useRenderProbe("Playhead");
+  const { report, playable, seek } = useSimulation();
+  const { frame } = useSimulationFrame();
+  const covered = report?.covered_ms ?? 0;
+  const position = frame?.position ?? 0;
+  return (
+    <>
+      <label className="bar__scrub">
+        <span className="ui-visually-hidden">Simulated time</span>
+        <input
+          id="transport-playhead"
+          className="bar__range"
+          type="range"
+          min={0}
+          max={Math.max(1, covered)}
+          step={1}
+          value={Math.round(position)}
+          data-testid="transport-scrubber"
+          disabled={!playable}
+          aria-valuetext={`${formatMs(Math.round(position))} of ${formatMs(covered)} covered`}
+          onChange={(event) => {
+            seek(Number(event.target.value));
+          }}
+        />
+      </label>
+
+      <span className="bar__time ui-tabular" data-testid="transport-time">
+        {`${String(Math.round(position))} ms`}
+      </span>
+    </>
+  );
+}
+
 /** The single permanent bar. */
 export function Bar({
   systemName,
@@ -87,6 +158,7 @@ export function Bar({
   onSave,
   onLoad,
 }: BarProps) {
+  useRenderProbe("Bar");
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -95,20 +167,14 @@ export function Bar({
     ? "Untitled system"
     : document.graph_id.replace(/^graph-/, "").replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
   const {
-    frame,
     report,
     state,
     playable,
     settings,
     toggle,
     runNow,
-    seek,
     setSpeed,
     step,
-    nextRejection,
-    nextSaturation,
-    nextRejectionMs,
-    nextSaturationMs,
     setLoop,
     setLens,
     selectedRequest,
@@ -118,7 +184,6 @@ export function Bar({
   } = useSimulation();
 
   const covered = report?.covered_ms ?? 0;
-  const position = frame?.position ?? 0;
   const playing = state.playing;
   const traceLength = report?.trace.length ?? 0;
 
@@ -291,28 +356,7 @@ export function Bar({
             step(1);
           }}
         />
-        <IconButton
-          icon="warn"
-          label={
-            nextRejectionMs === null
-              ? "No rejection after this point"
-              : `Jump to the next rejection at ${formatMs(nextRejectionMs)}`
-          }
-          data-testid="transport-next-rejection"
-          disabled={!playable || nextRejectionMs === null}
-          onClick={nextRejection}
-        />
-        <IconButton
-          icon="stop"
-          label={
-            nextSaturationMs === null
-              ? "No saturation after this point"
-              : `Jump to the next saturation at ${formatMs(nextSaturationMs)}`
-          }
-          data-testid="transport-next-saturation"
-          disabled={!playable || nextSaturationMs === null}
-          onClick={nextSaturation}
-        />
+        <NextEventButtons />
         <IconButton
           icon="loop"
           label="Loop playback"
@@ -325,28 +369,7 @@ export function Bar({
         />
       </div>
 
-      <label className="bar__scrub">
-        <span className="ui-visually-hidden">Simulated time</span>
-        <input
-          id="transport-playhead"
-          className="bar__range"
-          type="range"
-          min={0}
-          max={Math.max(1, covered)}
-          step={1}
-          value={Math.round(position)}
-          data-testid="transport-scrubber"
-          disabled={!playable}
-          aria-valuetext={`${formatMs(Math.round(position))} of ${formatMs(covered)} covered`}
-          onChange={(event) => {
-            seek(Number(event.target.value));
-          }}
-        />
-      </label>
-
-      <span className="bar__time ui-tabular" data-testid="transport-time">
-        {`${String(Math.round(position))} ms`}
-      </span>
+      <Playhead />
       <span className="bar__window ui-tabular" data-testid="transport-window">
         {report === null
           ? "no window"

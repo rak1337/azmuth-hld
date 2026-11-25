@@ -36,10 +36,6 @@ import {
   Controls,
   ConnectionLineType,
   MiniMap,
-  useReactFlow,
-  useStoreApi,
-  useStore,
-  useViewport,
   ViewportPortal,
   type Connection,
   type Edge as FlowEdge,
@@ -48,11 +44,10 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
 import type { Edge, Node, NodeId, NodeKind } from "@azmuth-hld/contracts";
 import { Button, Icon } from "@azmuth-hld/ui";
-
 
 import { kindColorVar } from "../graph/families";
 import {
@@ -71,11 +66,18 @@ import { useNodeSpotlight } from "../presentation/useNodeSpotlight";
 import { NODE_HEIGHT, NODE_WIDTH, orthogonalPoints } from "../graph/layout";
 import { STORY_BESIDE_MIN_WIDTH } from "../sim/RunStory";
 import type { GraphEdgeRoute } from "./GraphEdge";
-import type { RecentHandoff, SimulationFrame } from "../sim/frame";
-import { nearestParticleRequest, particleAtPoint, TrafficCanvas } from "../sim/TrafficCanvas";
+import type { SimulationFrame } from "../sim/frame";
+import { nearestParticleRequest, particleAtPoint } from "../sim/TrafficCanvas";
+import { CameraFollow } from "./canvas/CameraFollow";
+import { CanvasContextMenu } from "./canvas/CanvasContextMenu";
+import { LiveTraffic } from "./canvas/LiveTraffic";
+import { popoverUpdate, type CanvasMenu, type CanvasPopover, type QuickAddAt, type WirePickerAt } from "./canvas/popover";
+import { ViewportTools } from "./canvas/ViewportTools";
+import { WirePicker } from "./canvas/WirePicker";
 import { GraphEdge } from "./GraphEdge";
 import { GraphNode, type CanvasFlowNode } from "./GraphNode";
 import { ConnectionExplorer } from "./ConnectionExplorer";
+import { useRenderProbe } from "../sim/renderProbe";
 
 /**
  * Where the presented component sits vertically in the canvas: above the presentation panel.
@@ -97,7 +99,12 @@ export const PICK_RADIUS_PX = 14;
 
 /** The live simulation state the canvas overlays, or `null` before a run. */
 export interface CanvasTraffic {
-  readonly frame: SimulationFrame;
+  /**
+   * The frame at the playhead, read when a click or `T` hit-tests the drawn requests. It is a reader,
+   * not the frame, so the canvas does not re-render on every animation frame; the overlay that draws the
+   * frame subscribes to it on its own.
+   */
+  readonly readFrame: () => SimulationFrame | null;
   /** Station whose inside is open, so the overlay can dim everything else. */
   readonly selectedStationId: string | null;
   readonly reducedMotion: boolean;
@@ -109,8 +116,6 @@ export interface CanvasTraffic {
   readonly followedRequest: number | null;
   /** Station the playhead is dwelling at while following, so the camera can move there. */
   readonly followStationId: string | null;
-  /** Reported handoffs still inside the pulse window, drawn along their wires. */
-  readonly handoffs?: readonly RecentHandoff[];
 }
 
 /** The alignment commands a multi-selection offers. */
@@ -181,82 +186,12 @@ export interface CanvasProps {
   readonly libraryOpen?: boolean;
 }
 
-/**
- * Moves the view to a station, once per change.
- *
- * The camera follows the *hop*, not the frame: this effect depends on the station the playhead is
- * dwelling at, so a React state change happens when the followed request moves on and never per frame.
- */
-function CameraFollow({ stationId, layout }: { readonly stationId: string | null; readonly layout: Readonly<Record<NodeId, Point>> }) {
-  const instance = useReactFlow();
-  const lastRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (stationId === null || lastRef.current === stationId) {
-      return;
-    }
-    const at = layout[stationId];
-    if (at === undefined) {
-      return;
-    }
-    lastRef.current = stationId;
-    void instance.setCenter(at.x + NODE_WIDTH / 2, at.y + NODE_HEIGHT / 2, { zoom: 1, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 });
-  }, [instance, layout, stationId]);
-  return null;
-}
-
 /** Keep overview captions readable without rescaling the drawing or its fit bounds. */
 /** Below this many connections a drawing is already legible, and dimming on hover would only flicker. */
 const FOCUS_MIN_EDGES = 10;
 
-interface QuickAddAt { readonly x: number; readonly y: number; readonly point: Point; readonly source?: NodeId; readonly reverse?: boolean }
-type CanvasMenu =
-  | { readonly kind: "pane"; readonly x: number; readonly y: number }
-  | { readonly kind: "node"; readonly x: number; readonly y: number; readonly id: NodeId };
-interface WirePickerAt { readonly ids: readonly string[]; readonly x: number; readonly y: number; readonly restoreId: string }
-type CanvasPopover =
-  | { readonly kind: "quick-add"; readonly at: QuickAddAt }
-  | { readonly kind: "menu"; readonly at: CanvasMenu }
-  | { readonly kind: "wires"; readonly at: WirePickerAt };
-
-/** Opens `kind` in place of whatever is open, or closes it only while it is still the one showing. */
-function popoverUpdate(kind: CanvasPopover["kind"], at: CanvasPopover["at"] | null) {
-  return (current: CanvasPopover | null): CanvasPopover | null => {
-    if (at !== null) return { kind, at } as CanvasPopover;
-    return current?.kind === kind ? null : current;
-  };
-}
 /** The width the run story occupies at the left of a simulated drawing. */
 const RUN_STORY_INSET = 372;
-
-
-/** A live view control, subscribed to React Flow rather than a second zoom state. */
-function ViewportTools({ onFit }: { readonly onFit: () => void }) {
-  const flow = useReactFlow();
-  const { zoom } = useViewport();
-  const store = useStoreApi();
-  const connectable = useStore(state => state.nodesConnectable);
-  useEffect(() => {
-    if (!connectable) { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); }
-  }, [connectable, store]);
-  useEffect(() => {
-    const cancel = () => { store.getState().cancelConnection(); store.setState({ connectionClickStartHandle: null }); };
-    const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
-    const pointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && !event.target.closest(".react-flow__handle") && store.getState().connectionClickStartHandle !== null) cancel();
-    };
-    window.addEventListener("keydown", keyDown);
-    window.addEventListener("pointerdown", pointerDown);
-    window.addEventListener("blur", cancel);
-    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("pointerdown", pointerDown); window.removeEventListener("blur", cancel); };
-  }, [store]);
-  return <div className="viewport-tools nopan nodrag" role="group" aria-label="Zoom">
-    <button type="button" aria-label="Zoom out" onClick={() => { void flow.zoomOut({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>−</button>
-    <span className="viewport-tools__percentage" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
-    <button type="button" aria-label="Zoom in" onClick={() => { void flow.zoomIn({ duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150 }); }}>+</button>
-    <span className="viewport-tools__divider" />
-    <button type="button" onClick={onFit} title="Fit the whole diagram">Fit</button>
-  </div>;
-}
 
 /** The canvas region. */
 export function Canvas({
@@ -301,6 +236,7 @@ export function Canvas({
   dockSelection = false,
   libraryOpen = false,
 }: CanvasProps) {
+  useRenderProbe("Canvas");
   const hostRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<HTMLDetailsElement | null>(null);
   const [showMapAids, setShowMapAids] = useState(false);
@@ -359,45 +295,13 @@ export function Canvas({
    */
   const lastAppliedViewportRef = useRef<Viewport | null>(null);
   const userMovedViewportRef = useRef(false);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (menu === null || contextMenuRef.current === null || hostRef.current === null) return;
-    const element = contextMenuRef.current;
-    const clamp = () => {
-      const host = hostRef.current?.getBoundingClientRect();
-      if (host === undefined) return;
-      const box = element.getBoundingClientRect();
-      const x = Math.max(8, Math.min(menu.x, host.width - box.width - 8));
-      const y = Math.max(8, Math.min(menu.y, host.height - box.height - 8));
-      element.style.transform = `translate(${x - menu.x}px, ${y - menu.y}px)`;
-    };
-    clamp();
-    const observer = new ResizeObserver(clamp);
-    observer.observe(hostRef.current); observer.observe(element);
-    return () => observer.disconnect();
-  }, [menu]);
-  useEffect(() => {
-    if (menu === null) return;
-    contextMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-    const dismiss = (event: PointerEvent) => { if (event.target instanceof Element && !contextMenuRef.current?.contains(event.target)) setMenu(null); };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [menu]);
-  const wirePickerRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => { setMenu(null); }, [setMenu]);
+  const dismissWirePicker = useCallback(() => { setWirePicker(null); }, [setWirePicker]);
   const closeWirePicker = useCallback((id: string) => {
     setWirePicker(null);
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => hostRef.current?.querySelector<HTMLElement>(`.react-flow__edge[data-id="${CSS.escape(id)}"]`)?.focus()));
   }, []);
-  useEffect(() => { if (wirePicker !== null) wirePickerRef.current?.querySelector<HTMLButtonElement>(".wire-picker__list button")?.focus(); }, [wirePicker]);
   useEffect(() => { setWirePicker(null); }, [dockSelection, edges, layout]);
-  useEffect(() => {
-    if (wirePicker === null) return;
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Element && !wirePickerRef.current?.contains(event.target)) setWirePicker(null);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [wirePicker]);
   const [showAllLinks, setShowAllLinks] = useState(false);
   const inspectorVisible = selectionOverlay !== undefined && selectionOverlay !== null;
   const restoreExplorerFocus = useCallback(() => {
@@ -927,7 +831,8 @@ export function Canvas({
     }
     nearestRequestRef.current = () => {
       const instance = instanceRef.current;
-      if (instance === null || traffic === null) {
+      const frame = traffic?.readFrame() ?? null;
+      if (instance === null || traffic === null || frame === null) {
         return null;
       }
       const pointer = pointerRef.current;
@@ -940,11 +845,11 @@ export function Canvas({
       }
       const flow = instance.screenToFlowPosition(origin);
       const radius = PICK_RADIUS_PX / Math.max(0.15, instance.getZoom());
-      const near = particleAtPoint(traffic.frame, layout, hopRoutes, flow, radius, traffic.reducedMotion);
+      const near = particleAtPoint(frame, layout, hopRoutes, flow, radius, traffic.reducedMotion);
       if (near !== null) {
         return near.request;
       }
-      return nearestParticleRequest(traffic.frame, layout, hopRoutes, flow, traffic.reducedMotion);
+      return nearestParticleRequest(frame, layout, hopRoutes, flow, traffic.reducedMotion);
     };
   }, [hopRoutes, layout, nearestRequestRef, traffic]);
 
@@ -1234,12 +1139,13 @@ export function Canvas({
           setMenu(null);
           setWirePicker(null);
           // One click on a moving dot: hit-test the positions the overlay drew, in flow coordinates.
-          if (traffic !== null && onPickRequest !== undefined) {
+          const frame = traffic?.readFrame() ?? null;
+          if (traffic !== null && frame !== null && onPickRequest !== undefined) {
             const flow = instanceRef.current?.screenToFlowPosition({ x: event.clientX, y: event.clientY });
             if (flow !== undefined) {
               const radius = PICK_RADIUS_PX / Math.max(0.15, instanceRef.current?.getZoom() ?? 1);
               const picked = particleAtPoint(
-                traffic.frame,
+                frame,
                 layout,
                 hopRoutes,
                 flow,
@@ -1328,164 +1234,37 @@ export function Canvas({
         /> : null}
         {traffic === null ? null : <FlowReplay layout={layout} hopRoutes={hopRoutes} nodes={nodes} />}
         {traffic === null || traffic.flowReplay ? null : (
-          <TrafficCanvas
-            frame={traffic.frame}
-            layout={layout}
-            hopRoutes={hopRoutes}
-            hostRef={hostRef}
-            reducedMotion={traffic.reducedMotion}
-            selectedStationId={traffic.selectedStationId}
-            pressure={traffic.pressure}
-            pathStationIds={traffic.pathStationIds}
-            followedRequest={traffic.followedRequest}
-            followStationId={traffic.followStationId}
-            handoffs={traffic.handoffs}
-          />
+          <LiveTraffic traffic={traffic} layout={layout} hopRoutes={hopRoutes} hostRef={hostRef} />
         )}
         {dockSelection ? <ViewportTools onFit={applyFit} /> : null}
         <CameraFollow stationId={traffic?.followStationId ?? null} layout={layout} />
 
       </CanvasFlow>
 
-
       {dockSelection && quickAdd !== null ? <QuickAdd reverse={quickAdd.reverse} sourceName={nodes.find(node => node.id === quickAdd.source)?.label} x={quickAdd.x} y={quickAdd.y} onClose={closeQuickAdd} allowed={kind => { const source = nodes.find(node => node.id === quickAdd.source); return source === undefined || (quickAdd.reverse ? allowedRelationships(kind, source.kind) : allowedRelationships(source.kind, kind)).length > 0; }} onAdd={kind => { if (quickAdd.source !== undefined) onExtend?.(quickAdd.source, kind, quickAdd.point, quickAdd.reverse); else onPlaceNode?.(kind, quickAdd.point); closeQuickAdd(); }} /> : null}
-      {wirePicker === null ? null : <div ref={wirePickerRef} className="wire-picker nodrag nopan" role="dialog" aria-label="Choose connection"
-        style={{ left: wirePicker.x, top: wirePicker.y }} onKeyDown={(event) => {
-          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeWirePicker(wirePicker.restoreId); }
-        }}>
-        <div className="wire-picker__head"><span>Choose connection</span><button type="button" aria-label="Close connection chooser" onClick={() => closeWirePicker(wirePicker.restoreId)}>×</button></div>
-        <div className="wire-picker__list">{wirePicker.ids.map(id => {
-          const edge = edges.find(candidate => candidate.id === id);
-          if (edge === undefined) return null;
-          const source = nodes.find(node => node.id === edge.source)?.label ?? edge.source;
-          const target = nodes.find(node => node.id === edge.target)?.label ?? edge.target;
-          return <button key={id} type="button" onClick={() => { if (onInspectEdge !== undefined) onInspectEdge(id); else onSelect({ kind: "edge", id }); closeWirePicker(id); }}>
-            <span>{source} → {target}</span><small>{relationshipLabel(edge.relationship)}</small>
-          </button>;
-        })}</div>
-      </div>}
+      {wirePicker === null ? null : <WirePicker at={wirePicker} nodes={nodes} edges={edges} onClose={closeWirePicker} onDismiss={dismissWirePicker} onPick={id => { if (onInspectEdge !== undefined) onInspectEdge(id); else onSelect({ kind: "edge", id }); closeWirePicker(id); }} />}
       {menu === null ? null : (
-        <div
-          ref={contextMenuRef}
-          className="canvas-menu"
-          role="menu"
-          aria-label={menu.kind === "node" ? "Component actions" : "Canvas actions"}
-          onKeyDown={event => {
-            event.stopPropagation();
-            if (event.key === "Escape") { event.preventDefault(); setMenu(null); hostRef.current?.focus({ preventScroll: true }); }
-            if (event.key === "Tab") setMenu(null);
-            const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')];
-            const index = items.indexOf(document.activeElement as HTMLButtonElement);
-            if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && items.length > 0) {
-              event.preventDefault();
-              const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-              items[next]?.focus();
-            }
+        <CanvasContextMenu
+          menu={menu}
+          hostRef={hostRef}
+          selectedIdsRef={selectedIdsRef}
+          onClose={closeMenu}
+          onSelect={onSelect}
+          onDeleteSelection={onDeleteSelection}
+          onAddComponent={opened => {
+            if (dockSelection && onPlaceNode !== undefined && instanceRef.current !== null) {
+              const rect = hostRef.current?.getBoundingClientRect();
+              if (rect !== undefined) {
+                const at = instanceRef.current.screenToFlowPosition({ x: rect.x + opened.x, y: rect.y + opened.y });
+                setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, opened.x)), y: Math.max(8, Math.min(rect.height - 366, opened.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
+              }
+            } else onOpenPalette();
           }}
-          data-testid="canvas-menu"
-          style={{ left: `${String(menu.x)}px`, top: `${String(menu.y)}px` }}
-        >
-          {menu.kind === "node" ? (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-centre"
-                onClick={() => {
-                  onSelect({ kind: "node", id: menu.id });
-                  setMenu(null);
-                }}
-              >
-                <Icon name="cursor" size={13} /> Select component
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-delete"
-                onClick={() => {
-                  onDeleteSelection?.({ kind: "node", id: menu.id });
-                  setMenu(null);
-                }}
-              >
-                <Icon name="trash" size={13} /> Delete component
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-add"
-                onClick={() => {
-                  if (dockSelection && onPlaceNode !== undefined && instanceRef.current !== null) {
-                    const rect = hostRef.current?.getBoundingClientRect();
-                    if (rect !== undefined) {
-                      const at = instanceRef.current.screenToFlowPosition({ x: rect.x + menu.x, y: rect.y + menu.y });
-                      setQuickAdd({ x: Math.max(8, Math.min(rect.width - 268, menu.x)), y: Math.max(8, Math.min(rect.height - 366, menu.y)), point: { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } });
-                    }
-                  } else onOpenPalette();
-                  setMenu(null);
-                }}
-              >
-                <Icon name="plus" size={13} /> Add a component…
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-tidy"
-                onClick={() => {
-                  onTidy?.();
-                  setMenu(null);
-                }}
-              >
-                <Icon name="tidy" size={13} /> Tidy up
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-reset"
-                onClick={() => {
-                  onResetLayout?.();
-                  setMenu(null);
-                }}
-              >
-                <Icon name="grid" size={13} /> Reset layout
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="canvas-menu-fit"
-                onClick={() => {
-                  fitViewRef.current?.();
-                  setMenu(null);
-                }}
-              >
-                <Icon name="search" size={13} /> Fit the view
-              </button>
-              {selectedIdsRef.current.length < 2
-                ? null
-                : (
-                    <>
-                      <span className="canvas-menu__label">{`Align ${String(selectedIdsRef.current.length)} selected`}</span>
-                      {(["left", "right", "top", "bottom", "distribute-x", "distribute-y"] as const).map((command) => (
-                        <button
-                          key={command}
-                          type="button"
-                          role="menuitem"
-                          data-testid={`canvas-menu-align-${command}`}
-                          onClick={() => {
-                            onAlign?.(command, selectedIdsRef.current);
-                            setMenu(null);
-                          }}
-                        >
-                          <Icon name="grid" size={13} /> {command.replace("-", " ")}
-                        </button>
-                      ))}
-                    </>
-                  )}
-            </>
-          )}
-        </div>
+          onTidy={onTidy}
+          onResetLayout={onResetLayout}
+          onFit={() => fitViewRef.current?.()}
+          onAlign={onAlign}
+        />
       )}
 
       {overlapPairs > 0 ? (

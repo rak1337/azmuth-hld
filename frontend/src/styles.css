@@ -51,6 +51,8 @@ p {
   height: 100%;
 }
 
+.app { grid-template-rows: minmax(0, 1fr); }
+
 .app__stage {
   position: relative;
   min-width: 0;
@@ -166,6 +168,8 @@ p {
   white-space: nowrap;
 }
 
+.bar__time { inline-size: 10ch; text-align: start; }
+
 .bar__window {
   /*
    * No ellipsis. UI-006's craft gate is that nothing on this surface cuts a figure short, and the window
@@ -197,6 +201,8 @@ p {
     display: none;
   }
 }
+
+.bar__doc .statusbar__group:first-child .statusbar__figure:last-child { display: none; }
 
 .bar__doc .statusbar {
   gap: var(--space-2);
@@ -237,6 +243,8 @@ p {
   background: var(--color-surface-hover);
   box-shadow: var(--shadow-border-hover);
 }
+
+.bar__run:hover { background: var(--color-accent); color: var(--color-accent-contrast); }
 
 .bar__checks[data-count]:not([data-count="0"]) {
   color: var(--color-warn);
@@ -426,6 +434,10 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (max-width: 900px) {
+  .templates__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .templates__item {
@@ -1117,6 +1129,11 @@ p {
   transition-timing-function: var(--ease-standard);
 }
 
+.canvas-host[data-links="quiet"] .graph-edge__path:not([data-selected="true"]) { opacity: 0.2; }
+.graph-edge__path[data-selected="true"], .react-flow__edge:hover .graph-edge__path {
+  opacity: 1; stroke: var(--color-accent); stroke-width: 2;
+}
+
 .react-flow__minimap {
   background: var(--color-surface);
   border-radius: var(--radius-sm);
@@ -1345,6 +1362,10 @@ p {
   overflow: hidden;
 }
 
+.canvas-host { background-image: radial-gradient(var(--color-border) 1px, transparent 1px); }
+/* The reader gets its own region; viewport measurements belong to canvas-surface. */
+.canvas-host { container: system-canvas / inline-size; }
+
 /*
  * React Flow marks the pane with the class `selection` whenever drag-selection is enabled, and `selection`
  * is a general enough name to be styled by accident. It was: the selection overlay's own `.selection` rule
@@ -1377,6 +1398,11 @@ p {
   overflow-y: auto;
 }
 
+@media (max-width: 560px) {
+  .canvas-host__empty { padding: var(--space-4); }
+  .templates__list { grid-template-columns: 1fr; }
+}
+
 .react-flow__edge-path {
   /* A relationship is structure, not a hairline: it has to stay visible under the traffic overlay. */
   stroke: var(--color-text-faint);
@@ -1390,6 +1416,9 @@ p {
   box-shadow: var(--shadow-border);
   white-space: nowrap;
 }
+
+.graph-edge__label { padding: var(--space-half) var(--space-2); font-size: var(--text-xs); border-radius: var(--radius-full); }
+.graph-edge__label { pointer-events: none; }
 
 .graph-edge__label[data-selected="true"] {
   color: var(--color-accent);
@@ -2711,6 +2740,8 @@ p {
   outline-offset: 2px;
 }
 
+.graph-node[data-connection-muted="true"]:not([data-selected="true"]) { opacity: 0.5; }
+
 /* ------------------------------------------------------------ presentation */
 .present {
   position: fixed;
@@ -2993,7 +3024,6 @@ p {
 }
 
 /* UI-008: compact architecture, detail on demand, discoverable editing actions. */
-.app { grid-template-rows: minmax(0, 1fr); }
 .bar { display: contents; }
 .bar__row--head, .bar__row--transport {
   position: absolute; inset-inline: 0; height: var(--workbench-bar-height);
@@ -3001,11 +3031,8 @@ p {
 }
 .bar__row--head { top: 0; border-bottom: 1px solid var(--color-border); gap: var(--space-3); }
 .bar__row--transport { border-top: 1px solid var(--color-border); }
-.bar__doc .statusbar__group:first-child .statusbar__figure:last-child { display: none; }
 .bar__doc .statusbar__group:nth-child(2) > :first-child { display: none; }
 .bar__run { background: var(--color-accent); color: var(--color-accent-contrast); }
-.bar__run:hover { background: var(--color-accent); color: var(--color-accent-contrast); }
-.canvas-host { background-image: radial-gradient(var(--color-border) 1px, transparent 1px); }
 .canvas-actions {
   position: absolute; z-index: 5; align-items: center; gap: var(--space-1);
   border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-raised);
@@ -3022,10 +3049,6 @@ p {
   .canvas-overlap-hint { top: calc(var(--space-2) + 48px); left: var(--space-2); max-width: calc(100% - 2 * var(--space-2)); }
 }
 .graph-edge__path { stroke: var(--color-text-faint); stroke-width: 1; opacity: 0.65; }
-.canvas-host[data-links="quiet"] .graph-edge__path:not([data-selected="true"]) { opacity: 0.2; }
-.graph-edge__path[data-selected="true"], .react-flow__edge:hover .graph-edge__path {
-  opacity: 1; stroke: var(--color-accent); stroke-width: 2;
-}
 .graph-edge__content[data-context-muted="true"] { opacity: 0.22; }
 .graph-edge__content {
   transition-property: opacity;
@@ -3035,7 +3058,6 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .graph-edge__content { transition-duration: 0ms; }
 }
-.graph-edge__label { padding: var(--space-half) var(--space-2); font-size: var(--text-xs); border-radius: var(--radius-full); }
 .canvas-host .react-flow__minimap { width: 180px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; }
 .canvas-map { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .canvas-toolbar {
@@ -3062,9 +3084,6 @@ p {
 }
 .canvas-map-nav__explore:hover { background: var(--color-surface-hover); }
 .canvas-map-nav__actions { display: flex; gap: var(--space-1); }
-.graph-node[data-connection-muted="true"]:not([data-selected="true"]) { opacity: 0.5; }
-/* The reader gets its own region; viewport measurements belong to canvas-surface. */
-.canvas-host { container: system-canvas / inline-size; }
 .canvas-workspace { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .canvas-host[data-explorer="open"] .canvas-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
 .canvas-surface { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
@@ -3133,13 +3152,6 @@ p {
 .connection-explorer__chain small { padding-inline-start: var(--space-2); }
 .connection-explorer__boundary { padding-block-start: var(--space-2); border-top: 1px solid var(--color-border-strong); }
 .selection-panel--expanded { max-height: min(74dvh, 640px, calc(100dvh - 168px)); }
-@media (max-width: 900px) {
-  .templates__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .canvas-host__empty { padding: var(--space-4); }
-  .templates__list { grid-template-columns: 1fr; }
-}
 @media (max-width: 1100px) {
   .bar__doc .statusbar__group:first-child { display: none; }
   .bar__brand { margin-inline-end: auto; }
@@ -3152,13 +3164,10 @@ p {
   .selection-panel { width: 100%; }
 }
 
-.graph-edge__label { pointer-events: none; }
-
 /* Reserve figure widths so the centred status strip does not move during playback. */
 .sim-overlay__strip [data-testid="overlay-flying"],
 .sim-overlay__strip [data-testid="overlay-in-system"] { min-inline-size: 14ch; }
 .sim-overlay__strip [data-testid="overlay-window"] { min-inline-size: 22ch; }
-.bar__time { inline-size: 10ch; text-align: start; }
 
 /* UI-010: diagram-first shell. The vocabulary is visible beside the drawing at desktop size. */
 .app { padding-block: var(--workbench-header-height) calc(var(--workbench-bar-height) + var(--space-5)); }

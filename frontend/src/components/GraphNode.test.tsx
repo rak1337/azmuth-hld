@@ -7,7 +7,7 @@ import fixture from '../sim/fixtures/dependency-outage.json';
 import callerFixture from '../sim/fixtures/synchronous-caller.json';
 import type { SimulationReport } from '../sim/types';
 vi.mock('@xyflow/react',async original => ({ ...await original<typeof import('@xyflow/react')>(),Handle:()=>null,useStore:(selector:(state:unknown)=>unknown) => selector({ transform:[0,0,1],connection:{ fromNode:null,fromHandle:null },connectionClickStartHandle:null }) }));
-vi.mock('../sim/SimulationProvider',()=>({ useSimulation:() => ({ frame,state:{ bottleneckStationId:null },ghostFrame:null }) }));
+vi.mock('../sim/SimulationProvider',()=>({ useSimulation:() => ({ state:{ bottleneckStationId:null } }),useSimulationFrame:() => ({ frame,ghostFrame:null }) }));
 const index=buildFrameIndex(fixture.result as unknown as SimulationReport);
 let frame=buildFrame(index,15);
 const props={ id:'api',data:{ label:'API',kind:'service',badge:'1 replica' },selected:false,isConnectable:false } as ComponentProps<typeof GraphNode>;

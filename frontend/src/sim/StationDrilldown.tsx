@@ -29,7 +29,7 @@ import {
 } from "./frame";
 import { CacheCapacityTrial } from "./comparisons/CacheCapacityTrial";
 import { queueExplanation } from "./queueExplanation";
-import { useSimulation } from "./SimulationProvider";
+import { useSimulation, useSimulationFrame } from "./SimulationProvider";
 import { formatMs, formatPermille } from "./runInputs";
 import type { LatencyStats, SimulationReport } from "./types";
 
@@ -268,8 +268,9 @@ function RequestPath({ index, request }: { readonly index: FrameIndex; readonly 
 
 /** The drill-down for the selected station, or an explanation of why there is not one. */
 export function StationDrilldown() {
-  const { report, previousReport, settings, setSettings, frame, frameIndex, selectedStation, selectedMetrics, state, selectStation, selectEvent } =
+  const { report, previousReport, settings, setSettings, frameIndex, selectedMetrics, state, selectStation, selectEvent } =
     useSimulation();
+  const { frame, selectedStation } = useSimulationFrame();
   /**
    * The request being followed, and the station it was followed from.
    *

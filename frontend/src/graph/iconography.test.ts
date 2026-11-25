@@ -99,7 +99,7 @@ describe("one icon library", () => {
     "frontend/src/sim/FlowReplay.tsx": "the actual wire polyline and engine-reported packet position",
     "frontend/src/sim/ComponentInterior.tsx": "the reported-bucket sparkline",
     "frontend/src/sim/StationDrilldown.tsx": "the drill-down's reported latency shape",
-    "frontend/src/review/ReviewPanel.tsx": "the offered-load preview of each traffic shape the engine is sent",
+    "frontend/src/review/tabs/TrafficTab.tsx": "the offered-load preview of each traffic shape the engine is sent",
     "frontend/src/learn/stage/Stage.tsx": "the lesson's isometric stage: parts the run used, and requests replayed from the engine's trace",
   };
 
