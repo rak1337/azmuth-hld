@@ -1020,22 +1020,31 @@
 
 /* ---------- Lesson columns ---------- */
 
+/* One scrolling sheet: the diagram, the step rail, then the reading at full width beneath them. */
 .learn-player {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(268px, 24vw, 320px);
-  gap: 11px;
+  display: flex;
 }
 
-.learn-guide-column {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+/* The diagram keeps most of the screen and leaves the top of the reading in view below it. */
+.learn-player .learn-stage-card {
+  flex: none;
+  height: clamp(340px, calc(60dvh / var(--learn-zoom)), 640px);
+  scroll-margin-top: 12px;
+}
+
+/* The step's text gets a readable measure; what the learner is working towards sits beside it. */
+.learn-reading {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 300px);
+  align-items: start;
+  gap: 12px;
+}
+.learn-reading .learn-guide > :not(.learn-guide__meta) {
+  max-width: 78ch;
 }
 
 .learn-guide,
@@ -1669,6 +1678,9 @@
   .learn-body {
     grid-template-columns: minmax(0, 1fr);
   }
+  .learn-reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .learn-side {
     display: none;
   }
@@ -1689,11 +1701,7 @@
   .learn-body {
     padding: 8px;
   }
-  .learn-player {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .learn-sheet,
-  .learn-guide-column {
+  .learn-sheet {
     overflow: visible;
   }
   .learn-sheet {
@@ -1710,8 +1718,8 @@
     justify-content: flex-start;
     padding-top: 0;
   }
-  .learn-stage-card {
-    flex-basis: auto;
+  .learn-player .learn-stage-card {
+    height: auto;
     min-height: 0;
   }
   .learn-timing {

@@ -1,9 +1,9 @@
 /**
- * One lesson: the step's system on the isometric stage, the run's timing above it, and the step card
- * beside it. Every figure on screen is read from the engine run for the step's scenario.
+ * One lesson: the step's system on the isometric stage, the run's timing above it, and the step's
+ * reading below it at full width. Every figure on screen is read from the engine run for the step's scenario.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { count, inSentence, limitWhy, percent, totals } from "../atlas/stressRun";
 import { hrefFor, navigate, switchPlace } from "../app/route";
@@ -96,6 +96,18 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
   const progress = useProgress();
   const seen = progress.seen[lesson.id] ?? [];
 
+  // The reading sits below the diagram, so a step changed from down there brings the new diagram back into view.
+  const stageRef = useRef<HTMLElement>(null);
+  const shownStep = useRef(index);
+  useEffect(() => {
+    if (shownStep.current === index) return;
+    shownStep.current = index;
+    const stage = stageRef.current;
+    if (!stage || stage.getBoundingClientRect().top >= 0) return;
+    // An instant jump: a smooth scroll is cancelled when the new step's reading changes height under it.
+    stage.scrollIntoView({ block: "start" });
+  }, [index]);
+
   const go = (target: number) => {
     if (target < 0 || target > last) return;
     navigate({ kind: "lesson", lessonId: lesson.id, step: target }, { replace: true });
@@ -161,7 +173,7 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
           </p>
         </header>
 
-        <figure className="learn-stage-card" data-pending={pending ? "true" : undefined}>
+        <figure ref={stageRef} className="learn-stage-card" data-pending={pending ? "true" : undefined}>
           <TimingBar reading={reading} />
           <span className="learn-tools">
             <button type="button" className="learn-tool" onClick={() => playback.restart()} aria-keyshortcuts="R">
@@ -254,146 +266,146 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
             ))}
           </ol>
         </nav>
-      </div>
 
-      <div className="learn-guide-column">
-        <article className="learn-guide" data-tag={step.tag} aria-labelledby="learn-step-title" data-testid="learn-step">
-          <p className="learn-guide__meta">
-            <span>
-              Step {index + 1} / {lesson.steps.length}
-            </span>
-            <span className="learn-tag" data-tag={step.tag}>
-              {STEP_TAG_LABELS[step.tag]}
-            </span>
-          </p>
-          <h2 id="learn-step-title">{step.title}</h2>
-          {step.body.map((paragraph) => (
-            <p key={paragraph} className="learn-guide__body">
-              <Markup text={paragraph} />
-            </p>
-          ))}
-
-          {step.control ? (
-            <div className="learn-try" data-testid="learn-try">
-              <label htmlFor={`try-${step.id}`} className="learn-try__label">
-                {step.control.label}
-                <output htmlFor={`try-${step.id}`}>{step.control.options[controlIndex]?.label}</output>
-              </label>
-              <input
-                id={`try-${step.id}`}
-                type="range"
-                min={0}
-                max={step.control.options.length - 1}
-                step={1}
-                value={controlIndex}
-                aria-valuetext={step.control.options[controlIndex]?.label}
-                onChange={(event) => setControl(Number(event.currentTarget.value))}
-                data-testid="learn-try-slider"
-              />
-              <span className="learn-try__stops" aria-hidden="true">
-                {step.control.options.map((option, position) => (
-                  <button key={option.value} type="button" tabIndex={-1} data-on={position === controlIndex ? "true" : undefined} onClick={() => setControl(position)}>
-                    {option.label}
-                  </button>
-                ))}
+        <div className="learn-reading">
+          <article className="learn-guide" data-tag={step.tag} aria-labelledby="learn-step-title" data-testid="learn-step">
+            <p className="learn-guide__meta">
+              <span>
+                Step {index + 1} / {lesson.steps.length}
               </span>
-            </div>
-          ) : null}
-
-          <div className="learn-verdict" aria-live="polite" data-testid="learn-narration" data-limit={reading?.diagnosis.limit ? "true" : undefined}>
-            {story ? (
-              <>
-                <p className="learn-verdict__head">
-                  <Icon name={reading?.diagnosis.limit ? "warn" : "check"} size={13} strokeWidth={2.4} />
-                  {story.headline}
-                </p>
-                {story.detail.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </>
-            ) : run?.kind === "failed" ? null : (
-              <p>Running…</p>
-            )}
-          </div>
-
-          {step.callouts?.map((callout) => (
-            <aside key={callout.text} className="learn-callout" data-tone={callout.tone}>
-              <p className="learn-callout__label">
-                <Icon name={CALLOUT_ICONS[callout.tone]} size={13} />
-                {CALLOUT_LABELS[callout.tone]}
-              </p>
-              <p>
-                <Markup text={callout.text} />
-              </p>
-            </aside>
-          ))}
-
-          {changes && changes.length > 0 ? (
-            <section className="learn-changes" aria-label="What changed" data-testid="learn-changes">
-              <p className="learn-eyebrow">{moved ? "What changed from the start" : "What changed"}</p>
-              <ul>
-                {changes.map((change) => (
-                  <li key={change.id} data-direction={change.direction}>
-                    <span className="learn-changes__mark" aria-hidden="true" />
-                    <span>{change.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <div className="learn-guide__foot">
-            <nav className="learn-guide__nav" aria-label="Steps">
-              <button type="button" className="learn-btn" data-variant="ghost" onClick={() => go(index - 1)} disabled={index === 0} data-testid="learn-back">
-                <Icon name="arrow-left" />
-                Back
-              </button>
-              {index < last ? (
-                <button type="button" className="learn-btn" data-variant="pop" onClick={() => go(index + 1)} data-testid="learn-next">
-                  <span className="learn-btn__label">Next: {lesson.steps[index + 1]?.label}</span>
-                  <Icon name="arrow-right" />
-                </button>
-              ) : following ? (
-                <a className="learn-btn" data-variant="pop" href={`#/learn/${following.id}/1`} data-testid="learn-next-lesson">
-                  Next chapter
-                  <Icon name="arrow-right" />
-                </a>
-              ) : (
-                <a className="learn-btn" data-variant="pop" href="#/learn">
-                  Back to the course
-                </a>
-              )}
-            </nav>
-            <button type="button" className="learn-lab-link" onClick={openInLab} disabled={run?.kind !== "ran"} data-testid="learn-open-lab">
-              <Icon name="external" size={12} />
-              Open this system in the Lab
-            </button>
-            <p className="learn-keys" aria-hidden="true">
-              <kbd>←</kbd>
-              <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause
+              <span className="learn-tag" data-tag={step.tag}>
+                {STEP_TAG_LABELS[step.tag]}
+              </span>
             </p>
-          </div>
-        </article>
+            <h2 id="learn-step-title">{step.title}</h2>
+            {step.body.map((paragraph) => (
+              <p key={paragraph} className="learn-guide__body">
+                <Markup text={paragraph} />
+              </p>
+            ))}
 
-        <section className="learn-goals" aria-labelledby="learn-goals-title">
-          <h2 id="learn-goals-title" className="learn-eyebrow">
-            You'll learn
-          </h2>
-          <ul>
-            {lesson.objectives.map((objective) => {
-              const done = lesson.steps.some((entry) => entry.teaches?.includes(objective.id) && seen.includes(entry.id));
-              return (
-                <li key={objective.id} data-done={done ? "true" : undefined}>
-                  <span className="learn-check" aria-hidden="true">
-                    {done ? <Icon name="check" size={10} strokeWidth={3.2} /> : null}
-                  </span>
-                  <span>{objective.text}</span>
-                  {done ? <span className="learn-visually-hidden"> (covered)</span> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+            {step.control ? (
+              <div className="learn-try" data-testid="learn-try">
+                <label htmlFor={`try-${step.id}`} className="learn-try__label">
+                  {step.control.label}
+                  <output htmlFor={`try-${step.id}`}>{step.control.options[controlIndex]?.label}</output>
+                </label>
+                <input
+                  id={`try-${step.id}`}
+                  type="range"
+                  min={0}
+                  max={step.control.options.length - 1}
+                  step={1}
+                  value={controlIndex}
+                  aria-valuetext={step.control.options[controlIndex]?.label}
+                  onChange={(event) => setControl(Number(event.currentTarget.value))}
+                  data-testid="learn-try-slider"
+                />
+                <span className="learn-try__stops" aria-hidden="true">
+                  {step.control.options.map((option, position) => (
+                    <button key={option.value} type="button" tabIndex={-1} data-on={position === controlIndex ? "true" : undefined} onClick={() => setControl(position)}>
+                      {option.label}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            ) : null}
+
+            <div className="learn-verdict" aria-live="polite" data-testid="learn-narration" data-limit={reading?.diagnosis.limit ? "true" : undefined}>
+              {story ? (
+                <>
+                  <p className="learn-verdict__head">
+                    <Icon name={reading?.diagnosis.limit ? "warn" : "check"} size={13} strokeWidth={2.4} />
+                    {story.headline}
+                  </p>
+                  {story.detail.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </>
+              ) : run?.kind === "failed" ? null : (
+                <p>Running…</p>
+              )}
+            </div>
+
+            {step.callouts?.map((callout) => (
+              <aside key={callout.text} className="learn-callout" data-tone={callout.tone}>
+                <p className="learn-callout__label">
+                  <Icon name={CALLOUT_ICONS[callout.tone]} size={13} />
+                  {CALLOUT_LABELS[callout.tone]}
+                </p>
+                <p>
+                  <Markup text={callout.text} />
+                </p>
+              </aside>
+            ))}
+
+            {changes && changes.length > 0 ? (
+              <section className="learn-changes" aria-label="What changed" data-testid="learn-changes">
+                <p className="learn-eyebrow">{moved ? "What changed from the start" : "What changed"}</p>
+                <ul>
+                  {changes.map((change) => (
+                    <li key={change.id} data-direction={change.direction}>
+                      <span className="learn-changes__mark" aria-hidden="true" />
+                      <span>{change.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <div className="learn-guide__foot">
+              <nav className="learn-guide__nav" aria-label="Steps">
+                <button type="button" className="learn-btn" data-variant="ghost" onClick={() => go(index - 1)} disabled={index === 0} data-testid="learn-back">
+                  <Icon name="arrow-left" />
+                  Back
+                </button>
+                {index < last ? (
+                  <button type="button" className="learn-btn" data-variant="pop" onClick={() => go(index + 1)} data-testid="learn-next">
+                    <span className="learn-btn__label">Next: {lesson.steps[index + 1]?.label}</span>
+                    <Icon name="arrow-right" />
+                  </button>
+                ) : following ? (
+                  <a className="learn-btn" data-variant="pop" href={`#/learn/${following.id}/1`} data-testid="learn-next-lesson">
+                    Next chapter
+                    <Icon name="arrow-right" />
+                  </a>
+                ) : (
+                  <a className="learn-btn" data-variant="pop" href="#/learn">
+                    Back to the course
+                  </a>
+                )}
+              </nav>
+              <button type="button" className="learn-lab-link" onClick={openInLab} disabled={run?.kind !== "ran"} data-testid="learn-open-lab">
+                <Icon name="external" size={12} />
+                Open this system in the Lab
+              </button>
+              <p className="learn-keys" aria-hidden="true">
+                <kbd>←</kbd>
+                <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause
+              </p>
+            </div>
+          </article>
+
+          <section className="learn-goals" aria-labelledby="learn-goals-title">
+            <h2 id="learn-goals-title" className="learn-eyebrow">
+              You'll learn
+            </h2>
+            <ul>
+              {lesson.objectives.map((objective) => {
+                const done = lesson.steps.some((entry) => entry.teaches?.includes(objective.id) && seen.includes(entry.id));
+                return (
+                  <li key={objective.id} data-done={done ? "true" : undefined}>
+                    <span className="learn-check" aria-hidden="true">
+                      {done ? <Icon name="check" size={10} strokeWidth={3.2} /> : null}
+                    </span>
+                    <span>{objective.text}</span>
+                    {done ? <span className="learn-visually-hidden"> (covered)</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   );
