@@ -810,7 +810,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       continue;
     }
     const rejections =
-      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "read_query_rejected" || event.kind === "rejection" || event.kind === "retry" || event.kind === "consumer_delivery_rejected" || event.kind === "consumer_lease_expired") && event.counts_as_station_rejection !== false ? 1 : 0);
+      (rejectionTotals.get(event.station) ?? 0) + ((event.kind === "read_query_rejected" || event.kind === "rejection" || event.kind === "retry" || event.kind === "consumer_delivery_rejected" || event.kind === "consumer_lease_expired") && event.counts_as_station_rejection !== false || (event.kind === "abandoned_end" && event.counts_as_station_rejection === true) ? 1 : 0);
     rejectionTotals.set(event.station, rejections);
     let dependencyWaiters=callerCounts.has(event.station) ? callerCounts.get(event.station)! : report.truncation.dropped === 0 ? 0 : null;
     if (dependencyWaiters !== null) {
@@ -827,7 +827,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       queueDepth: event.queue_depth,
       busyServers: event.busy_servers,
       kind: event.kind,
-      stationRejection:event.counts_as_station_rejection !== false,
+      stationRejection:event.kind === "abandoned_end" ? event.counts_as_station_rejection === true : event.counts_as_station_rejection !== false,
       rejections,
     });
   }
@@ -984,6 +984,17 @@ function foldLife(
       }
       case "consumer_redelivery_ready":
         begin({ stage:'arrived',...at(event),...place(),startMs:event.time_ms,endMs:null,terminal:null });
+        break;
+      case "call_timeout":
+        // A timed-out call with retries left waits at the caller for the backoff; the re-send is a new
+        // identity that routes when the backoff ends. Without retries the rejection that follows ends it.
+        if (event.retry_request != null && event.retry_due_ms != null) {
+          begin({ stage:'backoff',...at(event),...place(),startMs:event.time_ms,endMs:event.retry_due_ms,terminal:null });
+        }
+        break;
+      case "abandoned_end":
+        // Work the caller stopped waiting for: it leaves the system here and is never a journey outcome.
+        begin({ stage:"journey_end",...at(event),...place(),startMs:event.time_ms,endMs:event.time_ms,terminal:"journey_end" });
         break;
       case "retry":
         begin({ stage:'backoff',...at(event),...place(),startMs:event.time_ms,endMs:retries.get(request)?.arrivalMs ?? null,terminal:null });
@@ -1251,7 +1262,7 @@ function buildStations(index: FrameIndex, position: number): FrameStation[] {
       stateSequence: last?.sequence ?? -1,
       lowerBound: index.truncated && last === null,
       rejectionsSeen: last?.rejections ?? 0,
-      rejecting: (last?.kind === "read_query_rejected" || last?.kind === "rejection" || last?.kind === "consumer_delivery_rejected" || last?.kind === "consumer_lease_expired") && last.stationRejection !== false,
+      rejecting: ((last?.kind === "read_query_rejected" || last?.kind === "rejection" || last?.kind === "consumer_delivery_rejected" || last?.kind === "consumer_lease_expired") && last.stationRejection !== false) || (last?.kind === "abandoned_end" && last.stationRejection === true),
       band: utilisationBand(stationMetrics(report, station.id)?.utilisation_permille ?? null),
     });
   }
@@ -1467,6 +1478,7 @@ export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, n
   const counts: Record<TraceKind, number> = {
     read_query_received:0,read_quorum_start:0,read_query_send:0,read_query_rejected:0,read_reply_send:0,read_reply_received:0,read_quorum_complete:0,
     consumer_lease_start:0,consumer_lease_expired:0,consumer_delivery_rejected:0,consumer_ack_ignored:0,
+    call_timeout:0,call_retry:0,abandoned_end:0,
     write_ack_wait:0,
     consumer_redelivery:0,
     consumer_redelivery_ready:0,

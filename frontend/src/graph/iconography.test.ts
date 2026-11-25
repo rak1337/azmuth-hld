@@ -78,8 +78,9 @@ describe("family ink", () => {
     }
   });
 
-  it("authors every colour as a grey", () => {
-    const chromas = [...tokens.matchAll(/oklch\(([\d.]+) ([\d.]+)/g)].map((match) => Number(match[2]));
+  it("authors every Lab colour as a grey; only the course's own --learn-* inks are warm", () => {
+    const lab = tokens.split("\n").filter((line) => !line.trim().startsWith("--learn-")).join("\n");
+    const chromas = [...lab.matchAll(/oklch\(([\d.]+) ([\d.]+)/g)].map((match) => Number(match[2]));
     expect(chromas.length).toBeGreaterThan(0);
     expect(chromas.every((chroma) => chroma === 0)).toBe(true);
   });
@@ -98,6 +99,8 @@ describe("one icon library", () => {
     "frontend/src/sim/FlowReplay.tsx": "the actual wire polyline and engine-reported packet position",
     "frontend/src/sim/ComponentInterior.tsx": "the reported-bucket sparkline",
     "frontend/src/sim/StationDrilldown.tsx": "the drill-down's reported latency shape",
+    "frontend/src/review/tabs/TrafficTab.tsx": "the offered-load preview of each traffic shape the engine is sent",
+    "frontend/src/learn/stage/Stage.tsx": "the lesson's isometric stage: parts the run used, and requests replayed from the engine's trace",
   };
 
   function sourceFiles(dir: string): string[] {

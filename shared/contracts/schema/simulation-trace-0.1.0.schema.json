@@ -4,6 +4,22 @@
   "description": "One entry of the bounded event trace.\n\nEvery field derives from an event the engine processed. `queue_depth` and `busy_servers` are the\nstate **after** the event's action, so a frame rendered between two consecutive events is exact\nwithout the client inferring anything.",
   "type": "object",
   "properties": {
+    "abandoned": {
+      "description": "True when this visit is abandoned work: its caller timed out but the work keeps running.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "abandoned_request": {
+      "description": "First visit of the work the caller abandoned when this call timed out.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
     "arrival_due_ms": {
       "description": "Scheduled destination arrival, not an observed completion.",
       "type": [
@@ -29,6 +45,25 @@
           "type": "null"
         }
       ]
+    },
+    "call_attempt": {
+      "description": "One-based send number of a timed edge call; 2 and above are edge retries.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint16",
+      "maximum": 65535,
+      "minimum": 0
+    },
+    "call_timeout_due_ms": {
+      "description": "When the caller gives up on this call: on a route over a timed edge and on its timeout.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
     },
     "circuit_probe": {
       "description": "True when this reported call was admitted as the circuit recovery probe.",
@@ -455,6 +490,11 @@
           "description": "The dependency was in a declared outage interval.",
           "type": "string",
           "const": "unavailable"
+        },
+        {
+          "description": "The caller gave up on a call over a timed edge and had no edge retries left.",
+          "type": "string",
+          "const": "call_timeout"
         }
       ]
     },
@@ -605,6 +645,21 @@
           "description": "A request finished its journey and left the modelled system.",
           "type": "string",
           "const": "journey_end"
+        },
+        {
+          "description": "A caller stopped waiting for a call over a timed edge; the called work keeps running.",
+          "type": "string",
+          "const": "call_timeout"
+        },
+        {
+          "description": "A caller re-sent a timed-out call after the edge's backoff.",
+          "type": "string",
+          "const": "call_retry"
+        },
+        {
+          "description": "Abandoned work stopped: it finished, was refused, or its response reached the caller that gave up.",
+          "type": "string",
+          "const": "abandoned_end"
         }
       ]
     }

@@ -26,7 +26,7 @@
 export type ViewMode = "design" | "simulate";
 export type LibraryTab = "parts" | "templates";
 /** The modal sheets. One at most, because each one traps focus and covers the canvas. */
-export type SheetId = "run" | "checks" | "diagnostics";
+export type SheetId = "run" | "review" | "checks" | "diagnostics";
 
 export interface Surface {
   readonly mode: ViewMode;
@@ -62,7 +62,7 @@ export const INITIAL_SURFACE: Surface = {
 function enterMode(surface: Surface, mode: ViewMode): Surface {
   if (surface.mode === mode) return surface;
   // The run sheet sets up a simulation; it has nothing to say about a design.
-  return { ...surface, mode, sheet: mode === "design" && surface.sheet === "run" ? null : surface.sheet };
+  return { ...surface, mode, sheet: mode === "design" && (surface.sheet === "run" || surface.sheet === "review") ? null : surface.sheet };
 }
 
 export function surfaceReducer(surface: Surface, event: SurfaceEvent): Surface {
@@ -96,7 +96,7 @@ export function surfaceReducer(surface: Surface, event: SurfaceEvent): Surface {
     case "details/close":
       return surface.detailsOpen ? { ...surface, detailsOpen: false } : surface;
     case "sheet/open":
-      return { ...(event.sheet === "run" ? enterMode(surface, "simulate") : surface), sheet: event.sheet };
+      return { ...(event.sheet === "run" || event.sheet === "review" ? enterMode(surface, "simulate") : surface), sheet: event.sheet };
     case "sheet/close":
       if (surface.sheet === null || (event.sheet !== undefined && event.sheet !== surface.sheet)) return surface;
       return { ...surface, sheet: null };

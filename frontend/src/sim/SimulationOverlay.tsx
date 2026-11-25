@@ -31,11 +31,12 @@ import type { Graph } from "@azmuth-hld/contracts";
 import { Badge, Button, Icon } from "@azmuth-hld/ui";
 
 import { REFUSAL_TITLES, describeCap } from "./client";
-import { failureText, useSimulation } from "./SimulationProvider";
+import { failureText, useSimulation, useSimulationFrame } from "./SimulationProvider";
 
 /** The overlay. */
 export function SimulationOverlay({ document }: { readonly document?: Graph }) {
-  const { state, frame, report, runNow, playable, runCount, bottleneck, settings, setSettings, previousReport } = useSimulation();
+  const { frame } = useSimulationFrame();
+  const { state, report, runNow, playable, runCount, bottleneck, settings, setSettings, previousReport } = useSimulation();
 
   if (state.phase === "empty" || (state.phase === "running" && report === null)) {
     return (

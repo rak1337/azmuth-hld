@@ -176,6 +176,9 @@ fn run_inputs() -> RunInputs {
         max_events: 5_000_000,
         max_sim_time_ms: 86_400_000,
         max_trace_events: 2_000_000,
+        arrival_process: azmuth_hld_simulation::ArrivalProcess::Even,
+        slow_tail: None,
+        autoscaling: Vec::new(),
     }
 }
 
@@ -613,6 +616,9 @@ fn the_trace_reconstructs_queue_depth_and_busy_servers_for_every_station() {
                 | TraceKind::ReadReplySend
                 | TraceKind::ReadReplyReceived
                 | TraceKind::ReadQuorumComplete => panic!("undeclared physical read quorum"),
+                TraceKind::CallTimeout | TraceKind::CallRetry | TraceKind::AbandonedEnd => {
+                    panic!("undeclared edge timeout")
+                }
                 TraceKind::ConsumerLeaseStart
                 | TraceKind::ConsumerLeaseExpired
                 | TraceKind::ConsumerDeliveryRejected
@@ -870,8 +876,16 @@ fn run_inputs_out_of_bounds_are_refused_by_field() {
         ),
         ("max_hops", Box::new(|run: &mut RunInputs| run.max_hops = 0)),
         (
+            "max_hops",
+            Box::new(|run: &mut RunInputs| run.max_hops = azmuth_hld_simulation::MAX_HOPS + 1),
+        ),
+        (
             "max_events",
             Box::new(|run: &mut RunInputs| run.max_events = 0),
+        ),
+        (
+            "max_events",
+            Box::new(|run: &mut RunInputs| run.max_events = azmuth_hld_simulation::MAX_EVENTS + 1),
         ),
         (
             "max_sim_time_ms",
@@ -1640,11 +1654,6 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
             end_ms: 101,
             arrival_interval_ms: 1,
         }],
-        vec![TrafficWindow {
-            start_ms: 0,
-            end_ms: 10,
-            arrival_interval_ms: 0,
-        }],
         vec![
             TrafficWindow {
                 start_ms: 20,
@@ -1694,6 +1703,54 @@ fn malformed_traffic_windows_are_refused_before_any_arrivals_are_allocated() {
         }];
         assert!(from_graph(ui_002_example(), inputs).is_err());
     }
+}
+
+#[test]
+fn a_quiet_window_sends_nothing() {
+    use azmuth_hld_simulation::{TrafficWindow, Workload};
+    let mut inputs = run_inputs();
+    inputs.workloads = vec![Workload {
+        async_handoff: None,
+        consumer_ack_delay_ms: None,
+        consumer_ack_timeout_ms: None,
+        physical_read_quorum: None,
+        broker_restarts: Vec::new(),
+        consumer_visibility_ms: None,
+        consumer_redelivery: None,
+        backpressure: Vec::new(),
+        write_ack_copies: None,
+        read_quorum_copies: None,
+        synchronous_callers: vec![],
+        circuit_breakers: vec![],
+        failover: vec![],
+        retry: None,
+        deadline_ms: None,
+        sharded: false,
+        read_consistency: Default::default(),
+        replication: vec![],
+        partition_key_space: None,
+        partition_hot_key_permille: None,
+        partition_key: None,
+        operation: Default::default(),
+        queue_timeout_ms: None,
+        outages: Vec::new(),
+        link_delays: Vec::new(),
+        cache_rules: Vec::new(),
+        id: "late".into(),
+        path: vec!["api".into(), "primary".into()],
+        arrival_interval_ms: 20,
+        duration_ms: 100,
+        traffic_windows: vec![TrafficWindow {
+            start_ms: 0,
+            end_ms: 40,
+            arrival_interval_ms: 0,
+        }],
+    }];
+    // Quiet for the first 40 ms, then one every 20 ms: at 40, 60 and 80, and nothing at 0.
+    assert_eq!(inputs.workloads[0].scheduled_arrivals(), 3);
+    let network = from_graph(ui_002_example(), inputs).expect("a quiet window is valid");
+    let report = NetworkEngine::new(network).expect("engine builds").run();
+    assert_eq!(report.workloads[0].ingress_arrivals, 3);
 }
 
 #[test]
@@ -3789,6 +3846,11 @@ fn combined_failure_controls_preserve_journeys_workers_and_attempt_accounting() 
                                     | TraceKind::ReadReplyReceived
                                     | TraceKind::ReadQuorumComplete => {
                                         panic!("undeclared physical read quorum")
+                                    }
+                                    TraceKind::CallTimeout
+                                    | TraceKind::CallRetry
+                                    | TraceKind::AbandonedEnd => {
+                                        panic!("{label}: undeclared edge timeout")
                                     }
                                     TraceKind::ConsumerLeaseStart
                                     | TraceKind::ConsumerLeaseExpired
@@ -7430,4 +7492,57 @@ fn read_through_cache_fills_after_physical_quorum_and_later_hits_skip_fanout() {
     while stepping.step().is_some() {
         assert_eq!(stepping.snapshot().restore().run(), report);
     }
+}
+
+#[test]
+fn autoscaling_that_checks_every_millisecond_for_a_day_is_refused() {
+    use azmuth_hld_simulation::AutoscalePolicy;
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 86_400_000;
+    inputs.arrival_interval_ms = 86_400_000;
+    inputs.autoscaling = vec![AutoscalePolicy {
+        node_id: "api".into(),
+        min_servers: 1,
+        max_servers: 4,
+        target_utilisation_permille: 700,
+        interval_ms: 1,
+        warmup_ms: 0,
+    }];
+    match from_graph(ui_002_example(), inputs) {
+        Err(ModelError::RunInputOutOfBounds { field, .. }) => {
+            assert_eq!(field, "autoscaling.interval_ms")
+        }
+        other => panic!("expected the interval to be refused, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_run_that_outgrows_its_visit_cap_stops_and_says_so() {
+    use azmuth_hld_simulation::StopReason;
+    // A chain of twelve services under one arrival a millisecond for 400 s: 400 000 arrivals, each
+    // making a visit per service, so well past MAX_REQUEST_VISITS before the run could finish.
+    let mut nodes = vec![node("users", NodeKind::WebClient, Default::default())];
+    let mut edges = Vec::new();
+    for index in 0..12 {
+        let name = format!("s{index}");
+        nodes.push(node(&name, NodeKind::Service, Default::default()));
+        let from = if index == 0 {
+            "users".to_owned()
+        } else {
+            format!("s{}", index - 1)
+        };
+        edges.push(edge(&from, Relationship::Calls, &name));
+    }
+    let mut inputs = run_inputs();
+    inputs.duration_ms = 400_000;
+    inputs.arrival_interval_ms = 1;
+    inputs.service_ms = vec![(NodeKind::Service, 0)];
+    inputs.max_events = azmuth_hld_simulation::MAX_EVENTS;
+    inputs.max_sim_time_ms = 400_000;
+    let report = NetworkEngine::new(from_graph(graph(nodes, edges), inputs).expect("maps"))
+        .expect("engine builds")
+        .run();
+    assert_eq!(report.stop, Some(StopReason::Bounded));
+    // It stopped early, before every arrival was even let in.
+    assert!(report.covered_ms < 400_000);
 }

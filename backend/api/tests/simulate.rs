@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 /// Version of the simulation response contract under test.
-const MODEL_VERSION: &str = "sim-0.3.0";
+const MODEL_VERSION: &str = "sim-0.4.0";
 /// Domain contract the service was compiled against.
 /// `schema_version` of the submitted fixture document, not the contract this build implements.
 const SUBMITTED_SCHEMA_VERSION: &str = "0.1.0";
@@ -474,7 +474,7 @@ async fn each_transport_bound_is_refused_with_the_limit_named() {
     too_many_arrivals["max_sim_time_ms"] = json!(MAX_RUN_DURATION_MS);
     too_many_arrivals["arrival_interval_ms"] = json!(1);
     too_many_arrivals["bucket_ms"] = json!(MAX_RUN_DURATION_MS);
-    too_many_arrivals["max_events"] = json!(1_000_000_000_u64);
+    too_many_arrivals["max_events"] = json!(50_000_000_u64); // the engine's MAX_EVENTS
     let (_, response) = simulate(&example, &too_many_arrivals).await;
     assert_refused(&response, "arrivals_over_limit");
     assert_eq!(response["refusal"]["cap"], "scheduled_arrivals");

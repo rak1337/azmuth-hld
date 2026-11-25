@@ -34,6 +34,7 @@ import { resolveColorToken } from "../theme";
 import type { FrameParticle, RecentHandoff, SimulationFrame } from "../sim/frame";
 import { NODE_HEIGHT, NODE_WIDTH, pointAlongRoute } from "../graph/layout";
 import type { Point } from "../graph/model";
+import { useRenderProbe } from "./renderProbe";
 
 /** The resolved design tokens the canvas draws with. Read from CSS so a theme stays a token swap. */
 export interface CanvasPalette {
@@ -283,6 +284,7 @@ export function TrafficCanvas({
   followStationId,
   handoffs = NO_HANDOFFS,
 }: TrafficCanvasProps) {
+  useRenderProbe("TrafficCanvas");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewport = useViewport();
   const queueRef = useRef(0);

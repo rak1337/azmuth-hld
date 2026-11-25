@@ -1,4 +1,5 @@
-import { SimulationContext } from "./simulationContext";
+import { keepLabRun, keptLabRun } from "../app/labMemory";
+import { SimulationContext, SimulationFrameContext } from "./simulationContext";
 import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
 /**
  * The simulation provider.
@@ -12,6 +13,11 @@ import { supportsOutcomeComparison } from './comparisons/outcomeComparison';
  *   `transport/advance` and nothing else, so DESIGN_STANDARD rule 4 holds structurally rather than by
  *   convention: no code path from the clock can reach the engine.
  *
+ * It publishes two contexts. `useSimulation()` carries everything that holds still while a run plays:
+ * the run, the report, the selection and the transport. `useSimulationFrame()` carries the playhead and
+ * what is derived from it, which changes on every animation frame. Only the parts that draw the frame
+ * read the second one, so playback re-renders them and leaves the workbench and the canvas shell alone.
+ *
  * The context also carries the motion preference. Reduced motion replaces movement with state — the
  * canvas draws the same particles at their reported positions and the scrubber still works — so no
  * information is ever available only while something moves.
@@ -21,6 +27,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -75,19 +82,25 @@ import type { SimulationReport, StationMetrics, StationSeries } from "./types";
 /** How long after the last edit a re-run is sent. One interaction, one run. */
 export const RERUN_DEBOUNCE_MS = 400;
 
-/** What the surface reads from the provider. */
+/**
+ * The simulation state without the playhead.
+ *
+ * The position changes on every animation frame, so it is published by the frame context instead. A
+ * consumer that needs it reads `useSimulationFrame().position`.
+ */
+export type StableSimulationState = Omit<SimulationState, "position">;
+
+/** What the surface reads from the provider. Nothing here changes while the playhead moves. */
 export interface SimulationContextValue {
-  readonly state: SimulationState;
+  readonly state: StableSimulationState;
   readonly settings: RunSettings;
   readonly frameIndex: FrameIndex | null;
-  readonly frame: SimulationFrame | null;
   readonly report: SimulationReport | null;
   readonly previousReport: SimulationReport | null;
   readonly bottleneck: StationMetrics | null;
   readonly previousBottleneck: StationMetrics | null;
   readonly bottleneckDelta: FigureDelta | null;
   readonly endToEndDelta: FigureDelta | null;
-  readonly selectedStation: FrameStation | null;
   readonly selectedMetrics: StationMetrics | null;
   readonly selectedSeries: StationSeries | null;
   readonly runCount: number;
@@ -95,6 +108,12 @@ export interface SimulationContextValue {
   readonly reducedMotion: boolean;
   readonly playable: boolean;
   readonly drawnParticleCap: number;
+  /**
+   * The frame at the playhead, read when it is asked for rather than subscribed to. An event handler that
+   * hit-tests the drawn requests calls it, so the component that owns the handler does not re-render per
+   * frame to keep its copy current.
+   */
+  readonly readFrame: () => SimulationFrame | null;
   readonly setSettings: (settings: RunSettings) => void;
   readonly updateSettings: (change: Partial<RunSettings>) => void;
   readonly runNow: () => void;
@@ -112,10 +131,6 @@ export interface SimulationContextValue {
   readonly selectStation: (stationId: string | null) => void;
   readonly selectEvent: (sequence: number) => void;
   readonly toggleTimeline: () => void;
-  /** Milliseconds of the first rejection after the playhead, or `null` when there is none. */
-  readonly nextRejectionMs: number | null;
-  /** Milliseconds of the first saturation after the playhead, or `null` when there is none. */
-  readonly nextSaturationMs: number | null;
   /** Which lens the canvas is showing. */
   readonly lens: Lens;
   readonly setLens: (lens: Lens) => void;
@@ -124,8 +139,8 @@ export interface SimulationContextValue {
   readonly selectedJourney: RequestJourney | null;
   readonly ribbon: Ribbon | null;
   readonly followPlan: readonly FollowStop[];
-  /** The stop the playhead is sitting on, or `null` between stops. */
-  readonly followStop: FollowStop | null;
+  /** The station of the stop the playhead is sitting on, or `null` between stops. It changes per hop. */
+  readonly followStationId: string | null;
   /** Stations on the followed request's path, so the canvas can fade everything else. */
   readonly pathStationIds: ReadonlySet<string>;
   /** Whether playback is currently following the selected request rather than running the whole graph. */
@@ -139,12 +154,27 @@ export interface SimulationContextValue {
   readonly followLongestWaiting: () => void;
   readonly setPaletteOpen: (open: boolean) => void;
   readonly setShortcutsOpen: (open: boolean) => void;
-  /** The previous run's frame at the current position, drawn as the ghost the change is read against. */
-  readonly ghostFrame: SimulationFrame | null;
   /** The last capacity response for this document, or `null`. */
   readonly capacity: CapacityReport | null;
   readonly capacityPhase: "idle" | "running" | "completed" | "refused" | "unreachable";
   readonly runSweep: () => void;
+}
+
+/** What the surface reads from the provider that changes with the playhead, on every animation frame. */
+export interface SimulationFrameValue {
+  /** Playback position in milliseconds of simulated time. */
+  readonly position: number;
+  readonly frame: SimulationFrame | null;
+  /** The previous run's frame at the current position, drawn as the ghost the change is read against. */
+  readonly ghostFrame: SimulationFrame | null;
+  /** The selected component as the frame shows it, or `null`. */
+  readonly selectedStation: FrameStation | null;
+  /** The stop the playhead is sitting on, or `null` between stops. */
+  readonly followStop: FollowStop | null;
+  /** Milliseconds of the first rejection after the playhead, or `null` when there is none. */
+  readonly nextRejectionMs: number | null;
+  /** Milliseconds of the first saturation after the playhead, or `null` when there is none. */
+  readonly nextSaturationMs: number | null;
 }
 
 /** Reads the reduced-motion preference, and keeps reading it while it changes. */
@@ -183,8 +213,15 @@ export interface SimulationProviderProps {
  * request, one replaced trace, the playhead kept where it still exists.
  */
 export function SimulationProvider({ document, children }: SimulationProviderProps) {
-  const [state, dispatch] = useReducer(simulationReducer, INITIAL_SIMULATION_STATE);
-  const [settings, setSettingsState] = useState<RunSettings>(defaultRunSettings);
+  // A Lab that was left for Learn comes back set up as it was: same traffic, lens and speed.
+  const [state, dispatch] = useReducer(simulationReducer, INITIAL_SIMULATION_STATE, (initial) => {
+    const kept = keptLabRun();
+    return kept === null ? initial : { ...initial, lens: kept.lens, speed: kept.speed };
+  });
+  const [settings, setSettingsState] = useState<RunSettings>(() => keptLabRun()?.settings ?? defaultRunSettings());
+  useEffect(() => {
+    keepLabRun({ settings, lens: state.lens, speed: state.speed });
+  }, [settings, state.lens, state.speed]);
   const [runCount, setRunCount] = useState(0);
   /**
    * The capacity response the Pressure sentence reads, and its own phase.
@@ -374,6 +411,24 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   // Hide incompatible figures during the render preceding effect invalidation as well.
   const inputsCurrent = useMemo(() => state.request !== null && lastSentRef.current?.graph === document && settingsEqual(lastSentRef.current.settings, settings),[document,settings,state.request]);
   const visibleState = useMemo(() => inputsCurrent && !state.stale ? state : { ...state,report:null,previousReport:null,failure:null,playing:false,selectedRequest:null,selectedSequence:null,bottleneckStationId:null,stale:state.stale || state.request !== null },[inputsCurrent,state]);
+  // Every field except the playhead, so the stable context does not change on `transport/advance`.
+  const {
+    request, requestRevision, report: visibleReport, previousReport: visiblePreviousReport, phase, failure, inFlight,
+    playing, speed, loop, selectedStationId, selectedSequence, timelineOpen, stale, bottleneckStationId, lens,
+    selectedRequest, paletteOpen, shortcutsOpen,
+  } = visibleState;
+  const stableState = useMemo<StableSimulationState>(
+    () => ({
+      request, requestRevision, report: visibleReport, previousReport: visiblePreviousReport, phase, failure, inFlight,
+      playing, speed, loop, selectedStationId, selectedSequence, timelineOpen, stale, bottleneckStationId, lens,
+      selectedRequest, paletteOpen, shortcutsOpen,
+    }),
+    [
+      request, requestRevision, visibleReport, visiblePreviousReport, phase, failure, inFlight,
+      playing, speed, loop, selectedStationId, selectedSequence, timelineOpen, stale, bottleneckStationId, lens,
+      selectedRequest, paletteOpen, shortcutsOpen,
+    ],
+  );
   const visibleResponse = visibleState.report;
   const frameIndex = useMemo(
     () => (visibleResponse?.result === undefined ? null : buildFrameIndex(visibleResponse.result)),
@@ -396,6 +451,12 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     () => (visibleResponse === null || state.previousReport?.result === undefined ? null : buildFrameIndex(state.previousReport.result)),
     [state.previousReport, visibleResponse],
   );
+  const frameRef = useRef<SimulationFrame | null>(frame);
+  useLayoutEffect(() => {
+    frameRef.current = frame;
+  }, [frame]);
+  const readFrame = useCallback(() => frameRef.current, []);
+
   const ghostFrame = useMemo(
     () => (previousIndex === null ? null : buildFrame(previousIndex, state.position)),
     [previousIndex, state.position],
@@ -411,6 +472,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     isFollowSpeed(state.speed) && state.selectedRequest !== null && followPlan.length > 0;
   followRef.current = { active: following, stops: followPlan };
   const followStopNow = useMemo(() => stopAt(followPlan, state.position), [followPlan, state.position]);
+  const followStationId = followStopNow?.stationId ?? null;
 
   const pathStationIds = useMemo(() => {
     const ids = new Set<string>();
@@ -584,24 +646,23 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
 
   const value = useMemo<SimulationContextValue>(
     () => ({
-      state: visibleState,
+      state: stableState,
       settings,
       frameIndex,
-      frame,
       report,
       previousReport: previous,
       bottleneck,
       previousBottleneck,
       bottleneckDelta,
       endToEndDelta,
-      selectedStation,
       selectedMetrics,
       selectedSeries,
       runCount,
       kindCounts,
       reducedMotion,
-      playable: inputsCurrent && transportAvailable(state),
+      playable: inputsCurrent && transportAvailable(stableState),
       drawnParticleCap: MAX_DRAWN_PARTICLES,
+      readFrame,
       setSettings,
       updateSettings,
       runNow,
@@ -640,9 +701,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       toggleTimeline: () => {
         dispatch({ type: "timeline/toggle" });
       },
-      nextRejectionMs,
-      nextSaturationMs,
-      lens: state.lens,
+      lens: stableState.lens,
       setLens: (lens: Lens) => {
         dispatch({ type: "lens/set", lens });
       },
@@ -650,10 +709,10 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       selectedJourney,
       ribbon,
       followPlan,
-      followStop: followStopNow,
+      followStationId,
       pathStationIds,
       following,
-      followDwell: followDwellMs(state.speed),
+      followDwell: followDwellMs(stableState.speed),
       selectRequest,
       followSlowest,
       followLongestWaiting,
@@ -663,54 +722,65 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       setShortcutsOpen: (open: boolean) => {
         dispatch({ type: "shortcuts/set", open });
       },
-      ghostFrame,
-      capacity: !inputsCurrent || state.stale || settings.workloads?.length || sweep.revision !== sweepKey ? null : sweep.report,
-      capacityPhase: !inputsCurrent || state.stale || sweep.revision !== sweepKey ? "idle" : sweep.phase,
+      capacity: !inputsCurrent || stableState.stale || settings.workloads?.length || sweep.revision !== sweepKey ? null : sweep.report,
+      capacityPhase: !inputsCurrent || stableState.stale || sweep.revision !== sweepKey ? "idle" : sweep.phase,
       runSweep,
     }),
     [
-      state,
-      visibleState,
+      stableState,
       inputsCurrent,
       sweepKey,
       settings,
       frameIndex,
       kindCounts,
-      frame,
       report,
       previous,
       bottleneck,
       previousBottleneck,
       bottleneckDelta,
       endToEndDelta,
-      selectedStation,
       selectedMetrics,
       selectedSeries,
       runCount,
       reducedMotion,
+      readFrame,
       setSettings,
       updateSettings,
       runNow,
       selectStation,
       selectEvent,
-      nextRejectionMs,
-      nextSaturationMs,
       selectedJourney,
       ribbon,
       followPlan,
-      followStopNow,
+      followStationId,
       pathStationIds,
       following,
       selectRequest,
       followSlowest,
       followLongestWaiting,
-      ghostFrame,
       sweep,
       runSweep,
     ],
   );
 
-  return <SimulationContext.Provider value={value}>{children}</SimulationContext.Provider>;
+  const frameValue = useMemo<SimulationFrameValue>(
+    () => ({
+      position: state.position,
+      frame,
+      ghostFrame,
+      selectedStation,
+      followStop: followStopNow,
+      nextRejectionMs,
+      nextSaturationMs,
+    }),
+    [state.position, frame, ghostFrame, selectedStation, followStopNow, nextRejectionMs, nextSaturationMs],
+  );
+
+  return (
+    <SimulationContext.Provider value={value}>
+      <SimulationFrameContext.Provider value={frameValue}>{children}</SimulationFrameContext.Provider>
+    </SimulationContext.Provider>
+  );
 }
 
 /** Reads the simulation context. Throws when used outside the provider, which is a wiring bug. */
@@ -718,6 +788,18 @@ export function useSimulation(): SimulationContextValue {
   const value = useContext(SimulationContext);
   if (value === null) {
     throw new Error("useSimulation must be used inside a SimulationProvider");
+  }
+  return value;
+}
+
+/**
+ * Reads what changes with the playhead. A component that calls this re-renders on every animation frame
+ * while a run plays, so only the parts that draw the frame should.
+ */
+export function useSimulationFrame(): SimulationFrameValue {
+  const value = useContext(SimulationFrameContext);
+  if (value === null) {
+    throw new Error("useSimulationFrame must be used inside a SimulationProvider");
   }
   return value;
 }

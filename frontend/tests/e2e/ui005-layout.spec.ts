@@ -20,6 +20,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { waitForCanvasToSettle } from "./helpers/settle";
 
 const EVIDENCE = join(process.cwd(), "test-results", "ui-005-current");
 
@@ -44,7 +45,7 @@ async function loadExample(page: Page): Promise<void> {
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 60_000 })
     .toBe(8);
   // Let the entry animation and the fit-view settle before measuring.
-  await page.waitForTimeout(1200);
+  await waitForCanvasToSettle(page);
 }
 
 /**

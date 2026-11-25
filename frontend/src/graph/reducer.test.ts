@@ -9,7 +9,7 @@ import {
   positionForIndex,
   type EditorState,
 } from "./model";
-import { canRedo, canUndo, editorReducer, type EditorAction } from "./reducer";
+import { canRedo, canUndo, editorReducer, MAX_HISTORY, type EditorAction } from "./reducer";
 
 function run(actions: readonly EditorAction[], initial: EditorState = createEmptyEditorState()): EditorState {
   return actions.reduce(editorReducer, initial);
@@ -449,4 +449,30 @@ it('accepts only domain-bounded database shard counts and keeps unrelated config
   }
   const changed = editorReducer(initial, { type: 'node/configure', id: 'db-users', configuration: { shards: '1024' } });
   expect(findNode(changed.document, 'db-users')?.configuration).toEqual({ engine: 'postgres', shards: 1024 });
+});
+
+describe("revision and history bounds", () => {
+  it("moves the revision on each edit and never reuses one after an undo", () => {
+    const one = run([{ type: "node/add", kind: "service" }]);
+    expect(one.document.revision).toBe("rev-0002");
+    const two = run([{ type: "node/add", kind: "service" }], one);
+    expect(two.document.revision).toBe("rev-0003");
+    const undone = run([{ type: "history/undo" }], two);
+    expect(undone.document.revision).toBe("rev-0002");
+    const other = run([{ type: "node/add", kind: "database" }], undone);
+    expect(other.document.revision).toBe("rev-0004");
+  });
+
+  it("keeps the revision a loaded document came with", () => {
+    const loaded = run([{ type: "document/load", graph: { ...threeNodeGraph(), revision: "v7" } }]);
+    expect(loaded.document.revision).toBe("v7");
+    expect(run([{ type: "node/add", kind: "service" }], loaded).document.revision).toBe("v8");
+  });
+
+  it("keeps at most MAX_HISTORY undo steps", () => {
+    let state = createEmptyEditorState();
+    for (let index = 0; index < MAX_HISTORY + 20; index++) state = editorReducer(state, { type: "node/add", kind: "service" });
+    expect(state.past.length).toBe(MAX_HISTORY);
+    expect(canUndo(state)).toBe(true);
+  });
 });

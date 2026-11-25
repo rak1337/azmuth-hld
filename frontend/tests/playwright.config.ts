@@ -21,7 +21,7 @@ export default defineConfig({
   fullyParallel: true,
   // The local API admits two CPU jobs. Keep parallel browser journeys within that budget.
   workers: 2,
-  forbidOnly: false,
+  forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
   use: {
@@ -43,8 +43,9 @@ export default defineConfig({
   webServer: [
     {
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
+      // A release build: a debug engine is slow enough that runs queue behind each other.
       // Browser journeys intentionally exceed the public API's interactive request budget.
-      command: "AZMUTH_HLD_API_REQUESTS_PER_MINUTE=6000 cargo run -p azmuth-hld-api",
+      command: "AZMUTH_HLD_API_REQUESTS_PER_MINUTE=6000 cargo run --release -p azmuth-hld-api",
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: false,
       stdout: "pipe",

@@ -73,31 +73,67 @@ export interface DrawerProps {
   readonly children: ReactNode;
 }
 
+/** Open drawers, newest last: Escape and the focus trap belong to the topmost only. */
+const openDrawers: symbol[] = [];
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
 /**
  * A right-hand overlay. It unmounts when closed, so its contents never reach the product DOM or the
- * accessibility tree while it is shut; Escape closes it and focus returns to whatever opened it.
+ * accessibility tree while it is shut; Escape closes it, Tab stays inside it, and focus returns to
+ * whatever opened it.
+ *
+ * `onClose` is read through a ref, so a caller passing a fresh closure each render (a playback frame,
+ * say) neither re-runs the effect nor pulls focus back to the panel.
  */
 export function Drawer({ open, title, onClose, children }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
       return;
     }
+    const id = Symbol(title);
+    openDrawers.push(id);
     restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     panelRef.current?.focus();
+    // On the document, so a control inside the drawer that handles Escape itself goes first, and the
+    // workbench's window listener never sees an Escape the drawer has taken.
     const onKeyDown = (event: KeyboardEvent) => {
+      if (openDrawers.at(-1) !== id || event.defaultPrevented) return;
       if (event.key === "Escape") {
-        onClose();
+        event.preventDefault();
+        event.stopPropagation();
+        closeRef.current();
+      } else if (event.key === "Tab" && panelRef.current !== null) {
+        const panel = panelRef.current;
+        const focusable = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.getClientRects().length > 0);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        const active = document.activeElement;
+        if (first === undefined || last === undefined) {
+          event.preventDefault();
+          panel.focus();
+        } else if (event.shiftKey && (active === first || active === panel || !panel.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown);
+      openDrawers.splice(openDrawers.indexOf(id), 1);
       restoreRef.current?.focus();
     };
-  }, [open, onClose]);
+    // `title` only names the entry; a drawer is the same drawer while it stays open.
+  }, [open]);
 
   if (!open) {
     return null;

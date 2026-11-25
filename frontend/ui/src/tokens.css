@@ -224,3 +224,127 @@
   }
 }
 
+
+/*
+ * Learn's drawings. Parts are flat axonometric blocks in soft field colours, one family each, with a
+ * busy meter filled from the engine's measured utilisation. These tokens are used only under `.learn`;
+ * its chrome comes from the workbench tokens (see the end of this file). Blocks keep their field colours in both
+ * themes and are always outlined in dark ink. The bottleneck is coral and hatched, and always also
+ * carries the words "can't keep up".
+ */
+:root,
+[data-theme="light"] {
+
+
+  --learn-heather: oklch(90% 0.045 318);
+  --learn-heather-deep: oklch(72% 0.08 316);
+  --learn-heather-wash: oklch(96% 0.018 318);
+  --learn-heather-wash-line: oklch(86% 0.04 318);
+  --learn-apricot: oklch(89% 0.06 64);
+  --learn-butter: oklch(93% 0.075 92);
+  --learn-butter-deep: oklch(83% 0.11 86);
+  --learn-sage: oklch(91% 0.05 150);
+  --learn-rust: oklch(56% 0.14 32);
+  --learn-rust-2: oklch(63% 0.13 35);
+  --learn-rust-soft: oklch(94% 0.03 35);
+  --learn-coral-wash: oklch(86% 0.065 34);
+
+  --learn-shade: oklch(30% 0.03 60 / 0.08);
+  --learn-footprint: oklch(30% 0.03 60 / 0.13);
+  --learn-grid: oklch(50% 0.03 65 / 0.28);
+  --learn-outline: oklch(32% 0.025 60);
+  --learn-white: oklch(100% 0 0);
+  --learn-dash: oklch(66% 0.02 70);
+
+  /* Block faces: top, left, right, and the busy meter that fills the two front faces. */
+  --learn-apricot-top: oklch(95% 0.035 70);
+  --learn-apricot-left: oklch(89% 0.06 64);
+  --learn-apricot-right: oklch(84% 0.075 58);
+  --learn-apricot-meter: oklch(76% 0.09 52);
+  --learn-sea-top: oklch(95% 0.03 175);
+  --learn-sea-left: oklch(89% 0.05 176);
+  --learn-sea-right: oklch(84% 0.06 180);
+  --learn-sea-meter: oklch(74% 0.07 184);
+  --learn-sky-top: oklch(95.5% 0.025 245);
+  --learn-sky-left: oklch(89.5% 0.045 248);
+  --learn-sky-right: oklch(84.5% 0.06 252);
+  --learn-sky-meter: oklch(74% 0.075 256);
+  --learn-butter-top: oklch(96.5% 0.045 95);
+  --learn-butter-left: oklch(91.5% 0.075 90);
+  --learn-butter-right: oklch(87% 0.09 85);
+  --learn-butter-meter: oklch(80% 0.1 80);
+  --learn-heather-top: oklch(95% 0.025 320);
+  --learn-heather-left: oklch(89.5% 0.045 318);
+  --learn-heather-right: oklch(84.5% 0.06 316);
+  --learn-heather-meter: oklch(75% 0.075 314);
+  --learn-stone-top: oklch(96.5% 0.01 80);
+  --learn-stone-left: oklch(91% 0.016 76);
+  --learn-stone-right: oklch(86% 0.02 72);
+  --learn-stone-meter: oklch(78% 0.025 70);
+  --learn-hot-top: oklch(92% 0.045 32);
+  --learn-hot-left: oklch(84% 0.085 30);
+  --learn-hot-right: oklch(78% 0.105 28);
+  --learn-hot-meter: oklch(72% 0.115 29);
+  --learn-screen: oklch(86% 0.05 230);
+}
+
+[data-theme="dark"] {
+
+  --learn-heather: oklch(40% 0.05 318);
+  --learn-heather-deep: oklch(66% 0.075 316);
+  --learn-heather-wash: oklch(29% 0.025 318);
+  --learn-heather-wash-line: oklch(41% 0.04 318);
+  --learn-apricot: oklch(44% 0.06 60);
+  --learn-butter: oklch(47% 0.06 90);
+  --learn-butter-deep: oklch(80% 0.1 86);
+  --learn-sage: oklch(42% 0.045 150);
+  --learn-rust: oklch(70% 0.13 34);
+  --learn-rust-2: oklch(74% 0.12 38);
+  --learn-rust-soft: oklch(33% 0.055 34);
+  --learn-coral-wash: oklch(52% 0.09 34);
+
+  --learn-shade: oklch(0% 0 0 / 0.28);
+  --learn-footprint: oklch(0% 0 0 / 0.38);
+  --learn-grid: oklch(75% 0.02 70 / 0.18);
+  --learn-dash: oklch(56% 0.015 70);
+}
+
+/*
+ * Learn wears the Lab's chrome. Its paper, ink, rules, accent and type resolve to the workbench tokens in
+ * either theme, so stepping between the two places changes the content, not the app. Only the drawings
+ * keep their own colours: the part blocks' field colours and the coral "can't keep up" part.
+ */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --learn-font: var(--font-mono);
+  --learn-font-body: var(--font-sans);
+
+  --learn-paper: var(--color-canvas);
+  --learn-paper-2: var(--color-canvas);
+  --learn-sheet: var(--color-surface);
+  --learn-card: var(--color-surface);
+  --learn-card-2: var(--color-surface-sunken);
+  --learn-stage: var(--color-canvas);
+  --learn-field: var(--color-surface-raised);
+  --learn-chip: var(--color-surface-overlay);
+  --learn-search: var(--color-surface);
+  --learn-line: var(--color-line);
+  --learn-line-soft: var(--color-line);
+  --learn-line-strong: var(--color-line-strong);
+  --learn-line-search: var(--color-border-strong);
+  --learn-edge: var(--color-text-muted);
+  --learn-ink: var(--color-text);
+  --learn-ink-2: var(--color-text);
+  --learn-muted: var(--color-text-muted);
+  --learn-muted-2: var(--color-text-faint);
+  --learn-label: var(--color-surface-raised);
+
+  --learn-accent: var(--color-accent);
+  --learn-accent-ink: var(--color-accent-contrast);
+  --learn-accent-hover: var(--color-accent-hover);
+  --learn-accent-mid: var(--color-accent-line);
+  --learn-accent-soft: var(--color-accent-soft);
+  --learn-accent-wash: var(--color-accent-wash);
+  --learn-accent-wash-line: var(--color-accent-line);
+}

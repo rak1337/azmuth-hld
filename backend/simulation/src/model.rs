@@ -24,13 +24,14 @@
 //! - **Service time** is a run input, per node kind, with declared defaults. `external` is a
 //!   pass-through: no queueing and no service time, so a request takes zero simulated time to cross
 //!   it.
-//! - **Only the first declared edge behavior is kept** for a deduplicated route, and a run does not
-//!   yet execute `timeout_ms`, `retries` or `backoff_ms`. That is reported in [`NOT_MODELLED`], not
-//!   approximated.
+//! - **Only the first declared edge behavior is kept** for a deduplicated route. The run executes
+//!   each route's `timeout_ms`, `retries` and `backoff_ms`: a caller stops waiting when the timeout
+//!   passes, the abandoned work keeps running, and the call is re-sent after the backoff while
+//!   retries remain. `retries` and `backoff_ms` do nothing on an edge without `timeout_ms`.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
-use azmuth_hld_domain::{Graph, NodeKind, Relationship};
+use azmuth_hld_domain::{Graph, Node, NodeKind, Relationship};
 
 /// Message delivery follows the subscription from its queue to its consumer.
 /// The document arrow describes who consumes from whom, not message direction.
@@ -78,14 +79,12 @@ pub const MAX_INGRESS: usize = 64;
 ///
 /// Each is a declared assumption of the mapping, not a measurement of a real system.
 pub const NOT_MODELLED: &[&str] = &[
-    "declared edge timeout_ms is carried into the model but not executed",
-    "declared edge retries and backoff_ms are carried into the model but not executed",
     "cache values, refresh coalescing and physical fill traffic are not modelled; optional logical LRU key contents and fixed TTL are supported",
     "database internals, consensus, replica repair and physical replication throughput are not modelled; declared keyed-register visibility and explicit physical read queries are supported",
     "automatic request/response round trips are not inferred; timing is declared per directed wire, including explicit returns and physical read replies",
-    "autoscaling is not modelled",
+    "autoscaling adds and retires whole instances by measured utilisation; it ignores per-instance CPU, memory and placement limits",
     "payload size has no effect on service time",
-    "no cost model exists",
+    "cost is not simulated; the workbench estimates it from engine-reported instance counts and prices you enter",
 ];
 
 /// Run inputs that change the model derived from a graph.
@@ -96,7 +95,7 @@ pub const NOT_MODELLED: &[&str] = &[
 /// The wire form uses these field names, so the inputs a caller sends are the inputs the response
 /// echoes. `service_ms` is a list of `[kind, milliseconds]` pairs, which keeps the declared order and
 /// lets a kind appear at most once.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunInputs {
     /// Concurrent directed request paths. Empty retains the default ingress streams.
@@ -128,6 +127,90 @@ pub struct RunInputs {
     pub max_sim_time_ms: u64,
     /// Most trace events retained before the oldest are dropped.
     pub max_trace_events: u64,
+    /// How ingress arrivals are spaced. `even` (the default) keeps the fixed interval; `random` draws
+    /// exponential gaps with the interval as their mean, so arrivals bunch the way independent users do.
+    #[serde(default, skip_serializing_if = "ArrivalProcess::is_even")]
+    pub arrival_process: ArrivalProcess,
+    /// A share of services that take several times their declared time: the slow tail behind p99.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_tail: Option<SlowTail>,
+    /// Instance-count policies that add or remove servers at declared components while the run goes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub autoscaling: Vec<AutoscalePolicy>,
+}
+
+/// How arrivals are spaced at each ingress and in each workload segment.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ArrivalProcess {
+    /// One arrival every interval, starting at the segment start.
+    #[default]
+    Even,
+    /// Exponential gaps whose mean is the interval (a Poisson process), drawn from the seed.
+    Random,
+}
+
+impl ArrivalProcess {
+    /// Reports whether this is the default fixed spacing.
+    pub fn is_even(&self) -> bool {
+        *self == Self::Even
+    }
+}
+
+/// Most a slow-tail service may be stretched.
+pub const MAX_SLOW_TAIL_FACTOR: u32 = 100;
+/// Largest share of services a slow tail may cover, in permille.
+pub const MAX_SLOW_TAIL_PERMILLE: u32 = 500;
+
+/// A share of services that run `factor` times longer than declared, drawn independently per service.
+///
+/// It stands for the pauses, cold paths and slow queries that make a real p99 far worse than a median.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SlowTail {
+    /// Share of services that are slow, in permille (1 to 500).
+    pub permille: u32,
+    /// How many times longer a slow service takes (2 to 100).
+    pub factor: u32,
+}
+
+/// Most instances an autoscaled component may reach.
+pub const MAX_AUTOSCALE_SERVERS: u32 = 256;
+
+/// Most stations one request may visit, and so the largest `max_hops` a run may declare.
+pub const MAX_HOPS: u32 = 1_024;
+
+/// Most events one run may ask the engine to process.
+pub const MAX_EVENTS: u64 = 50_000_000;
+
+/// Most autoscaling checks one policy may make over the run; each check is an event.
+pub const MAX_AUTOSCALE_CHECKS: u64 = 100_000;
+
+/// Most entries in any one per-workload rule list (backpressure, callers, links, caches).
+pub const MAX_WORKLOAD_RULES: usize = 32;
+
+/// A target-tracking instance policy for one component.
+///
+/// Every `interval_ms` the engine measures the component's utilisation over the last interval and asks
+/// for `ceil(active * utilisation / target)` instances, bounded by `min` and `max`. New instances take
+/// `warmup_ms` before they serve; surplus instances retire as soon as they are idle.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AutoscalePolicy {
+    /// Component that scales; a service, worker or other non-database queueing component.
+    pub node_id: String,
+    /// Fewest instances kept running.
+    pub min_servers: u32,
+    /// Most instances allowed.
+    pub max_servers: u32,
+    /// Utilisation the policy aims for, in permille (100 to 1000).
+    pub target_utilisation_permille: u32,
+    /// How often the policy measures and decides, in milliseconds.
+    pub interval_ms: u64,
+    /// Time from deciding to add an instance until it serves, in milliseconds.
+    pub warmup_ms: u64,
 }
 
 /// One workload shares station capacity with every other workload in the same run.
@@ -488,13 +571,14 @@ pub struct TrafficWindow {
     pub start_ms: u64,
     /// End of the override, exclusive; must lie within the workload duration.
     pub end_ms: u64,
-    /// Milliseconds between arrivals in this window, at least one.
+    /// Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.
     pub arrival_interval_ms: u64,
 }
 
 impl Workload {
     /// Partition the generation window into steady and overridden intervals.
-    /// Each segment starts its own deterministic arrival clock at its inclusive boundary.
+    /// Each segment starts its own deterministic arrival clock at its inclusive boundary; a quiet
+    /// window (interval zero) is left out, so it sends nothing at all.
     pub fn traffic_segments(&self) -> Vec<(u64, u64, u64)> {
         let mut segments = Vec::new();
         let mut cursor = 0;
@@ -502,7 +586,9 @@ impl Workload {
             if window.start_ms > cursor {
                 segments.push((cursor, window.start_ms, self.arrival_interval_ms));
             }
-            segments.push((window.start_ms, window.end_ms, window.arrival_interval_ms));
+            if window.arrival_interval_ms > 0 {
+                segments.push((window.start_ms, window.end_ms, window.arrival_interval_ms));
+            }
             cursor = window.end_ms;
         }
         if cursor < self.duration_ms {
@@ -629,7 +715,7 @@ impl std::fmt::Display for ModelError {
 impl std::error::Error for ModelError {}
 
 /// How the model treats one node kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StationRole {
     /// Queues and serves: the ordinary case.
@@ -639,7 +725,7 @@ pub enum StationRole {
 }
 
 /// One station: one graph node as the engine models it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Station {
     /// Node identifier.
     pub id: String,
@@ -651,11 +737,11 @@ pub struct Station {
     pub servers: u32,
     /// Service time in whole milliseconds. Always zero for a pass-through station.
     pub service_ms: u64,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `timeout_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub timeout_ms: Option<u32>,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `retries` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub retries: Option<u16>,
-    /// Declared edge behavior for this route, carried but not executed.
+    /// `backoff_ms` of the last request edge out of this station; the run executes each [`Route`]'s own.
     pub backoff_ms: Option<u32>,
     /// Distinct successor station indices, in station order.
     pub successors: Vec<usize>,
@@ -676,7 +762,7 @@ impl Station {
 }
 
 /// One route out of a station, with the edge that declared it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Route {
     /// Source station index.
     pub from: usize,
@@ -686,11 +772,11 @@ pub struct Route {
     pub edge_id: String,
     /// Relationship as its stable wire name.
     pub relationship: &'static str,
-    /// Declared `timeout_ms`, carried but not executed.
+    /// How long the caller waits for a call over this route before giving up.
     pub timeout_ms: Option<u32>,
-    /// Declared `retries`, carried but not executed.
+    /// Re-sends after a timeout; ignored without `timeout_ms`.
     pub retries: Option<u16>,
-    /// Declared `backoff_ms`, carried but not executed.
+    /// Wait before each re-send after a timeout.
     pub backoff_ms: Option<u32>,
 }
 
@@ -698,7 +784,7 @@ pub struct Route {
 ///
 /// The structure of this value is published in the response beside the metrics, so a caller can see
 /// exactly what was simulated.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Network {
     /// Graph identifier, echoed for provenance.
     pub graph_id: String,
@@ -763,6 +849,15 @@ impl Network {
             if workload.replication.len() > 32 {
                 return Err("too many replication rules".into());
             }
+            if workload.backpressure.len() > MAX_WORKLOAD_RULES
+                || workload.synchronous_callers.len() > MAX_WORKLOAD_RULES
+                || workload.link_delays.len() > MAX_WORKLOAD_RULES
+                || workload.cache_rules.len() > MAX_WORKLOAD_RULES
+            {
+                return Err(
+                    "too many backpressure, synchronous-caller, link-delay or cache rules".into(),
+                );
+            }
             for rule in &workload.replication {
                 let primary = self
                     .index_of(&rule.primary)
@@ -802,6 +897,38 @@ impl Network {
                 .or_else(|| primaries.contains(&station).then_some(station))
         };
         for workload in &self.run.workloads {
+            let timed = workload.permitted_hops().iter().any(|(from, to)| {
+                let (Some(from), Some(to)) = (self.index_of(from), self.index_of(to)) else {
+                    return false;
+                };
+                self.routes.iter().any(|route| {
+                    route.from == from
+                        && route.to == to
+                        && route.timeout_ms.is_some()
+                        && !matches!(route.relationship, "replicates_to" | "shards_to")
+                })
+            });
+            if timed
+                && (workload.async_handoff.is_some()
+                    || workload.consumer_ack_delay_ms.is_some()
+                    || workload.consumer_ack_timeout_ms.is_some()
+                    || workload.consumer_visibility_ms.is_some()
+                    || workload.consumer_redelivery.is_some()
+                    || !workload.broker_restarts.is_empty()
+                    || workload.physical_read_quorum.is_some()
+                    || workload.write_ack_copies.is_some()
+                    || workload.read_quorum_copies.is_some()
+                    || !workload.backpressure.is_empty()
+                    || workload
+                        .cache_rules
+                        .iter()
+                        .any(|rule| rule.write_policy == CacheWritePolicy::WriteBack))
+            {
+                return Err(format!(
+                    "workload {} crosses an edge with timeout_ms; edge timeouts and async handoff, consumer acknowledgement, broker restarts, physical read quorum, write or read copy barriers, admission backpressure and write-back caches cannot be combined yet",
+                    workload.id
+                ));
+            }
             if let Some(policy) = &workload.physical_read_quorum {
                 if workload.operation != RequestOperation::Read
                     || workload.read_quorum_copies.is_some()
@@ -1217,7 +1344,6 @@ impl Network {
                 if window.start_ms < previous_end
                     || window.end_ms <= window.start_ms
                     || window.end_ms > workload.duration_ms
-                    || window.arrival_interval_ms == 0
                 {
                     return Err("traffic windows must be ordered, non-overlapping and inside the workload duration".into());
                 }
@@ -1499,16 +1625,16 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             reason: "must be at least 1",
         });
     }
-    if run.max_hops == 0 {
+    if run.max_hops == 0 || run.max_hops > MAX_HOPS {
         return Err(ModelError::RunInputOutOfBounds {
             field: "max_hops",
-            reason: "must be at least 1",
+            reason: "must be between 1 and 1024",
         });
     }
-    if run.max_events == 0 {
+    if run.max_events == 0 || run.max_events > MAX_EVENTS {
         return Err(ModelError::RunInputOutOfBounds {
             field: "max_events",
-            reason: "must be at least 1",
+            reason: "must be between 1 and 50000000",
         });
     }
     if run.max_sim_time_ms == 0 {
@@ -1540,6 +1666,62 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
     }
     if run.ingress.len() > MAX_INGRESS {
         return Err(ModelError::TooMuchIngress);
+    }
+    if let Some(tail) = run.slow_tail {
+        if tail.permille == 0 || tail.permille > MAX_SLOW_TAIL_PERMILLE {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "slow_tail.permille",
+                reason: "must be between 1 and 500",
+            });
+        }
+        if tail.factor < 2 || tail.factor > MAX_SLOW_TAIL_FACTOR {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "slow_tail.factor",
+                reason: "must be between 2 and 100",
+            });
+        }
+    }
+    if run.autoscaling.len() > MAX_STATIONS {
+        return Err(ModelError::RunInputOutOfBounds {
+            field: "autoscaling",
+            reason: "names each component at most once",
+        });
+    }
+    let mut scaled = BTreeSet::new();
+    for policy in &run.autoscaling {
+        if !scaled.insert(policy.node_id.as_str()) {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling",
+                reason: "names each component at most once",
+            });
+        }
+        if policy.min_servers == 0
+            || policy.min_servers > policy.max_servers
+            || policy.max_servers > MAX_AUTOSCALE_SERVERS
+        {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.servers",
+                reason: "needs 1 <= min_servers <= max_servers <= 256",
+            });
+        }
+        if !(100..=1000).contains(&policy.target_utilisation_permille) {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.target_utilisation_permille",
+                reason: "must be between 100 and 1000",
+            });
+        }
+        if policy.interval_ms == 0 || policy.warmup_ms > run.max_sim_time_ms {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.interval_ms",
+                reason: "needs a positive interval and a warm-up within the time budget",
+            });
+        }
+        if run.duration_ms.min(run.max_sim_time_ms) / policy.interval_ms > MAX_AUTOSCALE_CHECKS {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.interval_ms",
+                reason: "checks at most 100000 times over the run; lengthen the interval",
+            });
+        }
     }
     Ok(())
 }
@@ -1586,6 +1768,11 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     }
 
     // Station order is node-identifier order, so a reordered document maps to the same model.
+    let node_by_id: HashMap<&str, &Node> = graph
+        .nodes
+        .iter()
+        .map(|node| (node.id.as_str(), node))
+        .collect();
     let mut ids: Vec<&str> = graph.nodes.iter().map(|node| node.id.as_str()).collect();
     ids.sort_unstable();
     let index_of: BTreeMap<&str, usize> = ids
@@ -1596,10 +1783,9 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
 
     let mut stations: Vec<Station> = Vec::with_capacity(graph.nodes.len());
     for id in &ids {
-        let node = graph
-            .nodes
-            .iter()
-            .find(|node| node.id.as_str() == *id)
+        let node = node_by_id
+            .get(id)
+            .copied()
             .ok_or_else(|| ModelError::UnresolvableRoute {
                 edge: String::new(),
                 endpoint: (*id).to_owned(),
@@ -1805,8 +1991,18 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             "service times, jitter, interval and seed are run inputs, not properties of the graph; the model version is {}",
             super::MODEL_VERSION
         ),
-        "declared edge timeout_ms, retries and backoff_ms are carried but not executed".to_owned(),
     ];
+    if routes.iter().any(|route| route.timeout_ms.is_some()) {
+        assumptions.push("a call over an edge with timeout_ms is answered when the journey next arrives at the caller or ends; if the timeout passes first, the caller gives up".to_owned());
+        assumptions.push("work a caller gave up on keeps running and occupying capacity until it finishes, is refused, or its response reaches that caller; it is reported as abandoned and never counted as a completed or rejected journey".to_owned());
+        assumptions.push("after a timeout the caller re-sends the call after backoff_ms while the edge's retries remain, keeping any synchronously held worker through the backoff; with none left the journey fails with call_timeout".to_owned());
+        assumptions.push("edge retries fire only after that edge's timeout; refusals downstream follow the workload retry policy, and timeouts do not count as circuit-breaker failures".to_owned());
+    } else if routes
+        .iter()
+        .any(|route| route.retries.is_some() || route.backoff_ms.is_some())
+    {
+        assumptions.push("edge retries and backoff_ms fire only after that edge's timeout_ms; no edge here declares one, so they have no effect".to_owned());
+    }
     if run.workloads.iter().any(|workload| {
         workload
             .cache_rules
@@ -1930,6 +2126,29 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     {
         assumptions.push("declared asynchronous handoff acknowledges the producer after queue or write-back cache acceptance processing, releases upstream caller workers and continues one background work lifecycle on the wired path".to_owned());
         assumptions.push("producer acceptance is independent of background completion; downstream failure does not retract acceptance; the original workflow deadline still covers the background stage; durable restart rules assume accepted-message persistence without physical disk or replication traffic; consumer-pull acknowledgements are not modelled".to_owned());
+    }
+    for policy in &run.autoscaling {
+        let Some(station) = stations.iter().find(|station| station.id == policy.node_id) else {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.node_id",
+                reason: "must name a component in the graph",
+            });
+        };
+        if station.is_pass_through() || station.kind == "database" {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "autoscaling.node_id",
+                reason: "must name a queueing component that is not a database",
+            });
+        }
+    }
+    if !run.autoscaling.is_empty() {
+        assumptions.push("autoscaled components start at their declared instance count clamped to the policy, add instances after the warm-up delay and retire idle instances immediately; capacity and utilisation integrate the instances actually running".to_owned());
+    }
+    if run.slow_tail.is_some() {
+        assumptions.push("the slow tail stretches a seeded share of services by a fixed factor, independently of component and request".to_owned());
+    }
+    if !run.arrival_process.is_even() {
+        assumptions.push("random arrivals draw exponential gaps from the seed with the declared interval as their mean".to_owned());
     }
     let network = Network {
         graph_id: graph.graph_id.to_string(),

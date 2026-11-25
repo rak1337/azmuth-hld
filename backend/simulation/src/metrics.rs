@@ -21,6 +21,12 @@ pub enum LatencyStats {
         median_ms: u64,
         /// Nearest-rank 95th percentile.
         p95_ms: u64,
+        /// Nearest-rank 99th percentile: one request in a hundred is slower.
+        #[serde(default)]
+        p99_ms: u64,
+        /// Nearest-rank 99.9th percentile: one request in a thousand is slower.
+        #[serde(default)]
+        p999_ms: u64,
         /// Largest observed latency.
         max_ms: u64,
     },
@@ -46,6 +52,8 @@ impl LatencyStats {
             min_ms: samples[0],
             median_ms: nearest_rank(&samples, 1, 2),
             p95_ms: nearest_rank(&samples, 95, 100),
+            p99_ms: nearest_rank(&samples, 99, 100),
+            p999_ms: nearest_rank(&samples, 999, 1000),
             max_ms: samples[samples.len() - 1],
         }
     }
@@ -60,7 +68,7 @@ impl LatencyStats {
 }
 
 /// Why a run stopped.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StopReason {
     /// The next scheduled event lies beyond the planned window.
@@ -164,6 +172,8 @@ mod tests {
                 min_ms: 260,
                 median_ms: 420,
                 p95_ms: 580,
+                p99_ms: 580,
+                p999_ms: 580,
                 max_ms: 580,
             }
         );

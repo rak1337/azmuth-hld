@@ -77,6 +77,8 @@ fn single_server_without_queueing_is_exact() {
             min_ms: 100,
             median_ms: 100,
             p95_ms: 100,
+            p99_ms: 100,
+            p999_ms: 100,
             max_ms: 100,
         }
     );
@@ -107,6 +109,8 @@ fn single_server_with_backlog_is_exact() {
             min_ms: 260,
             median_ms: 420,
             p95_ms: 580,
+            p99_ms: 580,
+            p999_ms: 580,
             max_ms: 580,
         }
     );
@@ -136,6 +140,8 @@ fn two_servers_are_exact() {
             min_ms: 240,
             median_ms: 280,
             p95_ms: 360,
+            p99_ms: 360,
+            p999_ms: 360,
             max_ms: 360,
         }
     );
@@ -418,7 +424,7 @@ fn metrics_echo_the_run_inputs_for_provenance() {
 
     assert_eq!(metrics.scenario_id, "provenance");
     assert_eq!(metrics.graph_revision, "graph-fixture-revision");
-    assert_eq!(metrics.model_version, "sim-0.3.0");
+    assert_eq!(metrics.model_version, "sim-0.4.0");
     assert_eq!(metrics.seed, 20_260_920);
     assert_eq!(metrics.planned_duration_ms, 500);
 }

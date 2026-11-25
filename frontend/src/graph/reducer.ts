@@ -113,9 +113,45 @@ function snapshotOf(state: EditorState): EditorSnapshot {
   return { document: state.document, layout: state.layout, counter: state.counter, systemName: state.systemName };
 }
 
-/** Records `state` in history and installs `next`, clearing the redo stack and any stale notice. */
-function commit(state: EditorState, next: EditorCore): EditorState {
-  return { systemName: state.systemName, ...next, past: [...state.past, snapshotOf(state)], future: [], notice: null };
+/** Undo steps kept; older ones are dropped so a long session does not hold every document it passed. */
+export const MAX_HISTORY = 200;
+
+const REVISION = /^(.*?)(\d+)$/;
+
+function revisionNumber(revision: string): number {
+  const match = REVISION.exec(revision);
+  return match === null ? 0 : Number(match[2]);
+}
+
+/**
+ * The revision after an edit: one past the highest the session can still reach. Undone documents sit
+ * in the redo stack until the next edit, so counting them means an edit after an undo never reuses a
+ * revision that named different content.
+ */
+function nextRevision(state: EditorState): string {
+  const current = state.document.revision;
+  const highest = Math.max(revisionNumber(current), ...state.future.map((snapshot) => revisionNumber(snapshot.document.revision)));
+  const match = REVISION.exec(current);
+  const prefix = match === null ? `${current.slice(0, 100)}-` : (match[1] ?? "");
+  const width = match?.[2]?.length ?? 4;
+  return `${prefix}${String(highest + 1).padStart(width, "0")}`;
+}
+
+/**
+ * Records `state` in history and installs `next`, clearing the redo stack and any stale notice. An
+ * edit to the document moves its revision on, so exports and run comparisons can tell two versions
+ * apart; a loaded or reset document keeps the revision it came with.
+ */
+function commit(state: EditorState, next: EditorCore, keepRevision = false): EditorState {
+  const document = next.document === state.document || keepRevision ? next.document : { ...next.document, revision: nextRevision(state) };
+  return {
+    systemName: state.systemName,
+    ...next,
+    document,
+    past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
+    future: [],
+    notice: null,
+  };
 }
 
 /** Refuses an action with a readable, non-destructive explanation. */
@@ -674,7 +710,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         layout: layeredLayout(loaded.document.nodes, loaded.document.edges),
         counter: loaded.counter,
         selection: null,
-      });
+      }, true);
     }
 
     case "document/reset": {
@@ -688,7 +724,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         layout: empty.layout,
         counter: empty.counter,
         selection: null,
-      });
+      }, true);
     }
 
     case "notice/dismiss": {

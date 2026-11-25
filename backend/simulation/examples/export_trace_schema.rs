@@ -1,5 +1,15 @@
 //! Export the canonical trace schema used to generate browser transport types.
 use std::path::PathBuf;
+
+/// The traffic and scaling run inputs, exported together so the browser types come from Rust.
+#[derive(schemars::JsonSchema)]
+#[allow(dead_code)]
+struct RunTraffic {
+    arrival_process: azmuth_hld_simulation::ArrivalProcess,
+    slow_tail: Option<azmuth_hld_simulation::SlowTail>,
+    autoscaling: Vec<azmuth_hld_simulation::AutoscalePolicy>,
+}
+
 fn main() {
     for (filename, reverse) in [
         ("simulation-reversed-flow.json", true),
@@ -34,6 +44,25 @@ fn main() {
         }
     }
 
+    {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../shared/contracts/schema/simulation-not-modelled.json");
+        let contents = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&azmuth_hld_simulation::NOT_MODELLED)
+                .expect("not-modelled JSON")
+        );
+        if std::env::args().any(|arg| arg == "--check") {
+            assert_eq!(
+                std::fs::read_to_string(&path).expect("committed not-modelled list"),
+                contents,
+                "Regenerate the not-modelled list from Rust"
+            );
+        } else {
+            std::fs::write(path, contents).expect("write not-modelled list");
+        }
+    }
+
     for (name, schema) in [
         (
             "simulation-station-metrics-0.1.0.schema.json",
@@ -64,6 +93,14 @@ fn main() {
             schemars::schema_for!(azmuth_hld_simulation::WorkloadMetrics),
         ),
         (
+            "simulation-run-traffic-0.1.0.schema.json",
+            schemars::schema_for!(RunTraffic),
+        ),
+        (
+            "simulation-run-inputs-0.1.0.schema.json",
+            schemars::schema_for!(azmuth_hld_simulation::RunInputs),
+        ),
+        (
             "simulation-link-metrics-0.1.0.schema.json",
             schemars::schema_for!(azmuth_hld_simulation::LinkMetrics),
         ),
@@ -78,6 +115,17 @@ fn main() {
             format!(
                 "{}\n",
                 serde_json::to_string_pretty(&value).expect("station schema JSON")
+            )
+        } else if name == "simulation-run-inputs-0.1.0.schema.json" {
+            // The engine always echoes the queue bound, as null when it is unbounded.
+            let mut value = serde_json::to_value(schema).expect("run inputs schema value");
+            value["required"]
+                .as_array_mut()
+                .expect("run inputs required fields")
+                .push(serde_json::json!("queue_capacity"));
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&value).expect("run inputs schema JSON")
             )
         } else {
             format!(

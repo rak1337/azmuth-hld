@@ -2,8 +2,12 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
+import { forgetLab } from "./app/labMemory";
+
 // Registered explicitly: without vitest globals, Testing Library cannot auto-register its cleanup.
 afterEach(cleanup);
+// The Lab keeps its drawing across a visit to Learn; each test starts from an empty Lab instead.
+afterEach(forgetLab);
 
 /*
  * jsdom does not implement the two browser APIs React Flow probes while rendering a canvas.

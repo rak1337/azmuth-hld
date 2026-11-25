@@ -84,6 +84,12 @@ export interface RunSettings {
   readonly maxEvents: number;
   readonly maxSimTimeMs: number;
   readonly maxTraceEvents: number;
+  /** Even ticks when absent; random spaces arrivals by exponential gaps with the same mean. */
+  readonly arrivalProcess?: "even" | "random";
+  /** A share of services that run several times longer than declared. */
+  readonly slowTail?: { readonly permille: number; readonly factor: number };
+  /** Target-tracking instance policies, at most one per component. */
+  readonly autoscaling?: readonly import("@azmuth-hld/contracts").AutoscalePolicy[];
 }
 
 /** The assumption defaults: stated, editable, and the same values the engine's example run uses. */
@@ -209,6 +215,24 @@ export function inputProvenance(graph: Graph, settings: RunSettings): Readonly<R
       value: settings.maxTraceEvents,
       source: { kind: "assumption", detail: "the retained trace cap; past it the trace is a suffix" },
     },
+    arrival_process: {
+      value: settings.arrivalProcess ?? "even",
+      source: settings.arrivalProcess === "random"
+        ? { kind: "assumption", detail: "arrivals bunch and spread at random around the same mean rate" }
+        : { kind: "default", detail: "the engine's default spaces arrivals exactly evenly" },
+    },
+    slow_tail: {
+      value: settings.slowTail ?? null,
+      source: settings.slowTail === undefined
+        ? { kind: "default", detail: "every service takes exactly its declared time plus jitter" }
+        : { kind: "assumption", detail: "a share of services run several times slower, standing for pauses and slow paths" },
+    },
+    autoscaling: {
+      value: settings.autoscaling ?? [],
+      source: settings.autoscaling?.length
+        ? { kind: "assumption", detail: "instance counts follow measured utilisation within the limits you set" }
+        : { kind: "document", detail: "instance counts are the ones the document declares" },
+    },
   };
 }
 
@@ -233,6 +257,9 @@ export function toRunInputs(settings: RunSettings): RunInputs {
     max_events: settings.maxEvents,
     max_sim_time_ms: settings.maxSimTimeMs,
     max_trace_events: settings.maxTraceEvents,
+    ...(settings.arrivalProcess === "random" ? { arrival_process: "random" as const } : {}),
+    ...(settings.slowTail === undefined ? {} : { slow_tail: settings.slowTail }),
+    ...(settings.autoscaling?.length ? { autoscaling: settings.autoscaling } : {}),
   };
 }
 
@@ -294,6 +321,9 @@ export function settingsEqual(left: RunSettings, right: RunSettings): boolean {
     left.maxEvents === right.maxEvents &&
     left.maxSimTimeMs === right.maxSimTimeMs &&
     left.maxTraceEvents === right.maxTraceEvents &&
+    (left.arrivalProcess ?? "even") === (right.arrivalProcess ?? "even") &&
+    JSON.stringify(left.slowTail ?? null) === JSON.stringify(right.slowTail ?? null) &&
+    JSON.stringify(left.autoscaling ?? []) === JSON.stringify(right.autoscaling ?? []) &&
     left.ingress.length === right.ingress.length &&
     left.ingress.every((id, index) => id === right.ingress[index]) &&
     JSON.stringify(Object.entries(left.serviceMs).sort()) ===

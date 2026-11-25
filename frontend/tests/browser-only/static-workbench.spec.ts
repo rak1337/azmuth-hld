@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loadWebServiceExample } from '../e2e/helpers/templates';
 import { seekPlayback } from '../e2e/helpers/playback';
+import { traceFile } from '../e2e/helpers/traces';
 
 test('validates, simulates, replays and analyzes capacity with every API call blocked', async ({ page, context }) => {
   test.setTimeout(120_000);
@@ -63,4 +64,29 @@ test('validates, simulates, replays and analyzes capacity with every API call bl
   expect(workerStarts).toBeGreaterThanOrEqual(3);
   expect(apiRequests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+/** The shipped engine, not the API, replays an imported trace: every arrival it read is one the run sent. */
+test('replays an imported trace through the browser engine', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const apiRequests: string[] = [];
+  await context.route(/\/(?:api\/)?graphs\/(?:validate|simulate|capacity)(?:\?|$)/, route => {
+    apiRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/');
+  await page.getByTestId('import-file').setInputFiles({ name: 'checkout-trace.json', mimeType: 'application/json', buffer: Buffer.from(traceFile()) });
+  await expect(page.locator('.graph-node')).toHaveCount(4, { timeout: 30_000 });
+  await expect(page.getByText(/Run set to replay 20 user requests on 1 route/)).toBeVisible();
+
+  await page.getByTestId('view-simulate').click();
+  await expect(page.getByTestId('overlay-run-badge')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('open-run').click();
+  const panel = page.getByTestId('run-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId('run-stop')).toHaveText(/drained|duration_reached/);
+  await expect(page.getByTestId('run-stopped-early')).toHaveCount(0);
+  const entered = Number(await panel.getByText('Ingress arrivals', { exact: true }).locator('..').locator('dd').textContent());
+  expect(entered).toBe(20);
+  expect(apiRequests).toEqual([]);
 });

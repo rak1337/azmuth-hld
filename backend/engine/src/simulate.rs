@@ -60,7 +60,7 @@ pub struct SimulateRequest {
 }
 
 /// What the boundary decided about a simulate request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SimulationOutcome {
     /// The model was derived, executed and reported.
@@ -72,7 +72,7 @@ pub enum SimulationOutcome {
 }
 
 /// Stable discriminator for one typed refusal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RefusalCode {
     /// The authoritative validator rejected the document.
@@ -134,7 +134,7 @@ pub enum RefusalCode {
 }
 
 /// One validator failure carried through a refusal: the stable code and the document path.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct ValidatorFailure {
     /// Stable validator error code.
     pub code: String,
@@ -143,7 +143,7 @@ pub struct ValidatorFailure {
 }
 
 /// A typed refusal. It never carries metrics.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Refusal {
     /// Stable discriminator.
     pub code: RefusalCode,
@@ -202,7 +202,7 @@ impl Refusal {
 }
 
 /// The transport bounds this boundary declares, echoed so a caller can see them without reading code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct TransportBounds {
     /// Largest accepted request body, in bytes.
     pub max_body_bytes: usize,
@@ -230,7 +230,7 @@ impl TransportBounds {
 }
 
 /// One transport cap that bound this request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct AppliedCap {
     /// Name of the cap.
     pub cap: &'static str,
@@ -241,7 +241,7 @@ pub struct AppliedCap {
 }
 
 /// The single response shape every answered simulate request carries.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct SimulationResponse {
     /// Version of this response contract.
     pub report_version: &'static str,
@@ -397,6 +397,15 @@ fn refusal_response(contract_version_seen: Option<String>, refusal: Refusal) -> 
 /// and execute the model, and echoes what the engine reported. It holds no state and cannot partially
 /// apply anything.
 pub fn execute(body: &[u8]) -> SimulationResponse {
+    execute_unless(body, &|| false)
+}
+
+/// Steps between two looks at whether the caller still wants the run.
+const ABANDON_CHECK_STEPS: u32 = 4_096;
+
+/// [`execute`], stopping as cancelled once `abandoned` says the caller has gone, so a run nobody
+/// will read stops holding its worker.
+pub fn execute_unless(body: &[u8], abandoned: &dyn Fn() -> bool) -> SimulationResponse {
     let request = match serde_json::from_slice::<SimulateRequest>(body) {
         Ok(request) => request,
         // States only where reading stopped: a parse failure can occur anywhere in untrusted input, so
@@ -495,7 +504,15 @@ pub fn execute(body: &[u8]) -> SimulationResponse {
             );
         }
     };
-    let report = engine.run();
+    let mut steps: u32 = 0;
+    while engine.step().is_some() {
+        steps = steps.wrapping_add(1);
+        if steps.is_multiple_of(ABANDON_CHECK_STEPS) && abandoned() {
+            engine.cancel();
+        }
+    }
+    // Stopped already, so this only moves the trace into the report.
+    let report = engine.finish();
 
     // Truncation is never silent: when the declared retention cap applied, it is named here as well as
     // reported with kept and dropped counts in `result.truncation`.

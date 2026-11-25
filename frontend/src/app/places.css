@@ -1,0 +1,80 @@
+/* The Learn / Lab tabs, shared by both top bars. They sit on the bar's bottom rule; the current one is underlined.
+   Below 420px both bars drop the brand's name (the mark stays) so the tabs keep the same spot in either place. */
+
+.places {
+  align-self: stretch;
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.places__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+.places__tab::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  transition: background-color 140ms ease;
+}
+.places__tab:hover,
+.places__tab[aria-current="page"] {
+  color: var(--color-text);
+}
+.places__tab[aria-current="page"]::after {
+  background: var(--color-text);
+}
+.places__tab:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+@media (max-width: 560px) {
+  .places {
+    margin-left: 0;
+  }
+  .places__tab {
+    padding: 0 7px;
+  }
+  .places__tab svg {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .wordmark-name {
+    display: none;
+  }
+}
+
+/* Switching places: the bar is its own layer, so it holds still while the page under it cross-fades. */
+.learn-top,
+.app .bar__row--head {
+  view-transition-name: place-bar;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+::view-transition-group(place-bar) {
+  animation-duration: 180ms;
+}

@@ -31,6 +31,14 @@ export type LatencyStats =
        * Nearest-rank 95th percentile.
        */
       p95_ms: number;
+      /**
+       * Nearest-rank 99.9th percentile: one request in a thousand is slower.
+       */
+      p999_ms?: number;
+      /**
+       * Nearest-rank 99th percentile: one request in a hundred is slower.
+       */
+      p99_ms?: number;
       status: "available";
     };
 
@@ -39,6 +47,10 @@ export type LatencyStats =
  */
 export interface StationMetrics {
   /**
+   * Arrivals here that were abandoned work, already counted in `arrivals`.
+   */
+  abandoned_arrivals?: number;
+  /**
    * Arrived transfers blocked outside the bounded local queue; sender workers remain occupied.
    */
   admission_waiting?: number | null;
@@ -46,6 +58,10 @@ export interface StationMetrics {
    * Requests that arrived at this station.
    */
   arrivals: number;
+  /**
+   * Instance changes an autoscaling policy made here; absent when the component does not scale.
+   */
+  autoscaling?: AutoscaleMetrics | null;
   /**
    * Executed physical broker restart evidence, available even without producer acceptance.
    */
@@ -62,6 +78,14 @@ export interface StationMetrics {
    * Logical content-cache evidence, independent of retained trace.
    */
   cache?: CacheMetrics | null;
+  /**
+   * Timed-out calls this component re-sent under the edge's declared retries.
+   */
+  call_retries?: number;
+  /**
+   * Calls this component stopped waiting for because a timed edge's timeout passed.
+   */
+  call_timeouts?: number;
   /**
    * Server time available: `servers * covered_ms`.
    */
@@ -110,6 +134,14 @@ export interface StationMetrics {
          * Nearest-rank 95th percentile.
          */
         p95_ms: number;
+        /**
+         * Nearest-rank 99.9th percentile: one request in a thousand is slower.
+         */
+        p999_ms?: number;
+        /**
+         * Nearest-rank 99th percentile: one request in a hundred is slower.
+         */
+        p99_ms?: number;
         status: "available";
       };
   /**
@@ -141,6 +173,66 @@ export interface StationMetrics {
    * Busy time over capacity in whole per-mille, or `None` when capacity is zero.
    */
   utilisation_permille: number | null;
+}
+/**
+ * What an autoscaling policy did at one component.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "AutoscaleMetrics".
+ */
+export interface AutoscaleMetrics {
+  /**
+   * Instances serving when the run stopped.
+   */
+  final_servers: number;
+  /**
+   * Most instances the policy allowed.
+   */
+  max_servers: number;
+  /**
+   * Mean instances serving over the covered window, in thousandths.
+   */
+  mean_servers_milli: number;
+  /**
+   * Fewest instances the policy allowed.
+   */
+  min_servers: number;
+  /**
+   * Most instances serving at once.
+   */
+  peak_servers: number;
+  /**
+   * Decisions that retired idle instances.
+   */
+  scale_downs: number;
+  /**
+   * Decisions that added instances and took effect.
+   */
+  scale_ups: number;
+  /**
+   * Instances serving at time zero.
+   */
+  start_servers: number;
+  /**
+   * Every count in force, starting with the count at time zero.
+   */
+  timeline: ScalePoint[];
+}
+/**
+ * One instance-count change, at the moment the new count took effect.
+ *
+ * This interface was referenced by `StationMetrics`'s JSON-Schema
+ * via the `definition` "ScalePoint".
+ */
+export interface ScalePoint {
+  /**
+   * When the count took effect, in simulated milliseconds.
+   */
+  at_ms: number;
+  /**
+   * Instances serving from then on.
+   */
+  servers: number;
 }
 /**
  * Physical broker restart counters, independent of request trace retention.
@@ -303,6 +395,10 @@ export interface RejectionCounts {
    */
   broker_message_lost?: number;
   /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
+  /**
    * Calls skipped by open or occupied half-open circuits.
    */
   circuit_open?: number;
@@ -337,6 +433,10 @@ export interface RejectionCounts1 {
    * Accepted jobs whose volatile broker record was lost.
    */
   broker_message_lost?: number;
+  /**
+   * Calls abandoned at a timed edge with no edge retries left.
+   */
+  call_timeout?: number;
   /**
    * Calls skipped by open or occupied half-open circuits.
    */

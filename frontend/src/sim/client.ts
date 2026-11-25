@@ -73,6 +73,9 @@ export const RUN_INPUT_FIELD_LABELS: Readonly<Record<string, string>> = {
   max_trace_events: "Retained trace events",
   service_ms: "Service time",
   ingress: "Ingress",
+  slow_tail: "Slow tail",
+  autoscaling: "Autoscaling",
+  arrival_process: "Arrival pattern",
 };
 
 /** Short human name for a refusal code, used as the heading above the engine's own message. */
@@ -95,6 +98,16 @@ export const REFUSAL_TITLES: Readonly<Record<RefusalCode, string>> = {
   buckets_over_limit: "The bucket count exceeds the limit",
   engine_refused: "The engine refused the model",
   unparseable: "The request could not be read",
+  sweep_empty: "The load sweep is empty",
+  sweep_over_limit: "The sweep has too many points",
+  sweep_arrivals_over_limit: "The sweep schedules too many arrivals",
+  zero_rate: "A load rate is zero",
+  zero_step: "The sweep step is zero",
+  rate_out_of_bounds: "A load rate is out of bounds",
+  sweep_not_increasing: "The sweep does not increase in load",
+  threshold_out_of_bounds: "The utilisation threshold is out of bounds",
+  tolerance_out_of_bounds: "The projection tolerance is out of bounds",
+  no_budget_declared: "No latency or rejection budget is declared",
 };
 
 /** One line naming the cap that bound a request, when one did. */

@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge, Icon } from "@azmuth-hld/ui";
 
-import { useSimulation } from "./SimulationProvider";
+import { useSimulation, useSimulationFrame } from "./SimulationProvider";
 import { readPalette } from "./TrafficCanvas";
 import { formatMs } from "./runInputs";
 
@@ -35,7 +35,8 @@ function useWaterfall(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   hostRef: React.RefObject<HTMLDivElement | null>,
 ) {
-  const { frameIndex, frame, state, report } = useSimulation();
+  const { frameIndex, state, report } = useSimulation();
+  const { frame } = useSimulationFrame();
   const [size, setSize] = useState({ width: 640, height: 200 });
 
   useEffect(() => {
@@ -172,7 +173,8 @@ function useWaterfall(
 
 /** The causal timeline panel. */
 export function CausalTimeline() {
-  const { frameIndex, frame, report, state, selectEvent, seek } = useSimulation();
+  const { frameIndex, report, state, selectEvent, seek } = useSimulation();
+  const { frame } = useSimulationFrame();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   useWaterfall(canvasRef, hostRef);

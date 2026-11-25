@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunTraffic",
+  "description": "The traffic and scaling run inputs, exported together so the browser types come from Rust.",
+  "type": "object",
+  "properties": {
+    "arrival_process": {
+      "$ref": "#/$defs/ArrivalProcess"
+    },
+    "autoscaling": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AutoscalePolicy"
+      }
+    },
+    "slow_tail": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SlowTail"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "arrival_process",
+    "autoscaling"
+  ],
+  "$defs": {
+    "ArrivalProcess": {
+      "description": "How arrivals are spaced at each ingress and in each workload segment.",
+      "oneOf": [
+        {
+          "description": "One arrival every interval, starting at the segment start.",
+          "type": "string",
+          "const": "even"
+        },
+        {
+          "description": "Exponential gaps whose mean is the interval (a Poisson process), drawn from the seed.",
+          "type": "string",
+          "const": "random"
+        }
+      ]
+    },
+    "AutoscalePolicy": {
+      "description": "A target-tracking instance policy for one component.\n\nEvery `interval_ms` the engine measures the component's utilisation over the last interval and asks\nfor `ceil(active * utilisation / target)` instances, bounded by `min` and `max`. New instances take\n`warmup_ms` before they serve; surplus instances retire as soon as they are idle.",
+      "type": "object",
+      "properties": {
+        "interval_ms": {
+          "description": "How often the policy measures and decides, in milliseconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "max_servers": {
+          "description": "Most instances allowed.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "min_servers": {
+          "description": "Fewest instances kept running.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "node_id": {
+          "description": "Component that scales; a service, worker or other non-database queueing component.",
+          "type": "string"
+        },
+        "target_utilisation_permille": {
+          "description": "Utilisation the policy aims for, in permille (100 to 1000).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "warmup_ms": {
+          "description": "Time from deciding to add an instance until it serves, in milliseconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "min_servers",
+        "max_servers",
+        "target_utilisation_permille",
+        "interval_ms",
+        "warmup_ms"
+      ]
+    },
+    "SlowTail": {
+      "description": "A share of services that run `factor` times longer than declared, drawn independently per service.\n\nIt stands for the pauses, cold paths and slow queries that make a real p99 far worse than a median.",
+      "type": "object",
+      "properties": {
+        "factor": {
+          "description": "How many times longer a slow service takes (2 to 100).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "permille": {
+          "description": "Share of services that are slow, in permille (1 to 500).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "permille",
+        "factor"
+      ]
+    }
+  }
+}

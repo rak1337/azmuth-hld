@@ -22,7 +22,8 @@ export type RejectionReason =
   | "queue_timeout"
   | "deadline"
   | "circuit_open"
-  | "unavailable";
+  | "unavailable"
+  | "call_timeout";
 /**
  * What a trace event records.
  *
@@ -61,7 +62,10 @@ export type TraceKind =
   | "service_end"
   | "rejection"
   | "route"
-  | "journey_end";
+  | "journey_end"
+  | "call_timeout"
+  | "call_retry"
+  | "abandoned_end";
 
 /**
  * One entry of the bounded event trace.
@@ -71,6 +75,14 @@ export type TraceKind =
  * without the client inferring anything.
  */
 export interface TraceEvent {
+  /**
+   * True when this visit is abandoned work: its caller timed out but the work keeps running.
+   */
+  abandoned?: boolean | null;
+  /**
+   * First visit of the work the caller abandoned when this call timed out.
+   */
+  abandoned_request?: number | null;
   /**
    * Scheduled destination arrival, not an observed completion.
    */
@@ -83,6 +95,14 @@ export interface TraceEvent {
    * Cache outcome, present only after a declared lookup was executed.
    */
   cache_outcome?: CacheOutcome | null;
+  /**
+   * One-based send number of a timed edge call; 2 and above are edge retries.
+   */
+  call_attempt?: number | null;
+  /**
+   * When the caller gives up on this call: on a route over a timed edge and on its timeout.
+   */
+  call_timeout_due_ms?: number | null;
   /**
    * True when this reported call was admitted as the circuit recovery probe.
    */
@@ -143,7 +163,10 @@ export interface TraceEvent {
     | "service_end"
     | "rejection"
     | "route"
-    | "journey_end";
+    | "journey_end"
+    | "call_timeout"
+    | "call_retry"
+    | "abandoned_end";
   /**
    * Previous station visit that created this routed visit; null for ingress.
    */

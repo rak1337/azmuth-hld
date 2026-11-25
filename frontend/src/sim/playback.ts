@@ -176,7 +176,7 @@ export function advanceFor(speed: PlaybackSpeed, elapsedMs: number): number {
  * A refusal and an unreachable service both leave nothing to play, and the transport says so rather than
  * offering a dead control.
  */
-export function transportAvailable(state: SimulationState): boolean {
+export function transportAvailable(state: Pick<SimulationState, "stale" | "phase" | "report">): boolean {
   return !state.stale && state.phase === "completed" && state.report?.result !== undefined;
 }
 

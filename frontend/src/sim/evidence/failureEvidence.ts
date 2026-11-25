@@ -11,6 +11,7 @@ export const failureLabels = {
   consumer_visibility_timeout: { summary: 'consumer visibility lease exhausted', comparison: 'Consumer visibility lease' },
   broker_message_lost: { summary: 'broker message lost', comparison: 'Broker message loss' },
   read_quorum_unavailable: { summary: 'read quorum unavailable', comparison: 'Read quorum unavailable' },
+  call_timeout: { summary: 'wire timeout', comparison: 'Wire timeout and retries' },
 } satisfies Record<Reason, { summary: string; comparison: string }>;
 export const failureCauses = Object.keys(failureLabels) as Reason[];
 type Counts = Record<Reason, number>;
@@ -38,6 +39,7 @@ const explanations = {
   unavailable: 'Dependency unavailable; request rejected',
   queue_timeout: 'Waiting deadline exceeded; request rejected',
   queue_full: 'Waiting line full; request rejected',
+  call_timeout: 'Wire timeout passed with no retries left; the abandoned call may still be running',
 } satisfies Record<Reason, string>;
 export function rejectionExplanation(reason: TraceEvent['rejection_reason']): string {
   return reason == null ? 'Rejection cause unavailable in the observed trace' : explanations[reason] ?? 'Rejection cause unavailable in the observed trace';

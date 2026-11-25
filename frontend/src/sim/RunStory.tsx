@@ -41,6 +41,13 @@ function slowest(latency: LatencyStats): string {
   return latency.status === "available" ? formatMs(latency.p95_ms) : "not measured";
 }
 
+/** A high percentile, when the report carries it (reports before sim-0.4.0 do not). */
+function tail(latency: LatencyStats, key: "p99_ms" | "p999_ms"): string | null {
+  if (latency.status !== "available") return null;
+  const value = latency[key];
+  return value === undefined ? null : formatMs(value);
+}
+
 function perSecondOf(settings: RunSettings): number | null {
   return settings.workloads?.length ? null : Math.round(1000 / settings.arrivalIntervalMs);
 }
@@ -154,6 +161,8 @@ export function RunStory({ document, onInspect }: RunStoryProps) {
         <div><dt>Turned away</dt><dd>{report.network.rejected.toLocaleString("en-US")}</dd></div>
         <div><dt>Typical time</dt><dd>{typical(latency)}</dd></div>
         <div><dt title="Of the requests that finished, 95% took this long or less">95% within</dt><dd>{slowest(latency)}</dd></div>
+        {tail(latency, "p99_ms") === null ? null : <div><dt title="p99: one finished request in a hundred took longer than this">99% within</dt><dd data-testid="run-story-p99">{tail(latency, "p99_ms")}</dd></div>}
+        {tail(latency, "p999_ms") === null ? null : <div><dt title="p99.9: one finished request in a thousand took longer than this">99.9% within</dt><dd data-testid="run-story-p999">{tail(latency, "p999_ms")}</dd></div>}
       </dl>
       {latency.status === "available" && latency.median_ms < 1 && latency.p95_ms >= 10 ? <p className="run-story__note">At least half the requests finished in under 1 ms, so the 95% line tells you more.</p> : null}
       <p className="run-story__note" data-testid="run-story-sparks">Each spark on a wire is one handoff the engine reported. A hop takes 0 ms unless you give the link a delay, so the sparks are paced for the eye.</p>

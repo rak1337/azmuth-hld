@@ -206,6 +206,7 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
       if (landings[landings.length - 1] !== reading.started) {
         landings.push(reading.started);
       }
+      // A sampling interval, not a settle: the loop reads where playback has got to every 400 ms of real time.
       await page.waitForTimeout(400);
     }
     await page.getByTestId("transport-play").click();

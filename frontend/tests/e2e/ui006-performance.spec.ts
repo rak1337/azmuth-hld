@@ -1,6 +1,7 @@
 import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
 import { expect, test, type Page } from "@playwright/test";
+import { waitForCanvasToSettle } from "./helpers/settle";
 
 /**
  * Perceived smoothness, measured rather than asserted.
@@ -77,7 +78,7 @@ async function runCommand(page: Page, id: string): Promise<void> {
 }
 
 /** Plays the whole covered window at `speed`, returning the surface's own reading. */
-async function playAt(page: Page, speed: string): Promise<{ fps: number; frames: number; longestFrameMs: number; drivenMs: number }> {
+async function playAt(page: Page, speed: string): Promise<{ fps: number; frames: number; longestFrameMs: number; drivenMs: number; renders: Record<string, number> }> {
   if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
     await page.getByTestId("transport-play").click();
   }
@@ -85,6 +86,9 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
   await seekPlayback(page, 0);
   await expect(page.getByTestId("transport-time")).toHaveText("0 ms");
 
+  await page.evaluate(() => {
+    (window as unknown as { __azmuthRenderProbe?: Record<string, number> }).__azmuthRenderProbe = {};
+  });
   await page.getByTestId("transport-play").click();
   const measured = await page.evaluate(async () => {
     const probe = (
@@ -110,6 +114,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
       longestFrameMs: probe?.longestFrameMs ?? 0,
       startedAtMs: probe?.startedAtMs ?? 0,
       position: read(),
+      renders: { ...((window as unknown as { __azmuthRenderProbe?: Record<string, number> }).__azmuthRenderProbe ?? {}) },
     };
   });
   if ((await page.getByTestId("transport-play").getAttribute("aria-pressed")) === "true") {
@@ -120,6 +125,7 @@ async function playAt(page: Page, speed: string): Promise<{ fps: number; frames:
     frames: measured.frames,
     longestFrameMs: Math.round(measured.longestFrameMs * 100) / 100,
     drivenMs: measured.position - measured.startedAtMs,
+    renders: measured.renders,
   };
 }
 
@@ -137,7 +143,7 @@ test.describe("perceived smoothness", () => {
     await expect(page.locator('.react-flow__node[data-spotlight="dimmed"]')).toHaveCount(7);
     for (let step = 0; step < 8; step += 1) {
       await page.getByTestId("present-next").click();
-      await page.waitForTimeout(300);
+      await waitForCanvasToSettle(page);
     }
     // Share is a palette command now; running it is the third panel change, and Escape leaves the walk.
     await runCommand(page, "share");
@@ -146,7 +152,9 @@ test.describe("perceived smoothness", () => {
     await expect(shareFallback).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(shareFallback).toHaveCount(0);
-    if (await page.locator(".present").isVisible()) await page.keyboard.press("Escape");
+    // The dialog took the first Escape for itself; the walk is still open and the next one leaves it.
+    await expect(page.locator(".present")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.locator(".present")).toHaveCount(0);
 
     const panel = await page.evaluate(() => {
@@ -183,6 +191,12 @@ test.describe("perceived smoothness", () => {
     expect(reading.frames).toBeGreaterThan(20);
     expect(reading.fps).toBeGreaterThan(30);
     expect(reading.drivenMs).toBeGreaterThanOrEqual(990);
+    // The playhead moves on every frame, but only what draws the frame may re-render with it. The workbench
+    // and the React Flow canvas commit when play starts and stops, not once per animation frame.
+    for (const shell of ["Workbench", "Canvas", "Bar"]) {
+      expect(reading.renders[shell] ?? 0, `${shell} commits during playback`).toBeLessThan(reading.frames / 4);
+    }
+    expect(reading.renders["Playhead"] ?? 0).toBeGreaterThan(reading.frames / 2);
     expect(playback.cls).toBeLessThan(0.0005);
   });
 });

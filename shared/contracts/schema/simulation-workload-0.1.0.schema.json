@@ -616,7 +616,7 @@
       "type": "object",
       "properties": {
         "arrival_interval_ms": {
-          "description": "Milliseconds between arrivals in this window, at least one.",
+          "description": "Milliseconds between arrivals in this window; zero makes the window quiet, sending nothing.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0

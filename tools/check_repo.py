@@ -60,8 +60,15 @@ for path in markdown:
         target = unquote(target.split("#")[0].strip("<>"))
         require((path.parent / target).exists(), f"Broken link in {path.relative_to(ROOT)}: {target}")
 
+# Recorded simulate fixtures echo the engine's not-modelled list; tools/refresh_sim_fixtures.py keeps it current.
+not_modelled = json.loads((ROOT / "shared/contracts/schema/simulation-not-modelled.json").read_text())
+for path in sorted((ROOT / "frontend/src/sim/fixtures").glob("*.json")):
+    fixture = json.loads(path.read_text())
+    require(fixture.get("not_modelled", not_modelled) == not_modelled,
+            f"Stale not_modelled in {path.name}: run python3 tools/refresh_sim_fixtures.py")
+
 if errors:
     print("Repository checks failed:\n- " + "\n- ".join(errors))
     sys.exit(1)
-print("Repository checks passed: workspace paths, six reference graphs and local links.")
+print("Repository checks passed: workspace paths, six reference graphs, local links and fixture constants.")
 print("Graph semantics and generated contract drift are checked by Rust and contracts:check.")

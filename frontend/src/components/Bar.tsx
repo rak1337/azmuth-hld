@@ -14,7 +14,9 @@ import { useRef, useState } from "react";
 
 import { Icon, IconButton } from "@azmuth-hld/ui";
 
-import { useSimulation } from "../sim/SimulationProvider";
+import { PlaceTabs } from "../app/PlaceTabs";
+
+import { useSimulation, useSimulationFrame } from "../sim/SimulationProvider";
 import { LENSES, PLAYBACK_SPEEDS } from "../sim/playback";
 import { formatMs } from "../sim/runInputs";
 import { AppearanceMenu } from "./AppearanceMenu";
@@ -22,6 +24,7 @@ import { StatusBar, type ValidationState } from "./StatusBar";
 import type { Graph } from "@azmuth-hld/contracts";
 
 import type { Selection } from "../graph/model";
+import { useRenderProbe } from "../sim/renderProbe";
 
 /** Props for the bar. */
 export interface BarProps {
@@ -37,6 +40,8 @@ export interface BarProps {
   readonly onOpenDiagnostics: () => void;
   /** Opens the run panel: the assumptions every figure rests on, on demand. */
   readonly onOpenRun: () => void;
+  /** Opens the design review: targets, capacity, cost, failure drills and assumptions. */
+  readonly onOpenReview: () => void;
   readonly onOpenExamples: () => void;
   /** How many named design checks the document fails, so the bar can say so. */
   readonly checkCount: number;
@@ -51,7 +56,7 @@ export interface BarProps {
  * canvas's own grammar and `currentColor`, so it follows the theme. Static copies live in
  * `frontend/public/favicon.svg` and `.github/assets/logo-*.svg`; keep their geometry in step with this one.
  */
-function BrandMark() {
+export function BrandMark() {
   return (
     <svg width={18} height={18} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={2.25}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -59,6 +64,76 @@ function BrandMark() {
       <rect x="2.5" y="18" width="11" height="10" rx="2.5" />
       <rect x="18.5" y="18" width="11" height="10" rx="2.5" fill="currentColor" />
     </svg>
+  );
+}
+
+/**
+ * The jumps to the next rejection and the next saturation. They name a time after the playhead, so they
+ * read the frame context and re-render with playback; the rest of the bar does not.
+ */
+function NextEventButtons() {
+  const { playable, nextRejection, nextSaturation } = useSimulation();
+  const { nextRejectionMs, nextSaturationMs } = useSimulationFrame();
+  return (
+    <>
+      <IconButton
+        icon="warn"
+        label={
+          nextRejectionMs === null
+            ? "No rejection after this point"
+            : `Jump to the next rejection at ${formatMs(nextRejectionMs)}`
+        }
+        data-testid="transport-next-rejection"
+        disabled={!playable || nextRejectionMs === null}
+        onClick={nextRejection}
+      />
+      <IconButton
+        icon="stop"
+        label={
+          nextSaturationMs === null
+            ? "No saturation after this point"
+            : `Jump to the next saturation at ${formatMs(nextSaturationMs)}`
+        }
+        data-testid="transport-next-saturation"
+        disabled={!playable || nextSaturationMs === null}
+        onClick={nextSaturation}
+      />
+    </>
+  );
+}
+
+/** The scrubber and the transport time: the two parts of the bar that move with the playhead. */
+function Playhead() {
+  useRenderProbe("Playhead");
+  const { report, playable, seek } = useSimulation();
+  const { frame } = useSimulationFrame();
+  const covered = report?.covered_ms ?? 0;
+  const position = frame?.position ?? 0;
+  return (
+    <>
+      <label className="bar__scrub">
+        <span className="ui-visually-hidden">Simulated time</span>
+        <input
+          id="transport-playhead"
+          className="bar__range"
+          type="range"
+          min={0}
+          max={Math.max(1, covered)}
+          step={1}
+          value={Math.round(position)}
+          data-testid="transport-scrubber"
+          disabled={!playable}
+          aria-valuetext={`${formatMs(Math.round(position))} of ${formatMs(covered)} covered`}
+          onChange={(event) => {
+            seek(Number(event.target.value));
+          }}
+        />
+      </label>
+
+      <span className="bar__time ui-tabular" data-testid="transport-time">
+        {`${String(Math.round(position))} ms`}
+      </span>
+    </>
   );
 }
 
@@ -75,6 +150,7 @@ export function Bar({
   onToggleLibrary,
   onOpenDiagnostics,
   onOpenRun,
+  onOpenReview,
   onOpenExamples,
   checkCount,
   documentChecks,
@@ -82,6 +158,7 @@ export function Bar({
   onSave,
   onLoad,
 }: BarProps) {
+  useRenderProbe("Bar");
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -90,20 +167,14 @@ export function Bar({
     ? "Untitled system"
     : document.graph_id.replace(/^graph-/, "").replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
   const {
-    frame,
     report,
     state,
     playable,
     settings,
     toggle,
     runNow,
-    seek,
     setSpeed,
     step,
-    nextRejection,
-    nextSaturation,
-    nextRejectionMs,
-    nextSaturationMs,
     setLoop,
     setLens,
     selectedRequest,
@@ -113,7 +184,6 @@ export function Bar({
   } = useSimulation();
 
   const covered = report?.covered_ms ?? 0;
-  const position = frame?.position ?? 0;
   const playing = state.playing;
   const traceLength = report?.trace.length ?? 0;
 
@@ -122,7 +192,8 @@ export function Bar({
       <div className="bar__row bar__row--head">
       <div className="bar__brand">
         {/* The page's one heading: a surface with no heading has no accessible name for its document. */}
-        <span className="studio-wordmark"><BrandMark />Azmuth</span>
+        <span className="studio-wordmark"><BrandMark /><span className="wordmark-name">Azmuth</span></span>
+        <PlaceTabs current="lab" />
         <span className="bar__slash" aria-hidden="true">/</span>
         <h1 className="bar__title">
           {editingTitle ? (
@@ -252,6 +323,9 @@ export function Bar({
       <button type="button" className="bar__run bar__run--settings" data-testid="open-run" onClick={onOpenRun} title="Configure traffic, duration and simulation assumptions">
         <Icon name="sliders" size={13} /> Settings
       </button>
+      <button type="button" className="bar__run bar__run--settings" data-testid="open-review" onClick={onOpenReview} title="Check targets, size capacity, estimate cost and run failure drills">
+        <Icon name="gauge" size={13} /> Review
+      </button>
       </div> : null}
 
       {viewMode === "simulate" && state.lens !== "flow" ? <div className="bar__row bar__row--transport">
@@ -282,28 +356,7 @@ export function Bar({
             step(1);
           }}
         />
-        <IconButton
-          icon="warn"
-          label={
-            nextRejectionMs === null
-              ? "No rejection after this point"
-              : `Jump to the next rejection at ${formatMs(nextRejectionMs)}`
-          }
-          data-testid="transport-next-rejection"
-          disabled={!playable || nextRejectionMs === null}
-          onClick={nextRejection}
-        />
-        <IconButton
-          icon="stop"
-          label={
-            nextSaturationMs === null
-              ? "No saturation after this point"
-              : `Jump to the next saturation at ${formatMs(nextSaturationMs)}`
-          }
-          data-testid="transport-next-saturation"
-          disabled={!playable || nextSaturationMs === null}
-          onClick={nextSaturation}
-        />
+        <NextEventButtons />
         <IconButton
           icon="loop"
           label="Loop playback"
@@ -316,28 +369,7 @@ export function Bar({
         />
       </div>
 
-      <label className="bar__scrub">
-        <span className="ui-visually-hidden">Simulated time</span>
-        <input
-          id="transport-playhead"
-          className="bar__range"
-          type="range"
-          min={0}
-          max={Math.max(1, covered)}
-          step={1}
-          value={Math.round(position)}
-          data-testid="transport-scrubber"
-          disabled={!playable}
-          aria-valuetext={`${formatMs(Math.round(position))} of ${formatMs(covered)} covered`}
-          onChange={(event) => {
-            seek(Number(event.target.value));
-          }}
-        />
-      </label>
-
-      <span className="bar__time ui-tabular" data-testid="transport-time">
-        {`${String(Math.round(position))} ms`}
-      </span>
+      <Playhead />
       <span className="bar__window ui-tabular" data-testid="transport-window">
         {report === null
           ? "no window"
