@@ -3,7 +3,7 @@
  * reading below it at full width. Every figure on screen is read from the engine run for the step's scenario.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { count, inSentence, limitWhy, percent, totals } from "../atlas/stressRun";
 import { hrefFor, navigate, switchPlace } from "../app/route";
@@ -78,8 +78,11 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
     const next = lesson.steps[index + 1];
     if (next) around.push(next.scenario);
     if (step.control) for (const option of step.control.options) around.push(step.control.vary(option.value));
+    // On the last step, the next chapter's opening run is ready before "Next chapter" is pressed.
+    const opening = index === last ? following?.steps[0] : undefined;
+    if (opening) around.push(opening.scenario);
     return around;
-  }, [lesson.steps, index, step]);
+  }, [lesson.steps, index, step, last, following]);
 
   const { run, pending } = useLessonRun(scenario, prefetch);
   const { run: baseRun } = useLessonRun(baseline);
@@ -96,16 +99,27 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
   const progress = useProgress();
   const seen = progress.seen[lesson.id] ?? [];
 
-  // The reading sits below the diagram, so a step changed from down there brings the new diagram back into view.
-  const stageRef = useRef<HTMLElement>(null);
+  // A new step only fades its reading in where it stands: the page keeps its place, and the step buttons
+  // stay put so focus never leaves the one just pressed.
+  const guideRef = useRef<HTMLElement>(null);
+  // Within a chapter the reading never gets shorter, so a shorter step cannot pull the page up under the reader.
+  const tallest = useRef(0);
+  useLayoutEffect(() => {
+    const guide = guideRef.current;
+    if (!guide || guide.offsetHeight <= tallest.current) return;
+    tallest.current = guide.offsetHeight;
+    guide.style.minHeight = `${String(tallest.current)}px`;
+  });
   const shownStep = useRef(index);
   useEffect(() => {
     if (shownStep.current === index) return;
     shownStep.current = index;
-    const stage = stageRef.current;
-    if (!stage || stage.getBoundingClientRect().top >= 0) return;
-    // An instant jump: a smooth scroll is cancelled when the new step's reading changes height under it.
-    stage.scrollIntoView({ block: "start" });
+    const guide = guideRef.current;
+    if (!guide || typeof guide.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const part of guide.children) {
+      if (part.classList.contains("learn-guide__foot")) continue;
+      part.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+    }
   }, [index]);
 
   const go = (target: number) => {
@@ -173,7 +187,7 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
           </p>
         </header>
 
-        <figure ref={stageRef} className="learn-stage-card" data-pending={pending ? "true" : undefined}>
+        <figure className="learn-stage-card" data-pending={pending ? "true" : undefined}>
           <TimingBar reading={reading} />
           <span className="learn-tools">
             <button type="button" className="learn-tool" onClick={() => playback.restart()} aria-keyshortcuts="R">
@@ -268,7 +282,7 @@ export function LessonPlayer({ lesson, stepIndex }: { readonly lesson: Lesson; r
         </nav>
 
         <div className="learn-reading">
-          <article className="learn-guide" data-tag={step.tag} aria-labelledby="learn-step-title" data-testid="learn-step">
+          <article ref={guideRef} className="learn-guide" data-tag={step.tag} aria-labelledby="learn-step-title" data-testid="learn-step">
             <p className="learn-guide__meta">
               <span>
                 Step {index + 1} / {lesson.steps.length}

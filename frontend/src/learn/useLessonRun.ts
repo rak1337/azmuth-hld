@@ -7,7 +7,7 @@
  */
 
 import type { Graph } from "@azmuth-hld/contracts";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { simulate } from "../sim/client";
 import { readRun, type Reading } from "./reading";
@@ -21,13 +21,19 @@ export type LessonRun =
 /** Room for every cheatsheet run with space to spare, so opening a chapter after its sheet never waits. */
 export const MAX_CACHED = 128;
 const cache = new Map<string, Promise<LessonRun>>();
+/** Runs that have answered, so a screen opening on one shows it at once instead of a frame of waiting. */
+const settled = new Map<string, LessonRun>();
 
 function remember(key: string, run: Promise<LessonRun>): Promise<LessonRun> {
   cache.set(key, run);
+  void run.then((answer) => {
+    if (cache.get(key) === run) settled.set(key, answer);
+  });
   while (cache.size > MAX_CACHED) {
     const oldest = cache.keys().next().value;
     if (oldest === undefined) break;
     cache.delete(oldest);
+    settled.delete(oldest);
   }
   return run;
 }
@@ -45,7 +51,10 @@ export function runScenario(scenario: Scenario): Promise<LessonRun> {
   const run = simulate(built.request).then<LessonRun>((attempt) => {
     if (attempt.outcome === "completed") return { kind: "ran", built, reading: readRun(attempt.report, built.graph) };
     // An unreachable engine might answer next time; do not keep that answer.
-    if (attempt.outcome === "unreachable") cache.delete(built.key);
+    if (attempt.outcome === "unreachable") {
+      cache.delete(built.key);
+      settled.delete(built.key);
+    }
     return { kind: "failed", message: attempt.outcome === "unreachable" ? attempt.message : attempt.refusal.message, graph: built.graph };
   });
   return remember(built.key, run);
@@ -53,6 +62,16 @@ export function runScenario(scenario: Scenario): Promise<LessonRun> {
 
 export function forgetLessonRuns(): void {
   cache.clear();
+  settled.clear();
+}
+
+/** The run for a scenario if it has already answered, without waiting. */
+function settledRun(scenario: Scenario): LessonRun | null {
+  try {
+    return settled.get(buildScenario(scenario).key) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -71,6 +90,7 @@ async function warm(scenarios: readonly Scenario[]): Promise<void> {
 /** The run for a scenario. The previous answer stays on screen while the next one lands. */
 export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scenario[] = []): { readonly run: LessonRun | null; readonly pending: boolean } {
   const [answer, setAnswer] = useState<{ readonly scenario: Scenario; readonly run: LessonRun } | null>(null);
+  const ready = useMemo(() => (scenario === null ? null : settledRun(scenario)), [scenario]);
   useEffect(() => {
     if (scenario === null) return;
     let live = true;
@@ -84,5 +104,7 @@ export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scena
     };
     // `prefetch` is advisory: a new array each render must not rerun the effect.
   }, [scenario]);
-  return { run: answer?.run ?? null, pending: scenario !== null && answer?.scenario !== scenario };
+  if (answer?.scenario === scenario) return { run: answer.run, pending: false };
+  if (ready !== null) return { run: ready, pending: false };
+  return { run: answer?.run ?? null, pending: scenario !== null };
 }
