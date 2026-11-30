@@ -1,0 +1,109 @@
+{
+  "graph": {
+    "schema_version": "0.3.0",
+    "graph_id": "graph-late-scale",
+    "revision": "rev-0001",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "external_system",
+        "label": "users",
+        "configuration": {}
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "checkout api",
+        "configuration": {
+          "replicas": 2
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "orders db",
+        "configuration": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-users-api",
+        "source": "users",
+        "target": "api",
+        "relationship": "calls"
+      },
+      {
+        "id": "e-api-db",
+        "source": "api",
+        "target": "db",
+        "relationship": "writes_to"
+      }
+    ],
+    "provenance": {
+      "sources": [
+        {
+          "kind": "human",
+          "reference": "Azmuth diagnosis 2026-11-30"
+        }
+      ]
+    }
+  },
+  "run": {
+    "id": "incident",
+    "seed": 7,
+    "duration_ms": 180000,
+    "arrival_interval_ms": 50,
+    "arrival_process": "random",
+    "service_ms": [
+      [
+        "service",
+        40
+      ],
+      [
+        "database",
+        3
+      ],
+      [
+        "external_system",
+        0
+      ]
+    ],
+    "jitter_ms": 0,
+    "queue_capacity": 1000,
+    "ingress": [],
+    "bucket_ms": 10000,
+    "max_hops": 64,
+    "max_events": 5000000,
+    "max_sim_time_ms": 86400000,
+    "max_trace_events": 1,
+    "workloads": [
+      {
+        "id": "shoppers",
+        "path": [
+          "users",
+          "api",
+          "db"
+        ],
+        "arrival_interval_ms": 50,
+        "duration_ms": 180000,
+        "traffic_windows": [
+          {
+            "start_ms": 30000,
+            "end_ms": 120000,
+            "arrival_interval_ms": 8
+          }
+        ]
+      }
+    ],
+    "autoscaling": [
+      {
+        "node_id": "api",
+        "min_servers": 2,
+        "max_servers": 10,
+        "target_utilisation_permille": 600,
+        "interval_ms": 30000,
+        "warmup_ms": 60000
+      }
+    ]
+  }
+}

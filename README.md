@@ -188,6 +188,7 @@ A weekly incident built on a real Azmuth run. Each one gives the symptom, the co
 | Date | Diagnosis | Topic |
 | --- | --- | --- |
 | 2026-11-29 | [The fix for slow orders took orders down](articles/2026-11-29-retries-that-took-orders-down/README.md) | timeouts, retries, queueing |
+| 2026-11-30 | [Checkout refused 5,766 orders during a sale, then recovered the moment it ended](articles/2026-11-30-checkout-refused-the-sale/README.md) | autoscaling, warmup, bursts |
 
 ## How it works
 
