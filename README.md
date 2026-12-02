@@ -181,6 +181,15 @@ Seven editable reference systems ship with the app: a web service (built in), pl
 > - The replay shows only events the engine reported. Very large runs hit trace limits, which can leave gaps.
 > - Caches and replicas are logical models. The engine doesn't model stored values, consensus, elections, replica repair, real replication throughput or durability, and a wired read reply doesn't prove linearizability.
 
+## Diagnoses
+
+A weekly incident built on a real Azmuth run. Each one gives the symptom, the constraints and the evidence, asks you to call the cause, and then reveals the diagnosis. The request that produced it is saved next to the write-up.
+
+| Date | Diagnosis | Topic |
+| --- | --- | --- |
+| 2026-11-29 | [The fix for slow orders took orders down](articles/2026-11-29-retries-that-took-orders-down/README.md) | timeouts, retries, queueing |
+| 2026-11-30 | [Checkout refused 5,766 orders during a sale, then recovered the moment it ended](articles/2026-11-30-checkout-refused-the-sale/README.md) | autoscaling, warmup, bursts |
+
 ## How it works
 
 ```mermaid
