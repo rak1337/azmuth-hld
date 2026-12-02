@@ -91,4 +91,4 @@ A lower target asks for more instances, but they still take 60 seconds to arrive
 cargo run -q -p azmuth-hld-engine --example execute simulate < articles/2026-11-30-checkout-refused-the-sale/incident.json
 ```
 
-In the Lab, build `users -> checkout api -> orders db`, then in Design review > Traffic choose a burst shape and turn on autoscaling with a reaction delay. Change the check interval, the start-up and the floor, and compare the refused counts.
+In the Lab, build `users -> checkout api -> orders db`, then in Design review > Traffic choose a burst shape and use **Autoscale it** on `checkout api`. Change **Check every**, **Warm-up** and **Fewest copies**, and compare the refused counts.
