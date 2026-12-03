@@ -321,7 +321,7 @@ pnpm --filter @azmuth-hld/web preview
 
 The preview runs at <http://127.0.0.1:4173>. After Rust changes, use `pnpm build:production` to rebuild the engine and UI together.
 
-The public site, <https://azmuth.rakshak.dev>, is served over HTTPS only. To deploy, upload **`frontend/dist/`** to a static host that terminates TLS and redirects HTTP to HTTPS.
+The public site, <https://azmuth.rakshak.dev>, is served over HTTPS only from Cloudflare Workers static assets. Cloudflare Workers Builds runs `pnpm build:cloudflare` on every push to `main` and deploys **`frontend/dist/`** with [`wrangler.jsonc`](wrangler.jsonc); other branches get a preview URL. The build also writes `version.json`, and an open tab shows a *Reload* notice when a newer build is live. To host it elsewhere, upload `frontend/dist/` to any static host that terminates TLS.
 
 <details>
 <summary><strong>Static hosting checklist</strong></summary>

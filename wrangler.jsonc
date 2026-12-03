@@ -1,0 +1,11 @@
+// Static Worker for azmuth.rakshak.dev. Cloudflare Workers Builds runs
+// `pnpm build:cloudflare` on every push to main and deploys frontend/dist.
+{
+  "name": "azmuth",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./frontend/dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "azmuth.rakshak.dev", "custom_domain": true }]
+}
