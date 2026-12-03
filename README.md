@@ -15,7 +15,8 @@
   <a href="#a-first-session">First session</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#development">Develop</a> ·
-  <a href="FEATURES.md">Roadmap</a>
+  <a href="FEATURES.md">Roadmap</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 [![CI](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml/badge.svg)](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml)
@@ -343,3 +344,7 @@ The public site, <https://azmuth.rakshak.dev>, is served over HTTPS only from Cl
 ## License
 
 [Apache 2.0](LICENSE).
+
+---
+
+Built by [Rakshak D S](https://rakshak.dev). Reuse is welcome under Apache-2.0: keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) with it.
