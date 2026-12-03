@@ -24,7 +24,8 @@
     "engine:build": "node frontend/tools/build_engine.mjs",
     "build:production": "pnpm engine:build && pnpm build",
     "engine:check": "node frontend/tools/check_engine.mjs",
-    "e2e:browser": "playwright test --config frontend/tests/playwright.browser.config.ts"
+    "e2e:browser": "playwright test --config frontend/tests/playwright.browser.config.ts",
+    "build:cloudflare": "pnpm build && node tools/write-version.mjs frontend/dist"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
