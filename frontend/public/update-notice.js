@@ -1,3 +1,4 @@
+/* global document, fetch, window, caches, navigator, location, sessionStorage, URL, addEventListener, setInterval */
 // update-notice.js: keeps open pages on the latest deploy.
 // Each build stamps <meta name="app-build"> into its HTML and writes /version.json.
 // On load, on return to the tab and every 5 minutes this compares the two:
@@ -21,7 +22,7 @@
       if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
       if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
       await fetch(location.href, { cache: "reload" });
-    } catch {}
+    } catch { /* a cache or worker we cannot clear: reload anyway */ }
     const u = new URL(location.href);
     u.searchParams.set("v", build || Date.now());
     location.replace(u.toString());
