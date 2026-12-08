@@ -15,7 +15,7 @@ version ||= "0.0.0";
 
 let commit = process.env.WORKERS_CI_COMMIT_SHA || process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || "";
 if (!commit) {
-  try { commit = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch {}
+  try { commit = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { /* not a git checkout: fall back to the build time */ }
 }
 const builtAt = new Date().toISOString();
 const id = /^[0-9a-f]{7,}$/i.test(commit) ? commit.slice(0, 12) : builtAt.replace(/[^0-9]/g, "").slice(0, 14);

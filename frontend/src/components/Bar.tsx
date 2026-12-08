@@ -273,6 +273,7 @@ export function Bar({
         <button type="button" onClick={onSave}><Icon name="save" size={16} />Save to this browser</button>
         <button type="button" onClick={onLoad}><Icon name="folder" size={16} />Open saved system</button>
         <button type="button" onClick={() => setPaletteOpen(true)}><Icon name="list" size={16} />Export &amp; more commands</button>
+        <a href="https://rakshak.dev" data-testid="home-link"><Icon name="folder" size={16} />More projects at rakshak.dev</a>
       </div>
       <div className="bar__doc">
         <StatusBar document={document} selection={selection} validation={validation} />
