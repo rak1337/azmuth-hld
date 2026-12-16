@@ -1,4 +1,3 @@
-// Hosting moved to Vercel (vercel.json) on 2026-12-14: Cloudflare sent visitors in India to its Paris edge. This Worker no longer claims the domain; it stays deployable on workers.dev as a fallback.
 // Static Worker for azmuth.rakshak.dev. Cloudflare Workers Builds runs
 // `pnpm build:cloudflare` on every push to main and deploys frontend/dist.
 {
@@ -8,6 +7,7 @@
     "directory": "./frontend/dist",
     "not_found_handling": "single-page-application"
   },
+  "routes": [{ "pattern": "azmuth.rakshak.dev", "custom_domain": true }],
   // Pull requests get a preview build (`wrangler preview`), which needs this block.
   "previews": {}
 }
