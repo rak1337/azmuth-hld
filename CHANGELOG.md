@@ -2,6 +2,14 @@
 
 Every release is also on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
 
+## 1.1.2 (2026-12-21)
+
+Documentation only; the app and engine are unchanged from 1.1.1.
+
+- The README follows the standard layout shared by all rakshak.dev projects: quick start, features, usage, how it
+  works, diagnoses, development, releases and deployment.
+- The repository's website link points at azmuth.rakshak.dev.
+
 ## 1.1.1 (2026-12-02)
 
 Azmuth 1.1.1 starts **Diagnoses**: a weekly incident built on a real engine run. Each one gives you the symptom, the constraints and the evidence, asks you to call the cause, then reveals the diagnosis with a table comparing fixes. The request behind every number is saved next to the write-up, so you can re-run it yourself. The app and engine are unchanged from 1.1.0.
