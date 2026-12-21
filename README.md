@@ -1,39 +1,16 @@
-<div align="center">
+# Azmuth
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-  <img src=".github/assets/logo-light.svg" width="72" height="72" alt="Azmuth logo: two boxes wired up into an A, the right one drawn inverted as the bottleneck">
-</picture>
+Draw a system. Send it traffic. Watch where it bends: a system-design workbench that runs a real simulation engine in your browser.
 
-<h1>Azmuth</h1>
-
-<p><strong>Draw a system. Send it traffic. Watch where it bends.</strong></p>
-
-<p>
-  <a href="https://azmuth.rakshak.dev"><strong>Try it in your browser</strong></a> ·
-  <a href="#quick-start">Run it locally</a> ·
-  <a href="#a-first-session">First session</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#development">Develop</a> ·
-  <a href="FEATURES.md">Roadmap</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+**Live:** [azmuth.rakshak.dev](https://azmuth.rakshak.dev)
 
 [![CI](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml/badge.svg)](https://github.com/rak1337/azmuth-hld/actions/workflows/ci.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-</div>
+![The home screen: a system written one wire per line on the left, drawn as a schematic of boxes and wires on the right, with the primary database drawn inverted because it can't keep up at 50 requests a second](.github/assets/home.png)
 
 Azmuth is a system-design workbench in your browser. You describe how the parts of a system connect, push traffic through it, and watch a replay of what a real simulation engine reported: which part fills up first, where requests wait, and which ones get turned away.
 
 Use it to learn system design, to explain an architecture to someone, or to compare two designs under the same load.
-
-- **Nothing to set up.** One static website. The engine is Rust compiled to WebAssembly and runs on your own device: no server, database or API key.
-- **A real engine, not an animation.** A deterministic discrete-event simulation decides every queue, wait and rejection. The replay shows only the events it reported.
-- **One named bottleneck.** The diagram, the verdict and the raw numbers all apply the same rule, so they always name the same part.
-- **A field guide on the same engine.** **Learn** (`#/learn`) is eight short, step-by-step chapters, from one request end to end through copies, caches, replicas and async queues. Every number in a chapter is an engine run, so moving a chapter's slider gives a true answer, and any step opens in the **Lab** (the workbench) to keep going. **Cheatsheets** (`#/learn/sheets`) put each chapter on one page: its rules of thumb, and a table of what every step and every slider setting measured, run fresh by the engine. The two share one top bar: switching keeps your chapter step, your design with its undo history, and your run settings, and a chapter opened over a design leaves that design one Undo away.
-
-![The home screen: a system written one wire per line on the left, drawn as a schematic of boxes and wires on the right, with the primary database drawn inverted because it can't keep up at 50 requests a second](.github/assets/home.png)
 
 ## Quick start
 
@@ -54,7 +31,36 @@ Open <http://127.0.0.1:5173>. You should see the home screen with an example sys
 > [!TIP]
 > The compiled engine is checked in, so you don't need Rust unless you change the engine.
 
-## A first session
+## Features
+
+- **Nothing to set up.** One static website. The engine is Rust compiled to WebAssembly and runs on your own device: no server, database or API key.
+- **A real engine, not an animation.** A deterministic discrete-event simulation decides every queue, wait and rejection. The replay shows only the events it reported.
+- **One named bottleneck.** The diagram, the verdict and the raw numbers all apply the same rule, so they always name the same part.
+- **A field guide on the same engine.** **Learn** (`#/learn`) is eight short, step-by-step chapters, from one request end to end through copies, caches, replicas and async queues. Every number in a chapter is an engine run, so moving a chapter's slider gives a true answer, and any step opens in the **Lab** (the workbench) to keep going. **Cheatsheets** (`#/learn/sheets`) put each chapter on one page: its rules of thumb, and a table of what every step and every slider setting measured, run fresh by the engine. The two share one top bar: switching keeps your chapter step, your design with its undo history, and your run settings, and a chapter opened over a design leaves that design one Undo away.
+
+### What you can model
+
+| Area | Covered |
+| --- | --- |
+| Architecture | Clients, services, databases, caches, queues and workers, connected through explicit ports |
+| Capacity | Worker counts, service times, waiting queues, synchronous callers that hold a worker while they wait, backpressure |
+| Traffic and networks | Several workloads at once, bursts, hot keys, propagation delay, payload size, bandwidth |
+| Caching and storage | Hits and misses, LRU and TTL, write-through and write-back, shard contention, replica visibility |
+| Failures | Outages, deadlines, bounded retries, per-wire timeouts with retries and backoff (abandoned calls keep running), failover, circuit breakers, broker restarts |
+| Trade-offs | Side-by-side comparisons of capacity, cache size, bandwidth, key distribution and replication |
+
+Seven editable reference systems ship with the app: a web service (built in), plus a video platform, streaming service, cloud control plane, code-hosting service, LLM chat product and LLM API product in [shared/examples](shared/examples). They illustrate common patterns and aren't copies of any company's real infrastructure.
+
+> [!IMPORTANT]
+> Azmuth is a teaching model, not a load test or a sizing guarantee.
+>
+> - Results follow from the service times, traffic, capacity and failures you declare. Change the assumptions and the answer changes.
+> - The replay shows only events the engine reported. Very large runs hit trace limits, which can leave gaps.
+> - Caches and replicas are logical models. The engine doesn't model stored values, consensus, elections, replica repair, real replication throughput or durability, and a wired read reply doesn't prove linearizability.
+
+## Usage
+
+### A first session
 
 **1. Write a system and push traffic.** The home screen is a live stress test. Pick an example, or type your own system, one wire per line:
 
@@ -107,7 +113,7 @@ From there, **Replay this run** opens it in Simulate, **Open in the workbench** 
 
 </details>
 
-## Reading the screen
+### Reading the screen
 
 Everything is black and white, so each mark has one meaning. The sun or moon in the header switches light and dark; your choice is remembered.
 
@@ -124,7 +130,7 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 
 **Typical time** is the median: half the requests finished faster. **95% within** is the time 95% of finished requests stayed under, which is usually the more honest number. In the Design review a percentile carries the number of finished requests it was read from (`n`), and says how many were still queued at the end, because those are not in it.
 
-## Reviewing a design
+### Reviewing a design
 
 **Review** in the Lab's top bar (or *Design review* in the command palette, `⌘K`) opens the questions a design review asks. Every answer comes from engine runs on your design and your run settings, with the same seed, so two answers can be compared.
 
@@ -138,7 +144,7 @@ Everything is black and white, so each mark has one meaning. The sun or moon in 
 
 Tail latency is reported down to p99.9 wherever the run has enough completed requests: p99 is judged from 100, p99.9 is shown from 1 000.
 
-### Bring a design in, check it in CI
+#### Bring a design in, check it in CI
 
 - **Import** (command palette): *Import a Terraform plan or OpenTelemetry trace…* reads `terraform show -json plan.out` or an OTLP JSON trace export and opens the design it describes. Terraform resources become parts and are wired through listeners, target groups, task definitions and event-source mappings; copy counts come from the planned values. A trace gives services from `service.name`, copies from distinct `service.instance.id`, and stores and queues from client and producer spans. It also sets the run's service times from the trace: each service's median self time (its handled spans minus the time its calls covered) and each store's median client-span time, one value per kind. A trace export with 10 or more user requests is also replayed: each request's route (followed down its deepest call) becomes a workload, and traffic windows send its requests at the times the trace recorded, each within one slot (a 32nd of the run, up to its first 60 s, made coarser only when a route needs more windows than the engine takes), with quiet windows between. Replays keep that timing with even arrivals; random spacing scatters each window's requests. The import says which resources it skipped. Check the result: an import is a starting point, not a measurement.
 - **CI check**: *Download CI check* (Targets tab) writes `<graph>.azmuth-check.json`, holding the exact engine request and the targets. Commit it next to the design, and `azmuth-check` runs it through the same engine. It exits 0 when every target passes, 1 when one fails or can't be judged (a run the engine stopped early is never judged), and 2 when a file can't be read or the engine refuses it.
@@ -161,35 +167,6 @@ jobs:
       - run: cargo run -q -p azmuth-hld-engine --bin azmuth-check -- ../designs/*.azmuth-check.json
         working-directory: azmuth   # so its rust-toolchain.toml applies
 ```
-
-## What you can model
-
-| Area | Covered |
-| --- | --- |
-| Architecture | Clients, services, databases, caches, queues and workers, connected through explicit ports |
-| Capacity | Worker counts, service times, waiting queues, synchronous callers that hold a worker while they wait, backpressure |
-| Traffic and networks | Several workloads at once, bursts, hot keys, propagation delay, payload size, bandwidth |
-| Caching and storage | Hits and misses, LRU and TTL, write-through and write-back, shard contention, replica visibility |
-| Failures | Outages, deadlines, bounded retries, per-wire timeouts with retries and backoff (abandoned calls keep running), failover, circuit breakers, broker restarts |
-| Trade-offs | Side-by-side comparisons of capacity, cache size, bandwidth, key distribution and replication |
-
-Seven editable reference systems ship with the app: a web service (built in), plus a video platform, streaming service, cloud control plane, code-hosting service, LLM chat product and LLM API product in [shared/examples](shared/examples). They illustrate common patterns and aren't copies of any company's real infrastructure.
-
-> [!IMPORTANT]
-> Azmuth is a teaching model, not a load test or a sizing guarantee.
->
-> - Results follow from the service times, traffic, capacity and failures you declare. Change the assumptions and the answer changes.
-> - The replay shows only events the engine reported. Very large runs hit trace limits, which can leave gaps.
-> - Caches and replicas are logical models. The engine doesn't model stored values, consensus, elections, replica repair, real replication throughput or durability, and a wired read reply doesn't prove linearizability.
-
-## Diagnoses
-
-A weekly incident built on a real Azmuth run. Each one gives the symptom, the constraints and the evidence, asks you to call the cause, and then reveals the diagnosis. The request that produced it is saved next to the write-up.
-
-| Date | Diagnosis | Topic |
-| --- | --- | --- |
-| 2026-11-29 | [The fix for slow orders took orders down](articles/2026-11-29-retries-that-took-orders-down/README.md) | timeouts, retries, queueing |
-| 2026-11-30 | [Checkout refused 5,766 orders during a sale, then recovered the moment it ended](articles/2026-11-30-checkout-refused-the-sale/README.md) | autoscaling, warmup, bursts |
 
 ## How it works
 
@@ -242,6 +219,15 @@ tools/                    Repository checks and the simulate-fixture refresher
 ```
 
 </details>
+
+## Diagnoses
+
+A weekly incident built on a real Azmuth run. Each one gives the symptom, the constraints and the evidence, asks you to call the cause, and then reveals the diagnosis. The request that produced it is saved next to the write-up.
+
+| Date | Diagnosis | Topic |
+| --- | --- | --- |
+| 2026-11-29 | [The fix for slow orders took orders down](articles/2026-11-29-retries-that-took-orders-down/README.md) | timeouts, retries, queueing |
+| 2026-11-30 | [Checkout refused 5,766 orders during a sale, then recovered the moment it ended](articles/2026-11-30-checkout-refused-the-sale/README.md) | autoscaling, warmup, bursts |
 
 ## Development
 
@@ -313,7 +299,11 @@ The UI then calls the engine over `/api` instead of a Web Worker. Settings are i
 
 </details>
 
-## Build and deploy
+## Releases and deployment
+
+- The version is in `package.json` and `Cargo.toml`, and releases are tagged `vX.Y.Z`. Each is described in
+  [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
+- [FEATURES.md](FEATURES.md) is the roadmap.
 
 ```sh
 pnpm build
