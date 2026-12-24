@@ -320,7 +320,7 @@ The public site, <https://azmuth.rakshak.dev>, is served over HTTPS only from Cl
 - Include the worker and `.wasm` files, serve WebAssembly as `application/wasm`, and leave `VITE_ENGINE_TRANSPORT` unset.
 - `frontend/public/_headers` sets `Strict-Transport-Security` and `upgrade-insecure-requests`, and `_redirects` sends every path to the app. Cloudflare Pages and Netlify read both; on another host, set the same headers and fallback yourself.
 - `.dev` domains are on the browsers' HSTS preload list, so the site is never loaded over plain HTTP.
-- Analytics runs only on `https://azmuth.rakshak.dev`, and only after the visitor allows it. The measurement ID is in [frontend/.env.production](frontend/.env.production); other optional settings are in [frontend/.env.example](frontend/.env.example).
+- The app has no analytics code and sets no analytics cookies. Visits to `https://azmuth.rakshak.dev` are counted by Cloudflare Web Analytics, which Cloudflare adds to the page there. Optional settings are in [frontend/.env.example](frontend/.env.example).
 
 </details>
 
