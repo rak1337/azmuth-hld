@@ -2,6 +2,11 @@
 
 Every release is also on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
 
+## 1.1.3 (2026-12-24)
+
+- Google Analytics is gone, along with the "Allow Google Analytics?" prompt and its cookies. Visits are counted by
+  Cloudflare Web Analytics, which uses no cookies. The app and engine are otherwise unchanged.
+
 ## 1.1.2 (2026-12-21)
 
 Documentation only; the app and engine are unchanged from 1.1.1.

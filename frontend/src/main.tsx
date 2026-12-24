@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { AnalyticsConsent } from "./analytics";
 import { App } from "./App";
 import { applyTheme } from "./theme";
 import "./styles.css";
@@ -19,6 +18,5 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <App />
-    <AnalyticsConsent />
   </StrictMode>,
 );
