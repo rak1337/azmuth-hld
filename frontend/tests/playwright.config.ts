@@ -15,6 +15,9 @@ const bundle = join(tmpdir(), "azmuth-hld-e2e-dist");
 // measured journeys run after the rest, one at a time.
 export const measuredJourneys = /perceived smoothness/;
 
+// CI builds the release API once and points here; everyone else gets an up-to-date build from Cargo.
+const api = process.env.AZMUTH_HLD_API_BIN ?? "cargo run --release -p azmuth-hld-api";
+
 export default defineConfig({
   outputDir: "../test-results",
   testDir: "./e2e",
@@ -45,7 +48,7 @@ export default defineConfig({
       cwd: fileURLToPath(new URL("../..", import.meta.url)),
       // A release build: a debug engine is slow enough that runs queue behind each other.
       // Browser journeys intentionally exceed the public API's interactive request budget.
-      command: "AZMUTH_HLD_API_REQUESTS_PER_MINUTE=6000 cargo run --release -p azmuth-hld-api",
+      command: `AZMUTH_HLD_API_REQUESTS_PER_MINUTE=6000 ${api}`,
       url: "http://127.0.0.1:8080/health",
       reuseExistingServer: false,
       stdout: "pipe",

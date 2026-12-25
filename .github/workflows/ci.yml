@@ -102,10 +102,25 @@ jobs:
       - run: pnpm --filter @azmuth-hld/web exec vitest run --shard=${{ matrix.shard }}/2
   e2e:
     # Runs beside the web job rather than after it. The committed WebAssembly engine is enough for the
-    # bundle, so this job needs no wasm toolchain; it compiles only the API, from a warm cache.
+    # bundle, so this job needs no wasm toolchain; it compiles only the API, and only when the API changed.
     # Pinned: on ubuntu-26.04 the browser journeys ran about a third slower with the same Chromium.
+    # Each part has its own runner and its own API, so each keeps the two workers the API allows for.
+    # The measured journeys get a runner to themselves; --no-deps because the other parts run the rest.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1 of 3
+            args: --project=chromium --shard=1/3
+          - part: 2 of 3
+            args: --project=chromium --shard=2/3
+          - part: 3 of 3
+            args: --project=chromium --shard=3/3
+          - part: measured
+            args: --project=chromium-performance --no-deps
+    name: e2e (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -116,19 +131,33 @@ jobs:
           node-version: 26.8.2
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@1.94.0
-      - uses: Swatinem/rust-cache@v2
+      # The release API is a pure function of these files, so an exact match reuses the binary and needs
+      # no Rust at all. Anything else is a miss: there are no restore-keys, so a stale API is never tested.
+      # It is kept outside target/, which rust-cache prunes before this cache is saved.
+      - id: api
+        uses: actions/cache@v4
+        with:
+          path: ~/e2e-api
+          key: api-ubuntu-24.04-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'backend/**') }}
+      - if: steps.api.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@1.94.0
+      - if: steps.api.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
         with:
           shared-key: e2e
-      # Built here so Playwright's server start is a launch, not a cold compile inside its timeout.
-      - run: cargo build -p azmuth-hld-api
+          cache-on-failure: true
+      # Built here so Playwright's server start is a launch, not a compile inside its timeout.
+      - if: steps.api.outputs.cache-hit != 'true'
+        run: cargo build --release --locked -p azmuth-hld-api && install -D target/release/azmuth-hld-api ~/e2e-api/azmuth-hld-api
       # The runner image already carries Chromium's system libraries, so the browser installs without apt.
       - run: pnpm exec playwright install chromium
-      - run: pnpm e2e
+      - run: pnpm e2e ${{ matrix.args }}
+        env:
+          AZMUTH_HLD_API_BIN: ~/e2e-api/azmuth-hld-api
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-traces
+          name: e2e-traces ${{ matrix.part }}
           path: frontend/test-results/
           retention-days: 7
   integrity:
