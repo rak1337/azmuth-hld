@@ -15,7 +15,7 @@
     "gen": "node scripts/generate.mjs",
     "check": "node scripts/check.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "test": "vitest run"
   },
   "devDependencies": {

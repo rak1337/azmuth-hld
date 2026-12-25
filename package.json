@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint --config tools/eslint.config.js frontend/tests frontend/tools tools && pnpm -r lint",
+    "lint": "eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ --config tools/eslint.config.js frontend/tests frontend/tools tools && pnpm -r lint",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "dev:api": "cargo run -p azmuth-hld-api",
