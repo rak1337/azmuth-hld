@@ -73,10 +73,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The release API is a pure function of these files, so an exact match reuses the binary and needs
       # no Rust at all. Anything else is a miss: there are no restore-keys, so a stale API is never tested.
+      # It is kept outside target/, which rust-cache prunes before this cache is saved.
       - id: api
         uses: actions/cache@v4
         with:
-          path: target/release/azmuth-hld-api
+          path: ~/e2e-api
           key: api-ubuntu-24.04-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'backend/**') }}
       - if: steps.api.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@1.94.0
@@ -87,12 +88,12 @@ jobs:
           cache-on-failure: true
       # Built here so Playwright's server start is a launch, not a compile inside its timeout.
       - if: steps.api.outputs.cache-hit != 'true'
-        run: cargo build --release --locked -p azmuth-hld-api
+        run: cargo build --release --locked -p azmuth-hld-api && install -D target/release/azmuth-hld-api ~/e2e-api/azmuth-hld-api
       # The runner image already carries Chromium's system libraries, so the browser installs without apt.
       - run: pnpm exec playwright install chromium
       - run: pnpm e2e
         env:
-          AZMUTH_HLD_API_BIN: target/release/azmuth-hld-api
+          AZMUTH_HLD_API_BIN: ~/e2e-api/azmuth-hld-api
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
