@@ -49,7 +49,9 @@ test("switching between Learn and the Lab keeps each place, and a chapter never 
   await page.getByTestId("learn-open-lab").click();
   await expect(page).toHaveURL(/#\/lab$/);
   const title = page.locator(".bar__title");
-  const first = (await title.textContent()) ?? "";
+  // The chapter's design loads after the route changes, so wait for its name before remembering it.
+  const first = "Busy isn't slow";
+  await expect(title).toHaveText(first);
   const nodes = await page.locator(".graph-node").count();
   expect(nodes).toBeGreaterThan(0);
 

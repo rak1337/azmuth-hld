@@ -63,6 +63,9 @@
   .wordmark-name {
     display: none;
   }
+  .places__tab {
+    padding: 0 5px;
+  }
 }
 
 /* Switching places: the bar is its own layer, so it holds still while the page under it cross-fades. */
