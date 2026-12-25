@@ -406,11 +406,15 @@
 }
 @media(max-width:420px) {
   /* The Learn link shares the phone row with the view switch and the menus, so the row packs tighter. */
-  .app .bar__row--head { gap:8px; }
+  .app .bar__row--head { gap:4px; }
   .app .bar__brand { flex:0 0 auto; }
-  .app .bar__view-switch { flex:1 1 auto; justify-content:center; gap:12px; }
+  .app .bar__view-switch { flex:1 1 auto; justify-content:center; gap:8px; }
   .app .bar__end { flex:0 0 auto; gap:0; }
   .app .bar__menu-trigger { padding-inline:6px; }
+}
+@media(max-width:380px) {
+  /* The word File is enough to open the menu; the chevron is what pushes a 360px phone past its edge. */
+  .app .bar__menu-trigger svg { display:none; }
 }
 
 .app .bar__command:focus-visible, .app .bar__menu-trigger:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:-2px; }
