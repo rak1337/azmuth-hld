@@ -285,7 +285,7 @@ The UI then calls the engine over `/api` instead of a Web Worker. Settings are i
 
 </details>
 
-**CI** runs four jobs on every pull request: `rust` (format, Clippy, tests), `web` (production build, engine parity, typecheck, lint, unit tests, generated-file checks), `e2e` (browser journeys, in four parts) and `integrity` (repository checks).
+**CI** runs four jobs on every pull request: `rust` (format, Clippy, tests), `web` (production build, engine parity, typecheck, lint, unit tests, generated-file checks), `e2e` (browser journeys) and `integrity` (repository checks).
 
 <details>
 <summary><strong>Troubleshooting</strong></summary>
