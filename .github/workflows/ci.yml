@@ -48,13 +48,48 @@ jobs:
         with:
           name: azmuth-static-site
           path: frontend/dist/
+      # These replay designs through the WebAssembly engine, so they run here, against the one built above.
+      # web-unit runs them too, against the committed engine.
+      - run: pnpm --filter @azmuth-hld/web exec vitest run src/learn src/review
+  web-static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.8.2
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
       # The Rust tests compare Rust with the committed schema; only this gate compares the committed
       # schema with the generated TypeScript. Without it, a stale declaration would pass unnoticed.
       - run: pnpm contracts:check
       - run: pnpm validators:check
+      - run: pnpm --filter @azmuth-hld/ui --filter @azmuth-hld/contracts test
+  web-unit:
+    # Most of the time goes on starting jsdom for each file, which spreads well across runners.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.8.2
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @azmuth-hld/web exec vitest run --shard=${{ matrix.shard }}/2
   e2e:
     # Runs beside the web job rather than after it. The committed WebAssembly engine is enough for the
     # bundle, so this job needs no wasm toolchain; it compiles only the API, and only when the API changed.
