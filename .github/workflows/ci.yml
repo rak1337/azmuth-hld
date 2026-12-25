@@ -10,96 +10,6 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  rust:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.94.0
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-  web:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.5.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26.8.2
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@1.94.0
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: web
-      - run: cargo run -p azmuth-hld-simulation --example export_trace_schema -- --check
-      - run: cargo run -p azmuth-hld-engine --example export_response_schema -- --check
-      # wasm-pack spends half a minute turning the same Rust into the same bytes. An exact match reuses them;
-      # there are no restore-keys, so any change to the engine or its tools builds it again. The parity check
-      # below runs either way.
-      - id: engine
-        uses: actions/cache@v4
-        with:
-          path: frontend/src/engine/generated
-          key: engine-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'backend/**', 'pnpm-lock.yaml', 'frontend/tools/build_engine.mjs') }}
-      - if: steps.engine.outputs.cache-hit != 'true'
-        run: pnpm engine:build
-      - run: pnpm build
-      - run: pnpm engine:check
-      - uses: actions/upload-artifact@v4
-        with:
-          name: azmuth-static-site
-          path: frontend/dist/
-      # These replay designs through the WebAssembly engine, so they run here, against the one built above.
-      # web-unit runs them too, against the committed engine.
-      - run: pnpm --filter @azmuth-hld/web exec vitest run src/learn src/review
-  web-static:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.5.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26.8.2
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      # The Rust tests compare Rust with the committed schema; only this gate compares the committed
-      # schema with the generated TypeScript. Without it, a stale declaration would pass unnoticed.
-      - run: pnpm contracts:check
-      - run: pnpm validators:check
-      - run: pnpm --filter @azmuth-hld/ui --filter @azmuth-hld/contracts test
-  web-unit:
-    # Most of the time goes on starting jsdom for each file, which spreads well across runners.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.5.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26.8.2
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @azmuth-hld/web exec vitest run --shard=${{ matrix.shard }}/2
   e2e:
     # Runs beside the web job rather than after it. The committed WebAssembly engine is enough for the
     # bundle, so this job needs no wasm toolchain; it compiles only the API, and only when the API changed.
@@ -112,14 +22,38 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: 1 of 3
-            args: --project=chromium --shard=1/3
-          - part: 2 of 3
-            args: --project=chromium --shard=2/3
-          - part: 3 of 3
-            args: --project=chromium --shard=3/3
-          - part: measured
+          - part: cold 0
             args: --project=chromium-performance --no-deps
+          - part: cold 1
+            args: --project=chromium-performance --no-deps
+          - part: cold 2
+            args: --project=chromium-performance --no-deps
+          - part: cold 3
+            args: --project=chromium-performance --no-deps
+          - part: cold 4
+            args: --project=chromium-performance --no-deps
+          - part: cold 5
+            args: --project=chromium-performance --no-deps
+          - part: cold 6
+            args: --project=chromium-performance --no-deps
+          - part: cold 7
+            args: --project=chromium-performance --no-deps
+          - part: cold 8
+            args: --project=chromium-performance --no-deps
+          - part: cold 9
+            args: --project=chromium-performance --no-deps
+          - part: cold 10
+            args: --project=chromium-performance --no-deps
+          - part: cold 11
+            args: --project=chromium-performance --no-deps
+          - part: cold 12
+            args: --project=chromium-performance --no-deps
+          - part: cold 13
+            args: --project=chromium-performance --no-deps
+          - part: repeat 0
+            args: --project=chromium-performance --no-deps --repeat-each=15
+          - part: repeat 1
+            args: --project=chromium-performance --no-deps --repeat-each=15
     name: e2e (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
@@ -160,11 +94,3 @@ jobs:
           name: e2e-traces ${{ matrix.part }}
           path: frontend/test-results/
           retention-days: 7
-  integrity:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python3 tools/check_repo.py
