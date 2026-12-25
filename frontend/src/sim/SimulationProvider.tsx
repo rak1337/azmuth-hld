@@ -50,6 +50,7 @@ import {
   buildFrameIndex,
   engineBottleneck,
   MAX_DRAWN_PARTICLES,
+  nextRejectionAfter,
   stationMetrics,
   stationSeries,
   traceKindCounts,
@@ -503,13 +504,10 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     [report, state.selectedStationId],
   );
 
-  const nextRejectionMs = useMemo(() => {
-    const trace = report?.trace;
-    if (trace === undefined) {
-      return null;
-    }
-    return trace.find((event) => event.kind === "rejection" && event.time_ms > state.position)?.time_ms ?? null;
-  }, [report, state.position]);
+  const nextRejectionMs = useMemo(
+    () => (frameIndex === null ? null : nextRejectionAfter(frameIndex, state.position)),
+    [frameIndex, state.position],
+  );
 
   const nextSaturationMs = useMemo(() => queuedPressureAfter(visibleResponse,state.position),[visibleResponse,state.position]);
 
