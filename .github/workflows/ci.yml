@@ -42,7 +42,17 @@ jobs:
           shared-key: web
       - run: cargo run -p azmuth-hld-simulation --example export_trace_schema -- --check
       - run: cargo run -p azmuth-hld-engine --example export_response_schema -- --check
-      - run: pnpm build:production
+      # wasm-pack spends half a minute turning the same Rust into the same bytes. An exact match reuses them;
+      # there are no restore-keys, so any change to the engine or its tools builds it again. The parity check
+      # below runs either way.
+      - id: engine
+        uses: actions/cache@v4
+        with:
+          path: frontend/src/engine/generated
+          key: engine-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'backend/**', 'pnpm-lock.yaml', 'frontend/tools/build_engine.mjs') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: pnpm engine:build
+      - run: pnpm build
       - run: pnpm engine:check
       - uses: actions/upload-artifact@v4
         with:
