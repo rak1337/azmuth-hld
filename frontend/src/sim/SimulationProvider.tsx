@@ -47,8 +47,8 @@ import { journeyOf, type RequestJourney } from "./frame";
 import { ribbonOf, longestWaitingJourney, slowestJourney, type Ribbon } from "./ribbon";
 import {
   buildFrame,
-  buildFrameIndex,
   engineBottleneck,
+  frameIndexOf,
   MAX_DRAWN_PARTICLES,
   nextRejectionAfter,
   stationMetrics,
@@ -432,7 +432,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
   );
   const visibleResponse = visibleState.report;
   const frameIndex = useMemo(
-    () => (visibleResponse?.result === undefined ? null : buildFrameIndex(visibleResponse.result)),
+    () => (visibleResponse?.result === undefined ? null : frameIndexOf(visibleResponse.result)),
     [visibleResponse],
   );
 
@@ -449,7 +449,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
    * client-side estimate of what the change did.
    */
   const previousIndex = useMemo(
-    () => (visibleResponse === null || state.previousReport?.result === undefined ? null : buildFrameIndex(state.previousReport.result)),
+    () => (visibleResponse === null || state.previousReport?.result === undefined ? null : frameIndexOf(state.previousReport.result)),
     [state.previousReport, visibleResponse],
   );
   const frameRef = useRef<SimulationFrame | null>(frame);

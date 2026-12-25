@@ -712,8 +712,15 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   }
 
   const visitEvents = new Map<number, VisitEvents>();
+  // One record per visit, updated in place: this runs several times per trace event, and copying the
+  // record each time was a large share of the time an index takes to build.
   const put = (request: number, change: Partial<VisitEvents>): void => {
-    const existing = visitEvents.get(request) ?? {
+    const existing = visitEvents.get(request);
+    if (existing !== undefined) {
+      Object.assign(existing, change);
+      return;
+    }
+    const first: VisitEvents = {
       stationId: "", stationIndex: -1, firstObservedMs: 0, lastObservedMs: 0, rejectionMs: null, parentRequest: undefined,
       arrivalMs: null,
       enqueueMs: null,
@@ -722,7 +729,7 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       journeyEndMs: null,
       reportedEndToEndMs: null,
     };
-    visitEvents.set(request, { ...existing, ...change });
+    visitEvents.set(request, Object.assign(first, change));
   };
   const byRequest = new Map<number, TraceEvent[]>();
   for (const event of trace) {
@@ -906,6 +913,23 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     truncated: report.truncation.truncated,
     coveredMs: report.covered_ms,
   };
+}
+
+const frameIndexes = new WeakMap<SimulationReport, FrameIndex>();
+
+/**
+ * The index of a report, built once however often it is asked for.
+ *
+ * A re-run turns the report on screen into the previous report, whose index already exists. Entries go
+ * away with their report.
+ */
+export function frameIndexOf(report: SimulationReport): FrameIndex {
+  let index = frameIndexes.get(report);
+  if (index === undefined) {
+    index = buildFrameIndex(report);
+    frameIndexes.set(report, index);
+  }
+  return index;
 }
 
 /** A segment being folded, before its end is known. */

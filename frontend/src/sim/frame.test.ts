@@ -21,6 +21,7 @@ import {
   buildFrame,
   buildFrameIndex,
   engineBottleneck,
+  frameIndexOf,
   journeyOf,
   latencyFigure,
   nextRejectionAfter,
@@ -628,5 +629,26 @@ describe("recent handoffs", () => {
     const counts = new Map<string, number>();
     for (const handoff of recentHandoffs(index, end, end + 1, 3)) counts.set(handoff.key, (counts.get(handoff.key) ?? 0) + 1);
     for (const count of counts.values()) expect(count).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("the frame index", () => {
+  it("is built once per report", () => {
+    const again = structuredClone(report);
+    expect(frameIndexOf(report)).toBe(frameIndexOf(report));
+    expect(frameIndexOf(again)).not.toBe(frameIndexOf(report));
+    expect(frameIndexOf(again)).toEqual(buildFrameIndex(report));
+  });
+
+  it("keeps one record per visit, holding that visit's own times", () => {
+    const records = [...index.visitEvents.values()];
+    expect(new Set(records).size).toBe(records.length);
+    for (const [request, record] of index.visitEvents) {
+      const events = report.trace.filter((event) => event.request === request);
+      expect(record.firstObservedMs).toBe(events[0]?.time_ms);
+      expect(record.lastObservedMs).toBe(events.at(-1)?.time_ms);
+      expect(record.arrivalMs).toBe(events.filter((event) => event.kind === "arrival").at(-1)?.time_ms ?? null);
+      expect(record.serviceEndMs).toBe(events.filter((event) => event.kind === "service_end").at(-1)?.time_ms ?? null);
+    }
   });
 });
