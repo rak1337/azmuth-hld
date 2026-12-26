@@ -16,7 +16,11 @@ export function CameraFollow({ stationId, layout }: { readonly stationId: string
   const instance = useReactFlow();
   const lastRef = useRef<string | null>(null);
   useEffect(() => {
-    if (stationId === null || lastRef.current === stationId) {
+    if (stationId === null) {
+      lastRef.current = null;
+      return;
+    }
+    if (lastRef.current === stationId) {
       return;
     }
     const at = layout[stationId];
