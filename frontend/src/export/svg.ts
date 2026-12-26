@@ -406,7 +406,7 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
       family: FAMILY_LABELS[family],
       kind: NODE_KIND_CAPTIONS[node.kind],
       badge,
-      declares: { interior: INTERIOR_LABELS[interior], absent: quantities.map((quantity) => quantity.label) },
+      declares: { interior: INTERIOR_LABELS[interior], absent: quantities.filter((quantity) => quantity.source === "not_modelled").map((quantity) => quantity.label) },
     };
   });
 
@@ -631,9 +631,8 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
   /*
    * The quantities this kind's interior is asked for, by name, and which of them the model reports nothing
    * for. Both lists come from `graph/interiors.ts`; no figure is drawn, because a drawing of a document has
-   * no run in it. `INTERIOR_QUANTITIES` names only what the model *cannot* fill — the reported figures are
-   * the run's own fields, enumerated in `sim/ComponentInterior.tsx` — so a kind whose every quantity is
-   * modelled has nothing missing and nothing to list here.
+   * no run in it. The quantities a run does report are left out, so a kind whose every quantity is modelled
+   * has nothing missing and nothing to list here.
    */
   let offset = 15;
   if (card.declares.absent.length > 0) {

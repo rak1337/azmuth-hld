@@ -372,3 +372,14 @@ describe("label fitting", () => {
     }
   });
 });
+
+const parts = (...nodes: [string, Node["kind"]][]): Graph => ({
+  schema_version: "0.2.0", graph_id: "graph-parts", revision: "rev-0001", edges: [], provenance: {},
+  nodes: nodes.map(([id, kind]): Node => ({ id, kind, label: id, configuration: {} })),
+});
+
+it("lists only what the model does not report", () => {
+  const { svg } = documentToSvg({ graph: parts(["sessions", "cache"]), layout: { sessions: { x: 0, y: 0 } }, palette: PALETTE });
+  expect(svg).toContain(">· Memory pressure<");
+  for (const reported of ["Logical hits", "Logical misses", "LRU evictions"]) expect(svg).not.toContain(reported);
+});
