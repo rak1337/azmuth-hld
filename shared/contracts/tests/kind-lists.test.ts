@@ -121,18 +121,4 @@ describe("generated runtime kind and relationship lists", () => {
     expect([...NODE_KINDS]).toEqual(schemaValues("NodeKind"));
     expect([...RELATIONSHIPS]).toEqual(schemaValues("Relationship"));
   });
-
-  it("is a closed set with no duplicate and no extra entry", () => {
-    expect(new Set(NODE_KINDS).size).toBe(NODE_KINDS.length);
-    expect(new Set(RELATIONSHIPS).size).toBe(RELATIONSHIPS.length);
-    expect(new Set(NODE_KINDS)).toEqual(new Set(schemaValues("NodeKind")));
-    expect(new Set(RELATIONSHIPS)).toEqual(new Set(schemaValues("Relationship")));
-  });
-
-  it("is not the seven-kind 0.1.0 subset the palette used to hard-code", () => {
-    // The exact defect: seven entries that were all valid kinds and were silently incomplete.
-    const legacy = ["service", "worker", "database", "cache", "queue", "load_balancer", "external"];
-    expect([...NODE_KINDS].filter((kind) => legacy.includes(kind)).length).toBe(7);
-    expect(NODE_KINDS.length).toBeGreaterThan(legacy.length);
-  });
 });

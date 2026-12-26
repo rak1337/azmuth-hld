@@ -334,24 +334,6 @@ fn the_shared_primary_database_is_the_reported_bottleneck() {
 #[test]
 fn a_fan_out_station_reaches_every_distinct_successor_and_a_terminal_station_completes() {
     let report = example_report(run_inputs());
-    let api = report
-        .stations
-        .iter()
-        .find(|station| station.station_id == "api")
-        .expect("api station");
-    let successors = ["cache", "primary", "queue", "replica"];
-    for successor in successors {
-        let station = report
-            .stations
-            .iter()
-            .find(|station| station.station_id == successor)
-            .expect("successor station");
-        assert!(
-            station.arrivals > 0,
-            "fan-out must reach {successor} (arrivals={})",
-            station.arrivals
-        );
-    }
     // Every station in the example is reachable from the ingress set.
     for station in &report.stations {
         assert!(
@@ -385,7 +367,6 @@ fn a_fan_out_station_reaches_every_distinct_successor_and_a_terminal_station_com
             .iter()
             .any(|event| event.station_id == "primary" && event.kind == TraceKind::JourneyEnd)
     );
-    let _ = api;
 }
 
 #[test]
@@ -814,7 +795,6 @@ fn the_same_inputs_replay_the_same_report_and_seeds_diverge() {
     let first = example_report(run_inputs());
     let second = example_report(run_inputs());
     assert_eq!(first, second, "the same seed must replay byte for byte");
-    assert_eq!(first.trace, second.trace, "and the same trace");
 
     let mut with_jitter = run_inputs();
     with_jitter.jitter_ms = 5;

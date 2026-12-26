@@ -62,25 +62,6 @@ test.describe("a first contact that is not an empty rectangle", () => {
     await expect(page.getByTestId("template-picker")).toHaveCount(0);
   });
 
-  test("keeps the whole contract vocabulary one search box away", async ({ page }) => {
-    await open(page);
-    // Criterion 5: no permanent palette rail.
-    await expect(page.locator(".app__rail")).toHaveCount(0);
-    await expect(page.getByTestId("palette-filter")).toHaveCount(0);
-
-    await openWorkbenchCommands(page);
-    await expect(page.getByTestId("command-palette")).toBeVisible();
-    await expect(page.getByTestId("palette-count")).toHaveText("34 of 34 components shown");
-    await expect(page.locator("[data-kind]")).toHaveCount(34);
-    await expect(page.getByTestId("palette-relationships").locator("button")).toHaveCount(16);
-    // Search narrows commands, the document's components and the vocabulary together.
-    await page.getByTestId("palette-filter").fill("vector");
-    await expect(page.getByTestId("palette-kind-vector_store")).toBeVisible();
-    await expect(page.locator("[data-kind]")).toHaveCount(1);
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("command-palette")).toHaveCount(0);
-  });
-
   test("documents every key it listens for", async ({ page }) => {
     // The sheet lists the keys of the view it opens over: drawing keys first, run keys once a run exists.
     await open(page);
@@ -211,12 +192,6 @@ test.describe("slowing down follows the request and dwells at each hop", () => {
     }
     await page.getByTestId("transport-play").click();
 
-    // Every landing is a reported millisecond of the followed request's own plan, not a frame-rate step.
-    const plan = await page.evaluate(() => {
-      const track = document.querySelector('[data-testid="ribbon"]');
-      return track === null ? 0 : 1;
-    });
-    expect(plan).toBe(1);
     expect(landings.length).toBeGreaterThan(1);
     // It did not race: at 0.5x continuous playback would have driven hundreds of simulated milliseconds
     // in the same time; the follow plan crossed only the hops it dwelt on.

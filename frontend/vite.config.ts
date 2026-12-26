@@ -26,6 +26,18 @@ if (apiToken !== undefined) {
   }
 }
 
+/** The .test.ts files that read the document, the window or browser storage. */
+const pageTests = [
+  "src/export/palette.test.ts",
+  "src/export/svg.test.ts",
+  "src/graph/persistence.test.ts",
+  "src/sim/materializePattern.test.ts",
+  "src/sim/settings/brokerRestartSettings.test.ts",
+  "src/sim/workloadProfiles.test.ts",
+  "src/sim/workloadWiring.test.ts",
+  "src/sim/writeBack.test.ts",
+];
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -60,8 +72,22 @@ export default defineConfig({
     strictPort: true,
   },
   test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test-setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    // Starting jsdom for each file was most of the suite's time, so only the tests that touch a page get it.
+    // A new .test.ts file that needs one fails with "document is not defined": add it to `pageTests`.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "page",
+          environment: "jsdom",
+          setupFiles: ["./src/test-setup.ts"],
+          include: ["src/**/*.test.tsx", ...pageTests],
+        },
+      },
+      {
+        extends: true,
+        test: { name: "logic", environment: "node", include: ["src/**/*.test.ts"], exclude: pageTests },
+      },
+    ],
   },
 });

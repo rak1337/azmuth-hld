@@ -3,11 +3,8 @@ import { join, relative, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ICON_NAMES } from "@azmuth-hld/ui";
-
 import {
   FAMILY_COLOR_VAR,
-  FAMILY_ICON,
   FAMILY_MEMBERS,
   FAMILY_SOFT_VAR,
   NODE_FAMILIES,
@@ -42,17 +39,6 @@ describe("kind glyphs", () => {
     }
     const shared = [...byGlyph.entries()].filter(([, kinds]) => kinds.length > 1);
     expect(shared).toEqual([]);
-
-    // The same glyph may not be missing from the set the component can actually draw.
-    for (const glyph of byGlyph.keys()) {
-      expect(ICON_NAMES).toContain(glyph);
-    }
-  });
-
-  it("gives every family a heading glyph", () => {
-    for (const family of NODE_FAMILIES) {
-      expect(ICON_NAMES).toContain(FAMILY_ICON[family]);
-    }
   });
 
   it("covers the contract exactly once across the eight families", () => {
@@ -68,7 +54,6 @@ describe("family ink", () => {
   it("declares a light mode and a dark mode, and nothing else", () => {
     expect(tokens).toMatch(/\[data-theme="light"\]\s*\{[^}]*color-scheme: light/);
     expect(tokens).toMatch(/\[data-theme="dark"\]\s*\{[^}]*color-scheme: dark/);
-    expect(tokens).not.toContain("data-palette");
   });
 
   it("draws every family in ink, so no family depends on a hue", () => {

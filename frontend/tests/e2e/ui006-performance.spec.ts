@@ -174,6 +174,14 @@ test.describe("perceived smoothness", () => {
     // walk and the share may each pay one task; a regression the surface caused would show as many more.
     expect(panel.longTasks).toBeLessThanOrEqual(4);
 
+    // The refused clipboard left notices that expire on their own. When one goes, the box around the rest
+    // shrinks and the browser reports that as a shift, so clear them before playback is measured.
+    const notices = page.locator(".ui-toast");
+    for (const dismiss of (await notices.getByRole("button", { name: "Dismiss" }).all()).reverse()) {
+      await dismiss.click();
+    }
+    await expect(notices).toHaveCount(0);
+
     // Playback: the same two readings, with a run playing. A single long frame is not gated: on a shared
     // CI runner it measures the neighbours as much as the canvas, so the average rate is what is held.
     await installProbes(page);

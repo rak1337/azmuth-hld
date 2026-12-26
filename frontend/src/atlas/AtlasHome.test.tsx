@@ -19,9 +19,11 @@ describe("the console", () => {
     expect(screen.getByTestId("atlas-web-service")).toHaveAttribute("aria-pressed", "true");
     const other = screen.getAllByRole("button", { pressed: false }).find((button) => button.dataset.testid?.startsWith("atlas-"));
     if (other === undefined) throw new Error("expected a second example");
+    const first = pad.value;
     fireEvent.click(other);
     expect(other).toHaveAttribute("aria-pressed", "true");
-    expect(pad.value).not.toBe("");
+    expect(pad.value).toContain("->");
+    expect(pad.value).not.toBe(first);
   });
 
   it("says which line it cannot use, once typing settles", async () => {

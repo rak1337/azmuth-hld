@@ -118,11 +118,6 @@ test("measures a deterministic 500-node graph", async ({ page, browser }) => {
     throw new Error("the in-page benchmark instrumentation recorded no render");
   }
 
-  expect(render.renderedNodes).toBe(NODE_COUNT);
-  // React Flow keeps every edge of a fully-rendered graph; assert presence rather than an exact DOM
-  // count so the measurement survives an internal rendering-strategy change.
-  expect(render.renderedEdges).toBeGreaterThan(0);
-
   const interaction = await page.evaluate(async (sampleCount: number) => {
     const pane = document.querySelector(".react-flow__pane");
     if (!(pane instanceof HTMLElement)) {

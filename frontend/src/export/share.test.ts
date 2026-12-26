@@ -94,10 +94,6 @@ describe("the share link", () => {
     const graph = richGraph();
     const decoded = await decodeShareValue(await encodeShareValue(graph));
     expect(decoded).toEqual(graph);
-    expect(decoded.nodes[1]?.parent_id).toBe("region");
-    expect(decoded.nodes[2]?.configuration).toEqual({ dimensions: 1536, vector_metric: "cosine" });
-    expect(decoded.edges[0]?.behavior).toEqual({ timeout_ms: 250, retries: 2 });
-    expect(decoded.provenance.note).toBe("Shared through a link.");
   });
 
   it("round-trips a document using every kind in the contract", async () => {
@@ -161,10 +157,6 @@ describe("the share link", () => {
   });
 
   it("refuses a payload that decodes to JSON which is not a document", async () => {
-    const notADocument = await encodeShareValue(exampleGraph());
-    // A well-formed compressed payload whose JSON is an array, reached by encoding a document-shaped object.
-    const array = `1.${btoa(JSON.stringify([1, 2, 3])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")}`;
-    expect(notADocument).not.toBe(array);
     // An uncompressed array payload is read as JSON and then rejected for not being a document.
     const plainArray = `0.${btoa(JSON.stringify([1, 2, 3])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")}`;
     await expect(decodeShareValue(plainArray)).rejects.toThrow(ShareLinkError);

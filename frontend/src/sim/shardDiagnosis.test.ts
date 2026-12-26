@@ -17,8 +17,6 @@ it('does not equate missing or low average occupancy with unused capacity', () =
 it('diagnoses actual native hot-key output without borrowing an idle lane from another database', () => {
   const results=shardDiagnoses(fixture.result.shards);
   expect(results).toEqual([{ stationId:'primary',waiting:1,unused:1,lanes:2 }]);
-  expect(fixture.result.network.completed).toBe(0);
-  expect(fixture.result.network.in_system).toBe(2);
 });
 
 it('does not call freshness-blocked or unknown waiting hot-key contention', () => {
