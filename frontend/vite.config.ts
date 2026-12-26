@@ -31,6 +31,7 @@ const pageTests = [
   "src/export/palette.test.ts",
   "src/export/svg.test.ts",
   "src/graph/persistence.test.ts",
+  "src/learn/useLessonRun.test.ts",
   "src/sim/materializePattern.test.ts",
   "src/sim/settings/brokerRestartSettings.test.ts",
   "src/sim/workloadProfiles.test.ts",
