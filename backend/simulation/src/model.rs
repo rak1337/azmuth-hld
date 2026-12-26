@@ -1664,7 +1664,16 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             reason: "must be at least 1 when set; omit it for an unbounded queue",
         });
     }
-    for (_, millis) in &run.service_ms {
+    for (position, (kind, millis)) in run.service_ms.iter().enumerate() {
+        if run.service_ms[..position]
+            .iter()
+            .any(|(earlier, _)| earlier == kind)
+        {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "service_ms",
+                reason: "names a kind more than once",
+            });
+        }
         let longest = millis.saturating_add(run.jitter_ms);
         if longest > super::MAX_SERVICE_MS {
             return Err(ModelError::RunInputOutOfBounds {

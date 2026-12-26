@@ -132,3 +132,13 @@ fn a_physical_read_quorum_accepts_its_read_wires_in_any_order() {
     derive(&[write, read]).expect("the write wire first");
     derive(&[write]).expect_err("no read wire to the primary");
 }
+
+#[test]
+fn a_kind_given_two_service_times_is_refused() {
+    let error = model(
+        chain(),
+        json!({"service_ms":[["service",1],["service",500]]}),
+    )
+    .expect_err("one time per kind");
+    assert!(error.to_string().contains("service_ms"), "{error}");
+}
