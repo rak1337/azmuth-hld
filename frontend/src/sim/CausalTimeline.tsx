@@ -38,6 +38,8 @@ function useWaterfall(
   const { frameIndex, state, report } = useSimulation();
   const { frame } = useSimulationFrame();
   const [size, setSize] = useState({ width: 640, height: 200 });
+  // The host is drawn only once there is a run, so it is measured when one arrives, not only on mount.
+  const drawn = report !== null && frameIndex !== null;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -52,7 +54,7 @@ function useWaterfall(
     return () => {
       observer.disconnect();
     };
-  }, [hostRef]);
+  }, [hostRef, drawn]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
