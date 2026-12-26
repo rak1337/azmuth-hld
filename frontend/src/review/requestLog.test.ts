@@ -92,3 +92,9 @@ describe("replaying a request log on the design", () => {
     expect(arrivals).toBe(replay!.replayed);
   });
 });
+
+it("replays a log of 200,000 requests instead of overflowing the stack", () => {
+  const requests = Array.from({ length: 200_000 }, (_, i) => ({ atMs: i, endpoint: "/orders" }));
+  const { replay } = logReplay(shop(), { requests, skipped: 0 });
+  expect(replay?.durationMs).toBe(60_000);
+});
