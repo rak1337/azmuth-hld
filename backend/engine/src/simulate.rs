@@ -505,7 +505,7 @@ pub fn execute_unless(body: &[u8], abandoned: &dyn Fn() -> bool) -> SimulationRe
         }
     };
     let mut steps: u32 = 0;
-    while engine.step().is_some() {
+    while engine.advance() {
         steps = steps.wrapping_add(1);
         if steps.is_multiple_of(ABANDON_CHECK_STEPS) && abandoned() {
             engine.cancel();
