@@ -97,7 +97,7 @@ export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scena
     void runScenario(scenario).then((run) => {
       if (live) setAnswer({ scenario, run });
       // Warm the steps around this one once this one is in.
-      void warm(prefetch);
+      if (prefetch.length > 0) void warm(prefetch);
     });
     return () => {
       live = false;
