@@ -158,3 +158,17 @@ fn headroom_counts_the_complete_points_it_considered_when_none_qualified() {
     };
     assert_eq!(qualifying_points, 2);
 }
+
+#[test]
+fn loads_that_send_the_same_requests_do_not_saturate_the_network() {
+    // One and two an hour both send one request in a second.
+    let report = sweep(&[(1, LoadUnit::PerHour), (2, LoadUnit::PerHour)], 800, 1_000);
+    assert!(
+        matches!(
+            report.throughput_saturation,
+            ThroughputSaturation::NotReached { .. }
+        ),
+        "{:?}",
+        report.throughput_saturation
+    );
+}

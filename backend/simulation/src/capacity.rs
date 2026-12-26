@@ -1529,7 +1529,10 @@ fn throughput_saturation(points: &[LoadPoint]) -> ThroughputSaturation {
     let complete: Vec<&LoadPoint> = points.iter().filter(|point| point.complete).collect();
     for pair in complete.windows(2) {
         let (previous, point) = (pair[0], pair[1]);
-        if point.network.completed <= previous.network.completed {
+        // Two loads can round to the same arrivals, and then nothing was added for the network to finish.
+        if point.network.ingress_arrivals > previous.network.ingress_arrivals
+            && point.network.completed <= previous.network.completed
+        {
             return ThroughputSaturation::Reached {
                 point_index: point.index,
                 load: point.load,
