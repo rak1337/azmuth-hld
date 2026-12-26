@@ -666,6 +666,11 @@ pub enum ModelError {
         /// What is wrong with it.
         reason: &'static str,
     },
+    /// The model derived from the run's workloads failed its audit.
+    WorkloadRefused {
+        /// What the audit found.
+        reason: String,
+    },
 }
 
 impl std::fmt::Display for ModelError {
@@ -707,6 +712,9 @@ impl std::fmt::Display for ModelError {
             Self::TooMuchIngress => formatter.write_str("too many explicit ingress nodes"),
             Self::RunInputOutOfBounds { field, reason } => {
                 write!(formatter, "run input `{field}` {reason}")
+            }
+            Self::WorkloadRefused { reason } => {
+                write!(formatter, "run input `workloads`: {reason}")
             }
         }
     }
@@ -2164,7 +2172,13 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ingress_derived,
         assumptions,
     };
-    network.audited().map_err(|_| if network.run.workloads.is_empty() { ModelError::NoIngress } else { ModelError::RunInputOutOfBounds { field: "workloads", reason: "requires unique names, positive timing within the run, and existing directed paths within the hop limit" } })?;
+    network.audited().map_err(|reason| {
+        if network.run.workloads.is_empty() {
+            ModelError::NoIngress
+        } else {
+            ModelError::WorkloadRefused { reason }
+        }
+    })?;
     Ok(network)
 }
 

@@ -383,6 +383,15 @@ pub(crate) fn refusal_from_model_error(error: &ModelError) -> Refusal {
             observed: None,
             validator_errors: Vec::new(),
         },
+        ModelError::WorkloadRefused { .. } => Refusal {
+            code: RefusalCode::RunInputOutOfBounds,
+            message: error.to_string(),
+            field: Some("workloads".to_owned()),
+            cap: None,
+            limit: None,
+            observed: None,
+            validator_errors: Vec::new(),
+        },
     }
 }
 

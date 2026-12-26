@@ -95,3 +95,14 @@ fn a_quiet_start_does_not_end_the_run_before_its_traffic() {
     assert_eq!(report.network.ingress_arrivals, 25);
     assert_eq!(engine().run(), report);
 }
+
+#[test]
+fn a_refused_workload_says_what_is_wrong_with_it() {
+    let error = model(
+        chain(),
+        json!({"workloads":[{"id":"read","path":["api","primary"],"arrival_interval_ms":20,"duration_ms":1_000,
+            "circuit_breakers":[{"node_id":"primary","failure_threshold":0,"cooldown_ms":10}]}]}),
+    )
+    .expect_err("a circuit needs a threshold");
+    assert!(error.to_string().contains("threshold"), "{error}");
+}
