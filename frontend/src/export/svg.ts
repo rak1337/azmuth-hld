@@ -248,15 +248,6 @@ function leftOf(anchor: Point, width: number, card: Box): number {
   return Math.min(anchor.x, card.left - width - 6);
 }
 
-/**
- * The caption size and advance the placement measures with.
- *
- * Fixed constants rather than the palette's, because `placeAnnotations` is exported and a caller placing
- * labels has to use the same numbers the drawing does. `documentToSvg` asserts the palette agrees.
- */
-const CAPTION_SIZE = 11;
-const CAPTION_ADVANCE = ADVANCE_REGULAR * CAPTION_SIZE;
-
 /** Whether two boxes overlap. Boxes touching exactly do not. */
 function overlaps(left: Box, right: Box): boolean {
   return left.left < right.right && right.left < left.right && left.top < right.bottom && right.top < left.bottom;
@@ -281,11 +272,13 @@ export function annotationBox(at: Point, text: string, captionSize: number): Box
  * Places every relationship label where it collides with no card and no other label.
  *
  * Deterministic: the labels are placed in document order and each candidate offset is tried in the same
- * order every time, so the same document always produces the same bytes.
+ * order every time, so the same document always produces the same bytes. `captionSize` is the size the labels
+ * are set at, so the boxes compared here are the boxes drawn.
  */
 export function placeAnnotations(
   annotations: readonly Annotation[],
   obstacles: readonly Box[],
+  captionSize: number,
 ): readonly { readonly edge: Edge; readonly at: Point; readonly box: Box }[] {
   const taken: Box[] = [];
   const placed: { edge: Edge; readonly at: Point; readonly box: Box }[] = [];
@@ -309,7 +302,7 @@ export function placeAnnotations(
   };
 
   for (const annotation of annotations) {
-    const width = annotation.text.length * CAPTION_ADVANCE + 6;
+    const width = annotation.text.length * captionSize * ADVANCE_REGULAR + 6;
     const candidates = candidatesFor(annotation, width);
 
     /*
@@ -326,11 +319,11 @@ export function placeAnnotations(
      * and this needs seven labels on one anchor before it can happen at all.
      */
     const chosen =
-      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE)) && clearOfCards(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
-      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, captionSize)) && clearOfCards(annotationBox(at, annotation.text, captionSize))) ??
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, captionSize))) ??
       annotation.anchor;
 
-    const box = annotationBox(chosen, annotation.text, CAPTION_SIZE);
+    const box = annotationBox(chosen, annotation.text, captionSize);
     taken.push(box);
     placed.push({ edge: annotation.edge, at: chosen, box });
   }
@@ -477,7 +470,7 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
     }
     return [{ edge, anchor: placed(routeLabelPoint(path)), text: RELATIONSHIP_LABELS[edge.relationship] }];
   });
-  for (const annotation of placeAnnotations(anchors, cardBoxes)) {
+  for (const annotation of placeAnnotations(anchors, cardBoxes, palette.captionSize)) {
     const { box } = annotation;
     body.push(
       `  <rect x="${box.left.toFixed(1)}" y="${(box.top + 1).toFixed(1)}" width="${(box.right - box.left).toFixed(1)}" height="${(box.bottom - box.top - 2).toFixed(1)}" rx="4" fill="${xml(palette.overlay)}" />`,

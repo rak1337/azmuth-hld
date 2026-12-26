@@ -383,3 +383,15 @@ it("lists only what the model does not report", () => {
   expect(svg).toContain(">· Memory pressure<");
   for (const reported of ["Logical hits", "Logical misses", "LRU evictions"]) expect(svg).not.toContain(reported);
 });
+
+it("measures relationship labels at the size it sets them", () => {
+  const graph = exampleGraph();
+  const { svg } = documentToSvg({ graph, layout: layeredLayout(graph.nodes, graph.edges), palette: { ...PALETTE, captionSize: 12 } });
+  const labels = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="-?[\d.]+" width="([\d.]+)" height="[\d.]+" rx="4" fill="[^"]*" \/>\s*<text x="(-?[\d.]+)" y="(-?[\d.]+)" font-size="12" fill="[^"]*">([^<]+)</g)];
+  expect(labels).toHaveLength(graph.edges.length);
+  for (const [, left, plate, x, y, text] of labels) {
+    const box = annotationBox({ x: Number(x), y: Number(y) }, text!, 12);
+    expect(Number(left)).toBeCloseTo(box.left, 1);
+    expect(Number(plate), text).toBeCloseTo(box.right - box.left, 0);
+  }
+});
