@@ -4,11 +4,13 @@ import { Badge, Icon } from "@azmuth-hld/ui";
 
 import { useSimulation, useSimulationFrame } from "./SimulationProvider";
 import { pressureConstraint } from "./pressure";
+import { sweepLeavesOut } from "./runInputs";
 
 /** The sentence, and the evidence under it. Renders nothing when there is no run to be constrained. */
 export function PressureHeadline() {
-  const { report, frameIndex, capacity, capacityPhase, runSweep, state } = useSimulation();
+  const { report, frameIndex, capacity, capacityPhase, runSweep, state, settings } = useSimulation();
   const { frame } = useSimulationFrame();
+  const leftOut = settings.workloads?.length ? null : sweepLeavesOut(settings);
   const constraint = pressureConstraint({
     report,
     index: frameIndex,
@@ -63,6 +65,7 @@ export function PressureHeadline() {
           {capacityPhase === "running" ? "Sweeping…" : "Sweep the load"}
         </button>
       </p>
+      {leftOut === null ? null : <p className="pressure__source" data-testid="sweep-leaves-out">{leftOut}</p>}
     </div>
   );
 }

@@ -9,7 +9,7 @@
  */
 import type { Graph } from "@azmuth-hld/contracts";
 
-import { MIN_REPLAY_REQUESTS, replayPlaced, type PlacedRequest, type TraceReplay } from "./imports";
+import { MIN_REPLAY_REQUESTS, replayPlaced, spanOf, type PlacedRequest, type TraceReplay } from "./imports";
 import { mainFlow, mixRoutes } from "./studies";
 
 export interface LoggedRequest {
@@ -182,12 +182,11 @@ export function logReplay(graph: Graph, log: ParsedLog, ingress: readonly string
   endpoints.sort((a, b) => b.requests - a.requests || a.endpoint.localeCompare(b.endpoint));
 
   const placed: PlacedRequest[] = requests.map((request) => ({ atMs: request.atMs, path: pathFor.get(request.endpoint)! }));
-  const span = { firstMs: Math.min(...requests.map((request) => request.atMs)), lastMs: Math.max(...requests.map((request) => request.atMs)) };
   const unnamed = endpoints.filter((entry) => entry.routeEnd === null);
   if (unnamed.length > 0) {
     const sent = unnamed.reduce((sum, entry) => sum + entry.requests, 0);
     notes.push(`${String(sent)} ${sent === 1 ? "request" : "requests"} to ${String(unnamed.length)} ${unnamed.length === 1 ? "endpoint" : "endpoints"} naming no single route ${sent === 1 ? "follows" : "follow"} the main flow to ${label(main[main.length - 1]!)}.`);
   }
-  const result = replayPlaced("log", placed, span, requests.length, "logged request");
+  const result = replayPlaced("log", placed, spanOf(requests), requests.length, "logged request");
   return { replay: result.replay, endpoints, notes: [...notes, ...result.notes] };
 }

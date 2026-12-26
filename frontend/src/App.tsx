@@ -707,7 +707,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         ...(replay ? { workloads: replay.workloads, durationMs: replay.durationMs, pathSource: undefined, pathTarget: undefined } : {}),
       };
       await applyValidated(graph, `Imported from ${source}`, file.name.replace(/\.json$/i, ""), settings, undefined, true);
-      const lines = [...problems.map((problem) => `Skipped: ${problem}`), ...notes];
+      const lines = [...problems.map((problem) => `Skipped: ${problem.message}`), ...notes];
       if (lines.length > 0) push({ tone: problems.length > 0 ? "warn" : "info", title: `What ${source} gave`, message: lines.join(" · "), persistent: true });
     },
     [applyValidated, push],

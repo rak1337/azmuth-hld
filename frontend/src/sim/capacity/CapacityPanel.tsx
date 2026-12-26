@@ -219,6 +219,8 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
   const stale = asked !== null && asked !== inputsKey;
   const busy = !stale && state.phase === "running" && abortRef.current?.signal.aborted !== true;
   const report = !stale && state.phase === "completed" ? state.report : null;
+  // An aborted sweep never answered, so it reads as not run rather than as still sweeping.
+  const status = busy ? "sweeping" : state.phase === "idle" || state.phase === "running" ? "not run" : stale ? "out of date" : state.phase;
 
   const peakByPoint = useMemo(
     () =>
@@ -243,8 +245,8 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
     <section className="capacity" aria-label="Load sweep" data-testid="capacity-panel">
       <header className="capacity__head">
         <h3 className="sim-panel__subtitle">Load sweep</h3>
-        <Badge tone={state.phase === "completed" ? "ok" : state.phase === "running" ? "accent" : "neutral"} dot>
-          {state.phase === "running" ? "sweeping" : state.phase === "idle" ? "not run" : state.phase}
+        <Badge tone={status === "completed" ? "ok" : busy ? "accent" : "neutral"} dot>
+          {status}
         </Badge>
       </header>
       <p className="capacity__note">

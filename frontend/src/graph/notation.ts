@@ -33,6 +33,18 @@ import { CONTRACT_LIMITS, INITIAL_REVISION, NODE_KIND_LABELS, PERMITTED_CONFIG_K
 
 export const NOTATION_GRAPH_ID = "graph-napkin";
 
+/** The longest start of `text` whose UTF-8 form fits `limit` bytes, never splitting a character. */
+function cutToBytes(text: string, limit: number): string {
+  let bytes = 0;
+  let cut = "";
+  for (const character of text) {
+    bytes += new TextEncoder().encode(character).length;
+    if (bytes > limit) break;
+    cut += character;
+  }
+  return cut;
+}
+
 export interface NotationProblem {
   /** 1-based, as an editor shows it. */
   readonly line: number;
@@ -221,7 +233,7 @@ export function parseNotation(text: string): NotationResult {
       if (configKey === null) problems.push({ line: 0, message: `${part.name} is ${kindName(part.kind)}, which doesn't take a copy count, so ×${String(part.scale)} was left out.` });
       else configuration[configKey] = part.scale;
     }
-    return [{ id, kind: part.kind, label: part.name.slice(0, CONTRACT_LIMITS.max_label_bytes), configuration } as Node];
+    return [{ id, kind: part.kind, label: cutToBytes(part.name, CONTRACT_LIMITS.max_label_bytes), configuration } as Node];
   });
 
   const edges: Edge[] = [];
@@ -254,7 +266,7 @@ export function parseNotation(text: string): NotationResult {
         const options = allowed.map((option) => `-${RELATIONSHIP_LABELS[option].split(" ")[0] ?? option}->`);
         problems.push({
           line: wire.line,
-          message: `${kindName(from.kind)} can't ${RELATIONSHIP_LABELS[relationship].replace(/^(\w+?)e?s\b/, (_word, stem: string) => (stem.endsWith("sh") ? stem : stem.replace(/(ish|ss)$/, "$1")))} ${kindName(to.kind)}${options.length === 0 ? "." : `; it can use ${options.join(" or ")}.`}`.replace(/^a/, "A"),
+          message: `${kindName(from.kind)} can't ${RELATIONSHIP_LABELS[relationship].replace(/^(\w+?)((?<=sh|x)es|s)\b/, "$1")} ${kindName(to.kind)}${options.length === 0 ? "." : `; it can use ${options.join(" or ")}.`}`.replace(/^a/, "A"),
         });
         continue;
       }

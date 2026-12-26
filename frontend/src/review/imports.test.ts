@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { parseNotation } from "../graph/notation";
 import { useRealEngine } from "../learn/testEngine";
 import { defaultRunSettings } from "../sim/runInputs";
-import { importFile, importOtelTrace, importTerraformPlan, MAX_REPLAY_ROUTES } from "./imports";
+import { importFile, importOtelTrace, importTerraformPlan, MAX_REPLAY_ROUTES, traceReplay } from "./imports";
 import { runStudy } from "./studies";
 
 useRealEngine();
@@ -216,4 +217,10 @@ describe("replaying a trace's arrivals", () => {
     expect(outcome.result.replay?.workloads).toHaveLength(MAX_REPLAY_ROUTES);
     expect(outcome.result.notes).toContain(`Replay keeps the ${String(MAX_REPLAY_ROUTES)} busiest routes; 7 requests on rarer routes were left out.`);
   });
+});
+
+it("replays a trace of 200,000 requests instead of overflowing the stack", () => {
+  const { graph } = parseNotation("users -> api -> orders db");
+  const requests = Array.from({ length: 200_000 }, (_, i) => ({ atMs: i, route: ["users", "api", "orders db"] }));
+  expect(traceReplay(graph, requests).replay?.durationMs).toBe(60_000);
 });

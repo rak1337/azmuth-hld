@@ -97,14 +97,15 @@ export function useLessonRun(scenario: Scenario | null, prefetch: readonly Scena
     void runScenario(scenario).then((run) => {
       if (live) setAnswer({ scenario, run });
       // Warm the steps around this one once this one is in.
-      void warm(prefetch);
+      if (prefetch.length > 0) void warm(prefetch);
     });
     return () => {
       live = false;
     };
     // `prefetch` is advisory: a new array each render must not rerun the effect.
   }, [scenario]);
+  if (scenario === null) return { run: null, pending: false };
   if (answer?.scenario === scenario) return { run: answer.run, pending: false };
   if (ready !== null) return { run: ready, pending: false };
-  return { run: answer?.run ?? null, pending: scenario !== null };
+  return { run: answer?.run ?? null, pending: true };
 }

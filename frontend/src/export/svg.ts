@@ -81,6 +81,7 @@ const PADDING = 32;
 const HEADER_HEIGHT = 64;
 /** Gap the caption occupies below the cards. */
 const FOOTER_HEIGHT = 36;
+const FOOTER_NOTE = "Drawn from the contract document. Layout is view state and is not exported in the JSON.";
 
 /**
  * Approximate advance width of one character, as a fraction of the font size.
@@ -248,15 +249,6 @@ function leftOf(anchor: Point, width: number, card: Box): number {
   return Math.min(anchor.x, card.left - width - 6);
 }
 
-/**
- * The caption size and advance the placement measures with.
- *
- * Fixed constants rather than the palette's, because `placeAnnotations` is exported and a caller placing
- * labels has to use the same numbers the drawing does. `documentToSvg` asserts the palette agrees.
- */
-const CAPTION_SIZE = 11;
-const CAPTION_ADVANCE = ADVANCE_REGULAR * CAPTION_SIZE;
-
 /** Whether two boxes overlap. Boxes touching exactly do not. */
 function overlaps(left: Box, right: Box): boolean {
   return left.left < right.right && right.left < left.right && left.top < right.bottom && right.top < left.bottom;
@@ -281,11 +273,13 @@ export function annotationBox(at: Point, text: string, captionSize: number): Box
  * Places every relationship label where it collides with no card and no other label.
  *
  * Deterministic: the labels are placed in document order and each candidate offset is tried in the same
- * order every time, so the same document always produces the same bytes.
+ * order every time, so the same document always produces the same bytes. `captionSize` is the size the labels
+ * are set at, so the boxes compared here are the boxes drawn.
  */
 export function placeAnnotations(
   annotations: readonly Annotation[],
   obstacles: readonly Box[],
+  captionSize: number,
 ): readonly { readonly edge: Edge; readonly at: Point; readonly box: Box }[] {
   const taken: Box[] = [];
   const placed: { edge: Edge; readonly at: Point; readonly box: Box }[] = [];
@@ -309,7 +303,7 @@ export function placeAnnotations(
   };
 
   for (const annotation of annotations) {
-    const width = annotation.text.length * CAPTION_ADVANCE + 6;
+    const width = annotation.text.length * captionSize * ADVANCE_REGULAR + 6;
     const candidates = candidatesFor(annotation, width);
 
     /*
@@ -326,11 +320,11 @@ export function placeAnnotations(
      * and this needs seven labels on one anchor before it can happen at all.
      */
     const chosen =
-      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE)) && clearOfCards(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
-      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, CAPTION_SIZE))) ??
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, captionSize)) && clearOfCards(annotationBox(at, annotation.text, captionSize))) ??
+      candidates.find((at) => clearOfLabels(annotationBox(at, annotation.text, captionSize))) ??
       annotation.anchor;
 
-    const box = annotationBox(chosen, annotation.text, CAPTION_SIZE);
+    const box = annotationBox(chosen, annotation.text, captionSize);
     taken.push(box);
     placed.push({ edge: annotation.edge, at: chosen, box });
   }
@@ -406,7 +400,7 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
       family: FAMILY_LABELS[family],
       kind: NODE_KIND_CAPTIONS[node.kind],
       badge,
-      declares: { interior: INTERIOR_LABELS[interior], absent: quantities.map((quantity) => quantity.label) },
+      declares: { interior: INTERIOR_LABELS[interior], absent: quantities.filter((quantity) => quantity.source === "not_modelled").map((quantity) => quantity.label) },
     };
   });
 
@@ -433,11 +427,14 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
     ...cards.map((card) => card.y + NODE_HEIGHT),
     ...routeBounds.map((point) => point.y),
   );
-  const width = Math.round(right + PADDING * 2);
-  const height = Math.round(bottom + PADDING * 2 + HEADER_HEIGHT + FOOTER_HEIGHT);
+  // A card can be dragged left of or above the origin, so the drawing starts at the first thing drawn.
+  const left = Math.min(0, ...cards.map((card) => card.x), ...routeBounds.map((point) => point.x));
+  const top = Math.min(0, ...cards.map((card) => card.y), ...routeBounds.map((point) => point.y));
+  const width = Math.round(Math.max(right - left, textWidth(graph, palette)) + PADDING * 2);
+  const height = Math.round(bottom - top + PADDING * 2 + HEADER_HEIGHT + FOOTER_HEIGHT);
 
-  const placed = (point: Point): Point => ({ x: point.x + PADDING, y: point.y + PADDING + HEADER_HEIGHT });
-  const body: string[] = [background(width, height, palette), header(graph, palette), legend(graph, palette, width)];
+  const placed = (point: Point): Point => ({ x: point.x - left + PADDING, y: point.y - top + PADDING + HEADER_HEIGHT });
+  const body: string[] = [background(width, height, palette), header(graph, palette), legend(graph, palette)];
 
   // Relationships are drawn under the cards, so no card is ever crossed by a line that belongs to it.
   body.push(
@@ -477,7 +474,7 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
     }
     return [{ edge, anchor: placed(routeLabelPoint(path)), text: RELATIONSHIP_LABELS[edge.relationship] }];
   });
-  for (const annotation of placeAnnotations(anchors, cardBoxes)) {
+  for (const annotation of placeAnnotations(anchors, cardBoxes, palette.captionSize)) {
     const { box } = annotation;
     body.push(
       `  <rect x="${box.left.toFixed(1)}" y="${(box.top + 1).toFixed(1)}" width="${(box.right - box.left).toFixed(1)}" height="${(box.bottom - box.top - 2).toFixed(1)}" rx="4" fill="${xml(palette.overlay)}" />`,
@@ -545,16 +542,30 @@ function background(width: number, height: number, palette: ExportPalette): stri
   return `<rect x="0" y="0" width="${String(width)}" height="${String(height)}" fill="${xml(palette.background)}" />`;
 }
 
-function header(graph: Graph, palette: ExportPalette): string {
+function subtitle(graph: Graph): string {
   const counts = `${String(graph.nodes.length)} components · ${String(graph.edges.length)} relationships`;
+  return `${graph.revision} · schema ${graph.schema_version} · ${counts}`;
+}
+
+/** The room the drawing's own text needs, so one narrow column of cards does not cut it off. */
+function textWidth(graph: Graph, palette: ExportPalette): number {
+  return Math.max(
+    graph.graph_id.length * palette.titleSize * ADVANCE_SEMIBOLD,
+    subtitle(graph).length * palette.captionSize * ADVANCE_REGULAR,
+    FOOTER_NOTE.length * palette.captionSize * ADVANCE_REGULAR,
+    presentFamilies(graph).reduce((sum, family) => sum + legendAdvance(family, palette), 0),
+  );
+}
+
+function header(graph: Graph, palette: ExportPalette): string {
   return [
     `<text x="${String(PADDING)}" y="${String(PADDING + 8)}" font-size="${String(palette.titleSize)}" font-weight="600" fill="${xml(palette.text)}">${xml(graph.graph_id)}</text>`,
-    `<text x="${String(PADDING)}" y="${String(PADDING + 28)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(`${graph.revision} · schema ${graph.schema_version} · ${counts}`)}</text>`,
+    `<text x="${String(PADDING)}" y="${String(PADDING + 28)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(subtitle(graph))}</text>`,
   ].join("\n");
 }
 
 /** The families the document actually uses, so the legend names nothing that is not drawn. */
-function legend(graph: Graph, palette: ExportPalette, width: number): string {
+function presentFamilies(graph: Graph): readonly NodeFamily[] {
   const present: NodeFamily[] = [];
   for (const node of graph.nodes) {
     const family = familyOf(node.kind);
@@ -562,19 +573,24 @@ function legend(graph: Graph, palette: ExportPalette, width: number): string {
       present.push(family);
     }
   }
+  return present;
+}
+
+/** What one legend entry takes: its swatch, its name and the gap after it. */
+function legendAdvance(family: NodeFamily, palette: ExportPalette): number {
+  return 15 + FAMILY_LABELS[family].length * palette.captionSize * ADVANCE_REGULAR + 18;
+}
+
+function legend(graph: Graph, palette: ExportPalette): string {
   const rows: string[] = [`<g transform="translate(${String(PADDING)}, ${String(PADDING + HEADER_HEIGHT - 16)})">`];
   let x = 0;
-  for (const family of present) {
+  for (const family of presentFamilies(graph)) {
     const text = FAMILY_LABELS[family];
-    const advance = 15 + text.length * palette.captionSize * ADVANCE_REGULAR + 18;
-    if (x + advance > width - PADDING * 2) {
-      break;
-    }
     rows.push(
       `  <rect x="${x.toFixed(1)}" y="0" width="10" height="10" rx="2" fill="${xml(palette.family[family])}" />`,
       `  <text x="${(x + 15).toFixed(1)}" y="9" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(text)}</text>`,
     );
-    x += advance;
+    x += legendAdvance(family, palette);
   }
   rows.push("</g>");
   return rows.join("\n");
@@ -631,9 +647,8 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
   /*
    * The quantities this kind's interior is asked for, by name, and which of them the model reports nothing
    * for. Both lists come from `graph/interiors.ts`; no figure is drawn, because a drawing of a document has
-   * no run in it. `INTERIOR_QUANTITIES` names only what the model *cannot* fill — the reported figures are
-   * the run's own fields, enumerated in `sim/ComponentInterior.tsx` — so a kind whose every quantity is
-   * modelled has nothing missing and nothing to list here.
+   * no run in it. The quantities a run does report are left out, so a kind whose every quantity is modelled
+   * has nothing missing and nothing to list here.
    */
   let offset = 15;
   if (card.declares.absent.length > 0) {
@@ -658,6 +673,5 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
 }
 
 function footer(height: number, palette: ExportPalette): string {
-  const note = "Drawn from the contract document. Layout is view state and is not exported in the JSON.";
-  return `<text x="${String(PADDING)}" y="${String(height - 14)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.faint)}">${xml(note)}</text>`;
+  return `<text x="${String(PADDING)}" y="${String(height - 14)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.faint)}">${xml(FOOTER_NOTE)}</text>`;
 }

@@ -18,7 +18,7 @@ import type { NodeKind } from "@azmuth-hld/contracts";
 import { Badge, Icon } from "@azmuth-hld/ui";
 
 import { CONFIG_NUMERIC_BOUNDS, PERMITTED_CONFIG_KEYS, type NodeConfigurationInput } from "../graph/model";
-import { formatPermille, parseWholeNumber } from "./runInputs";
+import { formatPermille, parseWholeNumber, sweepLeavesOut } from "./runInputs";
 import { useSimulation } from "./SimulationProvider";
 
 /** Props for the levers of one station. */
@@ -83,6 +83,7 @@ function Lever({
 /** The capacity levers for one station. */
 export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps) {
   const { settings, updateSettings, capacity, previousReport, report } = useSimulation();
+  const leftOut = sweepLeavesOut(settings);
   const permitted = PERMITTED_CONFIG_KEYS[kind] ?? [];
   const numeric = permitted.filter((key): key is "replicas" | "concurrency" => key === "replicas" || key === "concurrency");
   const parameters = capacity?.model.kind_parameters.find((candidate) => candidate.kind === kind) ?? null;
@@ -173,7 +174,7 @@ export function Levers({ nodeId, kind, configuration, onConfigure }: LeversProps
             candidate.projection === null
               ? "no projection"
               : `${formatPermille(candidate.projection.observed_utilisation_permille)} — ${candidate.projection.verdict}`
-          }`}
+          }${leftOut === null ? "" : `. ${leftOut}`}`}
         </p>
       )}
     </div>

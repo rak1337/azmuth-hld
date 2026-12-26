@@ -28,7 +28,7 @@ export function CapacityTab({ document }: { readonly document: Graph }) {
   const [rps, setRps] = useState<number | null>(Math.round(1000 / settings.arrivalIntervalMs));
   const targets = loadTargets(document.graph_id);
   const [p99, setP99] = useState<number | null>(targets.p99Ms ?? 250);
-  const solver = useStudy<SolverResult>();
+  const solver = useStudy<{ readonly result: SolverResult; readonly label: string; readonly p99: number }>();
   const [prices, setPrices] = useState<Prices>(loadPrices);
   const cost = report ? estimateCost(report, prices) : null;
   const kinds = cost ? [...new Set(cost.rows.map((row) => row.kind))] : [];
@@ -62,12 +62,12 @@ export function CapacityTab({ document }: { readonly document: Graph }) {
                 icon="gauge"
                 disabled={solver.pending || !nodeId || !rps || !p99}
                 data-testid="solver-run"
-                onClick={() => solver.start((signal) => solveCapacity(document, settings, nodeId, rps!, p99!, signal))}
+                onClick={() => solver.start(async (signal) => ({ result: await solveCapacity(document, settings, nodeId, rps!, p99!, signal), label: label(nodeId), p99: p99! }))}
               >
                 {solver.pending ? "Solving…" : "Find the instance count"}
               </Button>
             </div>
-            {solver.result ? <SolverAnswer result={solver.result} label={label(nodeId)} p99={p99 ?? 0} /> : null}
+            {solver.result ? <SolverAnswer {...solver.result} /> : null}
           </>
         )}
       </section>
