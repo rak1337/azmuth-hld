@@ -81,6 +81,7 @@ const PADDING = 32;
 const HEADER_HEIGHT = 64;
 /** Gap the caption occupies below the cards. */
 const FOOTER_HEIGHT = 36;
+const FOOTER_NOTE = "Drawn from the contract document. Layout is view state and is not exported in the JSON.";
 
 /**
  * Approximate advance width of one character, as a fraction of the font size.
@@ -426,11 +427,14 @@ export function documentToSvg({ graph, layout, palette }: CanvasDrawingInput): C
     ...cards.map((card) => card.y + NODE_HEIGHT),
     ...routeBounds.map((point) => point.y),
   );
-  const width = Math.round(right + PADDING * 2);
-  const height = Math.round(bottom + PADDING * 2 + HEADER_HEIGHT + FOOTER_HEIGHT);
+  // A card can be dragged left of or above the origin, so the drawing starts at the first thing drawn.
+  const left = Math.min(0, ...cards.map((card) => card.x), ...routeBounds.map((point) => point.x));
+  const top = Math.min(0, ...cards.map((card) => card.y), ...routeBounds.map((point) => point.y));
+  const width = Math.round(Math.max(right - left, textWidth(graph, palette)) + PADDING * 2);
+  const height = Math.round(bottom - top + PADDING * 2 + HEADER_HEIGHT + FOOTER_HEIGHT);
 
-  const placed = (point: Point): Point => ({ x: point.x + PADDING, y: point.y + PADDING + HEADER_HEIGHT });
-  const body: string[] = [background(width, height, palette), header(graph, palette), legend(graph, palette, width)];
+  const placed = (point: Point): Point => ({ x: point.x - left + PADDING, y: point.y - top + PADDING + HEADER_HEIGHT });
+  const body: string[] = [background(width, height, palette), header(graph, palette), legend(graph, palette)];
 
   // Relationships are drawn under the cards, so no card is ever crossed by a line that belongs to it.
   body.push(
@@ -538,16 +542,30 @@ function background(width: number, height: number, palette: ExportPalette): stri
   return `<rect x="0" y="0" width="${String(width)}" height="${String(height)}" fill="${xml(palette.background)}" />`;
 }
 
-function header(graph: Graph, palette: ExportPalette): string {
+function subtitle(graph: Graph): string {
   const counts = `${String(graph.nodes.length)} components · ${String(graph.edges.length)} relationships`;
+  return `${graph.revision} · schema ${graph.schema_version} · ${counts}`;
+}
+
+/** The room the drawing's own text needs, so one narrow column of cards does not cut it off. */
+function textWidth(graph: Graph, palette: ExportPalette): number {
+  return Math.max(
+    graph.graph_id.length * palette.titleSize * ADVANCE_SEMIBOLD,
+    subtitle(graph).length * palette.captionSize * ADVANCE_REGULAR,
+    FOOTER_NOTE.length * palette.captionSize * ADVANCE_REGULAR,
+    presentFamilies(graph).reduce((sum, family) => sum + legendAdvance(family, palette), 0),
+  );
+}
+
+function header(graph: Graph, palette: ExportPalette): string {
   return [
     `<text x="${String(PADDING)}" y="${String(PADDING + 8)}" font-size="${String(palette.titleSize)}" font-weight="600" fill="${xml(palette.text)}">${xml(graph.graph_id)}</text>`,
-    `<text x="${String(PADDING)}" y="${String(PADDING + 28)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(`${graph.revision} · schema ${graph.schema_version} · ${counts}`)}</text>`,
+    `<text x="${String(PADDING)}" y="${String(PADDING + 28)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(subtitle(graph))}</text>`,
   ].join("\n");
 }
 
 /** The families the document actually uses, so the legend names nothing that is not drawn. */
-function legend(graph: Graph, palette: ExportPalette, width: number): string {
+function presentFamilies(graph: Graph): readonly NodeFamily[] {
   const present: NodeFamily[] = [];
   for (const node of graph.nodes) {
     const family = familyOf(node.kind);
@@ -555,19 +573,24 @@ function legend(graph: Graph, palette: ExportPalette, width: number): string {
       present.push(family);
     }
   }
+  return present;
+}
+
+/** What one legend entry takes: its swatch, its name and the gap after it. */
+function legendAdvance(family: NodeFamily, palette: ExportPalette): number {
+  return 15 + FAMILY_LABELS[family].length * palette.captionSize * ADVANCE_REGULAR + 18;
+}
+
+function legend(graph: Graph, palette: ExportPalette): string {
   const rows: string[] = [`<g transform="translate(${String(PADDING)}, ${String(PADDING + HEADER_HEIGHT - 16)})">`];
   let x = 0;
-  for (const family of present) {
+  for (const family of presentFamilies(graph)) {
     const text = FAMILY_LABELS[family];
-    const advance = 15 + text.length * palette.captionSize * ADVANCE_REGULAR + 18;
-    if (x + advance > width - PADDING * 2) {
-      break;
-    }
     rows.push(
       `  <rect x="${x.toFixed(1)}" y="0" width="10" height="10" rx="2" fill="${xml(palette.family[family])}" />`,
       `  <text x="${(x + 15).toFixed(1)}" y="9" font-size="${String(palette.captionSize)}" fill="${xml(palette.muted)}">${xml(text)}</text>`,
     );
-    x += advance;
+    x += legendAdvance(family, palette);
   }
   rows.push("</g>");
   return rows.join("\n");
@@ -650,6 +673,5 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
 }
 
 function footer(height: number, palette: ExportPalette): string {
-  const note = "Drawn from the contract document. Layout is view state and is not exported in the JSON.";
-  return `<text x="${String(PADDING)}" y="${String(height - 14)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.faint)}">${xml(note)}</text>`;
+  return `<text x="${String(PADDING)}" y="${String(height - 14)}" font-size="${String(palette.captionSize)}" fill="${xml(palette.faint)}">${xml(FOOTER_NOTE)}</text>`;
 }
