@@ -108,3 +108,8 @@ it("names a refused wire with a whole verb", () => {
   expect(refusal("users -consumes-> db")).toContain("can't consume from");
   expect(refusal("users -publishes-> db")).toContain("can't publish to");
 });
+
+it("cuts a long name to the contract's bytes, not its characters", () => {
+  const label = parseNotation("東".repeat(200)).graph.nodes[0]!.label;
+  expect(label).toBe("東".repeat(85));
+});
