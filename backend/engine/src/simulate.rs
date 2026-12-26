@@ -383,6 +383,15 @@ pub(crate) fn refusal_from_model_error(error: &ModelError) -> Refusal {
             observed: None,
             validator_errors: Vec::new(),
         },
+        ModelError::WorkloadRefused { .. } => Refusal {
+            code: RefusalCode::RunInputOutOfBounds,
+            message: error.to_string(),
+            field: Some("workloads".to_owned()),
+            cap: None,
+            limit: None,
+            observed: None,
+            validator_errors: Vec::new(),
+        },
     }
 }
 
@@ -505,7 +514,7 @@ pub fn execute_unless(body: &[u8], abandoned: &dyn Fn() -> bool) -> SimulationRe
         }
     };
     let mut steps: u32 = 0;
-    while engine.step().is_some() {
+    while engine.advance() {
         steps = steps.wrapping_add(1);
         if steps.is_multiple_of(ABANDON_CHECK_STEPS) && abandoned() {
             engine.cancel();

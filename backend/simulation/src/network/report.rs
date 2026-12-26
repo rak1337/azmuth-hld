@@ -13,7 +13,7 @@ impl NetworkEngine {
     /// Runs until a stop condition is reached and reports the result, moving the trace into the
     /// report instead of copying it. The report equals what [`Self::run`] returns.
     pub fn finish(mut self) -> SimulationReport {
-        while self.advance() && !self.trace.is_empty() {}
+        while self.advance() {}
         let mut report = self.report_without_trace();
         report.trace = Vec::from(std::mem::take(&mut self.trace));
         report

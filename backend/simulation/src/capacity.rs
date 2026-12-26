@@ -58,6 +58,8 @@ pub const MAX_SWEEP_POINTS: usize = 64;
 ///
 /// The bound keeps the per-hour expansion and the interval arithmetic inside `u64` without saturation.
 pub const MAX_LOAD_VALUE: u64 = 1_000_000_000;
+/// The same bound on a range's points, which are counted in requests per hour.
+const MAX_LOAD_PER_HOUR: u64 = MAX_LOAD_VALUE * 3_600;
 
 /// Trace events retained by one sweep point.
 ///
@@ -244,6 +246,12 @@ impl LoadSweep {
                         start_per_hour.saturating_add(step_per_hour.saturating_mul(index as u64));
                     if per_hour == 0 {
                         return Err(CapacityError::ZeroRate { index });
+                    }
+                    if per_hour > MAX_LOAD_PER_HOUR {
+                        return Err(CapacityError::RateOutOfBounds {
+                            index,
+                            value: per_hour,
+                        });
                     }
                     points.push(LoadRate::new(per_hour, LoadUnit::PerHour));
                 }
@@ -1529,7 +1537,10 @@ fn throughput_saturation(points: &[LoadPoint]) -> ThroughputSaturation {
     let complete: Vec<&LoadPoint> = points.iter().filter(|point| point.complete).collect();
     for pair in complete.windows(2) {
         let (previous, point) = (pair[0], pair[1]);
-        if point.network.completed <= previous.network.completed {
+        // Two loads can round to the same arrivals, and then nothing was added for the network to finish.
+        if point.network.ingress_arrivals > previous.network.ingress_arrivals
+            && point.network.completed <= previous.network.completed
+        {
             return ThroughputSaturation::Reached {
                 point_index: point.index,
                 load: point.load,
@@ -1565,7 +1576,7 @@ fn headroom(points: &[LoadPoint], analysis: &AnalysisInputs) -> Headroom {
         .collect();
     let Some(highest) = qualifying.last() else {
         return Headroom::NoneQualified {
-            qualifying_points: 0,
+            qualifying_points: complete.len(),
             definition: HEADROOM_DEFINITION,
         };
     };
@@ -1813,6 +1824,9 @@ fn guidance(
         };
     }
 
+    let absorbs_none = !candidates
+        .iter()
+        .any(|candidate| candidate.to_service_ms.is_some());
     // Prefer a change the contract can express; otherwise prefer the change that was projected.
     let recommended = if parameters.scalable {
         candidates
@@ -1821,7 +1835,7 @@ fn guidance(
     } else {
         candidates
             .iter()
-            .position(|candidate| candidate.change == "reduce_service_ms")
+            .position(|candidate| candidate.to_service_ms.is_some())
     }
     .or_else(|| {
         candidates
@@ -1830,6 +1844,8 @@ fn guidance(
     });
     let recommended_reason = if parameters.scalable {
         "the binding station's kind declares a capacity field, so the smallest server-count change is recommended"
+    } else if absorbs_none {
+        "the binding station's kind declares no capacity field and no positive service time clears the threshold, so the projected server-count change is recommended where there is one"
     } else {
         "the binding station's kind declares no capacity field, so the largest service time the current servers absorb is recommended"
     };
