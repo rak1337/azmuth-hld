@@ -254,7 +254,7 @@ export function parseNotation(text: string): NotationResult {
         const options = allowed.map((option) => `-${RELATIONSHIP_LABELS[option].split(" ")[0] ?? option}->`);
         problems.push({
           line: wire.line,
-          message: `${kindName(from.kind)} can't ${RELATIONSHIP_LABELS[relationship].replace(/^(\w+?)e?s\b/, (_word, stem: string) => (stem.endsWith("sh") ? stem : stem.replace(/(ish|ss)$/, "$1")))} ${kindName(to.kind)}${options.length === 0 ? "." : `; it can use ${options.join(" or ")}.`}`.replace(/^a/, "A"),
+          message: `${kindName(from.kind)} can't ${RELATIONSHIP_LABELS[relationship].replace(/^(\w+?)((?<=sh|x)es|s)\b/, "$1")} ${kindName(to.kind)}${options.length === 0 ? "." : `; it can use ${options.join(" or ")}.`}`.replace(/^a/, "A"),
         });
         continue;
       }

@@ -101,3 +101,10 @@ describe("notationFor", () => {
     expect(describe(graph)).toEqual(describe(system.graph));
   });
 });
+
+it("names a refused wire with a whole verb", () => {
+  const refusal = (line: string) => parseNotation(line).problems[0]?.message;
+  expect(refusal("users -writes-> db")).toContain("A web client can't write to a database");
+  expect(refusal("users -consumes-> db")).toContain("can't consume from");
+  expect(refusal("users -publishes-> db")).toContain("can't publish to");
+});
