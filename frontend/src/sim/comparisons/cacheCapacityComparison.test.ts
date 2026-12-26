@@ -55,3 +55,9 @@ it('keeps declared TTL and write-through comparisons unavailable when their coun
     expect(cacheCapacityComparison(b,a,'cdn')).toBeNull();
   }
 });
+it('names the runs of the trial when one has no failure evidence', () => {
+  const unexplained={ ...before,workloads:before.workloads!.map((workload,index) => index ? workload : { ...workload,rejected:1,rejection_counts:undefined }) };
+  const [first]=cacheCapacityComparison(after,unexplained,'cdn')!.workloads;
+  expect(first!.description).toContain('previous run unavailable, current run available');
+  expect(first!.description).not.toContain('workers');
+});
