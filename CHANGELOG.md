@@ -4,6 +4,17 @@ Every release is also on the [releases page](https://github.com/rak1337/azmuth-h
 
 ## Unreleased
 
+### Fixed: engine
+- A run that starts quietly, with autoscaling on, continues to its traffic. It used to end at the first check.
+- A refused workload says what is wrong with it, such as a circuit breaker threshold out of range.
+- A read quorum works whichever order its read and write wires were drawn in.
+- A run that gives one kind two service times is refused. It used to take the first silently.
+- When no load meets the budgets, the load sweep counts the points it considered instead of saying 0.
+- The load sweep no longer reports saturation between two loads that send the same number of requests.
+- Every point of a range sweep is held to the rate limit.
+- Capacity guidance recommends a change that exists, not a service time it could not find.
+- A schema version with a plus sign is refused, as the published schema says.
+
 ### Fixed: Simulate, design review and Learn
 - Ctrl and Cmd shortcuts such as reload, find, save and print work again in Simulate. The app used to take them.
 - W opens the presentation after you use the playback slider or a checkbox.
