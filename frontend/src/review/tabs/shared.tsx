@@ -33,6 +33,8 @@ export function NumberInput({ label, value, onChange, min = 0, step = 1, unit, t
   readonly unit?: string;
   readonly testId?: string;
 }) {
+  // What is in the box while it is not a value yet, such as the 1 of 15 in a field that starts at 2.
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <label className="review-field">
       <span className="review-field__label">{label}</span>
@@ -43,14 +45,17 @@ export function NumberInput({ label, value, onChange, min = 0, step = 1, unit, t
           inputMode="decimal"
           min={min}
           step={step}
-          value={value ?? ""}
+          value={draft ?? value ?? ""}
           placeholder="off"
           data-testid={testId}
           onChange={(event) => {
             const raw = event.target.value.trim();
             const next = raw === "" ? null : Number(raw);
-            onChange(next === null || (Number.isFinite(next) && next >= min) ? next : value);
+            const complete = next === null ? !event.target.validity.badInput : Number.isFinite(next) && next >= min;
+            setDraft(next === null || !complete ? raw : null);
+            if (complete) onChange(next);
           }}
+          onBlur={() => setDraft(null)}
         />
         {unit ? <span className="review-field__unit">{unit}</span> : null}
       </span>
