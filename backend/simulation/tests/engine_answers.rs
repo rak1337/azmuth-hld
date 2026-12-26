@@ -142,3 +142,19 @@ fn a_kind_given_two_service_times_is_refused() {
     .expect_err("one time per kind");
     assert!(error.to_string().contains("service_ms"), "{error}");
 }
+
+#[test]
+fn headroom_counts_the_complete_points_it_considered_when_none_qualified() {
+    let report = sweep(
+        &[(5, LoadUnit::PerSecond), (10, LoadUnit::PerSecond)],
+        800,
+        0,
+    );
+    let Headroom::NoneQualified {
+        qualifying_points, ..
+    } = report.headroom
+    else {
+        panic!("no load answers in 0ms: {:?}", report.headroom);
+    };
+    assert_eq!(qualifying_points, 2);
+}

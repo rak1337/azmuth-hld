@@ -1565,7 +1565,7 @@ fn headroom(points: &[LoadPoint], analysis: &AnalysisInputs) -> Headroom {
         .collect();
     let Some(highest) = qualifying.last() else {
         return Headroom::NoneQualified {
-            qualifying_points: 0,
+            qualifying_points: complete.len(),
             definition: HEADROOM_DEFINITION,
         };
     };
