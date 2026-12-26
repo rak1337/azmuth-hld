@@ -31,6 +31,12 @@ function worker(): Worker | null {
     if (data.sketch !== undefined) job?.resolve(data.sketch);
     else job?.reject(new Error(data.error ?? "No sketch"));
   };
+  // A script that never loads answers no job. Hand every job back, and draw the rest of the visit on the page.
+  sketchWorker.onerror = () => {
+    sketchWorker = null;
+    for (const job of waiting.values()) job.reject(new Error("The sketch worker did not load"));
+    waiting.clear();
+  };
   return sketchWorker;
 }
 
