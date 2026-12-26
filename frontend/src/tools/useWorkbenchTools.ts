@@ -45,6 +45,7 @@ import {
 } from "../export";
 import type { Point } from "../graph/model";
 import { walkSteps } from "../presentation/walk";
+import { takesText } from "./useWorkbenchKeys";
 
 /** The formats a menu offers, in the order a reader meets them. */
 export const EXPORT_ORDER: readonly ExportFormat[] = ["png", "svg", "json", "mermaid"];
@@ -176,14 +177,7 @@ export function useWorkbenchTools({
   /** Presentation on its own key. UI-005's `p` is the Pressure lens, so this one is `w`. */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      const target = event.target;
-      const typing =
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "SELECT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable);
-      if (typing || event.metaKey || event.ctrlKey || event.altKey) {
+      if (takesText(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
       if (event.key.toLowerCase() !== PRESENT_KEY) {

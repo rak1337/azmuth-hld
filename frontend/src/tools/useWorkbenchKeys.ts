@@ -30,6 +30,17 @@ export interface WorkbenchKeys {
   };
 }
 
+/** Whether a control takes text, so a letter pressed in it is typing. A slider or a checkbox does not. */
+export function takesText(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target.tagName === "TEXTAREA" ||
+      target.tagName === "SELECT" ||
+      (target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(target.type)))
+  );
+}
+
 // Keyboard: the whole surface has to work without a pointer, and the sheet in the bar lists exactly
 // these keys. Space opens the palette because the design says so; playback is Enter or K.
 export function useWorkbenchKeys(keys: WorkbenchKeys): void {
@@ -43,12 +54,7 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
       // A slider is not a text field: after scrubbing, `F`, `T`, `X` and the lens keys must still work.
       // Only controls that take text (or a select, or a rich-text surface) swallow the shortcuts.
       const inputType = target instanceof HTMLInputElement ? target.type : "";
-      const typing =
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          (target.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "submit", "reset"].includes(inputType)));
+      const typing = takesText(target);
 
       // Native range navigation belongs to the focused control, including service/replica levers.
       if (inputType === "range" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) return;

@@ -524,4 +524,14 @@ describe("keys the browser keeps", () => {
     }
     expect(fireEvent.keyDown(document.body, { key: "l", cancelable: true })).toBe(false);
   });
+
+  it("opens the presentation with W after the playback slider was used", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    await loadExample();
+    await waitForRun();
+    // Not swallowed as typing: the key is taken and the walk opens.
+    expect(fireEvent.keyDown(screen.getByTestId("transport-scrubber"), { key: "w", cancelable: true })).toBe(false);
+    expect(await screen.findByRole("region", { name: "Component presentation" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
 });
