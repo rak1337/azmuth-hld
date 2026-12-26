@@ -30,7 +30,3 @@ missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
-
-# Overflow and debug checks stay on; the engine runs three million visits in one test, which is slow unoptimised.
-[profile.test.package.azmuth-hld-simulation]
-opt-level = 1
