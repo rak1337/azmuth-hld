@@ -133,7 +133,7 @@ export function lintDocument(graph: Graph): DesignChecks {
         });
         continue;
       }
-      if (key === "replicas" || key === "concurrency") {
+      if (key === "replicas" || key === "concurrency" || key === "shards") {
         const bounds = CONFIG_NUMERIC_BOUNDS[key];
         if (typeof value === "number" && (value < bounds.min || value > bounds.max)) {
           checks.push({
