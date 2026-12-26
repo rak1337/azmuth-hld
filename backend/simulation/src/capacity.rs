@@ -1824,6 +1824,9 @@ fn guidance(
         };
     }
 
+    let absorbs_none = !candidates
+        .iter()
+        .any(|candidate| candidate.to_service_ms.is_some());
     // Prefer a change the contract can express; otherwise prefer the change that was projected.
     let recommended = if parameters.scalable {
         candidates
@@ -1832,7 +1835,7 @@ fn guidance(
     } else {
         candidates
             .iter()
-            .position(|candidate| candidate.change == "reduce_service_ms")
+            .position(|candidate| candidate.to_service_ms.is_some())
     }
     .or_else(|| {
         candidates
@@ -1841,6 +1844,8 @@ fn guidance(
     });
     let recommended_reason = if parameters.scalable {
         "the binding station's kind declares a capacity field, so the smallest server-count change is recommended"
+    } else if absorbs_none {
+        "the binding station's kind declares no capacity field and no positive service time clears the threshold, so the projected server-count change is recommended where there is one"
     } else {
         "the binding station's kind declares no capacity field, so the largest service time the current servers absorb is recommended"
     };

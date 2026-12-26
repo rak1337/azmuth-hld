@@ -162,7 +162,11 @@ fn headroom_counts_the_complete_points_it_considered_when_none_qualified() {
 #[test]
 fn loads_that_send_the_same_requests_do_not_saturate_the_network() {
     // One and two an hour both send one request in a second.
-    let report = sweep(&[(1, LoadUnit::PerHour), (2, LoadUnit::PerHour)], 800, 1_000);
+    let report = sweep(
+        &[(1, LoadUnit::PerHour), (2, LoadUnit::PerHour)],
+        800,
+        1_000,
+    );
     assert!(
         matches!(
             report.throughput_saturation,
@@ -184,4 +188,29 @@ fn a_range_sweep_holds_every_point_to_the_rate_bound() {
         range.expand(),
         Err(CapacityError::RateOutOfBounds { index: 1, .. })
     ));
+}
+
+#[test]
+fn guidance_recommends_a_change_and_not_the_lack_of_one() {
+    // At a threshold of 1 per mille no whole service time clears the database.
+    let report = sweep(
+        &[(5, LoadUnit::PerSecond), (10, LoadUnit::PerSecond)],
+        1,
+        1_000,
+    );
+    let Guidance::Derived {
+        candidates,
+        recommended,
+        recommended_reason,
+        binding_station,
+        ..
+    } = report.guidance
+    else {
+        panic!("the database saturates: {:?}", report.guidance);
+    };
+    assert_eq!(binding_station, "primary");
+    let chosen = &candidates[recommended.expect("a projected change")];
+    assert_eq!(chosen.change, "add_servers");
+    assert!(chosen.projection.is_some());
+    assert!(recommended_reason.contains("no positive service time"));
 }
