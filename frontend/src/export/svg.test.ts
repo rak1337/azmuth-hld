@@ -372,3 +372,51 @@ describe("label fitting", () => {
     }
   });
 });
+
+const parts = (...nodes: [string, Node["kind"]][]): Graph => ({
+  schema_version: "0.2.0", graph_id: "graph-parts", revision: "rev-0001", edges: [], provenance: {},
+  nodes: nodes.map(([id, kind]): Node => ({ id, kind, label: id, configuration: {} })),
+});
+
+it("lists only what the model does not report", () => {
+  const { svg } = documentToSvg({ graph: parts(["sessions", "cache"]), layout: { sessions: { x: 0, y: 0 } }, palette: PALETTE });
+  expect(svg).toContain(">· Memory pressure<");
+  for (const reported of ["Logical hits", "Logical misses", "LRU evictions"]) expect(svg).not.toContain(reported);
+});
+
+it("measures relationship labels at the size it sets them", () => {
+  const graph = exampleGraph();
+  const { svg } = documentToSvg({ graph, layout: layeredLayout(graph.nodes, graph.edges), palette: { ...PALETTE, captionSize: 12 } });
+  const labels = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="-?[\d.]+" width="([\d.]+)" height="[\d.]+" rx="4" fill="[^"]*" \/>\s*<text x="(-?[\d.]+)" y="(-?[\d.]+)" font-size="12" fill="[^"]*">([^<]+)</g)];
+  expect(labels).toHaveLength(graph.edges.length);
+  for (const [, left, plate, x, y, text] of labels) {
+    const box = annotationBox({ x: Number(x), y: Number(y) }, text!, 12);
+    expect(Number(left)).toBeCloseTo(box.left, 1);
+    expect(Number(plate), text).toBeCloseTo(box.right - box.left, 0);
+  }
+});
+
+it("keeps cards and wires left of or above the origin inside the drawing", () => {
+  const graph = exampleGraph();
+  const layout = layeredLayout(graph.nodes, graph.edges);
+  const moved = Object.fromEntries(Object.entries(layout).map(([id, at]) => [id, { x: at.x - 900, y: at.y - 700 }]));
+  const { svg, width, height } = documentToSvg({ graph, layout: moved, palette: PALETTE });
+  const numbers = [
+    ...[...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="200" height="264"/g)].map((match) => [Number(match[1]), Number(match[2])] as const),
+    ...[...svg.matchAll(/<path d="M (-?[\d. L-]+)" \/>/g)].flatMap((match) => match[1]!.split(" L ").map((pair) => pair.split(" ").map(Number) as [number, number])),
+  ];
+  expect(numbers.length).toBeGreaterThan(graph.nodes.length);
+  for (const [x, y] of numbers) {
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThanOrEqual(width);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y).toBeLessThanOrEqual(height);
+  }
+});
+
+it("widens a narrow drawing so its header, legend and note are whole", () => {
+  const graph = parts(["users", "web_client"], ["api", "service"], ["orders", "database"], ["jobs", "queue"]);
+  const { svg, width } = documentToSvg({ graph, layout: Object.fromEntries(graph.nodes.map((node, row) => [node.id, { x: 0, y: row * 200 }])), palette: PALETTE });
+  expect(svg.match(/width="10" height="10"/g)).toHaveLength(4);
+  expect(width).toBeGreaterThan("Drawn from the contract document. Layout is view state and is not exported in the JSON.".length * PALETTE.captionSize * 0.56);
+});

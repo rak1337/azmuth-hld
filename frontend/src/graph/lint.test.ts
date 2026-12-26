@@ -108,3 +108,10 @@ describe("the checks against the example", () => {
     expect(rangeChecks.checks.some((check) => check.rule === "configuration-out-of-range")).toBe(true);
   });
 });
+
+it("checks a database's shard count against the contract's bounds", () => {
+  const rules = (shards: number) => lintDocument({ schema_version: "0.2.0", graph_id: "g", revision: "r", nodes: [{ id: "d", kind: "database", label: "d", configuration: { shards } }], edges: [], provenance: {} }).checks.map((check) => check.rule);
+  expect(rules(0)).toContain("configuration-out-of-range");
+  expect(rules(1_025)).toContain("configuration-out-of-range");
+  expect(rules(4)).not.toContain("configuration-out-of-range");
+});

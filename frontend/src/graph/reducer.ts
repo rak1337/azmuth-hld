@@ -323,14 +323,14 @@ function relationshipStaysValid(document: Graph, edge: Edge, changedId: NodeId, 
  * Reports why a node may not be deleted, or `null` when it may.
  *
  * Deleting a node that contains others would leave `parent_id` references pointing at nothing, which the
- * contract rejects as `MissingParent`.
+ * contract rejects as `MissingParent`. A child in `alongside` is going in the same delete, so it does not count.
  */
-export function deleteRefusal(document: Graph, id: NodeId): string | null {
+export function deleteRefusal(document: Graph, id: NodeId, alongside: ReadonlySet<NodeId> = new Set()): string | null {
   const node = findNode(document, id);
   if (node === undefined) {
     return "That node is no longer in the document.";
   }
-  const children = document.nodes.filter((candidate) => candidate.parent_id === id);
+  const children = document.nodes.filter((candidate) => candidate.parent_id === id && !alongside.has(candidate.id));
   if (children.length === 0) {
     return null;
   }
@@ -534,7 +534,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const ids = new Set(action.ids.filter(id => findNode(state.document, id) !== undefined));
       if (ids.size === 0) return state;
       for (const id of ids) {
-        const refusal = deleteRefusal(state.document, id);
+        const refusal = deleteRefusal(state.document, id, ids);
         if (refusal !== null) return refuse(state, refusal);
       }
       const document = { ...state.document,

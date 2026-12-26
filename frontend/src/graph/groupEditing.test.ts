@@ -36,3 +36,15 @@ describe("group drawing edits", () => {
     expect(refused.notice).toContain("contains");
   });
 });
+
+it("deletes a container together with everything inside it", () => {
+  const graph = ARCHITECTURE_TEMPLATES.find((template) => template.graph.nodes.some((node) => node.parent_id !== undefined))!.graph;
+  const ids = new Set([graph.nodes.find((node) => node.parent_id !== undefined)!.parent_id!]);
+  for (let size = 0; size !== ids.size; ) {
+    size = ids.size;
+    for (const node of graph.nodes) if (node.parent_id && ids.has(node.parent_id)) ids.add(node.id);
+  }
+  const deleted = editorReducer(createEditorState(graph), { type: "nodes/delete", ids: [...ids] });
+  expect(deleted.document.nodes.some((node) => ids.has(node.id))).toBe(false);
+  expect(deleted.document.nodes).toHaveLength(graph.nodes.length - ids.size);
+});
