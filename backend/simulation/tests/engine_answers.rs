@@ -172,3 +172,16 @@ fn loads_that_send_the_same_requests_do_not_saturate_the_network() {
         report.throughput_saturation
     );
 }
+
+#[test]
+fn a_range_sweep_holds_every_point_to_the_rate_bound() {
+    let range = LoadSweep::Range {
+        start: LoadRate::new(1, LoadUnit::PerSecond),
+        step: LoadRate::new(u64::MAX, LoadUnit::PerSecond),
+        count: 3,
+    };
+    assert!(matches!(
+        range.expand(),
+        Err(CapacityError::RateOutOfBounds { index: 1, .. })
+    ));
+}

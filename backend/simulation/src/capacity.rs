@@ -58,6 +58,8 @@ pub const MAX_SWEEP_POINTS: usize = 64;
 ///
 /// The bound keeps the per-hour expansion and the interval arithmetic inside `u64` without saturation.
 pub const MAX_LOAD_VALUE: u64 = 1_000_000_000;
+/// The same bound on a range's points, which are counted in requests per hour.
+const MAX_LOAD_PER_HOUR: u64 = MAX_LOAD_VALUE * 3_600;
 
 /// Trace events retained by one sweep point.
 ///
@@ -244,6 +246,12 @@ impl LoadSweep {
                         start_per_hour.saturating_add(step_per_hour.saturating_mul(index as u64));
                     if per_hour == 0 {
                         return Err(CapacityError::ZeroRate { index });
+                    }
+                    if per_hour > MAX_LOAD_PER_HOUR {
+                        return Err(CapacityError::RateOutOfBounds {
+                            index,
+                            value: per_hour,
+                        });
                     }
                     points.push(LoadRate::new(per_hour, LoadUnit::PerHour));
                 }
