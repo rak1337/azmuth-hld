@@ -106,3 +106,29 @@ fn a_refused_workload_says_what_is_wrong_with_it() {
     .expect_err("a circuit needs a threshold");
     assert!(error.to_string().contains("threshold"), "{error}");
 }
+
+#[test]
+fn a_physical_read_quorum_accepts_its_read_wires_in_any_order() {
+    let derive = |edges: &[(&str, &str, &str)]| {
+        let edges: Vec<_> = edges
+            .iter()
+            .copied()
+            .chain([
+                ("api", "reads_from", "replica"),
+                ("primary", "replicates_to", "replica"),
+            ])
+            .collect();
+        model(
+            document(&edges),
+            json!({"workloads":[{"id":"read","path":["api","primary"],"operation":"read",
+                "arrival_interval_ms":100,"duration_ms":1,
+                "replication":[{"primary":"primary","replica":"replica","lag_ms":0}],
+                "physical_read_quorum":{"targets":["primary","replica"],"required_replies":2,"response_payload_bytes":0}}]}),
+        )
+    };
+    let read = ("api", "reads_from", "primary");
+    let write = ("api", "writes_to", "primary");
+    derive(&[read, write]).expect("the read wire first");
+    derive(&[write, read]).expect("the write wire first");
+    derive(&[write]).expect_err("no read wire to the primary");
+}
