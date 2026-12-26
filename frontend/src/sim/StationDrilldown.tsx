@@ -420,7 +420,7 @@ export function StationDrilldown() {
       )}
 
       <p className="drill__source ui-tabular" data-testid="drill-source">
-        {`model ${report.model.model_version} · contract ${report.model.contract_version} · run ${report.model.run.id} · seed ${String(report.model.run.seed)} · ${state.report?.model_version ?? ""}`}
+        {`model ${report.model.model_version} · contract ${report.model.contract_version} · run ${report.model.run.id} · seed ${String(report.model.run.seed)}`}
       </p>
     </div>
   );
