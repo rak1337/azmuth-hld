@@ -38,7 +38,7 @@ export function cacheCapacityComparison(current:SimulationReport,previous:Simula
     const next=b.find(item => item.id===workload.id);
     if (!next || !declared.some(item => item.id===workload.id) || workload.ingress_arrivals<=0 || workload.ingress_arrivals!==next.ingress_arrivals) return null;
     const p95=(item:typeof workload) => item.end_to_end_latency.status==='available' ? `${item.end_to_end_latency.p95_ms} ms` : 'unavailable';
-    workloads.push({ id:workload.id,description:`${workload.id}: completed ${workload.completed} → ${next.completed}, rejected ${workload.rejected} → ${next.rejected}, active ${workload.in_system} → ${next.in_system}; completed-request p95 ${p95(workload)} → ${p95(next)}. ${workloadFailureComparison(workload,next)}` });
+    workloads.push({ id:workload.id,description:`${workload.id}: completed ${workload.completed} → ${next.completed}, rejected ${workload.rejected} → ${next.rejected}, active ${workload.in_system} → ${next.in_system}; completed-request p95 ${p95(workload)} → ${p95(next)}. ${workloadFailureComparison(workload,next,['previous run','current run'])}` });
   }
   return { before,after,workloads };
 }

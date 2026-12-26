@@ -531,6 +531,17 @@ export interface PlacedRequest {
   readonly path: readonly string[];
 }
 
+/** The first and last arrival. A loop, because a log can hold more requests than one call can take arguments. */
+export function spanOf(requests: readonly { readonly atMs: number }[]): { readonly firstMs: number; readonly lastMs: number } {
+  let firstMs = Infinity;
+  let lastMs = -Infinity;
+  for (const { atMs } of requests) {
+    firstMs = Math.min(firstMs, atMs);
+    lastMs = Math.max(lastMs, atMs);
+  }
+  return { firstMs, lastMs };
+}
+
 /**
  * Turns placed requests into workloads whose traffic windows send each route's requests when they
  * arrived. `firstMs` and `lastMs` span every request the source recorded, placed or not, so the run
@@ -618,8 +629,7 @@ export function traceReplay(graph: Graph, requests: readonly TracedRequest[]): {
     if (path.length < request.route.length) cut += 1;
     placed.push({ atMs: request.atMs, path });
   }
-  const span = { firstMs: Math.min(...requests.map((request) => request.atMs)), lastMs: Math.max(...requests.map((request) => request.atMs)) };
-  const result = replayPlaced("trace", placed, span, requests.length, "user request");
+  const result = replayPlaced("trace", placed, spanOf(requests), requests.length, "user request");
   const notes: string[] = [];
   if (unplaced > 0) notes.push(`${String(unplaced)} ${unplaced === 1 ? "request" : "requests"} could not be placed on the design and ${unplaced === 1 ? "was" : "were"} left out of the replay.`);
   if (cut > 0) notes.push(`${String(cut)} ${cut === 1 ? "request's route was" : "requests' routes were"} cut where ${cut === 1 ? "it left" : "they left"} the design's wires.`);

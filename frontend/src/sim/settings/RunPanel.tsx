@@ -24,7 +24,7 @@ import type { Graph } from "@azmuth-hld/contracts";
 import { CapacityPanel, DEFAULT_CAPACITY_SETTINGS, type CapacitySettings } from "../capacity/CapacityPanel";
 import { engineBottleneck } from "../frame";
 import { bottleneckMetric, useSimulation } from "../SimulationProvider";
-import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, workloadGraph, toCapacityRunInputs } from "../runInputs";
+import { formatPermille, inputProvenance, parseWholeNumber, SERVICE_KINDS, sweepLeavesOut, workloadGraph, toCapacityRunInputs } from "../runInputs";
 import type { SimulationReport } from "../types";
 import { earlyStop } from "../../review/summary";
 
@@ -154,6 +154,7 @@ export function RunPanel({ document }: RunPanelProps) {
    * sweep is judged against, unless the user changes them and re-runs.
    */
   const capacityRunInputs = useMemo(() => toCapacityRunInputs(settings), [settings]);
+  const leftOut = sweepLeavesOut(settings);
   const studyGraph = useMemo(() => workloadGraph(document, settings), [document, settings]);
   const provenance = inputProvenance(document, settings);
   const derivedIngress = provenance["ingress"];
@@ -508,6 +509,7 @@ export function RunPanel({ document }: RunPanelProps) {
 
       {settings.workloads?.length ? <MixedCapacityPanel graph={document} settings={settings} /> : <details className="capacity-shell" data-testid="capacity-shell">
         <summary className="sim-panel__subtitle">Load sweep and capacity</summary>
+        {leftOut === null ? null : <p className="capacity__note">{leftOut}</p>}
         <CapacityPanel
           document={studyGraph}
           runInputs={capacityRunInputs}

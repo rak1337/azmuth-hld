@@ -2,6 +2,24 @@
 
 Every release is also on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
 
+## Unreleased
+
+### Fixed: Simulate, design review and Learn
+- Ctrl and Cmd shortcuts such as reload, find, save and print work again in Simulate. The app used to take them.
+- W opens the presentation after you use the playback slider or a checkbox.
+- Import warnings say what was skipped instead of "[object Object]".
+- Request logs and traces with hundreds of thousands of requests replay instead of failing.
+- A capacity answer keeps the component and p99 target it was solved for when you change the form.
+- Number fields can be typed through values below their minimum, such as the 1 of 15.
+- The app says when the load sweep leaves out the run's random arrivals, slow tail or autoscaling.
+- A load sweep whose inputs changed no longer reads "sweeping" or "completed".
+- The cache trial's failure note names the previous and current run, not doubled workers.
+- The causal timeline fits its drawer when it was opened before the first run finished.
+- A lesson's first step no longer shows a "What changed" card, and the next steps' runs are ready ahead of time.
+- The front door draws its system even when its background worker fails to load.
+- Following a second request moves the camera even when it starts where the last one stopped.
+- Component details print the model version once.
+
 ## 1.1.3 (2026-12-24)
 
 - Google Analytics is gone, along with the "Allow Google Analytics?" prompt and its cookies. Visits are counted by

@@ -512,3 +512,42 @@ describe("simulation entry and actions", () => {
     expect(screen.queryByTestId("run-panel")).toBeNull();
   });
 });
+
+describe("keys the browser keeps", () => {
+  it("leaves a shortcut with a modifier to the browser in Simulate", async () => {
+    await loadExample();
+    await waitForRun();
+    for (const key of ["r", "s", "f", "p", "l", "t", "x", "1", "ArrowLeft", "ArrowRight"]) {
+      for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+        expect(fireEvent.keyDown(document.body, { key, cancelable: true, ...modifier }), key).toBe(true);
+      }
+    }
+    expect(fireEvent.keyDown(document.body, { key: "l", cancelable: true })).toBe(false);
+  });
+
+  it("opens the presentation with W after the playback slider was used", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    await loadExample();
+    await waitForRun();
+    // Not swallowed as typing: the key is taken and the walk opens.
+    expect(fireEvent.keyDown(screen.getByTestId("transport-scrubber"), { key: "w", cancelable: true })).toBe(false);
+    expect(await screen.findByRole("region", { name: "Component presentation" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("importing a file", () => {
+  it("says what was skipped in words", async () => {
+    render(<App />);
+    // A service named "users" collides with the web client every trace starts from.
+    const trace = {
+      resourceSpans: [{
+        resource: { attributes: [{ key: "service.name", value: { stringValue: "users" } }] },
+        scopeSpans: [{ spans: [{ traceId: "t1", spanId: "a", parentSpanId: "", kind: 2, startTimeUnixNano: "1700000000000000000", endTimeUnixNano: "1700000000040000000", attributes: [] }] }],
+      }],
+    };
+    fireEvent.change(screen.getByTestId("import-file"), { target: { files: [new File([JSON.stringify(trace)], "trace.json", { type: "application/json" })] } });
+    expect(await screen.findByText(/Skipped: users can't be wired to itself\./)).toBeInTheDocument();
+    expect(screen.queryByText(/\[object Object\]/)).toBeNull();
+  });
+});

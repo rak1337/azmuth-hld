@@ -49,3 +49,15 @@ it('re-enables a cancelled sweep after its input values are restored', async () 
   await act(async () => pending[1]!.resolve(completed()));
   expect(screen.getByTestId('capacity-result')).toBeInTheDocument();
 });
+it('stops saying sweeping or completed once the inputs changed', async () => {
+  const badge=() => screen.getByTestId('capacity-panel').querySelector('header')!.textContent;
+  const view=render(panel());fireEvent.click(screen.getByTestId('capacity-run'));
+  expect(badge()).toContain('sweeping');
+  view.rerender(panel({ ...run,seed:run.seed+1 }));
+  expect(badge()).toContain('not run');
+  fireEvent.click(screen.getByTestId('capacity-run'));
+  await act(async () => pending[1]!.resolve(completed()));
+  expect(badge()).toContain('completed');
+  view.rerender(panel({ ...run,seed:run.seed+2 }));
+  expect(badge()).toContain('out of date');
+});
