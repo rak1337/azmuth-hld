@@ -290,6 +290,21 @@ export function toCapacityRunInputs(settings: RunSettings): CapacityRunInputs {
   };
 }
 
+/**
+ * What a sweep leaves out of these settings, or `null` when it leaves out nothing. The capacity route takes
+ * no arrival process, slow tail or autoscaling, so its figures describe a steadier system than the run.
+ */
+export function sweepLeavesOut(settings: RunSettings): string | null {
+  const left = [
+    ...(settings.arrivalProcess === "random" ? ["random arrivals"] : []),
+    ...(settings.slowTail === undefined ? [] : ["slow tail"]),
+    ...(settings.autoscaling?.length ? ["autoscaling"] : []),
+  ];
+  if (left.length === 0) return null;
+  const named = left.length === 3 ? `${left[0]!}, ${left[1]!} and ${left[2]!}` : left.join(" and ");
+  return `The load sweep leaves out this run's ${named}, so its figures can differ from the run.`;
+}
+
 /** An isolated study uses existing wiring only and never changes the saved drawing. */
 export function workloadGraph(graph: Graph, settings: RunSettings): Graph {
   if (settings.workloads?.length || !settings.pathTarget) return graph;
