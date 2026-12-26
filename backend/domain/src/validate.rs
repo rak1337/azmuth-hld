@@ -53,8 +53,9 @@ pub fn validate(graph: Graph) -> Result<ValidGraph, Vec<GraphError>> {
 
 fn validate_version(graph: &Graph, errors: &mut Vec<GraphError>) {
     let parts: Vec<&str> = graph.schema_version.split('.').collect();
+    // `parse` also reads a leading `+`, which the published pattern does not allow.
     let parsed = match parts.as_slice() {
-        [major, minor, patch] => Some((
+        [major, minor, patch] if !graph.schema_version.contains('+') => Some((
             major.parse::<u32>(),
             minor.parse::<u32>(),
             patch.parse::<u32>(),

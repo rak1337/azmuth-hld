@@ -178,3 +178,23 @@ fn rejects_invalid_id_label_and_version_shapes() {
         .is_ok()
     );
 }
+
+#[test]
+fn a_signed_version_number_is_not_a_version() {
+    for version in ["0.+1.0", "+0.1.0", "0.1.+0"] {
+        let mut document: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(contracts_dir().join("fixtures/valid/minimal.json"))
+                .expect("fixture reads"),
+        )
+        .expect("fixture parses");
+        document["schema_version"] = version.into();
+        let errors = validate(serde_json::from_value::<Graph>(document).expect("case parses"))
+            .expect_err("a sign is not part of a version");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.code == ErrorCode::InvalidSchemaVersion),
+            "{version}: {errors:?}"
+        );
+    }
+}
