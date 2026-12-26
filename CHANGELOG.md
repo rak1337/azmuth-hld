@@ -20,6 +20,15 @@ Every release is also on the [releases page](https://github.com/rak1337/azmuth-h
 - Following a second request moves the camera even when it starts where the last one stopped.
 - Component details print the model version once.
 
+### Fixed: export, notation and editing
+- SVG and PNG exports include cards placed left of or above the canvas origin. They used to be cut off.
+- Exported cache cards no longer list hits, misses and evictions as "not reported by the model".
+- Exported relationship labels fit their plates, and a narrow drawing is wide enough for its title, legend and note.
+- Notation errors spell the verb: "can't write to" instead of "can't writ to".
+- Long part names in non-Latin scripts are cut to the length the validator accepts.
+- The design checks flag a database shard count outside 1 to 1,024.
+- You can delete a container and everything inside it in one go.
+
 ## 1.1.3 (2026-12-24)
 
 - Google Analytics is gone, along with the "Allow Google Analytics?" prompt and its cookies. Visits are counted by
