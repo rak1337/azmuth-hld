@@ -512,3 +512,16 @@ describe("simulation entry and actions", () => {
     expect(screen.queryByTestId("run-panel")).toBeNull();
   });
 });
+
+describe("keys the browser keeps", () => {
+  it("leaves a shortcut with a modifier to the browser in Simulate", async () => {
+    await loadExample();
+    await waitForRun();
+    for (const key of ["r", "s", "f", "p", "l", "t", "x", "1", "ArrowLeft", "ArrowRight"]) {
+      for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+        expect(fireEvent.keyDown(document.body, { key, cancelable: true, ...modifier }), key).toBe(true);
+      }
+    }
+    expect(fireEvent.keyDown(document.body, { key: "l", cancelable: true })).toBe(false);
+  });
+});

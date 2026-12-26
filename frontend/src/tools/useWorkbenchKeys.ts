@@ -102,33 +102,35 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
       if (event.key === "Enter" && target instanceof Element && target.closest("button, summary, a, [role='button']")) {
         return;
       }
-      // Playback keys. They move the playhead only; no key here can start a run.
-      if (viewMode === "simulate" && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
+      // Playback keys. They move the playhead only; no key here can start a run. With a modifier held the
+      // key is the browser's own: reload, find, print, or back.
+      const playbackKeys = viewMode === "simulate" && !event.metaKey && !event.ctrlKey && !event.altKey;
+      if (playbackKeys && (event.key === "Enter" || event.key.toLowerCase() === "k")) {
         event.preventDefault();
         k.playback.toggle();
         return;
       }
-      if (viewMode === "simulate" && event.key === "ArrowRight") {
+      if (playbackKeys && event.key === "ArrowRight") {
         event.preventDefault();
         k.playback.step(1);
         return;
       }
-      if (viewMode === "simulate" && event.key === "ArrowLeft") {
+      if (playbackKeys && event.key === "ArrowLeft") {
         event.preventDefault();
         k.playback.step(-1);
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "r") {
+      if (playbackKeys && event.key.toLowerCase() === "r") {
         event.preventDefault();
         k.playback.nextRejection();
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "s") {
+      if (playbackKeys && event.key.toLowerCase() === "s") {
         event.preventDefault();
         k.playback.nextSaturation();
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "t") {
+      if (playbackKeys && event.key.toLowerCase() === "t") {
         event.preventDefault();
         const nearest = k.nearestRequest();
         if (nearest !== null && nearest !== undefined) {
@@ -136,27 +138,27 @@ export function useWorkbenchKeys(keys: WorkbenchKeys): void {
         }
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "f") {
+      if (playbackKeys && event.key.toLowerCase() === "f") {
         event.preventDefault();
         k.followSlowest();
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "x") {
+      if (playbackKeys && event.key.toLowerCase() === "x") {
         event.preventDefault();
         k.followLongestWaiting();
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "p") {
+      if (playbackKeys && event.key.toLowerCase() === "p") {
         event.preventDefault();
         k.setLens("pressure");
         return;
       }
-      if (viewMode === "simulate" && event.key.toLowerCase() === "l") {
+      if (playbackKeys && event.key.toLowerCase() === "l") {
         event.preventDefault();
         k.setLens("levers");
         return;
       }
-      if (viewMode === "simulate" && event.key === "1") {
+      if (playbackKeys && event.key === "1") {
         event.preventDefault();
         k.setLens("trace");
         return;
