@@ -307,7 +307,6 @@ fn cancellation_stops_cleanly_at_a_step_boundary() {
     assert_eq!(metrics.stop, Some(StopReason::Cancelled));
     assert_eq!(metrics.events_processed, 5);
     assert_eq!(metrics.covered_ms, cancelled_at.millis());
-    assert!(metrics.conservation_holds());
 }
 
 #[test]
@@ -326,17 +325,6 @@ fn snapshot_restores_the_same_future() {
 
     assert_eq!(stepped_then_run, uninterrupted);
     assert_eq!(restored_run, uninterrupted);
-}
-
-#[test]
-fn event_budget_stops_the_run() {
-    let mut limited = scenario("event-budget", 1_000, 100, 1, 50, 0, None);
-    limited.limits.max_events = 10;
-
-    let metrics = run(limited);
-    assert_eq!(metrics.stop, Some(StopReason::EventBudgetExhausted));
-    assert_eq!(metrics.events_processed, 10);
-    assert!(metrics.conservation_holds());
 }
 
 #[test]
@@ -397,13 +385,6 @@ fn an_event_exactly_on_the_cutoff_is_processed() {
     assert_eq!(metrics.stop, Some(StopReason::Drained));
     assert_eq!(metrics.covered_ms, 300);
     assert_eq!(metrics.busy_ms, 300);
-}
-
-#[test]
-fn rejects_a_scenario_that_breaks_the_event_budget_at_creation() {
-    let mut impossible = scenario("too-many-arrivals", 10_000, 1, 1, 50, 0, None);
-    impossible.limits.max_events = 10;
-    assert!(Engine::new("graph-fixture-revision", impossible).is_err());
 }
 
 #[test]

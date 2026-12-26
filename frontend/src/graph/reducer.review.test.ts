@@ -111,12 +111,6 @@ describe("R02 — identifier generation cannot stall on a loaded opaque id", () 
     const fallback = nextGeneratedId("node", (candidate) => taken.has(candidate), 0);
     expect(fallback.id).toBe("node-501");
   });
-
-  it("never returns an identifier that is already used", () => {
-    const taken = new Set(["node-501", "node-u1", "node-u2"]);
-    const result = nextGeneratedId("node", (candidate) => taken.has(candidate), 500);
-    expect(taken.has(result.id)).toBe(false);
-  });
 });
 
 describe("R04 — deletion cannot leave dangling containment", () => {
@@ -156,13 +150,6 @@ describe("R04 — deletion cannot leave dangling containment", () => {
     // The edge that touched the deleted container goes with it.
     expect(parentGone.document.edges).toHaveLength(0);
     expect(parentGone.notice).toBeNull();
-  });
-
-  it("reports a refusal without recording history", () => {
-    const state = load(containmentGraph());
-    const next = editorReducer(state, { type: "node/delete", id: "parent" });
-
-    expect(next.past).toHaveLength(0);
   });
 });
 

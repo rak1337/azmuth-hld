@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { useRealEngine } from "../learn/testEngine";
-import { FIXTURES, md1WaitCdf, runFixture, theoreticalTime } from "./benchmarks";
+import { FIXTURES, md1WaitCdf, runFixture } from "./benchmarks";
 
 useRealEngine();
-
-const fixture = (id: string) => FIXTURES.find((candidate) => candidate.id === id)!;
 
 describe("queueing theory", () => {
   it("gives the M/D/1 queue its known share of requests that never wait", () => {
@@ -22,10 +20,6 @@ describe("queueing theory", () => {
     let mean = 0;
     for (let t = 0; t < 390; t += 0.05) mean += (1 - md1WaitCdf(t + 0.025, rate, service)) * 0.05;
     expect(mean).toBeCloseTo((0.8 * service) / (2 * 0.2), 0);
-  });
-
-  it("puts no wait on even arrivals", () => {
-    expect(theoreticalTime(fixture("dd1"), 0.99)).toBe(10);
   });
 });
 

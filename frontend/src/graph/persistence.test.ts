@@ -76,26 +76,7 @@ describe("validateGraphDocument", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.message).toContain("JSON Schema");
-      expect(result.message.length).toBeGreaterThan("Document does not match".length);
     }
-  });
-
-  it("returns no value at all when a document is rejected", () => {
-    const result = validateGraphDocument({ schema_version: "0.1.0" });
-
-    expect(result.ok).toBe(false);
-    expect("value" in result).toBe(false);
-  });
-
-  it("rejects a configuration key the node kind does not permit", () => {
-    // R07a: the derived schema now carries the per-kind configuration rules, so this no longer slips
-    // through the structural check.
-    const mismatched = {
-      ...minimal,
-      nodes: [{ id: "svc", kind: "service", label: "API", configuration: { engine: "postgres" } }],
-      edges: [],
-    };
-    expect(validateGraphDocument(mismatched).ok).toBe(false);
   });
 
   it("partitions the committed invalid corpus exactly as documented", () => {

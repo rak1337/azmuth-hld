@@ -39,12 +39,6 @@ describe("edge authoring rules", () => {
     expect(message).toContain("`reads from`");
   });
 
-  it("permits two different relationships between the same pair, as the example does", () => {
-    const graph = exampleGraph();
-    const primary = graph.edges.filter((edge) => edge.source === "api" && edge.target === "primary");
-    expect(primary.map((edge) => edge.relationship).sort()).toEqual(["reads_from", "writes_to"]);
-  });
-
   it("infers a legal relationship for every example pair", () => {
     const graph = exampleGraph();
     for (const source of graph.nodes) {

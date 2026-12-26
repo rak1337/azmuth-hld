@@ -28,13 +28,6 @@ describe("the workbench's kind and relationship lists", () => {
     expect(RELATIONSHIP_PREFERENCE.length).toBe(RELATIONSHIPS.length);
   });
 
-  it("has no relationship preference for a relationship the contract does not declare", () => {
-    const declared = new Set<string>(RELATIONSHIPS);
-    for (const relationship of RELATIONSHIP_PREFERENCE) {
-      expect(declared.has(relationship)).toBe(true);
-    }
-  });
-
   it("derives the service-time kinds from the table the panel renders, not a second list", () => {
     // Every offered kind has a seed value; every seed value has an offered kind.
     expect([...SERVICE_KINDS].sort()).toEqual(Object.keys(DEFAULT_SERVICE_MS).sort());

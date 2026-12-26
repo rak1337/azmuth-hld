@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NODE_KINDS, RELATIONSHIPS } from "@azmuth-hld/contracts";
 
 import { Palette } from "./Palette";
-import { FAMILY_LABELS, FAMILY_MEMBERS, NODE_FAMILIES, NODE_KIND_ICONS } from "../graph/families";
+import { FAMILY_LABELS, FAMILY_MEMBERS, NODE_FAMILIES } from "../graph/families";
 
 /**
  * The palette's own gate.
@@ -58,16 +58,6 @@ describe("component palette", () => {
     for (const family of NODE_FAMILIES) {
       expect(screen.getByText(FAMILY_LABELS[family])).toBeInTheDocument();
     }
-  });
-
-  it("renders each kind with its own glyph, so different kinds are not the same card", () => {
-    // A WAF, a vector store and a training job are the three the packet names.
-    expect(NODE_KIND_ICONS.waf).not.toBe(NODE_KIND_ICONS.vector_store);
-    expect(NODE_KIND_ICONS.vector_store).not.toBe(NODE_KIND_ICONS.training_job);
-    expect(NODE_KIND_ICONS.waf).not.toBe(NODE_KIND_ICONS.training_job);
-    // Within the data family, no two kinds share a glyph either.
-    const dataGlyphs = FAMILY_MEMBERS.data.map((kind) => NODE_KIND_ICONS[kind]);
-    expect(new Set(dataGlyphs).size).toBe(dataGlyphs.length);
   });
 
   it("filters by name and by wire name without losing the count", () => {

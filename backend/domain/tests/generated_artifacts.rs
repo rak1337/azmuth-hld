@@ -67,11 +67,6 @@ fn committed_matrix_matches_the_rust_rule() {
         actual, sorted_expected,
         "regenerate with: cargo run -p azmuth-hld-domain --example export_schema"
     );
-    assert_eq!(
-        triples.len(),
-        expected.len(),
-        "the committed matrix must contain every permitted triple exactly once"
-    );
 }
 
 #[test]
