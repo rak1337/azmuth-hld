@@ -535,3 +535,19 @@ describe("keys the browser keeps", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("importing a file", () => {
+  it("says what was skipped in words", async () => {
+    render(<App />);
+    // A service named "users" collides with the web client every trace starts from.
+    const trace = {
+      resourceSpans: [{
+        resource: { attributes: [{ key: "service.name", value: { stringValue: "users" } }] },
+        scopeSpans: [{ spans: [{ traceId: "t1", spanId: "a", parentSpanId: "", kind: 2, startTimeUnixNano: "1700000000000000000", endTimeUnixNano: "1700000000040000000", attributes: [] }] }],
+      }],
+    };
+    fireEvent.change(screen.getByTestId("import-file"), { target: { files: [new File([JSON.stringify(trace)], "trace.json", { type: "application/json" })] } });
+    expect(await screen.findByText(/Skipped: users can't be wired to itself\./)).toBeInTheDocument();
+    expect(screen.queryByText(/\[object Object\]/)).toBeNull();
+  });
+});
