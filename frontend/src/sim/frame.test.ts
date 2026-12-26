@@ -24,6 +24,7 @@ import {
   frameIndexOf,
   journeyOf,
   latencyFigure,
+  nextRejectionAfter,
   stationMetrics,
   stationSeries,
   traceKindCounts,
@@ -90,6 +91,24 @@ function tracedInside(stationId: string, position: number): number[] {
   }
   return inside.sort((left, right) => left - right);
 }
+
+describe("the next rejection", () => {
+  it("is the one a scan of the whole trace finds", () => {
+    // Rejections that share a millisecond, one at the very start, and none after the last.
+    const times = [0, 7, 7, 40, 41];
+    const event = report.trace[0]!;
+    const run = { ...report, trace: times.flatMap((time_ms, at) => [
+      { ...event, kind: "arrival" as const, sequence: at * 2, time_ms },
+      { ...event, kind: "rejection" as const, sequence: at * 2 + 1, time_ms },
+    ]) };
+    const built = buildFrameIndex(run);
+    for (const position of [-1, 0, 0.5, 6.9, 7, 39, 40, 40.5, 41, 100]) {
+      const scanned = run.trace.find((item) => item.kind === "rejection" && item.time_ms > position)?.time_ms ?? null;
+      expect(nextRejectionAfter(built, position), String(position)).toBe(scanned);
+    }
+    expect(nextRejectionAfter(built, 41)).toBeNull();
+  });
+});
 
 describe("a frame is a pure function of (trace, position)", () => {
   const positions = [0, 1, 137, 250, 500, 500, 742, 1000];

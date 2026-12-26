@@ -1534,6 +1534,12 @@ function countThrough(times: readonly number[],position:number):number {
   return low;
 }
 
+/** Milliseconds of the first rejection after a position, or `null` when none follows. */
+export function nextRejectionAfter(index: FrameIndex, position: number): number | null {
+  const times = index.rejectionTimes ?? [];
+  return times[countThrough(times, position)] ?? null;
+}
+
 /** One reported handoff still inside the pulse window: which wire, and how far through the window it is. */
 export interface RecentHandoff {
   readonly key: string;
