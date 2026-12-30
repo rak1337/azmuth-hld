@@ -89,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "azmuth-hld-api"
-version = "1.1.3"
+version = "1.2.0"
 dependencies = [
  "axum",
  "azmuth-hld-domain",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "azmuth-hld-browser"
-version = "1.1.3"
+version = "1.2.0"
 dependencies = [
  "azmuth-hld-domain",
  "azmuth-hld-engine",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "azmuth-hld-domain"
-version = "1.1.3"
+version = "1.2.0"
 dependencies = [
  "schemars",
  "serde",
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "azmuth-hld-engine"
-version = "1.1.3"
+version = "1.2.0"
 dependencies = [
  "azmuth-hld-domain",
  "azmuth-hld-simulation",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "azmuth-hld-simulation"
-version = "1.1.3"
+version = "1.2.0"
 dependencies = [
  "azmuth-hld-domain",
  "criterion",

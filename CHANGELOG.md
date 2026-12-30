@@ -2,7 +2,9 @@
 
 Every release is also on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
 
-## Unreleased
+## 1.2.0 (2026-12-30)
+
+Wrong answers fixed in the engine, the load sweep, Simulate and exports. The published diagnoses give the same numbers.
 
 ### Fixed: engine
 - A run that starts quietly, with autoscaling on, continues to its traffic. It used to end at the first check.
