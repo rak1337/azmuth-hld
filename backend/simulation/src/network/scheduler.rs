@@ -33,11 +33,6 @@ impl NetworkEngine {
         self.cancelled = true;
     }
 
-    /// Reports whether cancellation was requested.
-    pub fn is_cancelled(&self) -> bool {
-        self.cancelled
-    }
-
     /// Captures the whole engine state for replay.
     pub fn snapshot(&self) -> NetworkSnapshot {
         NetworkSnapshot {
@@ -540,7 +535,9 @@ impl NetworkEngine {
                     self.handle_arrival(station, request);
                 }
             }
-            Scheduled::Deadline { root } => self.expire_journey(root),
+            Scheduled::Deadline { root } => {
+                self.cancel_current_visit(root, RejectionReason::Deadline);
+            }
             Scheduled::QueueTimeout { station, request } => {
                 if let Some(blocked) = self.blocked_admissions.get_mut(&station)
                     && let Some(position) = blocked.iter().position(|&id| id == request)
@@ -684,10 +681,6 @@ impl NetworkEngine {
                 server,
             } => self.handle_service_end(station, request, server),
         }
-    }
-
-    pub(super) fn expire_journey(&mut self, root: u64) {
-        self.cancel_current_visit(root, RejectionReason::Deadline);
     }
 
     pub(super) fn cancel_current_visit(&mut self, root: u64, reason: RejectionReason) {

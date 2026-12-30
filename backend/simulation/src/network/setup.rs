@@ -284,10 +284,6 @@ impl NetworkEngine {
             stop: None,
             model,
         };
-        engine.rng = SplitMix64::new(engine.model.run.seed);
-        engine.arrival_rng = SplitMix64::new(engine.model.run.seed ^ 0xa771_7a15_0000_0002);
-        engine.tail_rng = SplitMix64::new(engine.model.run.seed ^ 0x5157_7a11_0000_0001);
-        engine.scaling.clear();
         for policy in engine.model.run.autoscaling.clone() {
             let Some(station) = engine.model.index_of(&policy.node_id) else {
                 continue;

@@ -27,8 +27,7 @@ export type RejectionReason =
 /**
  * What a trace event records.
  *
- * The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
- * diverging, so a client can key on either.
+ * A client can key on the serde names.
  *
  * This interface was referenced by `TraceEvent`'s JSON-Schema
  * via the `definition` "TraceKind".

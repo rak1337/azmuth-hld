@@ -221,7 +221,7 @@ describe("the SVG export", () => {
   it("states that a run's figures are not part of a document, on every card", () => {
     const graph = exampleGraph();
     const { svg } = drawing(graph);
-    expect(svg.split("No run: a run is not part of a document.").length - 1).toBe(graph.nodes.length);
+    expect(svg.split("A document holds no run.").length - 1).toBe(graph.nodes.length);
     expect(svg).toContain("Layout is view state and is not exported in the JSON");
   });
 

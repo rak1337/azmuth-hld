@@ -241,6 +241,8 @@
   .app[data-view="simulate"] .bar__simulation-tools { justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .app[data-view="simulate"] .bar__simulation-tools > * { flex:none; }
   .run-story { inset-block-start:auto; inset-block-end:176px; inset-inline:12px auto; max-height:calc(100% - 200px); }
+  /* It ends above the "What happened" button and scrolls, so neither covers the other. */
+  .app .pressure { max-width:none; max-height:calc(100% - 236px); overflow-y:auto; pointer-events:auto; }
   /* The playback row wraps to two lines on phones, so these tools sit above it rather than on it. */
   .app.app[data-view="simulate"] .canvas-toolbar { bottom:104px; left:12px; height:auto; }
 }

@@ -660,7 +660,7 @@ function cardSvg(card: Card, at: Point, palette: ExportPalette): string {
   const noteY = y + NODE_HEIGHT - 20;
   elements.push(
     `<line x1="${(x + 10).toFixed(1)}" y1="${(noteY - 16).toFixed(1)}" x2="${(x + NODE_WIDTH - 10).toFixed(1)}" y2="${(noteY - 16).toFixed(1)}" stroke="${xml(palette.cardBorder)}" />`,
-    `<text x="${(x + 10).toFixed(1)}" y="${noteY.toFixed(1)}" font-size="${String(captionSize)}" fill="${xml(palette.faint)}">No run: a run is not part of a document.</text>`,
+    `<text x="${(x + 10).toFixed(1)}" y="${noteY.toFixed(1)}" font-size="${String(captionSize)}" fill="${xml(palette.faint)}">A document holds no run.</text>`,
   );
 
   return ["<g>", ...elements.map((element) => `  ${element}`), "</g>"].join("\n");

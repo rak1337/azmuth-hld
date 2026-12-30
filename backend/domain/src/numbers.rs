@@ -29,11 +29,6 @@ impl JsSafeU64 {
     pub const fn get(self) -> u64 {
         self.0
     }
-
-    /// Reports whether the value exceeds [`JS_MAX_SAFE_INTEGER`].
-    pub const fn exceeds_js_safe_integer(self) -> bool {
-        self.0 > JS_MAX_SAFE_INTEGER
-    }
 }
 
 impl fmt::Display for JsSafeU64 {
@@ -82,7 +77,6 @@ mod tests {
         assert_eq!(encoded, "\"9007199254740993\"");
         let decoded: JsSafeU64 = serde_json::from_str(&encoded).expect("deserializes");
         assert_eq!(decoded, value);
-        assert!(decoded.exceeds_js_safe_integer());
     }
 
     #[test]
