@@ -1,0 +1,32 @@
+name: Build engine once
+on:
+  push:
+    branches: [fix/engine]
+    paths: [.github/workflows/tmp-engine.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.8.2
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.94.0
+        with:
+          targets: wasm32-unknown-unknown
+      - run: pnpm engine:build
+      - run: pnpm engine:check
+      - run: |
+          git config user.name Rakshak
+          git config user.email contact@rakshak.dev
+          git add frontend/src/engine/generated
+          git commit -m "Rebuild the browser engine"
+          git push
