@@ -15,10 +15,7 @@ import type { RunSettings } from "./runInputs";
 import { useSimulation } from "./SimulationProvider";
 import type { LatencyStats, SimulationReport } from "./types";
 
-/** At or above this share of busy time a part is the limit, not just the busiest. */
 import { SATURATED_PERMILLE } from "./frame";
-
-export { SATURATED_PERMILLE };
 const TRAIL_LENGTH = 6;
 
 interface Experiment {

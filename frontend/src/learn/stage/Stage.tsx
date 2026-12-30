@@ -24,7 +24,6 @@ import { usePlaybackTime, type Playback } from "./playback";
 const W = 112;
 const H = 56;
 const D = 44;
-/** The shortest a hop is drawn, in simulated milliseconds, so a zero-latency hop is still seen. */
 /** Dots travel at one steady pace, in stage units per simulated millisecond, so nothing zips or crawls. */
 const DOT_SPEED = 0.9;
 /** How far, in stage units, a dot takes to fade in after leaving and to fade out before arriving. */
@@ -84,8 +83,6 @@ const f = (value: number) => String(Math.round(value * 100) / 100);
 
 interface Wire {
   readonly id: string;
-  readonly from: string;
-  readonly to: string;
   readonly d: string;
   readonly dashed: boolean;
   readonly points: readonly [number, number, number, number, number, number, number, number];
@@ -104,8 +101,6 @@ function wireOf(id: string, a: Placed, b: Placed, dashed: boolean): Wire {
   const c2x = x2 - bend;
   return {
     id,
-    from: a.id,
-    to: b.id,
     dashed,
     d: `M ${f(x1)} ${f(y1)} C ${f(c1x)} ${f(y1)}, ${f(c2x)} ${f(y2)}, ${f(x2)} ${f(y2)}`,
     ...arcOf([x1, y1, c1x, y1, c2x, y2, x2, y2]),

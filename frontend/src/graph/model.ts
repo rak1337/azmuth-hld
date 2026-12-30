@@ -71,8 +71,6 @@ export const NODE_KIND_LABELS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Load balancer",
   external: "External",
-  // GRAPH-003 regenerated NodeKind with the 0.2.0 vocabulary; these entries exist so this exhaustive
-  // map stays total. Presentation for the new kinds belongs to UI-004.
   dns: "DNS",
   cdn: "CDN",
   waf: "WAF",
@@ -123,9 +121,6 @@ export const CONFIG_ENUM_OPTIONS = {
   ordering: ["fifo", "priority"],
   algorithm: ["round_robin", "least_connections", "random"],
 } as const;
-
-/** A configuration key whose value must be one of `CONFIG_ENUM_OPTIONS[key]`. */
-export type EnumConfigKey = keyof typeof CONFIG_ENUM_OPTIONS;
 
 /** Configuration keys whose value is a bounded integer. */
 export type NumericConfigKey = "replicas" | "concurrency" | "shards";
@@ -394,15 +389,6 @@ export function createEditorState(graph: Graph): EditorState {
   };
 }
 
-/**
- * Converts editor state back to a contract document.
- *
- * Positions and selection are dropped: they were never part of the document.
- */
-export function toGraph(state: EditorState): Graph {
-  return state.document;
-}
-
 /** Looks up a node by id. */
 export function findNode(document: Graph, id: NodeId): Node | undefined {
   return document.nodes.find((node) => node.id === id);
@@ -464,7 +450,6 @@ export const NODE_KIND_CAPTIONS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Balancer",
   external: "External",
-  // GRAPH-003 additions; see the note on NODE_KIND_LABELS.
   dns: "DNS",
   cdn: "CDN",
   waf: "WAF",
@@ -502,8 +487,6 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   publishes_to: "publishes to",
   consumes_from: "consumes from",
   routes_to: "routes to",
-  // GRAPH-003 regenerated Relationship with the 0.2.0 vocabulary; these entries exist so this
-  // exhaustive map stays total. Presentation for the new relationships belongs to UI-004.
   resolves_to: "resolves to",
   replicates_to: "replicates to",
   shards_to: "shards to",
@@ -563,11 +546,6 @@ export const BEHAVIOR_LABELS: Record<BehaviorKey, string> = {
   concurrency: "Max in flight",
   payload_bytes: "Payload (bytes)",
 };
-
-/** The kind of a node, or `undefined` when it is not in the document. */
-export function kindOf(document: Graph, id: NodeId): NodeKind | undefined {
-  return document.nodes.find((node) => node.id === id)?.kind;
-}
 
 /** Looks up an edge by id. */
 export function findEdge(document: Graph, id: EdgeId): Edge | undefined {

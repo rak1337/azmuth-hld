@@ -15,7 +15,7 @@
 
 import type { Edge, Graph, Node, NodeId } from "@azmuth-hld/contracts";
 
-import { FAMILY_LABELS, familyOf, NODE_FAMILIES, type NodeFamily } from "../graph/families";
+import { FAMILY_LABELS, familyOf, NODE_FAMILIES } from "../graph/families";
 import type { Point } from "../graph/model";
 import { NODE_KIND_CAPTIONS, RELATIONSHIP_LABELS } from "../graph/model";
 
@@ -33,7 +33,6 @@ export interface WalkStep {
   readonly node: Node;
   /** Position in the walk, counted from one, which is what the card prints. */
   readonly ordinal: number;
-  readonly family: NodeFamily;
   readonly familyLabel: string;
   readonly kindCaption: string;
   /** Relationships that arrive at this component. */
@@ -171,7 +170,6 @@ export function walkSteps(graph: Graph, layout: Readonly<Record<NodeId, Point>>)
     return {
       node,
       ordinal: index + 1,
-      family,
       familyLabel: FAMILY_LABELS[family],
       kindCaption: NODE_KIND_CAPTIONS[node.kind],
       incoming: relationshipsInto.get(id) ?? [],

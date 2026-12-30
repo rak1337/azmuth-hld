@@ -136,15 +136,12 @@ export function fittedZoom(
 ): number {
   const { usableWidth, usableHeight } = usableBox(size, options);
   const zoom = Math.min(usableWidth / bounds.width, usableHeight / bounds.height);
-  return clamp(zoom, options.minZoom ?? CANVAS_MIN_ZOOM, options.maxZoom ?? FIT_MAX_ZOOM);
+  return clamp(zoom, CANVAS_MIN_ZOOM, FIT_MAX_ZOOM);
 }
 
-/** The fit's knobs: a gutter, a reserved bottom band, and the zoom limits. */
+/** The fit's one knob: a reserved bottom band. */
 export interface FitOptions {
-  readonly padding?: number;
   readonly bottomInset?: number;
-  readonly maxZoom?: number;
-  readonly minZoom?: number;
 }
 
 /** The box the document is fitted into: the canvas, less the gutter and the reserved band. */
@@ -152,13 +149,12 @@ function usableBox(
   size: CanvasSize,
   options: FitOptions,
 ): { readonly usableWidth: number; readonly usableHeight: number; readonly top: number } {
-  const padding = options.padding ?? FIT_PADDING_PX;
   const bottomInset = options.bottomInset ?? CANVAS_BOTTOM_INSET_PX;
   // A canvas smaller than its own chrome has no room for a document; it has room for one, barely.
   return {
-    usableWidth: Math.max(1, size.width - 2 * padding),
-    usableHeight: Math.max(1, size.height - bottomInset - padding),
-    top: padding,
+    usableWidth: Math.max(1, size.width - 2 * FIT_PADDING_PX),
+    usableHeight: Math.max(1, size.height - bottomInset - FIT_PADDING_PX),
+    top: FIT_PADDING_PX,
   };
 }
 

@@ -27,9 +27,6 @@ import type { Graph, NodeId } from "@azmuth-hld/contracts";
 import { flowEndpoints, isRequestRelationship } from "./flowWiring";
 
 import type {
-  Bucket,
-  LatencyStats,
-  ModelStation,
   SimulationReport,
   StationMetrics,
   StationSeries,
@@ -158,8 +155,6 @@ export interface SimulationFrame {
   readonly inventoryKnown?: boolean;
   readonly position: PlaybackPosition;
   readonly coveredMs: number;
-  readonly bucketWidthMs: number;
-  readonly bucketCount: number;
   readonly stations: readonly FrameStation[];
   readonly edges: readonly FrameEdge[];
   readonly particles: readonly FrameParticle[];
@@ -177,11 +172,8 @@ export interface SimulationFrame {
   readonly nextEvent: TimelineItem | null;
   /** Whether the trace is a retained suffix, so every frame-derived figure is a lower bound. */
   readonly truncated: boolean;
-  /** First sequence the retained trace holds, or `null` when it holds nothing. */
-  readonly firstRetainedSequence: number | null;
 }
 
-/** Everything the surface may draw from one report, precomputed once per report. */
 /**
  * One station's visit inside one request's journey.
  *
@@ -264,8 +256,6 @@ export interface FrameIndex {
   readonly retryByArrival?:ReadonlyMap<number,number>;
   /** Timeline items in sequence order. One item per trace event, with no invented events. */
   readonly timeline: readonly TimelineItem[];
-  /** Per station index, every hop the trace shows, in departure order. */
-  readonly hopsByStation: readonly (readonly RequestHop[])[];
   /** All hops in departure order. */
   readonly hops: readonly RequestHop[];
   /** Arc weight from a station index to a successor index, for the colour bands. */
@@ -539,19 +529,6 @@ export function stationMetrics(report: SimulationReport, stationId: string): Sta
   return report.stations.find((station) => station.station_id === stationId) ?? null;
 }
 
-/** Reads a latency figure from a stats value, or `null` when the engine reported it unavailable. */
-export function latencyFigure(
-  stats: LatencyStats,
-  field: "min_ms" | "median_ms" | "p95_ms" | "max_ms",
-): number | null {
-  return stats.status === "available" ? stats[field] : null;
-}
-
-/** One station lookup by model index, or `null` when the index is outside the model. */
-function stationAt(report: SimulationReport, index: number): ModelStation | null {
-  return report.model.stations[index] ?? null;
-}
-
 /** Nodes without incoming flow or infrastructure wires, in document order. */
 export function derivedIngress(document: Graph): readonly NodeId[] {
   const incoming = new Set<NodeId>();
@@ -612,7 +589,6 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
   const retryByArrival=new Map<number,number>();
   const retryDeclarations=new Map(trace.filter(event => event.kind==='retry' || event.kind==='consumer_redelivery').map(event => [event.request,event]));
   const hops: RequestHop[] = [];
-  const hopsByStation: RequestHop[][] = report.model.stations.map(() => []);
   const pending: { request: number; fromIndex: number; startMs: number; routeOrdinal: number; known: boolean }[] = [];
   /** Routes taken per station so far, which is the engine's own equal-split rotation position. */
   const routedSoFar = new Map<number, number>();
@@ -676,10 +652,6 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
       routeOrdinal: routed.routeOrdinal,
     };
     hops.push(hop);
-    const bucket = hopsByStation[routed.fromIndex];
-    if (bucket !== undefined) {
-      bucket.push(hop);
-    }
   });
 
   // Unobserved destinations remain unknown. Never infer an open hop from rotation counters:
@@ -895,7 +867,6 @@ export function buildFrameIndex(report: SimulationReport): FrameIndex {
     retryByVisit,retryByArrival,
     unmatchedRoutes: pending,
     timeline,
-    hopsByStation,
     hops,
     edges,
     stationIds,
@@ -933,19 +904,7 @@ export function frameIndexOf(report: SimulationReport): FrameIndex {
 }
 
 /** A segment being folded, before its end is known. */
-interface SegmentDraft {
-  movementStartMs?: number;
-  pendingArrival?: boolean;
-  stage: RequestStage;
-  stationIndex: number;
-  stationId: string;
-  toStationIndex: number | null;
-  toStationId: string | null;
-  routeKey: string | null;
-  startMs: number;
-  endMs: number | null;
-  terminal: "journey_end" | "rejection" | null;
-}
+type SegmentDraft = { -readonly [Key in keyof LifeSegment]: LifeSegment[Key] };
 
 /**
  * Folds one request identity's events into contiguous segments.
@@ -1097,19 +1056,7 @@ function foldLife(
         : null;
   return {
     request,
-    segments: segments.map((draft) => ({
-      stage: draft.stage,
-      stationIndex: draft.stationIndex,
-      stationId: draft.stationId,
-      toStationIndex: draft.toStationIndex,
-      toStationId: draft.toStationId,
-      routeKey: draft.routeKey,
-      startMs: draft.startMs,
-      endMs: draft.endMs,
-      terminal: draft.terminal,
-      pendingArrival: draft.pendingArrival,
-      movementStartMs: draft.movementStartMs,
-    })),
+    segments,
     firstMs,
     lastMs,
     stationId: last?.stationId ?? null,
@@ -1450,8 +1397,6 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
   return {
     position: clamped,
     coveredMs: index.coveredMs,
-    bucketWidthMs: index.report.bucket_width_ms,
-    bucketCount: index.report.bucket_count,
     stations,
     edges: withTraffic,
     particles: ordered,
@@ -1459,42 +1404,11 @@ export function buildFrame(index: FrameIndex, position: number): SimulationFrame
     particlesNotDrawn: Math.max(0, particles.length - MAX_DRAWN_PARTICLES),
     inSystem,
     inventoryKnown: !index.truncated && index.unmatchedRoutes.every(route => route.known || route.startMs > clamped),
-    rejectionsSeen: countThrough(index.rejectionTimes ?? [],position),
+    rejectionsSeen: countAtOrBefore(index.rejectionTimes ?? [],position),
     lastEvent: before,
     nextEvent: after,
     truncated: index.truncated,
-    firstRetainedSequence: index.report.truncation.first_retained_sequence,
   };
-}
-
-/** The bucket one station's series holds at a timestamp, or `null` when the timestamp is outside it. */
-export function bucketAt(series: StationSeries, timeMs: number): Bucket | null {
-  return (
-    series.buckets.find((bucket) => timeMs >= bucket.start_ms && timeMs <= bucket.end_ms) ?? null
-  );
-}
-
-/**
- * The next moment a station's occupied servers reach its server count, or `null` when none does.
- *
- * Saturation is read from the trace's own `busy_servers` field; a station whose servers are never all
- * occupied has no saturation event to jump to, and the surface says so rather than inventing one.
- */
-export function nextSaturation(index: FrameIndex, position: number): TimelineItem | null {
-  for (const item of index.timeline) {
-    if (item.timeMs <= position) {
-      continue;
-    }
-    const station = stationAt(index.report, item.stationIndex);
-    if (station === null || station.role === "pass_through") {
-      continue;
-    }
-    const event = index.trace.find((candidate) => candidate.sequence === item.sequence);
-    if (event !== undefined && event.busy_servers >= station.servers && station.servers > 0) {
-      return item;
-    }
-  }
-  return null;
 }
 
 /** Counts of trace events by kind, for the diagnostics drawer and the evidence record. */
@@ -1528,16 +1442,10 @@ export function traceKindCounts(index: FrameIndex): Readonly<Record<TraceKind, n
   return counts;
 }
 
-function countThrough(times: readonly number[],position:number):number {
-  let low=0,high=times.length;
-  while (low<high) { const mid=(low+high)>>>1;if (times[mid]!<=position) low=mid+1;else high=mid; }
-  return low;
-}
-
 /** Milliseconds of the first rejection after a position, or `null` when none follows. */
 export function nextRejectionAfter(index: FrameIndex, position: number): number | null {
   const times = index.rejectionTimes ?? [];
-  return times[countThrough(times, position)] ?? null;
+  return times[countAtOrBefore(times, position)] ?? null;
 }
 
 /** One reported handoff still inside the pulse window: which wire, and how far through the window it is. */

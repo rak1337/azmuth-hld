@@ -20,8 +20,6 @@ export interface Placed {
 
 export interface StageLayout {
   readonly parts: ReadonlyMap<string, Placed>;
-  readonly layers: number;
-  readonly rows: number;
   readonly width: number;
   readonly height: number;
 }
@@ -98,5 +96,5 @@ export function isoLayout(graph: Graph): StageLayout {
       parts.set(id, { id, layer: index, row, x: MARGIN_X + index * LAYER_GAP, y: midY + row * ROW_GAP });
     }
   });
-  return { parts, layers: filled.length, rows, width, height };
+  return { parts, width, height };
 }

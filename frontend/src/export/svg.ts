@@ -567,14 +567,7 @@ function header(graph: Graph, palette: ExportPalette): string {
 
 /** The families the document actually uses, so the legend names nothing that is not drawn. */
 function presentFamilies(graph: Graph): readonly NodeFamily[] {
-  const present: NodeFamily[] = [];
-  for (const node of graph.nodes) {
-    const family = familyOf(node.kind);
-    if (!present.includes(family)) {
-      present.push(family);
-    }
-  }
-  return present;
+  return [...new Set(graph.nodes.map((node) => familyOf(node.kind)))];
 }
 
 /** What one legend entry takes: its swatch, its name and the gap after it. */

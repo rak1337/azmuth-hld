@@ -1,6 +1,6 @@
 import type { Edge, NodeId } from "@azmuth-hld/contracts";
 import type { Point } from "./model";
-import { NODE_HEIGHT, NODE_WIDTH, ROW_GAP, orthogonalPoints, routeLength, type EdgeRoute } from "./layout";
+import { NODE_HEIGHT, NODE_WIDTH, ROW_GAP, orthogonalPoints, routeLength, segmentsCross, type EdgeRoute } from "./layout";
 
 /** A route is tested against actual view positions, including manually moved cards. */
 export function readableRoutes(edges: readonly Edge[], positions: Readonly<Record<NodeId, Point>>, geometry = { width: NODE_WIDTH, height: NODE_HEIGHT }, preference: "crossings" | "compact" = "crossings"): ReadonlyMap<string, EdgeRoute> {
@@ -141,11 +141,7 @@ function findDetour(source: Point, target: Point, boxes: readonly Point[], width
 function crossingCount(a: readonly Point[], b: readonly Point[]): number {
   let count = 0;
   for (let i = 1; i < a.length; i++) for (let j = 1; j < b.length; j++) {
-    const p = a[i - 1]!, q = a[i]!, r = b[j - 1]!, s = b[j]!;
-    if ((p.y === q.y) === (r.y === s.y)) continue;
-    const [h1, h2, v1, v2] = p.y === q.y ? [p, q, r, s] : [r, s, p, q];
-    if (v1!.x > Math.min(h1!.x, h2!.x) && v1!.x < Math.max(h1!.x, h2!.x) &&
-      h1!.y > Math.min(v1!.y, v2!.y) && h1!.y < Math.max(v1!.y, v2!.y)) count++;
+    if (segmentsCross(a[i - 1]!, a[i]!, b[j - 1]!, b[j]!)) count++;
   }
   return count;
 }

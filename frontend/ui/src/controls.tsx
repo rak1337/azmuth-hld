@@ -22,8 +22,6 @@ export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   readonly size?: "md" | "sm";
   /** Leading icon. Kept decorative unless it is the only content. */
   readonly icon?: IconName;
-  /** Trailing icon, usually a chevron. */
-  readonly trailingIcon?: IconName;
   readonly children?: ReactNode;
 }
 
@@ -31,14 +29,13 @@ export interface ButtonProps extends ComponentPropsWithRef<"button"> {
  * The workbench button.
  *
  * Press feedback is `scale(0.96)` with a 100ms transition on named properties only, so it stays
- * interruptible and never animates layout. Padding is asymmetric by 2px on whichever side carries an
+ * interruptible and never animates layout. Padding is asymmetric by 2px on the side that carries the
  * icon, so the label looks centred rather than measured.
  */
 export function Button({
   variant = "secondary",
   size = "md",
   icon,
-  trailingIcon,
   children,
   type = "button",
   className,
@@ -49,7 +46,6 @@ export function Button({
     `ui-button--${variant}`,
     size === "sm" ? "ui-button--sm" : "",
     icon !== undefined ? "ui-button--icon-leading" : "",
-    trailingIcon !== undefined ? "ui-button--icon-trailing" : "",
     className ?? "",
   ]
     .filter(Boolean)
@@ -58,7 +54,6 @@ export function Button({
     <button type={type} className={classes} {...rest}>
       {icon === undefined ? null : <Icon name={icon} />}
       {children}
-      {trailingIcon === undefined ? null : <Icon name={trailingIcon} size={14} />}
     </button>
   );
 }
@@ -67,18 +62,12 @@ export function Button({
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
   readonly icon: IconName;
   readonly label: string;
-  readonly iconSize?: number;
-  readonly strokeWidth?: number;
-  readonly tooltip?: boolean;
 }
 
 /** A square, icon-only control. Its accessible name is `label`, which also becomes the tooltip. */
 export function IconButton({
   icon,
   label,
-  iconSize = 16,
-  strokeWidth = 1.5,
-  tooltip = true,
   type = "button",
   className,
   ...rest
@@ -88,10 +77,10 @@ export function IconButton({
       type={type}
       className={["ui-icon-button", className ?? ""].filter(Boolean).join(" ")}
       aria-label={label}
-      data-tooltip={tooltip ? label : undefined}
+      data-tooltip={label}
       {...rest}
     >
-      <Icon name={icon} size={iconSize} strokeWidth={strokeWidth} />
+      <Icon name={icon} />
     </button>
   );
 }
@@ -100,15 +89,13 @@ export function IconButton({
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   readonly label: string;
   readonly hint?: string;
-  readonly error?: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
 
 /** A labelled native select: native keeps keyboard and screen-reader behaviour for free. */
-export function Select({ label, hint, error, options, id, className, ...rest }: SelectProps) {
+export function Select({ label, hint, options, id, className, ...rest }: SelectProps) {
   const fieldId = id ?? `field-${label.replace(/\s+/g, "-").toLowerCase()}`;
   const hintId = hint === undefined ? undefined : `${fieldId}-hint`;
-  const errorId = error === undefined ? undefined : `${fieldId}-error`;
   return (
     <div className="ui-field">
       <label className="ui-field__label" htmlFor={fieldId}>
@@ -117,8 +104,7 @@ export function Select({ label, hint, error, options, id, className, ...rest }: 
       <select
         id={fieldId}
         className={["ui-select", className ?? ""].filter(Boolean).join(" ")}
-        aria-describedby={hintId ?? errorId}
-        aria-invalid={error === undefined ? undefined : true}
+        aria-describedby={hintId}
         {...rest}
       >
         {options.map((option) => (
@@ -132,12 +118,6 @@ export function Select({ label, hint, error, options, id, className, ...rest }: 
           {hint}
         </p>
       )}
-      {error === undefined ? null : (
-        <p className="ui-field__error" id={errorId} role="alert">
-          <Icon name="alert" size={12} />
-          {error}
-        </p>
-      )}
     </div>
   );
 }
@@ -146,16 +126,14 @@ export function Select({ label, hint, error, options, id, className, ...rest }: 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   readonly label: string;
   readonly hint?: string;
-  readonly error?: string;
   /** Renders the value in tabular figures, for numbers that are compared or that change. */
   readonly numeric?: boolean;
 }
 
-/** A labelled input with hint and error slots wired for assistive technology. */
-export function TextField({ label, hint, error, numeric, id, className, ...rest }: TextFieldProps) {
+/** A labelled input with a hint slot wired for assistive technology. */
+export function TextField({ label, hint, numeric, id, className, ...rest }: TextFieldProps) {
   const fieldId = id ?? `field-${label.replace(/\s+/g, "-").toLowerCase()}`;
   const hintId = hint === undefined ? undefined : `${fieldId}-hint`;
-  const errorId = error === undefined ? undefined : `${fieldId}-error`;
   return (
     <div className="ui-field">
       <label className="ui-field__label" htmlFor={fieldId}>
@@ -164,19 +142,12 @@ export function TextField({ label, hint, error, numeric, id, className, ...rest 
       <input
         id={fieldId}
         className={["ui-input", numeric ? "ui-tabular" : "", className ?? ""].filter(Boolean).join(" ")}
-        aria-describedby={hintId ?? errorId}
-        aria-invalid={error === undefined ? undefined : true}
+        aria-describedby={hintId}
         {...rest}
       />
       {hint === undefined ? null : (
         <p className="ui-field__hint" id={hintId}>
           {hint}
-        </p>
-      )}
-      {error === undefined ? null : (
-        <p className="ui-field__error" id={errorId} role="alert">
-          <Icon name="alert" size={12} />
-          {error}
         </p>
       )}
     </div>

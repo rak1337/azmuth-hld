@@ -62,10 +62,6 @@ export function markSeen(lessonId: string, stepId: string, step: number): void {
   write({ seen: { ...progress.seen, [lessonId]: already ? steps : [...steps, stepId] }, last: { lessonId, step } });
 }
 
-export function resetProgress(): void {
-  write(EMPTY);
-}
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -73,10 +69,4 @@ function subscribe(listener: () => void): () => void {
 
 export function useProgress(): Progress {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
-}
-
-/** Forgets the in-memory copy, for tests that change storage underneath. */
-export function reloadProgress(): void {
-  current = null;
-  for (const listener of listeners) listener();
 }

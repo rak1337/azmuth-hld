@@ -17,36 +17,19 @@ import { defaultRunSettings, type RunSettings } from "../sim/runInputs";
 export interface AtlasSystem {
   readonly id: string;
   readonly label: string;
-  /** What this system is, in a visitor's words. */
-  readonly blurb: string;
-  /** What is worth looking for once it is open. */
-  readonly lookFor: string;
   readonly graph: Graph;
 }
-
-const DESCRIPTIONS: Readonly<Record<string, { readonly blurb: string; readonly lookFor: string }>> = {
-  "Video platform": { blurb: "Uploads turn into encoded video while viewers stream from the edge.", lookFor: "Heavy background work beside fast reads" },
-  "Streaming service": { blurb: "A catalogue and playback path built around regional delivery.", lookFor: "How much the edge shields the core" },
-  "Cloud control plane": { blurb: "Requests become desired state, and workers make it real.", lookFor: "Slow reconciliation behind a quick reply" },
-  "Code hosting": { blurb: "Pushes, pull requests and the jobs they set off.", lookFor: "One action fanning out into many" },
-  "LLM chat product": { blurb: "Conversations, retrieval and a model server that is slow by nature.", lookFor: "One expensive step setting the pace" },
-  "LLM API product": { blurb: "Metered access to shared model capacity.", lookFor: "Many callers competing for few workers" },
-};
 
 /** The web service first, because it is small enough to read at a glance, then the larger references. */
 export const ATLAS_SYSTEMS: readonly AtlasSystem[] = [
   {
     id: "web-service",
     label: EXAMPLE_GRAPH_LABEL,
-    blurb: "A small web app with a cache, a database and a background queue.",
-    lookFor: "The best place to start",
     graph: exampleGraph(),
   },
   ...ARCHITECTURE_TEMPLATES.map((template) => ({
     id: template.id,
     label: template.label,
-    blurb: DESCRIPTIONS[template.label]?.blurb ?? template.note,
-    lookFor: DESCRIPTIONS[template.label]?.lookFor ?? `${String(template.components)} components to explore`,
     graph: template.graph,
   })),
 ];

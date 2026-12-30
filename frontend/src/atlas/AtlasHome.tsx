@@ -59,7 +59,7 @@ function useWrittenSystem(text: string) {
     const example = EXAMPLES.find((candidate) => candidate.text === settled);
     if (example !== undefined) return { system: example.system, problems: [] };
     const { graph, problems } = parseNotation(settled);
-    const system: AtlasSystem = { id: `written-${textKey(settled)}`, label: "Your sketch", blurb: "", lookFor: "", graph };
+    const system: AtlasSystem = { id: `written-${textKey(settled)}`, label: "Your sketch", graph };
     return { system, problems };
   }, [settled]);
 }

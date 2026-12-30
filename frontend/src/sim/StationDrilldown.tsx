@@ -19,7 +19,6 @@ import { Badge, Icon } from "@azmuth-hld/ui";
 
 import {
   journeyOf,
-  stationMetrics,
   stationSeries,
   type FrameIndex,
   type FrameParticle,
@@ -289,7 +288,7 @@ export function StationDrilldown() {
     );
   }
 
-  const metrics = selectedMetrics ?? stationMetrics(report, selectedStation.id);
+  const metrics = selectedMetrics;
   const slice = frame.lastEvent?.stationId === selectedStation.id ? frame.lastEvent : null;
 
   return (

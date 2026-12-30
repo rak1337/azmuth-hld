@@ -1,13 +1,6 @@
 /**
  * Workbench tools: export, share and component presentation.
  *
- * UI-006 built these as a header cluster. UI-005 removed the header — "one bar is the whole chrome" — so the
- * operations were lifted out of the chrome and into this hook, and the surfaces that own them now are the
- * ones UI-005 put commands on: the command palette carries the four exports, the share link and the present
- * toggle, and the selection overlay carries "present this component" for the thing the reader has selected.
- * `WorkbenchTools.tsx` keeps the cluster itself for the bar, so both paths run one implementation rather
- * than two that can drift.
- *
  * Three behaviours are UI-006's and are unchanged here:
  *
  * - **A share link is a fragment.** It is never sent to a server, so nothing about it leaves the machine

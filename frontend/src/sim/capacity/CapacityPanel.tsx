@@ -21,7 +21,6 @@ import { capacity } from "../capacityClient";
 import {
   type AnalysisInputs,
   type CapacityReport,
-  type CapacityResponse,
   type Candidate,
   type LoadRate,
   type LoadUnit,
@@ -85,8 +84,8 @@ export function analysisOf(settings: CapacitySettings): AnalysisInputs {
 type CapacityState =
   | { readonly phase: "idle" }
   | { readonly phase: "running" }
-  | { readonly phase: "completed"; readonly report: CapacityReport; readonly response: CapacityResponse }
-  | { readonly phase: "refused"; readonly refusal: Refusal; readonly response: CapacityResponse }
+  | { readonly phase: "completed"; readonly report: CapacityReport }
+  | { readonly phase: "refused"; readonly refusal: Refusal }
   | { readonly phase: "unreachable"; readonly message: string };
 
 /** The load a point reported, in the unit the caller declared. */
@@ -207,10 +206,10 @@ export function CapacityPanel({ document, runInputs, settings, onSettings }: Cap
         return;
       }
       if (attempt.outcome === "completed") {
-        setState({ phase: "completed", report: attempt.report, response: attempt.response });
+        setState({ phase: "completed", report: attempt.report });
         return;
       }
-      setState({ phase: "refused", refusal: attempt.refusal, response: attempt.response });
+      setState({ phase: "refused", refusal: attempt.refusal });
     });
   }, [document, runInputs, settings, inputsKey]);
 

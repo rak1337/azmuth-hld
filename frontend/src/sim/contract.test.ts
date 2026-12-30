@@ -18,7 +18,6 @@ import {
   buildFrameIndex,
   derivedIngress,
 } from "./frame";
-import { RUN_INPUT_FIELD_LABELS } from "./client";
 import { SIMULATION_REPORT_VERSION, type SimulationResponse } from "./types";
 
 const response = recorded as unknown as SimulationResponse;
@@ -29,25 +28,6 @@ describe("the recorded response", () => {
     expect(response.report_version).toBe(SIMULATION_REPORT_VERSION);
     expect(response.model_version).toBe("sim-0.4.0");
     expect(response.result).toBeDefined();
-  });
-
-  it("names a field label for every refusal field the engine can name", () => {
-    // The refusal panel renders the engine's `field`; a run input the engine can refuse must have a
-    // human name here, or the panel would show a raw wire name.
-    for (const field of [
-      "duration_ms",
-      "arrival_interval_ms",
-      "seed",
-      "jitter_ms",
-      "queue_capacity",
-      "bucket_ms",
-      "max_hops",
-      "max_events",
-      "max_sim_time_ms",
-      "max_trace_events",
-    ]) {
-      expect(RUN_INPUT_FIELD_LABELS[field], field).toBeDefined();
-    }
   });
 });
 

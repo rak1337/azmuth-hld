@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Edge, Node } from "@azmuth-hld/contracts";
 import { declaredPath } from "../graph/declaredPath";
 
@@ -18,7 +18,6 @@ export function useConnectionExplorer({ nodes, edges, available, dockSelection, 
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setOpen(false);
     window.requestAnimationFrame(restoreFocus);
@@ -32,5 +31,5 @@ export function useConnectionExplorer({ nodes, edges, available, dockSelection, 
   const highlighted = open && available;
   const edgeIds = useMemo(() => new Set(highlighted ? path?.edges.map((edge) => edge.id) ?? [] : []), [highlighted, path]);
   const nodeIds = useMemo(() => new Set(highlighted ? path?.nodeIds ?? [] : []), [highlighted, path]);
-  return { open, setOpen, triggerRef, close, startId, endId, setStart, setEnd, path, visible: highlighted && nodes.length > 0, edgeIds, nodeIds };
+  return { open, setOpen, close, startId, endId, setStart, setEnd, path, visible: highlighted && nodes.length > 0, edgeIds, nodeIds };
 }

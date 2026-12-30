@@ -85,8 +85,6 @@ export const ICON_NAMES = [
   "outbound",
   "plug",
   "download",
-  "image",
-  "bezier",
   "code",
   "share",
   "copy",
@@ -266,14 +264,6 @@ export const ICON_PATHS: Record<IconName, readonly string[]> = {
   plug: ["M9 3v5", "M15 3v5", "M7 8h10v3a5 5 0 0 1-10 0z", "M12 16v5"],
   // `download`: the export actions.
   download: ["M12 3v12", "M7 11l5 5 5-5", "M4 20h16"],
-  // `image`: a raster export.
-  image: [
-    "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
-    "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
-    "M3 17l5-5 4 4 3-3 6 6",
-  ],
-  // `bezier`: a vector export, which is a curve rather than a raster.
-  bezier: ["M5 19C5 9 9 5 19 5", "M3 19h4", "M17 5h4"],
   // `code`: interchange source, which is what Mermaid is.
   code: ["M9 18l-6-6 6-6", "M15 6l6 6-6 6"],
   // `share`: a link to this document carried by its address.
@@ -342,8 +332,6 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 export const Icon = memo(function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
   const paths = ICON_PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
-  // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
-  // than as a control; `stop` is filled for the same reason.
   const filled = FILLED_PATHS[name] ?? [];
   const nudge = name === "play";
   return (

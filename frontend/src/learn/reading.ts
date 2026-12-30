@@ -23,12 +23,9 @@ export const PHASES: readonly { readonly id: Phase; readonly label: string; read
 /** One request's time at one part, and on the wire that brought it there. */
 export interface Hop {
   readonly stationId: string;
-  readonly name: string;
-  readonly arrivalMs: number;
   readonly network: number;
   readonly waiting: number;
   readonly working: number;
-  readonly cache: "hit" | "miss" | "bypass" | null;
 }
 
 export interface Journey {
@@ -45,7 +42,6 @@ export type PhaseTotals = Readonly<Record<Phase, number>>;
 export interface Reading {
   readonly report: SimulationReport;
   readonly diagnosis: Diagnosis;
-  readonly names: ReadonlyMap<string, string>;
   readonly arrivals: number;
   readonly finished: number;
   readonly rejected: number;
@@ -55,9 +51,6 @@ export interface Reading {
   readonly phases: PhaseTotals | null;
   /** The finished request at the median end-to-end time, hop by hop. */
   readonly typical: Journey | null;
-  readonly journeys: readonly Journey[];
-  /** True when the engine kept only part of the trace, so journeys are a sample. */
-  readonly partial: boolean;
   /** When work is handed to a queue: how soon the sender was answered, apart from the background work. */
   readonly handoff: Handoff | null;
 }
@@ -80,7 +73,6 @@ interface Visit {
   routeMs: number | null;
   rejectedMs: number | null;
   journeyEndMs: number | null;
-  cache: Hop["cache"];
   children: number[];
 }
 
@@ -99,13 +91,11 @@ function visitsOf(trace: readonly TraceEvent[]): Map<number, Visit> {
         routeMs: null,
         rejectedMs: null,
         journeyEndMs: null,
-        cache: null,
         children: [],
       };
       visits.set(event.request, visit);
     }
     if (visit.parent === null && event.parent_request != null) visit.parent = event.parent_request;
-    if (event.cache_outcome != null) visit.cache = event.cache_outcome;
     switch (event.kind) {
       case "arrival":
         visit.arrivalMs ??= event.time_ms;
@@ -135,7 +125,7 @@ function visitsOf(trace: readonly TraceEvent[]): Map<number, Visit> {
   return visits;
 }
 
-function walk(root: Visit, visits: ReadonlyMap<number, Visit>, names: ReadonlyMap<string, string>): Journey | null {
+function walk(root: Visit, visits: ReadonlyMap<number, Visit>): Journey | null {
   if (root.arrivalMs === null) return null;
   const hops: Hop[] = [];
   let previous: Visit | null = null;
@@ -151,12 +141,9 @@ function walk(root: Visit, visits: ReadonlyMap<number, Visit>, names: ReadonlyMa
     const ended = current.endMs;
     hops.push({
       stationId: current.stationId,
-      name: names.get(current.stationId) ?? current.stationId,
-      arrivalMs: arrival,
       network: previous === null ? 0 : Math.max(0, arrival - leftPrevious),
       waiting: started === null ? 0 : Math.max(0, started - arrival),
       working: started === null || ended === null ? 0 : Math.max(0, ended - started),
-      cache: current.cache,
     });
     if (current.rejectedMs !== null) {
       outcome = "turned_away";
@@ -179,12 +166,12 @@ function walk(root: Visit, visits: ReadonlyMap<number, Visit>, names: ReadonlyMa
   return { root: root.request, startMs: root.arrivalMs, endMs, outcome, hops };
 }
 
-export function journeysOf(report: SimulationReport, names: ReadonlyMap<string, string>): Journey[] {
+export function journeysOf(report: SimulationReport): Journey[] {
   const visits = visitsOf(report.trace);
   const journeys: Journey[] = [];
   for (const visit of visits.values()) {
     if (visit.parent !== null || visit.arrivalMs === null) continue;
-    const journey = walk(visit, visits, names);
+    const journey = walk(visit, visits);
     if (journey !== null) journeys.push(journey);
   }
   return journeys.sort((a, b) => a.startMs - b.startMs || a.root - b.root);
@@ -208,7 +195,7 @@ export function graphNames(graph: Graph): Map<string, string> {
 export function readRun(report: SimulationReport, graph: Graph): Reading {
   const names = graphNames(graph);
   const diagnosis = diagnose(report, names);
-  const journeys = journeysOf(report, names);
+  const journeys = journeysOf(report);
   const finished = journeys.filter((journey) => journey.outcome === "finished");
   const byTime = [...finished].sort((a, b) => (durationOf(a) ?? 0) - (durationOf(b) ?? 0) || a.root - b.root);
   const typical = byTime[Math.floor((byTime.length - 1) / 2)] ?? null;
@@ -227,7 +214,6 @@ export function readRun(report: SimulationReport, graph: Graph): Reading {
   return {
     report,
     diagnosis,
-    names,
     arrivals: report.network.ingress_arrivals,
     finished: report.network.completed,
     rejected: report.network.rejected,
@@ -235,8 +221,6 @@ export function readRun(report: SimulationReport, graph: Graph): Reading {
     p95Ms: latency.status === "available" ? latency.p95_ms : null,
     phases,
     typical,
-    journeys,
-    partial: report.truncation.truncated,
     handoff,
   };
 }

@@ -28,8 +28,6 @@ export interface DesignCheck {
 export interface DesignChecks {
   readonly checks: readonly DesignCheck[];
   readonly byNode: ReadonlyMap<NodeId, readonly string[]>;
-  /** Checks that are about the document rather than one component. */
-  readonly documentChecks: readonly string[];
 }
 
 /**
@@ -57,7 +55,6 @@ const BALANCING_KINDS: readonly NodeKind[] = [
  */
 export function lintDocument(graph: Graph): DesignChecks {
   const checks: DesignCheck[] = [];
-  const documentChecks: string[] = [];
   const incoming = new Map<NodeId, number>();
   const outgoing = new Map<NodeId, NodeId[]>();
   for (const node of graph.nodes) {
@@ -155,5 +152,5 @@ export function lintDocument(graph: Graph): DesignChecks {
       list.push(check.message);
     }
   }
-  return { checks, byNode, documentChecks };
+  return { checks, byNode };
 }

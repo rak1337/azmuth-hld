@@ -12,8 +12,7 @@ export function distributedKeyTrial(settings:RunSettings, workloadId:string):Run
   return { ...settings,workloads:settings.workloads!.map(workload => workload.id === workloadId ? { ...workload,partition_key:null,partition_key_space:64 } : workload) };
 }
 export function shardComparison(current:SimulationReport, previous:SimulationReport | null, workloadId:string):string | null {
-  const complete=supportsOutcomeComparison;
-  if (!previous || !complete(current) || !complete(previous) || current.covered_ms !== previous.covered_ms) return null;
+  if (!previous || !supportsOutcomeComparison(current) || !supportsOutcomeComparison(previous) || current.covered_ms !== previous.covered_ms) return null;
   const before=previous.model.run.workloads?.find(workload => workload.id === workloadId);
   const after=current.model.run.workloads?.find(workload => workload.id === workloadId);
   if (!before || !after) return null;

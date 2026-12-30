@@ -28,18 +28,6 @@ import type {
   SourceRef,
 } from "@azmuth-hld/contracts";
 
-/** Keys the contract declares for a node that this projection deliberately does not write. */
-export const NODE_KEYS_NOT_EXPORTED: readonly { readonly key: string; readonly why: string }[] = [];
-
-/** Keys the contract declares for an edge that this projection deliberately does not write. */
-export const EDGE_KEYS_NOT_EXPORTED: readonly { readonly key: string; readonly why: string }[] = [];
-
-/** Keys the contract declares for a document that this projection deliberately does not write. */
-export const GRAPH_KEYS_NOT_EXPORTED: readonly { readonly key: string; readonly why: string }[] = [];
-
-/** Keys the contract declares for provenance that this projection deliberately does not write. */
-export const PROVENANCE_KEYS_NOT_EXPORTED: readonly { readonly key: string; readonly why: string }[] = [];
-
 /**
  * One node, with only the fields the contract declares.
  *

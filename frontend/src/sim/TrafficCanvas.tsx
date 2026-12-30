@@ -68,8 +68,6 @@ const PALETTE_TOKENS = {
 /** How far the graph fades when one request is being followed: the design's 4%. */
 export const FADED_ALPHA = 0.04;
 
-/** Most chips one station's stack draws. The reported count is printed beside it whatever the cap. */
-
 /** Keeps the last palette on screen if a token lookup is ever incomplete, rather than crashing a frame. */
 let lastGoodPalette: CanvasPalette | null = null;
 
@@ -94,15 +92,7 @@ export function readPalette(element: HTMLElement | null): CanvasPalette | null {
     values[key] = value;
   }
   const palette: CanvasPalette = {
-    text: values["text"] ?? "",
-    textMuted: values["textMuted"] ?? "",
-    accent: values["accent"] ?? "",
-    accent2: values["accent2"] ?? "",
-    ok: values["ok"] ?? "",
-    warn: values["warn"] ?? "",
-    error: values["error"] ?? "",
-    borderStrong: values["borderStrong"] ?? "",
-    canvas: values["canvas"] ?? "",
+    ...(values as Record<keyof typeof PALETTE_TOKENS, string>),
     // The font stack is not a colour and is read the same way so the canvas never hard-codes a family.
     fontFamily: styles.getPropertyValue("--font-mono").trim(),
   };
@@ -333,11 +323,6 @@ export function TrafficCanvas({
       return;
     }
 
-    // One draw per animation frame at most. A position change that lands twice inside a frame is one
-    // drawing, which is what keeps a fast playback from queueing work it cannot show.
-    if (queueRef.current !== 0) {
-      return;
-    }
     queueRef.current = window.requestAnimationFrame(() => {
       queueRef.current = 0;
       const rect = surfaceSize;
@@ -396,7 +381,7 @@ export function TrafficCanvas({
         // length midpoint of the route, which is never where the relationship's own label is placed.
         if (selectedStationId === null || !incident) continue;
         const label = screen(pointAlongRoute(points, 0.5));
-        context.globalAlpha = path ? (incident ? 0.95 : 0.4) : FADED_ALPHA;
+        context.globalAlpha = path ? 0.95 : FADED_ALPHA;
         context.fillStyle = current.textMuted;
         context.font = `${String(Math.round(10 * scale))}px ${current.fontFamily}`;
         context.textAlign = "center";
@@ -583,5 +568,3 @@ export function TrafficCanvas({
   );
 }
 
-/** Kept so a caller can state the palette type without importing from the overlay's own module. */
-export type { FrameParticle };

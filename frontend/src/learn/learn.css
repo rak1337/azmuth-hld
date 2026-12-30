@@ -513,7 +513,6 @@
 
 .learn-stage-card {
   position: relative;
-  flex: 1 0 340px;
   display: flex;
   flex-direction: column;
   min-height: 340px;
@@ -1542,8 +1541,6 @@
   color: var(--learn-muted);
 }
 
-/* ---------- Narrower screens ---------- */
-
 /* ---------- Cheatsheets ---------- */
 
 .learn-top__link {
@@ -1712,8 +1709,6 @@
   }
   .learn-sheet {
     overflow: visible;
-  }
-  .learn-sheet {
     padding: 0 12px 12px;
   }
   .learn-title {

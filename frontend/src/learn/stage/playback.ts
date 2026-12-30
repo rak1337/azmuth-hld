@@ -21,8 +21,6 @@ export interface Playback {
   readonly restart: () => void;
   /** Sets the run being replayed and starts it from the beginning. */
   readonly load: (durationMs: number) => void;
-  readonly seek: (timeMs: number) => void;
-  readonly dispose: () => void;
 }
 
 export function prefersReducedMotion(): boolean {
@@ -109,15 +107,6 @@ export function createPlayback(): Playback {
       last = null;
       emit();
       schedule();
-    },
-    seek(timeMs) {
-      time = Math.max(0, Math.min(duration, timeMs));
-      last = null;
-      emit();
-    },
-    dispose() {
-      stop();
-      listeners.clear();
     },
   };
 }

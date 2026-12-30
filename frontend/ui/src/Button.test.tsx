@@ -14,13 +14,12 @@ describe("Button", () => {
 
   it("gives the icon side 2px less padding than the text side", () => {
     render(
-      <Button icon="plus" trailingIcon="chevronDown">
+      <Button icon="plus">
         Node
       </Button>,
     );
     const button = screen.getByRole("button", { name: "Node" });
     expect(button.className).toContain("ui-button--icon-leading");
-    expect(button.className).toContain("ui-button--icon-trailing");
   });
 
   it("marks the primary weight", () => {

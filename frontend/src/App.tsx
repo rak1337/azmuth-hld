@@ -65,7 +65,6 @@ import {
   findEdge,
   findNode,
   layoutForNodes,
-  toGraph,
   type EdgeBehaviorInput,
   type EditorState,
   type NodeConfigurationInput,
@@ -129,13 +128,9 @@ export function App() {
 function SimulationProviderBridge() {
   const [editorDocument, setEditorDocument] = useState<Graph | null>(null);
 
-  const handleDocument = useCallback((document: Graph) => {
-    setEditorDocument(document);
-  }, []);
-
   return (
     <SimulationProvider document={editorDocument ?? emptyDocument()}>
-      <Workbench onDocumentChange={handleDocument} />
+      <Workbench onDocumentChange={setEditorDocument} />
     </SimulationProvider>
   );
 }
@@ -176,7 +171,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const showLibrary = libraryVisible(surface);
   const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
-  const entryViewRef = useRef<(() => void) | null>(null);
   /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
   const nearestRequestRef = useRef<(() => number | null) | null>(null);
 
@@ -210,7 +204,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     if (simulationState.timelineOpen) simulation.toggleTimeline();
   }, [simulation, simulationState.timelineOpen, viewMode]);
 
-  const document = useMemo(() => toGraph(editor), [editor]);
+  const document = editor.document;
   /** Which of the three lenses the canvas is showing. */
   const lens = simulationState.lens;
 
@@ -246,10 +240,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     if (document.nodes.length === 0 || (!loadedAnotherGraph && (viewMode === "design" || document.nodes.length > 1))) {
       return;
     }
-    window.requestAnimationFrame(() => {
-      if (loadedAnotherGraph) entryViewRef.current?.();
-      else fitViewRef.current?.();
-    });
+    window.requestAnimationFrame(() => fitViewRef.current?.());
   }, [document, viewMode]);
 
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
@@ -332,39 +323,29 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.layout, setPaletteOpen],
   );
 
-  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+  /**
+   * The relationship a drawn connection gets: the one picked in the palette where the matrix permits it,
+   * otherwise the one the matrix infers, or `null` when it permits none.
+   */
+  const relationshipToDraw = useCallback((source: NodeId, target: NodeId) => {
     const sourceKind = findNode(editor.document, source)?.kind;
     const targetKind = findNode(editor.document, target)?.kind;
-    const relationship = pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
+    return pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
       isRelationshipAllowed(sourceKind, pendingRelationship, targetKind) ? pendingRelationship : relationshipForPair(editor.document, source, target);
-    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
   }, [editor.document, pendingRelationship]);
+
+  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+    const relationship = relationshipToDraw(source, target);
+    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
+  }, [editor.document, relationshipToDraw]);
 
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
       send({ type: "details/close" });
-      // A relationship the user picked in the palette wins, but only where the matrix permits it. The
-      // reducer refuses the rest, so the choice can never author an edge the validator would reject.
-      const sourceKind = findNode(editor.document, source)?.kind;
-      const targetKind = findNode(editor.document, target)?.kind;
-      if (
-        pendingRelationship !== null &&
-        sourceKind !== undefined &&
-        targetKind !== undefined &&
-        isRelationshipAllowed(sourceKind, pendingRelationship, targetKind)
-      ) {
-        dispatch({ type: "edge/add", source, target, relationship: pendingRelationship });
-        return;
-      }
-      // Otherwise the relationship is inferred from the generated matrix so a drawn edge is always legal.
-      const relationship = relationshipForPair(editor.document, source, target);
-      if (relationship === null) {
-        dispatch({ type: "edge/add", source, target, relationship: "calls" });
-        return;
-      }
-      dispatch({ type: "edge/add", source, target, relationship });
+      // With no permitted relationship the reducer refuses the edge and says why.
+      dispatch({ type: "edge/add", source, target, relationship: relationshipToDraw(source, target) ?? "calls" });
     },
-    [editor.document, pendingRelationship],
+    [relationshipToDraw],
   );
 
   const handleRenameOnCard = useCallback((id: string, label: string) => {
@@ -606,7 +587,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, []);
 
   const handleSave = useCallback(async () => {
-    const graph = toGraph(editor);
+    const graph = editor.document;
     setValidation({ kind: "checking" });
     const verdict = await validateWithDomain(graph);
     if (verdict.kind === "invalid") {
@@ -760,13 +741,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         hint: lesson.summary,
         run: () => { switchPlace(hrefFor({ kind: "lesson", lessonId: lesson.id, step: 0 })); },
       })),
-      // UI-006's tools, re-homed: the palette is where UI-005 put every command the old toolbar carried.
       ...EXPORT_ORDER.map((format) => {
         // A drawing export on a document with nothing to draw is disabled, and says why on the command
         // itself rather than doing nothing. UI-006 stated the reason on the control; the command states it.
         const nothingToDraw = (format === "png" || format === "svg") && editor.document.nodes.length === 0;
-        // The states UI-006's menu items defined — busy while a file is produced, and which one was last
-        // written — are on the command, which is now the control.
         const busyHere = tools.busy === format;
         const lastWritten = tools.lastProduced?.endsWith(`.${format === "mermaid" ? "mmd" : format}`) === true;
         return {
@@ -872,7 +850,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           directEditing={viewMode === "design"}
           document={editor.document}
           selection={editor.selection}
-          onSelect={handleSelect}
           onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
           onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
           onConfigure={(id, configuration: NodeConfigurationInput) =>
@@ -918,16 +895,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onExtend={(source, kind, position, reverse) => { send({ type: "details/close" }); dispatch({ type: "node/extend", source, kind, reverse, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
           onConnect={handleConnect}
           canConnect={handleCanConnect}
-          onAddNode={() => handleAddNode("service")}
           onOpenExamples={browseExamples}
           onOpenPalette={toggleParts}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
-          entryViewRef={entryViewRef}
           traffic={viewMode === "simulate" ? traffic : null}
           presentedNodeId={tools.presentedNodeId}
-          bottleneckStationId={simulationState.bottleneckStationId}
           lintByNode={checks.byNode}
           onPickRequest={(request) => selectRequest(request)}
           onDeleteSelection={handleDeleteSelection}
@@ -977,7 +951,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             onOpenReview={() => { send({ type: "sheet/open", sheet: "review" }); }}
         onOpenExamples={browseExamples}
         checkCount={checks.checks.length}
-        documentChecks={checks.documentChecks}
         onOpenChecks={() => { send({ type: "sheet/open", sheet: "checks" }); }}
       />
 
@@ -1026,18 +999,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             These are the rules the document itself fails, each naming the rule it implements. They are not
             a substitute for the validator: the validator decides whether a document is legal.
           </p>
-          {checks.checks.length === 0 && checks.documentChecks.length === 0 ? (
+          {checks.checks.length === 0 ? (
             <p className="checks__pass" data-testid="checks-pass">
               <Icon name="check" size={13} /> No check fails on this document.
             </p>
           ) : (
             <ul className="checks__list">
-              {checks.documentChecks.map((check) => (
-                <li key={check} className="checks__row">
-                  <Icon name="alert" size={13} />
-                  <span>{check}</span>
-                </li>
-              ))}
               {checks.checks.map((check) => (
                 <li key={`${check.nodeId}:${check.rule}`} className="checks__row">
                   <Icon name="alert" size={13} />

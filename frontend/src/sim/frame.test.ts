@@ -17,13 +17,11 @@ import { describe, expect, it } from "vitest";
 
 import recorded from "./fixtures/ui-002-example-simulate.json";
 import {
-  bucketAt,
   buildFrame,
   buildFrameIndex,
   engineBottleneck,
   frameIndexOf,
   journeyOf,
-  latencyFigure,
   nextRejectionAfter,
   stationMetrics,
   stationSeries,
@@ -241,11 +239,8 @@ describe("aggregates stay authoritative", () => {
     const primary = stationMetrics(report, "primary");
     expect(primary?.busy_ms).toBe(969);
     expect(primary?.utilisation_permille).toBe(969);
-    expect(latencyFigure(primary?.latency ?? { status: "unavailable" }, "p95_ms")).toBe(30);
     const series = stationSeries(report, "primary");
     expect(series?.buckets[0]?.busy_ms).toBe(69);
-    expect(bucketAt(series ?? { station: 0, station_id: "", buckets: [] }, 50)?.index).toBe(0);
-    expect(bucketAt(series ?? { station: 0, station_id: "", buckets: [] }, 150)?.index).toBe(1);
   });
 
   it("never reports a bucket figure the response does not carry", () => {

@@ -101,7 +101,6 @@ function kindFromWords(words: string): NodeKind | null {
     (kind) => kind === text.replace(/[\s-]+/g, "_") || NODE_KIND_LABELS[kind].toLowerCase() === text,
   );
   if (exact !== undefined) return exact;
-  if (text === "service") return "service";
   const guessed = inferKind(text);
   return guessed === "service" ? null : guessed;
 }
