@@ -741,13 +741,10 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
         hint: lesson.summary,
         run: () => { switchPlace(hrefFor({ kind: "lesson", lessonId: lesson.id, step: 0 })); },
       })),
-      // UI-006's tools, re-homed: the palette is where UI-005 put every command the old toolbar carried.
       ...EXPORT_ORDER.map((format) => {
         // A drawing export on a document with nothing to draw is disabled, and says why on the command
         // itself rather than doing nothing. UI-006 stated the reason on the control; the command states it.
         const nothingToDraw = (format === "png" || format === "svg") && editor.document.nodes.length === 0;
-        // The states UI-006's menu items defined — busy while a file is produced, and which one was last
-        // written — are on the command, which is now the control.
         const busyHere = tools.busy === format;
         const lastWritten = tools.lastProduced?.endsWith(`.${format === "mermaid" ? "mmd" : format}`) === true;
         return {

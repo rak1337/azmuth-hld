@@ -39,14 +39,6 @@ p {
 }
 
 /* ------------------------------------------------------------------- shell */
-/*
- * UI-005: five permanent regions become two.
- *
- * The canvas is the stage and `--bar-height` is the whole chrome. The palette rail, the system tree rail,
- * the fixed inspector, the timeline region and the old transport/status rows are gone; what they carried
- * appears when it is relevant — the command palette, the selection overlay, the ribbon, the drawers — and
- * leaves when it is not.
- */
 .app {
   height: 100%;
 }
@@ -1758,11 +1750,6 @@ p {
 /* Simulation playback: run controls, traffic, drill-down, timeline.            */
 /* Every value is a token; no colour literal appears in this file.              */
 
-/*
- * UI-005 removed the timeline row this section used to add: the timeline is a drawer now, opened from the
- * command palette, and the ribbon is the one row of the screen that shows time.
- */
-
 /* ------------------------------------------------------------------ capacity */
 .capacity-shell summary {
   cursor: pointer;
@@ -3251,8 +3238,6 @@ p {
   stroke-width: 1.5;
   opacity: 0.85;
 }
-
-/* Dense diagrams reveal a selected route without a wall of equally loud background wires. */
 
 /* Overview names take the available card height instead of losing a third line to metadata. */
 .app .graph-node[data-overview="true"] .graph-node__label { text-wrap: pretty; }

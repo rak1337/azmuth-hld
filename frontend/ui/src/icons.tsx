@@ -332,8 +332,6 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 export const Icon = memo(function Icon({ name, size = 16, strokeWidth = 1.5, label, ...rest }: IconProps) {
   const paths = ICON_PATHS[name];
   // A play triangle is filled and nudged 2px right: its visual centre is not its geometric centre.
-  // A play triangle and a skip triangle are filled, because an outline triangle reads as a shape rather
-  // than as a control; `stop` is filled for the same reason.
   const filled = FILLED_PATHS[name] ?? [];
   const nudge = name === "play";
   return (

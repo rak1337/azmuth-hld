@@ -119,7 +119,6 @@ export function familyOf(kind: NodeKind): NodeFamily {
  * disagree: a kind that is in the contract is in exactly one group, and a kind that is not in the
  * contract cannot be in any.
  */
-/** Every kind the contract places in one family, in contract order. */
 function membersOf(family: NodeFamily): readonly NodeKind[] {
   return NODE_KINDS.filter((kind) => FAMILY_OF_KIND[kind] === family);
 }

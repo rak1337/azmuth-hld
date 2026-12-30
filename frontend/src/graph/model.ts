@@ -71,8 +71,6 @@ export const NODE_KIND_LABELS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Load balancer",
   external: "External",
-  // GRAPH-003 regenerated NodeKind with the 0.2.0 vocabulary; these entries exist so this exhaustive
-  // map stays total. Presentation for the new kinds belongs to UI-004.
   dns: "DNS",
   cdn: "CDN",
   waf: "WAF",
@@ -452,7 +450,6 @@ export const NODE_KIND_CAPTIONS: Record<NodeKind, string> = {
   queue: "Queue",
   load_balancer: "Balancer",
   external: "External",
-  // GRAPH-003 additions; see the note on NODE_KIND_LABELS.
   dns: "DNS",
   cdn: "CDN",
   waf: "WAF",
@@ -490,8 +487,6 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   publishes_to: "publishes to",
   consumes_from: "consumes from",
   routes_to: "routes to",
-  // GRAPH-003 regenerated Relationship with the 0.2.0 vocabulary; these entries exist so this
-  // exhaustive map stays total. Presentation for the new relationships belongs to UI-004.
   resolves_to: "resolves to",
   replicates_to: "replicates to",
   shards_to: "shards to",

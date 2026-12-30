@@ -68,15 +68,6 @@ export type CanvasFlowNode = FlowNode<GraphNodeData, "workbench">;
 function focusNameInput(input: HTMLInputElement | null): void { input?.focus(); input?.select(); }
 
 /**
- * The band a station's live state falls into.
- *
- * It comes from the same frame-derived figures the card prints beside it, so the colour and the number
- * cannot disagree. The station's aggregate utilisation band is a different quantity and appears in the
- * drill-down, named as utilisation.
- */
-
-
-/**
  * One node card.
  *
  * The card reads its own live figures from the simulation context instead of receiving them as props.

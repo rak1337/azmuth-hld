@@ -68,8 +68,6 @@ const PALETTE_TOKENS = {
 /** How far the graph fades when one request is being followed: the design's 4%. */
 export const FADED_ALPHA = 0.04;
 
-/** Most chips one station's stack draws. The reported count is printed beside it whatever the cap. */
-
 /** Keeps the last palette on screen if a token lookup is ever incomplete, rather than crashing a frame. */
 let lastGoodPalette: CanvasPalette | null = null;
 

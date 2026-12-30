@@ -174,7 +174,6 @@ export interface SimulationFrame {
   readonly truncated: boolean;
 }
 
-/** Everything the surface may draw from one report, precomputed once per report. */
 /**
  * One station's visit inside one request's journey.
  *

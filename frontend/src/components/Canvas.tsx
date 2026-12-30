@@ -177,7 +177,6 @@ export interface CanvasProps {
   readonly libraryOpen?: boolean;
 }
 
-/** Keep overview captions readable without rescaling the drawing or its fit bounds. */
 /** Below this many connections a drawing is already legible, and dimming on hover would only flicker. */
 const FOCUS_MIN_EDGES = 10;
 
@@ -637,14 +636,6 @@ export function Canvas({
       })),
     [nodes, layout, selection, followed, lintByNode, explorerNodeIds, neighborhood, onRenameNode, onInspectNode, dockSelection, canConnect, groupSelection],
   );
-
-  /**
-   * The tier each node belongs to.
-   *
-   * A tier is a property of the document (the node's kind), not of where a card happens to sit, so this
-   * is derived from the document rather than read from the dragged positions. The positions themselves
-   * stay the editor's, which is what makes a manual drag win.
-   */
 
   /**
    * The relationships touching the presented component, so the spotlight can keep them lit.
