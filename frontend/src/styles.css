@@ -710,6 +710,10 @@ p {
   overflow-wrap: anywhere;
 }
 
+.pressure__line > .ui-badge {
+  flex: none;
+}
+
 .pressure__source {
   display: flex;
   align-items: center;
@@ -720,6 +724,7 @@ p {
 }
 
 .pressure__sweep {
+  flex: none;
   padding: var(--space-half) var(--space-2);
   font: inherit;
   font-size: var(--text-xs);

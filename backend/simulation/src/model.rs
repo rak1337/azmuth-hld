@@ -29,7 +29,7 @@
 //!   passes, the abandoned work keeps running, and the call is re-sent after the backoff while
 //!   retries remain. `retries` and `backoff_ms` do nothing on an edge without `timeout_ms`.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use azmuth_hld_domain::{Graph, Node, NodeKind, Relationship};
 
@@ -2195,18 +2195,4 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         }
     })?;
     Ok(network)
-}
-
-/// Breadth-first reachability from the ingress set, used by audits and tests.
-pub fn reachable_from_ingress(network: &Network) -> BTreeSet<usize> {
-    let mut seen: BTreeSet<usize> = network.ingress.iter().copied().collect();
-    let mut queue: VecDeque<usize> = network.ingress.iter().copied().collect();
-    while let Some(index) = queue.pop_front() {
-        for successor in &network.stations[index].successors {
-            if seen.insert(*successor) {
-                queue.push_back(*successor);
-            }
-        }
-    }
-    seen
 }

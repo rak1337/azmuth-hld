@@ -11,17 +11,9 @@ pub struct SplitMix64 {
 }
 
 impl SplitMix64 {
-    /// Algorithm identifier recorded with every run.
-    pub const ALGORITHM: &'static str = "splitmix64";
-
     /// Creates a generator from an explicit seed.
     pub const fn new(seed: u64) -> Self {
         Self { state: seed }
-    }
-
-    /// Returns the current state so a run can be snapshotted and replayed.
-    pub const fn state(self) -> u64 {
-        self.state
     }
 
     /// Produces the next 64-bit value.
@@ -112,17 +104,5 @@ mod tests {
             let value = generator.range_inclusive(low, u64::MAX);
             assert!(value >= low, "value {value} escaped the range");
         }
-    }
-
-    #[test]
-    fn state_can_be_restored_for_replay() {
-        let mut generator = SplitMix64::new(99);
-        let _ = generator.next_u64();
-        let saved = generator.state();
-        let expected: Vec<u64> = (0..8).map(|_| generator.next_u64()).collect();
-
-        let mut restored = SplitMix64::new(saved);
-        let replayed: Vec<u64> = (0..8).map(|_| restored.next_u64()).collect();
-        assert_eq!(expected, replayed);
     }
 }

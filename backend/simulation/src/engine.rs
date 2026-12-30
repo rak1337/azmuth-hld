@@ -42,11 +42,6 @@ impl EngineSnapshot {
     pub fn restore(&self) -> Engine {
         self.engine.clone()
     }
-
-    /// Simulated time captured by the snapshot.
-    pub fn captured_at(&self) -> SimTime {
-        self.engine.now
-    }
 }
 
 /// A seeded, single-service-queue discrete-event engine.
@@ -108,7 +103,6 @@ impl Engine {
             graph_revision: graph_revision.into(),
             scenario,
         };
-        engine.rng = SplitMix64::new(seed);
         for index in 0..arrival_count {
             let time =
                 SimTime::from_millis(index.saturating_mul(engine.scenario.arrivals.interval_ms));

@@ -392,7 +392,7 @@ test.describe("the four exports", () => {
     // The picture carries the component names, so it is readable without the application.
     // A long name wraps onto a second line, as the card on the canvas does.
     expect(text).toMatch(/>Edge load(?: balancer|<\/text>[\s\S]*?>balancer)</);
-    expect(text).toContain("No run: a run is not part of a document.");
+    expect(text).toContain("A document holds no run.");
   });
 
   test("produces a PNG whose header matches the size the surface reported", async ({ page }) => {

@@ -3222,7 +3222,7 @@
       "type": "object"
     },
     "TraceKind": {
-      "description": "What a trace event records.\n\nThe serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from\ndiverging, so a client can key on either.",
+      "description": "What a trace event records.\n\nA client can key on the serde names.",
       "oneOf": [
         {
           "const": "read_quorum_start",

@@ -537,11 +537,6 @@ impl NetworkSnapshot {
     pub fn restore(&self) -> NetworkEngine {
         self.engine.clone()
     }
-
-    /// Simulated time captured by the snapshot.
-    pub fn captured_at(&self) -> SimTime {
-        self.engine.now
-    }
 }
 
 /// Physical broker restart counters, independent of request trace retention.

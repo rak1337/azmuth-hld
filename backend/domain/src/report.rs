@@ -81,11 +81,6 @@ impl ValidationReport {
             errors: vec![GraphError::new(ErrorCode::MalformedDocument, "/", message)],
         }
     }
-
-    /// Reports whether the document satisfied every rule.
-    pub fn is_valid(&self) -> bool {
-        matches!(self.outcome, ValidationOutcome::Valid)
-    }
 }
 
 #[cfg(test)]
@@ -97,7 +92,7 @@ mod tests {
     fn a_valid_report_carries_no_errors() {
         let report = ValidationReport::valid("0.1.0");
 
-        assert!(report.is_valid());
+        assert_eq!(report.outcome, ValidationOutcome::Valid);
         assert_eq!(report.outcome, ValidationOutcome::Valid);
         assert!(report.errors.is_empty());
         assert_eq!(report.report_version, REPORT_VERSION);
@@ -115,7 +110,7 @@ mod tests {
             )],
         );
 
-        assert!(!report.is_valid());
+        assert_ne!(report.outcome, ValidationOutcome::Valid);
         assert_eq!(report.outcome, ValidationOutcome::Invalid);
         assert_eq!(report.errors.len(), 1);
     }
@@ -124,7 +119,7 @@ mod tests {
     fn an_unparseable_report_has_no_seen_version_and_a_malformed_code() {
         let report = ValidationReport::unparseable("could not be read (line 3, column 1)");
 
-        assert!(!report.is_valid());
+        assert_ne!(report.outcome, ValidationOutcome::Valid);
         assert_eq!(report.outcome, ValidationOutcome::Unparseable);
         assert_eq!(report.contract_version_seen, None);
         assert_eq!(report.errors.len(), 1);

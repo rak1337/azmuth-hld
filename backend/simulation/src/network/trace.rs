@@ -128,17 +128,9 @@ pub struct TraceEvent {
     pub end_to_end_latency_ms: Option<u64>,
 }
 
-impl TraceEvent {
-    /// Reports whether this event is a service completion.
-    pub fn is_completion(&self) -> bool {
-        matches!(self.kind, TraceKind::ServiceEnd)
-    }
-}
-
 /// What a trace event records.
 ///
-/// The serde names are the same strings [`TraceKind::as_str`] returns; a unit test keeps the two from
-/// diverging, so a client can key on either.
+/// A client can key on the serde names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TraceKind {
@@ -206,46 +198,6 @@ pub enum TraceKind {
     CallRetry,
     /// Abandoned work stopped: it finished, was refused, or its response reached the caller that gave up.
     AbandonedEnd,
-}
-
-impl TraceKind {
-    /// Stable wire name, used by every serialized form of the trace.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::ReadQuorumStart => "read_quorum_start",
-            Self::ReadQuerySend => "read_query_send",
-            Self::ReadQueryReceived => "read_query_received",
-            Self::ReadQueryRejected => "read_query_rejected",
-            Self::ReadReplySend => "read_reply_send",
-            Self::ReadReplyReceived => "read_reply_received",
-            Self::ReadQuorumComplete => "read_quorum_complete",
-            Self::ConsumerLeaseStart => "consumer_lease_start",
-            Self::ConsumerLeaseExpired => "consumer_lease_expired",
-            Self::ConsumerDeliveryRejected => "consumer_delivery_rejected",
-            Self::ConsumerAckIgnored => "consumer_ack_ignored",
-            Self::AsyncHandoff => "async_handoff",
-            Self::AdmissionWait => "admission_wait",
-            Self::ConsumerAckWait => "consumer_ack_wait",
-            Self::ConsumerRedelivery => "consumer_redelivery",
-            Self::ConsumerRedeliveryReady => "consumer_redelivery_ready",
-            Self::ConsumerAck => "consumer_ack",
-            Self::WriteAckWait => "write_ack_wait",
-            Self::WriteAck => "write_ack",
-            Self::Retry => "retry",
-            Self::CallerWait => "caller_wait",
-            Self::CallerRelease => "caller_release",
-            Self::Arrival => "arrival",
-            Self::Enqueue => "enqueue",
-            Self::ServiceStart => "service_start",
-            Self::ServiceEnd => "service_end",
-            Self::Rejection => "rejection",
-            Self::Route => "route",
-            Self::JourneyEnd => "journey_end",
-            Self::CallTimeout => "call_timeout",
-            Self::CallRetry => "call_retry",
-            Self::AbandonedEnd => "abandoned_end",
-        }
-    }
 }
 
 /// Outcome of an actual engine cache lookup.

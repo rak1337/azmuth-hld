@@ -2,6 +2,14 @@
 
 Every release is also on the [releases page](https://github.com/rak1337/azmuth-hld/releases).
 
+## 1.2.1 (2026-12-30)
+
+- On phones, the pressure panel no longer sits under the "What happened" button. It scrolls when it is long, and its
+  labels are no longer cut off.
+- The page fits a screen 320 px wide.
+- The note at the foot of each exported card fits the card.
+- Engine code that nothing used is gone. Results are the same.
+
 ## 1.2.0 (2026-12-30)
 
 Wrong answers fixed in the engine, the load sweep, Simulate and exports. The published diagnoses give the same numbers.
