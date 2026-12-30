@@ -15,7 +15,7 @@
  * chooses the relationship the next drawn connection uses; it is view state and never enters a document.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { NodeKind, Relationship } from "@azmuth-hld/contracts";
 import { Icon } from "@azmuth-hld/ui";
@@ -36,17 +36,8 @@ import { permittedPairCount, permittedTargetsFor } from "../graph/matrix";
 /** Props for the palette. */
 export interface PaletteProps {
   readonly onAdd: (kind: NodeKind) => void;
-  /**
-   * The filter, controlled from outside when the palette is the body of the command palette.
-   *
-   * The command palette has one search box for commands, components and relationships; leaving the
-   * palette's own box in place would put two filters in one dialog. Undefined keeps the palette
-   * self-contained, which is how its own tests drive it.
-   */
-  readonly filter?: string;
-  readonly onFilter?: (filter: string) => void;
-  /** Whether to render the palette's own filter input. */
-  readonly showFilter?: boolean;
+  /** The command palette's search text: one box filters commands, components and relationships. */
+  readonly filter: string;
   /** Kind of the component the inspector has selected, or `null` when nothing is selected. */
   readonly selectedKind: NodeKind | null;
   /** The relationship the next drawn connection will use, or `null` to infer it from the matrix. */
@@ -80,17 +71,8 @@ export function Palette({
   selectedKind,
   pendingRelationship,
   onPickRelationship,
-  filter: controlledFilter,
-  onFilter,
-  showFilter = true,
+  filter,
 }: PaletteProps) {
-  const [ownFilter, setOwnFilter] = useState("");
-  const filter = controlledFilter ?? ownFilter;
-  const setFilter = (next: string): void => {
-    setOwnFilter(next);
-    onFilter?.(next);
-  };
-
   const needle = filter.trim().toLowerCase();
   const groups = useMemo(
     () =>
@@ -110,23 +92,6 @@ export function Palette({
 
   return (
     <div className="palette">
-      {showFilter ? (
-      <label className="palette__filter">
-        <span className="ui-visually-hidden">Filter components</span>
-        <Icon name="search" size={13} />
-        <input
-          type="search"
-          className="palette__filter-input"
-          placeholder={`Filter ${String(NODE_KINDS.length)} components`}
-          value={filter}
-          data-testid="palette-filter"
-          onChange={(event) => {
-            setFilter(event.target.value);
-          }}
-        />
-      </label>
-      ) : null}
-
       <div className="palette__groups" data-testid="palette-groups">
         {groups.length === 0 ? (
           <p className="palette__empty" data-testid="palette-empty">

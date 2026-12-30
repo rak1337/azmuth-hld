@@ -43,16 +43,14 @@ import type { CapacityReport } from "./capacityTypes";
 import { simulate } from "./client";
 import { attachFrameProbe, createFrameProbe, type FrameProbeWindow } from "./frameProbe";
 import { followDwellMs, followStep, followStops, isFollowSpeed, stopAt, type FollowStop } from "./follow";
-import { journeyOf, type RequestJourney } from "./frame";
+import { journeyOf } from "./frame";
 import { ribbonOf, longestWaitingJourney, slowestJourney, type Ribbon } from "./ribbon";
 import {
   buildFrame,
   engineBottleneck,
   frameIndexOf,
-  MAX_DRAWN_PARTICLES,
   nextRejectionAfter,
   stationMetrics,
-  stationSeries,
   traceKindCounts,
   type FrameIndex,
   type FrameStation,
@@ -78,7 +76,7 @@ import {
   toCapacityRunInputs,
   type RunSettings,
 } from "./runInputs";
-import type { SimulationReport, StationMetrics, StationSeries } from "./types";
+import type { SimulationReport, StationMetrics } from "./types";
 
 /** How long after the last edit a re-run is sent. One interaction, one run. */
 export const RERUN_DEBOUNCE_MS = 400;
@@ -99,16 +97,13 @@ export interface SimulationContextValue {
   readonly report: SimulationReport | null;
   readonly previousReport: SimulationReport | null;
   readonly bottleneck: StationMetrics | null;
-  readonly previousBottleneck: StationMetrics | null;
   readonly bottleneckDelta: FigureDelta | null;
   readonly endToEndDelta: FigureDelta | null;
   readonly selectedMetrics: StationMetrics | null;
-  readonly selectedSeries: StationSeries | null;
   readonly runCount: number;
   readonly kindCounts: Readonly<Record<string, number>> | null;
   readonly reducedMotion: boolean;
   readonly playable: boolean;
-  readonly drawnParticleCap: number;
   /**
    * The frame at the playhead, read when it is asked for rather than subscribed to. An event handler that
    * hit-tests the drawn requests calls it, so the component that owns the handler does not re-render per
@@ -137,9 +132,7 @@ export interface SimulationContextValue {
   readonly setLens: (lens: Lens) => void;
   /** The request being followed, its journey, its ribbon and the follow plan. */
   readonly selectedRequest: number | null;
-  readonly selectedJourney: RequestJourney | null;
   readonly ribbon: Ribbon | null;
-  readonly followPlan: readonly FollowStop[];
   /** The station of the stop the playhead is sitting on, or `null` between stops. It changes per hop. */
   readonly followStationId: string | null;
   /** Stations on the followed request's path, so the canvas can fade everything else. */
@@ -499,10 +492,6 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
     () => report === null || state.selectedStationId === null ? null : stationMetrics(report, state.selectedStationId),
     [report, state.selectedStationId],
   );
-  const selectedSeries = useMemo(
-    () => report === null || state.selectedStationId === null ? null : stationSeries(report, state.selectedStationId),
-    [report, state.selectedStationId],
-  );
 
   const nextRejectionMs = useMemo(
     () => (frameIndex === null ? null : nextRejectionAfter(frameIndex, state.position)),
@@ -650,16 +639,13 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       report,
       previousReport: previous,
       bottleneck,
-      previousBottleneck,
       bottleneckDelta,
       endToEndDelta,
       selectedMetrics,
-      selectedSeries,
       runCount,
       kindCounts,
       reducedMotion,
       playable: inputsCurrent && transportAvailable(stableState),
-      drawnParticleCap: MAX_DRAWN_PARTICLES,
       readFrame,
       setSettings,
       updateSettings,
@@ -704,9 +690,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
         dispatch({ type: "lens/set", lens });
       },
       selectedRequest: visibleState.selectedRequest,
-      selectedJourney,
       ribbon,
-      followPlan,
       followStationId,
       pathStationIds,
       following,
@@ -734,11 +718,9 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       report,
       previous,
       bottleneck,
-      previousBottleneck,
       bottleneckDelta,
       endToEndDelta,
       selectedMetrics,
-      selectedSeries,
       runCount,
       reducedMotion,
       readFrame,
@@ -747,9 +729,7 @@ export function SimulationProvider({ document, children }: SimulationProviderPro
       runNow,
       selectStation,
       selectEvent,
-      selectedJourney,
       ribbon,
-      followPlan,
       followStationId,
       pathStationIds,
       following,

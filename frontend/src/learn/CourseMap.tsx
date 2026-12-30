@@ -13,12 +13,7 @@ import { TRACKS, type Lesson } from "./types";
 /** The system a lesson ends on: what the learner will have built by its last step. */
 function finalGraph(lesson: Lesson) {
   const last = lesson.steps.at(-1);
-  if (last === undefined) return null;
-  try {
-    return scenarioGraph(last.scenario);
-  } catch {
-    return null;
-  }
+  return last === undefined ? null : scenarioGraph(last.scenario);
 }
 
 export function CourseMap() {

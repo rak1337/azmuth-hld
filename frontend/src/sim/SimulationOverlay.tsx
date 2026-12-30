@@ -80,7 +80,7 @@ export function SimulationOverlay({ document }: { readonly document?: Graph }) {
           {isRefusal ? (
             <>
               <p className="sim-overlay__meta ui-tabular" data-testid="failure-code">
-                {`outcome ${state.phase === "refused" ? "refused" : state.phase} · code ${failure.refusal.code}`}
+                {`outcome ${state.phase} · code ${failure.refusal.code}`}
                 {failure.refusal.field === undefined ? "" : ` · field ${failure.refusal.field}`}
               </p>
               {failure.refusal.cap === undefined ? null : (

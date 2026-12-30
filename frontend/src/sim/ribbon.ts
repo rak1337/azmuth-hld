@@ -52,14 +52,11 @@ export interface Ribbon {
   readonly startMs: number;
   /** When it ended: the last visit's service end. */
   readonly endMs: number;
-  /** `endMs - startMs`, which is what the segments sum to. */
-  readonly spanMs: number;
-  /** The sum of the segment durations. Equal to `spanMs` by construction, and asserted. */
+  /** The sum of the segment durations. Equal to `endMs - startMs` by construction, and asserted. */
   readonly totalMs: number;
   /** The end-to-end latency the trace reported, or `null` when it reported none. */
   readonly reportedEndToEndMs: number | null;
   readonly matches: boolean | null;
-  readonly complete: boolean;
   /** Visits in the journey. */
   readonly hopCount: number;
   /** The hop whose wait was the longest, or `null` when nothing waited. */
@@ -114,11 +111,9 @@ export function ribbonOf(journey: RequestJourney): Ribbon {
     segments: indexed,
     startMs,
     endMs,
-    spanMs: endMs - startMs,
     totalMs,
     reportedEndToEndMs: journey.reportedEndToEndMs,
     matches: journey.matches,
-    complete: journey.complete,
     hopCount: journey.visits.length,
     slowestWait,
   };
@@ -244,9 +239,6 @@ export function queuedBehind(
     }
     const segment = lifeSegmentAt(life, atMs);
     if (segment === null || segment.stationId !== stationId || segment.routeKey !== null) {
-      continue;
-    }
-    if (segment.startMs > atMs) {
       continue;
     }
     behind.push({

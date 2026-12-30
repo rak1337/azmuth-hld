@@ -65,7 +65,6 @@ import {
   findEdge,
   findNode,
   layoutForNodes,
-  toGraph,
   type EdgeBehaviorInput,
   type EditorState,
   type NodeConfigurationInput,
@@ -129,13 +128,9 @@ export function App() {
 function SimulationProviderBridge() {
   const [editorDocument, setEditorDocument] = useState<Graph | null>(null);
 
-  const handleDocument = useCallback((document: Graph) => {
-    setEditorDocument(document);
-  }, []);
-
   return (
     <SimulationProvider document={editorDocument ?? emptyDocument()}>
-      <Workbench onDocumentChange={handleDocument} />
+      <Workbench onDocumentChange={setEditorDocument} />
     </SimulationProvider>
   );
 }
@@ -176,7 +171,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   const showLibrary = libraryVisible(surface);
   const viewportCentreRef = useRef<(() => PlacementAnchor) | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
-  const entryViewRef = useRef<(() => void) | null>(null);
   /** The request nearest the pointer, filled in by the canvas as the pointer moves; read by `T`. */
   const nearestRequestRef = useRef<(() => number | null) | null>(null);
 
@@ -210,7 +204,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     if (simulationState.timelineOpen) simulation.toggleTimeline();
   }, [simulation, simulationState.timelineOpen, viewMode]);
 
-  const document = useMemo(() => toGraph(editor), [editor]);
+  const document = editor.document;
   /** Which of the three lenses the canvas is showing. */
   const lens = simulationState.lens;
 
@@ -246,10 +240,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     if (document.nodes.length === 0 || (!loadedAnotherGraph && (viewMode === "design" || document.nodes.length > 1))) {
       return;
     }
-    window.requestAnimationFrame(() => {
-      if (loadedAnotherGraph) entryViewRef.current?.();
-      else fitViewRef.current?.();
-    });
+    window.requestAnimationFrame(() => fitViewRef.current?.());
   }, [document, viewMode]);
 
   // A refusal is the reducer's, but it is reported as a notice rather than replacing the surface.
@@ -606,7 +597,7 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
   }, []);
 
   const handleSave = useCallback(async () => {
-    const graph = toGraph(editor);
+    const graph = editor.document;
     setValidation({ kind: "checking" });
     const verdict = await validateWithDomain(graph);
     if (verdict.kind === "invalid") {
@@ -872,7 +863,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           directEditing={viewMode === "design"}
           document={editor.document}
           selection={editor.selection}
-          onSelect={handleSelect}
           onRename={(id, label) => dispatch({ type: "node/rename", id, label })}
           onChangeKind={(id, kind) => dispatch({ type: "node/changeKind", id, kind })}
           onConfigure={(id, configuration: NodeConfigurationInput) =>
@@ -918,16 +908,13 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
           onExtend={(source, kind, position, reverse) => { send({ type: "details/close" }); dispatch({ type: "node/extend", source, kind, reverse, position: { x: Math.round(position.x / 16) * 16, y: Math.round(position.y / 16) * 16 } }); }}
           onConnect={handleConnect}
           canConnect={handleCanConnect}
-          onAddNode={() => handleAddNode("service")}
           onOpenExamples={browseExamples}
           onOpenPalette={toggleParts}
           onExploreComponents={() => tools.startPresenting()}
           viewportCentreRef={viewportCentreRef}
           fitViewRef={fitViewRef}
-          entryViewRef={entryViewRef}
           traffic={viewMode === "simulate" ? traffic : null}
           presentedNodeId={tools.presentedNodeId}
-          bottleneckStationId={simulationState.bottleneckStationId}
           lintByNode={checks.byNode}
           onPickRequest={(request) => selectRequest(request)}
           onDeleteSelection={handleDeleteSelection}
@@ -977,7 +964,6 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             onOpenReview={() => { send({ type: "sheet/open", sheet: "review" }); }}
         onOpenExamples={browseExamples}
         checkCount={checks.checks.length}
-        documentChecks={checks.documentChecks}
         onOpenChecks={() => { send({ type: "sheet/open", sheet: "checks" }); }}
       />
 
@@ -1026,18 +1012,12 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
             These are the rules the document itself fails, each naming the rule it implements. They are not
             a substitute for the validator: the validator decides whether a document is legal.
           </p>
-          {checks.checks.length === 0 && checks.documentChecks.length === 0 ? (
+          {checks.checks.length === 0 ? (
             <p className="checks__pass" data-testid="checks-pass">
               <Icon name="check" size={13} /> No check fails on this document.
             </p>
           ) : (
             <ul className="checks__list">
-              {checks.documentChecks.map((check) => (
-                <li key={check} className="checks__row">
-                  <Icon name="alert" size={13} />
-                  <span>{check}</span>
-                </li>
-              ))}
               {checks.checks.map((check) => (
                 <li key={`${check.nodeId}:${check.rule}`} className="checks__row">
                   <Icon name="alert" size={13} />

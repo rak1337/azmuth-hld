@@ -12,37 +12,16 @@
  * - a link is a fragment, so it is never sent anywhere (`share.ts`).
  */
 
-export {
-  BEHAVIOR_EXPORT_KEYS,
-  CONFIGURATION_KEYS,
-  documentFileName,
-  documentJson,
-  projectDocument,
-} from "./document";
-export { EXPORT_MIME, browserDownload, savePng, saveText, DownloadError, type DownloadSink, type ExportFormat } from "./download";
-export { documentToMermaid, mermaidIds } from "./mermaid";
+export { savePng, saveText, type ExportFormat } from "./download";
 export {
   MissingTokensError,
   readExportPalette,
-  type ExportPalette,
 } from "./palette";
-export { RasteriseError, browserRasteriser, svgToPng, type RasterisedPng, type Rasteriser } from "./png";
-export { EXPORT_LABELS, produceExport, type ExportRequest, type ProducedExport } from "./produce";
+export { EXPORT_LABELS, produceExport } from "./produce";
 export {
   ShareLinkError,
-  SHARE_HASH_KEY,
   canCompress,
   decodeShareValue,
-  encodeShareValue,
-  shareHashFor,
   shareUrlFor,
   shareValueFromHash,
 } from "./share";
-export {
-  LabelTooLongError,
-  documentToSvg,
-  fitLabel,
-  wrapLabel,
-  type CanvasDrawing,
-  type CanvasDrawingInput,
-} from "./svg";

@@ -49,15 +49,11 @@ export interface NodeStateSummary {
 /** Data carried by a canvas node. */
 export interface GraphNodeData extends Record<string, unknown> {
   readonly label: string;
-  readonly naming?: boolean;
-  readonly onRename?: (id: string, label: string, finishAdding: boolean) => void;
+  readonly onRename?: (id: string, label: string) => void;
   readonly onConfigure?: (id: string) => void;
   readonly canConnect?: (source: string, target: string) => boolean;
   readonly kind: NodeKind;
   readonly badge: string | null;
-  /** Whether the engine reports this station as the most utilised in the run. */
-  readonly bottleneck?: boolean;
-  readonly state?: NodeStateSummary;
   /** Whether the card is off the followed request's path, and is drawn at 4%. */
   readonly dimmed?: boolean;
   /** Quiet off-chain cards while reading a declared document connection. */
@@ -170,11 +166,11 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
       <div className="graph-node__head">
         <span className="graph-node__icon"><Icon name={NODE_KIND_ICONS[data.kind]} size={22} strokeWidth={1.5} /></span>
         <div className="graph-node__identity">
-          {data.onRename !== undefined && (renaming || data.naming) ? (
+          {data.onRename !== undefined && renaming ? (
             <input className="graph-node__name-input nodrag nopan nowheel" aria-label="Component name" defaultValue={data.label}
               ref={focusNameInput}
               onClick={(event) => event.stopPropagation()}
-              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value, data.naming === true); setRenaming(false); }}
+              onBlur={(event) => { data.onRename?.(id, event.currentTarget.value); setRenaming(false); }}
               onKeyDown={(event) => {
                 event.stopPropagation();
                 if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
@@ -198,7 +194,7 @@ const GraphNodeCard = memo(function GraphNodeCard({ id, data, selected, isConnec
           </span>
         )}
       </div>
-      {selected && data.onConfigure !== undefined && !renaming && !data.naming ? <button type="button" className="graph-node__configure nodrag nopan"
+      {selected && data.onConfigure !== undefined && !renaming ? <button type="button" className="graph-node__configure nodrag nopan"
         aria-label={`Configure ${data.label}`} title="Advanced settings" onClick={(event) => { event.stopPropagation(); data.onConfigure?.(id); }}><Icon name="sliders" size={14} /></button> : null}
       <Handle role={data.canConnect === undefined ? undefined : "button"} tabIndex={data.canConnect !== undefined && isConnectable ? 0 : -1} aria-disabled={!isConnectable} onKeyDown={isConnectable ? activatePort : undefined} aria-label={`Outgoing connection for ${data.label}`} isConnectable={isConnectable} isConnectableStart={isConnectable} isConnectableEnd={isConnectable} type="source" position={Position.Right} title="Connect to another component · click or drag" />
     </div>

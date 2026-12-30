@@ -124,9 +124,6 @@ export const CONFIG_ENUM_OPTIONS = {
   algorithm: ["round_robin", "least_connections", "random"],
 } as const;
 
-/** A configuration key whose value must be one of `CONFIG_ENUM_OPTIONS[key]`. */
-export type EnumConfigKey = keyof typeof CONFIG_ENUM_OPTIONS;
-
 /** Configuration keys whose value is a bounded integer. */
 export type NumericConfigKey = "replicas" | "concurrency" | "shards";
 
@@ -394,15 +391,6 @@ export function createEditorState(graph: Graph): EditorState {
   };
 }
 
-/**
- * Converts editor state back to a contract document.
- *
- * Positions and selection are dropped: they were never part of the document.
- */
-export function toGraph(state: EditorState): Graph {
-  return state.document;
-}
-
 /** Looks up a node by id. */
 export function findNode(document: Graph, id: NodeId): Node | undefined {
   return document.nodes.find((node) => node.id === id);
@@ -563,11 +551,6 @@ export const BEHAVIOR_LABELS: Record<BehaviorKey, string> = {
   concurrency: "Max in flight",
   payload_bytes: "Payload (bytes)",
 };
-
-/** The kind of a node, or `undefined` when it is not in the document. */
-export function kindOf(document: Graph, id: NodeId): NodeKind | undefined {
-  return document.nodes.find((node) => node.id === id)?.kind;
-}
 
 /** Looks up an edge by id. */
 export function findEdge(document: Graph, id: EdgeId): Edge | undefined {

@@ -41,8 +41,6 @@ export interface FollowStop {
   readonly index: number;
   /** The trace's own millisecond: a segment boundary of the selected request. */
   readonly positionMs: number;
-  /** How far through the journey this stop is, from 0 to 1. */
-  readonly fraction: number;
   readonly stationId: string;
   readonly stationIndex: number;
   /** Ordinal of the visit this stop belongs to. */
@@ -85,11 +83,9 @@ export function followStops(ribbon: Ribbon): readonly FollowStop[] {
     if (last !== undefined && last.positionMs === stop.positionMs && last.stationId === stop.stationId) {
       return;
     }
-    const span = Math.max(1, ribbon.endMs - ribbon.startMs);
     stops.push({
       ...stop,
       index: stops.length,
-      fraction: Math.min(1, Math.max(0, (stop.positionMs - ribbon.startMs) / span)),
     });
   };
 

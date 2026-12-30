@@ -42,8 +42,7 @@ export interface MixedScalingComparison { verdict:'improved'|'tradeoff'|'no_bene
 export function compareMixedScaling(before:SimulationAttempt | undefined,after:SimulationAttempt | undefined,id:string):MixedScalingComparison | null {
   if (before?.outcome!=='completed' || after?.outcome!=='completed') return null;
   const a=before.report,b=after.report;
-  const complete=supportsOutcomeComparison;
-  if (!complete(a) || !complete(b) || a.covered_ms<=0 || a.covered_ms!==b.covered_ms) return null;
+  if (!supportsOutcomeComparison(a) || !supportsOutcomeComparison(b) || a.covered_ms<=0 || a.covered_ms!==b.covered_ms) return null;
   const station=a.model.stations.find(item => item.id===id),changed=b.model.stations.find(item => item.id===id);
   if (!station || !changed || !['service','worker'].includes(station.kind) || changed.servers!==station.servers*2) return null;
   const normalized={ ...b.model,stations:b.model.stations.map(item => item.id===id ? { ...item,servers:station.servers } : item) };

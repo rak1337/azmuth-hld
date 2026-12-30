@@ -19,7 +19,7 @@
 
 import type { Graph, NodeId } from "@azmuth-hld/contracts";
 
-import { FAMILY_LABELS, familyOf, NODE_FAMILIES, type NodeFamily } from "../graph/families";
+import { FAMILY_LABELS, familyOf, NODE_FAMILIES } from "../graph/families";
 import { NODE_KIND_LABELS, RELATIONSHIP_LABELS } from "../graph/model";
 
 /** A Mermaid identifier: letters, digits and underscores, never starting with a digit. */
@@ -78,7 +78,7 @@ export function documentToMermaid(graph: Graph): string {
     if (members.length === 0) {
       continue;
     }
-    lines.push(`  subgraph ${subgraphId(family)}["${escapeLabel(FAMILY_LABELS[family])}"]`);
+    lines.push(`  subgraph family_${family}["${escapeLabel(FAMILY_LABELS[family])}"]`);
     for (const node of members) {
       const label = `${escapeLabel(node.label)}<br/>${escapeLabel(NODE_KIND_LABELS[node.kind])}`;
       lines.push(`    ${ids.get(node.id) ?? "n_unknown"}["${label}"]`);
@@ -98,9 +98,4 @@ export function documentToMermaid(graph: Graph): string {
   }
 
   return `${lines.join("\n")}\n`;
-}
-
-/** The subgraph identifier for a family. A family name is already mermaid-safe, and this keeps it so. */
-function subgraphId(family: NodeFamily): string {
-  return `family_${family.replace(MERMAID_SAFE, "_")}`;
 }

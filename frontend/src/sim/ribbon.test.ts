@@ -55,7 +55,6 @@ describe("the ribbon of one request", () => {
       expect(ribbon.totalMs, `journey into ${journey.visits[0]?.stationId ?? "?"}`).toBe(
         journey.reportedEndToEndMs,
       );
-      expect(ribbon.spanMs).toBe(ribbon.totalMs);
       expect(ribbon.matches).toBe(true);
       expect(ribbon.segments.length).toBeGreaterThan(0);
     }

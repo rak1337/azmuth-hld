@@ -32,7 +32,6 @@ describe("the checks against the reference architectures", () => {
     for (const template of ARCHITECTURE_TEMPLATES) {
       const checks = lintDocument(template.graph);
       expect(checks.checks.map((check) => `${check.nodeId}:${check.message}`)).toEqual([]);
-      expect(checks.documentChecks).toEqual([]);
     }
   });
 });

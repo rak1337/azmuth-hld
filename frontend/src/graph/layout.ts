@@ -364,9 +364,6 @@ export function tieredLayout(
 /** View-only reading areas; infrastructure is placement, never a request stage. */
 export const COMPOSITION_AREAS = ["entry", "services", "dependencies", "infrastructure"] as const;
 export type CompositionArea = (typeof COMPOSITION_AREAS)[number];
-export const COMPOSITION_LABELS: Record<CompositionArea, string> = {
-  entry: "Entry", services: "Services", dependencies: "Dependencies", infrastructure: "Infrastructure",
-};
 export function compositionArea(node: Node): CompositionArea {
   const family = familyOf(node.kind);
   if (family === "clients" || family === "edge" || family === "routing") return "entry";

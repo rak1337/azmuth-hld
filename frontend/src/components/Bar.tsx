@@ -45,7 +45,6 @@ export interface BarProps {
   readonly onOpenExamples: () => void;
   /** How many named design checks the document fails, so the bar can say so. */
   readonly checkCount: number;
-  readonly documentChecks: readonly string[];
   readonly onOpenChecks: () => void;
   readonly onSave: () => void;
   readonly onLoad: () => void;
@@ -153,7 +152,6 @@ export function Bar({
   onOpenReview,
   onOpenExamples,
   checkCount,
-  documentChecks,
   onOpenChecks,
   onSave,
   onLoad,
@@ -284,7 +282,7 @@ export function Bar({
         className="bar__checks"
         data-testid="bar-checks"
         data-count={checkCount}
-        title={documentChecks.length === 0 ? "Design checks" : documentChecks.join("\n")}
+        title="Design checks"
         onClick={onOpenChecks}
       >
         <Icon name={checkCount === 0 ? "check" : "alert"} size={13} />
@@ -299,7 +297,7 @@ export function Bar({
       </div>
 
       {viewMode === "simulate" ? <div className="bar__simulation-tools">
-      {viewMode === "simulate" ? <fieldset className="bar__lenses" data-testid="lens-switch">
+      <fieldset className="bar__lenses" data-testid="lens-switch">
         <legend className="ui-visually-hidden">Lens</legend>
         {LENSES.map((lens) => (
           <button
@@ -316,7 +314,7 @@ export function Bar({
             {lens.label}
           </button>
         ))}
-      </fieldset> : null}
+      </fieldset>
 
       <button type="button" className="bar__run" data-testid="run-simulation" onClick={runNow} disabled={document.nodes.length === 0 || state.phase === "running"}>
         <Icon name="play" size={13} /> {state.phase === "running" ? "Running…" : "Run simulation"}

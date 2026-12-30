@@ -333,11 +333,6 @@ export function TrafficCanvas({
       return;
     }
 
-    // One draw per animation frame at most. A position change that lands twice inside a frame is one
-    // drawing, which is what keeps a fast playback from queueing work it cannot show.
-    if (queueRef.current !== 0) {
-      return;
-    }
     queueRef.current = window.requestAnimationFrame(() => {
       queueRef.current = 0;
       const rect = surfaceSize;
@@ -396,7 +391,7 @@ export function TrafficCanvas({
         // length midpoint of the route, which is never where the relationship's own label is placed.
         if (selectedStationId === null || !incident) continue;
         const label = screen(pointAlongRoute(points, 0.5));
-        context.globalAlpha = path ? (incident ? 0.95 : 0.4) : FADED_ALPHA;
+        context.globalAlpha = path ? 0.95 : FADED_ALPHA;
         context.fillStyle = current.textMuted;
         context.font = `${String(Math.round(10 * scale))}px ${current.fontFamily}`;
         context.textAlign = "center";
@@ -583,5 +578,3 @@ export function TrafficCanvas({
   );
 }
 
-/** Kept so a caller can state the palette type without importing from the overlay's own module. */
-export type { FrameParticle };

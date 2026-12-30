@@ -25,7 +25,6 @@ export const SHEETS = "sheets";
  */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
-  if (!path.startsWith("/learn")) return { kind: "lab" };
   const [, , lessonId, rawStep] = path.split("/");
   if (path !== "/learn" && !path.startsWith("/learn/")) return { kind: "lab" };
   if (lessonId === undefined || lessonId === "") return { kind: "learn" };

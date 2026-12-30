@@ -11,8 +11,6 @@ import { useState } from "react";
 
 import { type Graph } from "@azmuth-hld/contracts";
 
-import { type RunSettings } from "../sim/runInputs";
-
 import { TargetsTab } from "./tabs/TargetsTab";
 import { CapacityTab } from "./tabs/CapacityTab";
 import { FailuresTab } from "./tabs/FailuresTab";
@@ -61,5 +59,3 @@ export function ReviewPanel({ document }: { readonly document: Graph }) {
     </div>
   );
 }
-
-export type { RunSettings };

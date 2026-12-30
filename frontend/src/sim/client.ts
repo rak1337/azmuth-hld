@@ -59,25 +59,6 @@ function readResponse(value: unknown): SimulationResponse | null {
   return candidate as SimulationResponse;
 }
 
-/** Human-readable names for the replay-relevant run-input bounds the engine declares. */
-export const RUN_INPUT_FIELD_LABELS: Readonly<Record<string, string>> = {
-  duration_ms: "Duration",
-  arrival_interval_ms: "Arrival interval",
-  seed: "Seed",
-  jitter_ms: "Jitter",
-  queue_capacity: "Queue capacity",
-  bucket_ms: "Bucket width",
-  max_hops: "Maximum hops",
-  max_events: "Event budget",
-  max_sim_time_ms: "Simulated-time budget",
-  max_trace_events: "Retained trace events",
-  service_ms: "Service time",
-  ingress: "Ingress",
-  slow_tail: "Slow tail",
-  autoscaling: "Autoscaling",
-  arrival_process: "Arrival pattern",
-};
-
 /** Short human name for a refusal code, used as the heading above the engine's own message. */
 export const REFUSAL_TITLES: Readonly<Record<RefusalCode, string>> = {
   validator_rejected: "The validator rejected the document",

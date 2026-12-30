@@ -9,17 +9,9 @@ import { Icon as SharedIcon, ICON_PATHS, type IconName as SharedIconName } from 
 import { familyOf } from "../graph/families";
 
 export type IconName =
-  | "book"
   | "flask"
-  | "folder"
   | "clock"
-  | "gauge"
-  | "wire"
-  | "hourglass"
-  | "cog"
-  | "sum"
   | "check"
-  | "x"
   | "replay"
   | "pause"
   | "play"
@@ -40,17 +32,9 @@ export type IconName =
 
 /** The course's names for the shared set's glyphs. */
 const SHARED: Readonly<Record<IconName, SharedIconName>> = {
-  book: "book",
   flask: "flask",
-  folder: "folder",
   clock: "clock",
-  gauge: "gauge",
-  wire: "wire",
-  hourglass: "hourglass",
-  cog: "cog",
-  sum: "sum",
   check: "check",
-  x: "close",
   replay: "replay",
   pause: "pause",
   play: "play",

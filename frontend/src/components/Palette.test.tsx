@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { NODE_KINDS, RELATIONSHIPS } from "@azmuth-hld/contracts";
@@ -23,6 +23,7 @@ function renderPalette(overrides: Partial<Parameters<typeof Palette>[0]> = {}) {
       selectedKind={null}
       pendingRelationship={null}
       onPickRelationship={onPickRelationship}
+      filter=""
       {...overrides}
     />,
   );
@@ -61,18 +62,19 @@ describe("component palette", () => {
   });
 
   it("filters by name and by wire name without losing the count", () => {
-    renderPalette();
-    fireEvent.change(screen.getByTestId("palette-filter"), { target: { value: "load balancer" } });
+    renderPalette({ filter: "load balancer" });
     // Five routing kinds carry "balancer" or are balancers; the filter matches their labels.
     expect(screen.getByTestId("palette-kind-network_load_balancer")).toBeInTheDocument();
     expect(screen.queryByTestId("palette-kind-database")).toBeNull();
     expect(screen.getByTestId("palette-count")).not.toHaveTextContent("34 of 34");
 
-    fireEvent.change(screen.getByTestId("palette-filter"), { target: { value: "vector_store" } });
+    cleanup();
+    renderPalette({ filter: "vector_store" });
     expect(screen.getByTestId("palette-kind-vector_store")).toBeInTheDocument();
     expect(screen.queryByTestId("palette-kind-queue")).toBeNull();
 
-    fireEvent.change(screen.getByTestId("palette-filter"), { target: { value: "zzzz" } });
+    cleanup();
+    renderPalette({ filter: "zzzz" });
     expect(screen.getByTestId("palette-empty")).toBeInTheDocument();
     expect(document.querySelectorAll("[data-kind]")).toHaveLength(0);
   });

@@ -211,8 +211,6 @@ export function CommandPalette({
               pendingRelationship={pendingRelationship}
               onPickRelationship={onPickRelationship}
               filter={query}
-              onFilter={setQuery}
-              showFilter={false}
             />
           </section>
         </div>

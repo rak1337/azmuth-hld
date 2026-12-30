@@ -765,8 +765,5 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       };
     }
 
-    default: {
-      return state;
-    }
   }
 }

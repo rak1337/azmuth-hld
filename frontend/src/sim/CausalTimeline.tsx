@@ -170,7 +170,6 @@ function useWaterfall(
     }
   }, [canvasRef, frame, frameIndex, report, size, state.selectedSequence]);
 
-  return size;
 }
 
 /** The causal timeline panel. */

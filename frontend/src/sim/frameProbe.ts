@@ -18,8 +18,6 @@ export interface FrameProbe {
   frames: number;
   /** Longest interval between two of those frames, in milliseconds. */
   longestFrameMs: number;
-  /** Shortest interval, which is the display's own cadence when nothing dropped. */
-  shortestFrameMs: number;
   /** Milliseconds the probe has been collecting. */
   elapsedMs: number;
   /** Playback position when the probe started. */
@@ -37,13 +35,11 @@ export function createFrameProbe(): FrameProbeControl {
   return {
     frames: 0,
     longestFrameMs: 0,
-    shortestFrameMs: Number.POSITIVE_INFINITY,
     elapsedMs: 0,
     startedAtMs: 0,
     reset(positionMs: number) {
       this.frames = 0;
       this.longestFrameMs = 0;
-      this.shortestFrameMs = Number.POSITIVE_INFINITY;
       this.elapsedMs = 0;
       this.startedAtMs = positionMs;
     },
@@ -51,7 +47,6 @@ export function createFrameProbe(): FrameProbeControl {
       this.frames += 1;
       this.elapsedMs += deltaMs;
       this.longestFrameMs = Math.max(this.longestFrameMs, deltaMs);
-      this.shortestFrameMs = Math.min(this.shortestFrameMs, deltaMs);
     },
   };
 }

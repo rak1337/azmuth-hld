@@ -8,10 +8,7 @@ const worker = self as unknown as {
 worker.onmessage = async ({ data }) => {
   try {
     await init();
-    const body = data.operation === "health"
-      ? JSON.stringify({ status: "ok", service: "azmuth-browser-engine", version: "0.1.0" })
-      : execute(data.operation, data.body);
-    worker.postMessage({ body });
+    worker.postMessage({ body: execute(data.operation, data.body) });
   } catch (error) {
     worker.postMessage({ error: error instanceof Error ? error.message : String(error) });
   }

@@ -19,38 +19,17 @@ import type { Graph, SimulationContract as Engine } from "@azmuth-hld/contracts"
 /** Version of the response contract this module mirrors. */
 export const SIMULATION_REPORT_VERSION = "0.1.0";
 
-/** Simulation model version this module was mirrored from. */
-export const SIMULATION_MODEL_VERSION = "sim-0.4.0";
-
 /** Path of the simulate route, reached through the dev-server proxy as `/api/...`. */
 export const SIMULATE_ENDPOINT = "/api/graphs/simulate";
-
-/** What the boundary decided about a simulate request. */
-export type SimulationOutcome = Engine.SimulationOutcome;
 
 /** Stable discriminator for one typed refusal, shared by the simulate and capacity routes. */
 export type RefusalCode = Engine.RefusalCode;
 
-/** One validator failure carried through a refusal. */
-export type ValidatorFailure = Frozen<Engine.ValidatorFailure>;
-
 /** A typed refusal. It never carries metrics. */
 export type Refusal = Frozen<Engine.Refusal>;
 
-/** The transport bounds the service declares, echoed so a run control can state them. */
-export type TransportBounds = Frozen<Engine.TransportBounds>;
-
-/** One transport cap that actually bound this request. */
-export type AppliedCap = Frozen<Engine.AppliedCap>;
-
-/** How the model treats one node kind. */
-export type StationRole = Engine.StationRole;
-
 /** One station: one graph node as the engine modelled it. */
 export type ModelStation = Frozen<Engine.Station>;
-
-/** One route out of a station, with the edge that declared it. */
-export type ModelRoute = Frozen<Engine.Route>;
 
 /** Run inputs as the engine echoes them. A kind absent from `service_ms` falls back to the default. */
 export type RunInputs = Frozen<Contracts.RunInputs>;
@@ -70,9 +49,6 @@ export type LatencyStats =
   // Absent from reports made before sim-0.4.0, which a saved run or study may still hold.
   | Frozen<Omit<Available, "p99_ms" | "p999_ms"> & Partial<Pick<Available, "p99_ms" | "p999_ms">>>;
 
-/** Why a run stopped. */
-export type StopReason = Engine.StopReason;
-
 /** Per-station metrics. Every value derives from events the engine processed. */
 export type StationMetrics = Readonly<Contracts.StationMetrics>;
 
@@ -91,9 +67,6 @@ export type TraceKind = Engine.TraceKind;
 /** One entry of the bounded event trace. State fields are the values **after** the event's action. */
 // Preserve generated optional metadata; only these always-emitted nullable fields are required.
 export type TraceEvent = Contracts.TraceEvent & Required<Pick<Contracts.TraceEvent, "station_latency_ms" | "end_to_end_latency_ms">>;
-
-/** The truncation report. Truncation is never silent. */
-export type Truncation = Frozen<Engine.Truncation>;
 
 /** Everything one run reports. */
 export type SimulationReport = Frozen<Omit<Engine.SimulationReport, OwnTyped>> & {

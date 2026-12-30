@@ -91,9 +91,6 @@ const PRESENTED_VIEWPORT_SHARE = 0.12;
 const nodeTypes = { workbench: GraphNode };
 const edgeTypes = { workbench: GraphEdge };
 
-/** Grid spacing for canvas helpers; pointer dragging stays continuous. */
-export const SNAP_GRID: readonly [number, number] = [16, 16];
-
 /** How near a click has to land to a drawn request to select it, in screen pixels. */
 export const PICK_RADIUS_PX = 14;
 
@@ -128,8 +125,7 @@ export interface CanvasProps {
   readonly layout: Readonly<Record<NodeId, Point>>;
   readonly selection: Selection | null;
   readonly onSelect: (selection: Selection | null) => void;
-  readonly namingNewComponent?: boolean;
-  readonly onRenameNode?: (id: NodeId, label: string, finishAdding: boolean) => void;
+  readonly onRenameNode?: (id: NodeId, label: string) => void;
   readonly onInspectNode?: (id: NodeId) => void;
   readonly onInspectEdge?: (id: string) => void;
   readonly onMoveNode: (id: NodeId, position: Point) => void;
@@ -138,7 +134,6 @@ export interface CanvasProps {
   readonly canConnect?: (source: NodeId, target: NodeId) => boolean;
   readonly onExtend?: (source: NodeId, kind: NodeKind, point: Point, reverse?: boolean) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
-  readonly onAddNode: () => void;
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
   readonly undoAvailable?: boolean;
@@ -155,12 +150,8 @@ export interface CanvasProps {
   readonly viewportCentreRef: MutableRefObject<(() => PlacementAnchor) | null>;
   /** Filled in on init so layout actions can re-fit the view. */
   readonly fitViewRef: MutableRefObject<(() => void) | null>;
-  /** The readable entry camera used when a newly loaded system is too wide to read at overview scale. */
-  readonly entryViewRef: MutableRefObject<(() => void) | null>;
   /** The run's traffic, or `null` when no run is loaded. */
   readonly traffic?: CanvasTraffic | null;
-  /** Station the engine reports as the bottleneck, marked on its card. */
-  readonly bottleneckStationId?: string | null;
   /**
    * Component being presented, or `null` when presentation mode is off.
    *
@@ -200,7 +191,6 @@ export function Canvas({
   layout,
   selection,
   onSelect,
-  namingNewComponent = false,
   onRenameNode,
   onInspectNode,
   onInspectEdge,
@@ -220,9 +210,7 @@ export function Canvas({
   onExploreComponents,
   viewportCentreRef,
   fitViewRef,
-  entryViewRef,
   traffic = null,
-  bottleneckStationId = null,
   presentedNodeId = null,
   lintByNode,
   onPickRequest,
@@ -317,12 +305,11 @@ export function Canvas({
     return () => {
       viewportCentreRef.current = null;
       fitViewRef.current = null;
-      entryViewRef.current = null;
       if (nearestRequestRef !== undefined) {
         nearestRequestRef.current = null;
       }
     };
-  }, [nearestRequestRef, viewportCentreRef, fitViewRef, entryViewRef]);
+  }, [nearestRequestRef, viewportCentreRef, fitViewRef]);
 
   /**
    * Moves the viewport, and remembers that the canvas is the one who moved it.
@@ -502,11 +489,6 @@ export function Canvas({
     return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", blur); };
   }, [dockSelection, drawingTool, focusSelection, onPlaceNode, layout]);
 
-  const applyEntryView = useCallback(() => {
-    // Establish the whole system first; reading and component exploration are explicit actions.
-    applyFit();
-  }, [applyFit]);
-
   // `onInit` runs once, so the ref it installs must read the current fit rather than capture the first one.
   const applyFitRef = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -520,10 +502,6 @@ export function Canvas({
     fittedViewRef.current = dockSelection;
     if (!userMovedViewportRef.current) applyFitRef.current?.();
   }, [dockSelection]);
-  const applyEntryViewRef = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    applyEntryViewRef.current = applyEntryView;
-  }, [applyEntryView]);
 
   /**
    * A resize never leaves a card cut.
@@ -646,20 +624,18 @@ export function Canvas({
         height: NODE_HEIGHT,
         data: {
           label: node.label,
-          naming: namingNewComponent && selection?.kind === "node" && selection.id === node.id,
           onRename: dockSelection ? onRenameNode : undefined,
           onConfigure: dockSelection ? onInspectNode : undefined,
           canConnect: dockSelection ? canConnect : undefined,
           kind: node.kind,
           badge: configurationBadge(node),
-          bottleneck: bottleneckStationId === node.id,
           dimmed: followed === null ? false : !followed.has(node.id),
           connectionMuted: explorerNodeIds.size > 0 ? !explorerNodeIds.has(node.id) : neighborhood.size > 0 && !neighborhood.has(node.id),
           lint: lintByNode?.get(node.id) ?? [],
         },
         selected: dockSelection && groupSelection !== null ? groupSelection.includes(node.id) : selection?.kind === "node" && selection.id === node.id,
       })),
-    [nodes, layout, selection, bottleneckStationId, followed, lintByNode, explorerNodeIds, neighborhood, namingNewComponent, onRenameNode, onInspectNode, dockSelection, canConnect, groupSelection],
+    [nodes, layout, selection, followed, lintByNode, explorerNodeIds, neighborhood, onRenameNode, onInspectNode, dockSelection, canConnect, groupSelection],
   );
 
   /**
@@ -940,7 +916,6 @@ export function Canvas({
         <button type="button" aria-label="Clear group selection" onClick={() => { setGroupSelection(null); onSelect(null); }}><Icon name="close" size={14} /></button>
       </div> : null}
       {dockSelection ? <DesignTools tool={drawingTool} onTool={setDrawingTool} libraryOpen={libraryOpen} onParts={onOpenPalette} onArrange={onTidy} onUndo={onUndo} onRedo={onRedo} undoAvailable={undoAvailable} redoAvailable={redoAvailable} hasNodes={nodes.length > 0} onFocus={(groupSelection !== null ? groupSelection.length === 0 : selection === null) ? undefined : focusSelection} showAllLinks={showAllLinks} onAllLinks={() => setShowAllLinks(value => !value)} showMinimap={showMapAids} onMinimap={() => setShowMapAids(value => !value)} onConnections={() => { onSelect(null); explorer.setOpen(true); }} onReadingView={needsReadingView() ? applyReadingView : undefined} /> : nodes.length > 0 ? <div className="canvas-toolbar" role="group" aria-label="Canvas controls" data-testid="canvas-toolbar">
-      {nodes.length === 0 ? null : (
         <details
           className="canvas-actions"
           ref={actionsRef}
@@ -980,9 +955,7 @@ export function Canvas({
         <div className="canvas-map-nav" role="group" aria-label="Map views" data-testid="canvas-map-nav">
           <div className="canvas-map-nav__top">
             <span className="canvas-map-nav__label">System map</span>
-            {traffic === null ? <button ref={explorer.triggerRef} type="button" className="canvas-map-nav__explore" aria-expanded={explorer.open} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); explorer.setOpen(true); }}>Connections</button> : null}
-          </div>
-          <div className="canvas-map-nav__actions">
+            {traffic === null ? <button type="button" className="canvas-map-nav__explore" aria-expanded={explorer.open} onClick={() => { if (actionsRef.current) actionsRef.current.open = false; onSelect(null); explorer.setOpen(true); }}>Connections</button> : null}
           </div>
           <div className="canvas-map-nav__actions">
             <Button size="sm" onClick={() => setShowAllLinks((shown) => !shown)}>
@@ -996,7 +969,6 @@ export function Canvas({
       </Button>
           </div>
         </details>
-      )}
       {traffic !== null ? null : <Button icon="plus" onClick={onOpenPalette}>Add component</Button>}
       <Button size="sm" onClick={() => fitViewRef.current?.()}>Whole map</Button>
 
@@ -1051,9 +1023,6 @@ export function Canvas({
         connectionLineStyle={dockSelection ? { stroke: "var(--color-accent)", strokeWidth: 2 } : undefined}
         isValidConnection={connection => connection.source !== null && connection.target !== null && connection.source !== connection.target && (canConnect?.(connection.source, connection.target) ?? true)}
         deleteKeyCode={null}
-        // A drawing surface without these reads as unfinished; all of them are view state.
-        snapToGrid={false}
-        snapGrid={SNAP_GRID as unknown as [number, number]}
         selectionOnDrag={!dockSelection || drawingTool === "select"}
         nodesDraggable={!dockSelection || drawingTool === "select"}
         panOnDrag={dockSelection && drawingTool === "select" ? [1, 2] : [0, 1, 2]}
@@ -1094,9 +1063,6 @@ export function Canvas({
           };
           fitViewRef.current = () => {
             applyFitRef.current?.();
-          };
-          entryViewRef.current = () => {
-            applyEntryViewRef.current?.();
           };
         }}
         // A move the canvas made itself is not the reader moving the view; see `applyViewport`. React Flow

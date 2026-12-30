@@ -19,7 +19,6 @@ import {
   BEHAVIOR_LABELS,
   CONFIG_ENUM_OPTIONS,
   CONFIG_NUMERIC_BOUNDS,
-  CONFIG_KEYS,
   NODE_KINDS,
   NODE_KIND_LABELS,
   PERMITTED_CONFIG_KEYS,
@@ -36,8 +35,7 @@ import { edgeAddRefusal, relationshipForPair } from "../graph/reducer";
 export interface InspectorProps {
   readonly directEditing?: boolean;
   readonly document: Graph;
-  readonly selection: Selection | null;
-  readonly onSelect: (selection: Selection | null) => void;
+  readonly selection: Selection;
   readonly onRename: (id: NodeId, label: string) => void;
   readonly onChangeKind: (id: NodeId, kind: NodeKind) => void;
   readonly onConfigure: (id: NodeId, configuration: NodeConfigurationInput) => void;
@@ -395,16 +393,6 @@ function NodeForm({
 export function Inspector(props: InspectorProps) {
   const { document, selection } = props;
 
-  if (selection === null) {
-    return (
-      <EmptyState
-        icon="cursor"
-        title="Nothing selected"
-        body="Select a component or relationship on the canvas. Use Commands to find a component by name."
-      />
-    );
-  }
-
   if (selection.kind === "edge") {
     const edge = document.edges.find((candidate) => candidate.id === selection.id);
     if (edge === undefined) {
@@ -438,4 +426,3 @@ export function Inspector(props: InspectorProps) {
   );
 }
 
-export { CONFIG_KEYS };
