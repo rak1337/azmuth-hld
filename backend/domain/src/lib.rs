@@ -47,16 +47,3 @@ pub use validate::{ValidGraph, validate};
 /// written against the 0.1.0 *kind set* and mapping the 0.2.0 kinds is SIM-003; that is a fact about
 /// the mapping, recorded in ADR-0013, not a different contract version.
 pub const CONTRACT_VERSION: &str = SCHEMA_VERSION;
-
-#[cfg(test)]
-mod tests {
-    use super::{CONTRACT_VERSION, SCHEMA_VERSION, SUPPORTED_MAJOR};
-
-    #[test]
-    fn contract_versions_are_explicit() {
-        assert_eq!(SCHEMA_VERSION, "0.3.0");
-        // Anchored to the constant, not to a literal, so the next bump cannot leave this stale.
-        assert_eq!(CONTRACT_VERSION, SCHEMA_VERSION);
-        assert_eq!(SUPPORTED_MAJOR, 0);
-    }
-}

@@ -5,19 +5,17 @@
 //! submitted verbatim: first to the authoritative validator, then to the capacity boundary, so the
 //! sweep is proven to be over a real, accepted document rather than a shape built only in a test.
 
-use std::fs;
-use std::path::PathBuf;
+mod common;
 
-use axum::body::{Body, to_bytes};
-use axum::http::{Request, StatusCode};
+use axum::http::StatusCode;
 use azmuth_hld_api::{
     CAPACITY_PATH, CAPACITY_REPORT_VERSION, MAX_BUCKETS, MAX_CAPACITY_SWEEP_POINTS,
     MAX_RETAINED_TRACE_EVENTS, MAX_RUN_DURATION_MS, MAX_SCHEDULED_ARRIVALS,
-    MAX_SWEEP_SCHEDULED_ARRIVALS, VALIDATE_PATH, router,
+    MAX_SWEEP_SCHEDULED_ARRIVALS, VALIDATE_PATH,
 };
 use azmuth_hld_domain::MAX_DOCUMENT_BYTES;
+use common::{example_graph, graph_with, post_json, post_raw};
 use serde_json::{Value, json};
-use tower::ServiceExt;
 
 /// Version of the simulation model under test.
 const MODEL_VERSION: &str = "sim-0.4.0";
@@ -28,33 +26,6 @@ const MODEL_VERSION: &str = "sim-0.4.0";
 /// because a 0.1.0 document is still accepted under major version 0 while the build reports the
 /// contract it actually implements. Keeping them separate is what makes that distinction visible.
 const SUBMITTED_SCHEMA_VERSION: &str = "0.1.0";
-
-fn fixture_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("ui-002-example.json")
-}
-
-/// The real example document, read from the committed fixture.
-fn example_graph() -> Value {
-    let bytes = fs::read(fixture_path()).expect("the example fixture reads");
-    serde_json::from_slice(&bytes).expect("the example fixture is JSON")
-}
-
-/// A graph document with the given nodes and edges and a minimal valid provenance block.
-fn graph_with(nodes: Value, edges: Value) -> Value {
-    json!({
-        "schema_version": "0.1.0",
-        "graph_id": "graph-test",
-        "revision": "rev-0001",
-        "nodes": nodes,
-        "edges": edges,
-        "provenance": {
-            "sources": [{ "kind": "human", "reference": "SIM-003 API test" }]
-        }
-    })
-}
 
 /// The run inputs the example is swept with: every field explicit and **no** arrival interval, which
 /// the sweep supplies per point.
@@ -101,29 +72,6 @@ fn analysis(threshold_permille: u32) -> Value {
         "rejection_budget": 0,
         "tolerance_permille": 50
     })
-}
-
-/// Posts a body through the real router and returns the status and the raw response text.
-async fn post_raw(path: &str, body: Vec<u8>, content_type: Option<&str>) -> (StatusCode, String) {
-    let mut builder = Request::builder().method("POST").uri(path);
-    if let Some(content_type) = content_type {
-        builder = builder.header("content-type", content_type);
-    }
-    let request = builder.body(Body::from(body)).expect("request builds");
-    let response = router().oneshot(request).await.expect("router responds");
-    let status = response.status();
-    let bytes = to_bytes(response.into_body(), 8 * 1024 * 1024)
-        .await
-        .expect("body reads");
-    let text = String::from_utf8(bytes.to_vec()).expect("body is UTF-8");
-    (status, text)
-}
-
-/// Posts a JSON body and parses the single response shape.
-async fn post_json(path: &str, body: Vec<u8>) -> (StatusCode, Value) {
-    let (status, text) = post_raw(path, body, Some("application/json")).await;
-    let value: Value = serde_json::from_str(&text).expect("response is JSON");
-    (status, value)
 }
 
 /// The capacity request body.

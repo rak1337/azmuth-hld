@@ -4,14 +4,17 @@
 //! than the timeout, so every call times out. Each test compares a run against the same graph
 //! with different edge behaviour, so the assertions name what the timeout or retries changed.
 
+mod common;
+
 use azmuth_hld_domain::{
     Edge, EdgeBehavior, EdgeId, Graph, GraphId, Node, NodeConfiguration, NodeId, NodeKind,
     Provenance, Relationship, SourceKind, SourceRef,
 };
 use azmuth_hld_simulation::{
-    ArrivalProcess, NetworkEngine, RejectionReason, RunInputs, SimulationReport, StationMetrics,
-    TraceKind, from_graph,
+    ArrivalProcess, NetworkEngine, RejectionReason, RunInputs, SimulationReport, TraceKind,
+    from_graph,
 };
+use common::station;
 
 fn node(id: &str, kind: NodeKind) -> Node {
     Node {
@@ -114,14 +117,6 @@ fn run(db_edge: EdgeBehavior, inputs: RunInputs) -> SimulationReport {
     NetworkEngine::new(from_graph(graph(db_edge), inputs).expect("the path maps"))
         .expect("engine builds")
         .run()
-}
-
-fn station<'a>(report: &'a SimulationReport, id: &str) -> &'a StationMetrics {
-    report
-        .stations
-        .iter()
-        .find(|station| station.station_id == id)
-        .expect("station exists")
 }
 
 fn count(report: &SimulationReport, kind: TraceKind) -> usize {

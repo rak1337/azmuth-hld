@@ -94,7 +94,6 @@ dependencies = [
  "axum",
  "azmuth-hld-domain",
  "azmuth-hld-engine",
- "azmuth-hld-simulation",
  "serde",
  "serde_json",
  "subtle",

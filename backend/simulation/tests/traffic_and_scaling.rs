@@ -3,14 +3,17 @@
 //! Each behaviour is checked against the even, untailed, fixed-size run of the same graph, so the
 //! assertions name what the new input changed rather than recording one run's numbers.
 
+mod common;
+
 use azmuth_hld_domain::{
     Edge, EdgeBehavior, Graph, GraphId, Node, NodeConfiguration, NodeId, NodeKind, Provenance,
     Relationship, SourceKind, SourceRef,
 };
 use azmuth_hld_simulation::{
     ArrivalProcess, AutoscalePolicy, LatencyStats, NetworkEngine, RunInputs, SimulationReport,
-    SlowTail, StationMetrics, from_graph,
+    SlowTail, from_graph,
 };
+use common::station;
 
 fn node(id: &str, kind: NodeKind, replicas: Option<u32>) -> Node {
     Node {
@@ -100,14 +103,6 @@ fn run(inputs: RunInputs) -> SimulationReport {
     NetworkEngine::new(from_graph(path(), inputs).expect("the path maps"))
         .expect("engine builds")
         .run()
-}
-
-fn station<'a>(report: &'a SimulationReport, id: &str) -> &'a StationMetrics {
-    report
-        .stations
-        .iter()
-        .find(|station| station.station_id == id)
-        .expect("station exists")
 }
 
 fn percentiles(latency: &LatencyStats) -> (u64, u64, u64, u64) {

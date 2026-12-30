@@ -5,51 +5,22 @@
 //! submitted verbatim: first to the authoritative validator, then to the simulation boundary, so the
 //! run is proven to be over a real, accepted document rather than a shape built only in a test.
 
-use std::fs;
-use std::path::PathBuf;
+mod common;
 
-use axum::body::{Body, to_bytes};
-use axum::http::{Request, StatusCode};
+use axum::http::StatusCode;
 use azmuth_hld_api::{
     MAX_BUCKETS, MAX_RETAINED_TRACE_EVENTS, MAX_RUN_DURATION_MS, SIMULATE_PATH,
-    SIMULATION_REPORT_VERSION, VALIDATE_PATH, router,
+    SIMULATION_REPORT_VERSION, VALIDATE_PATH,
 };
 use azmuth_hld_domain::MAX_DOCUMENT_BYTES;
+use common::{example_graph, graph_with, post_json, post_raw};
 use serde_json::{Value, json};
-use tower::ServiceExt;
 
 /// Version of the simulation response contract under test.
 const MODEL_VERSION: &str = "sim-0.4.0";
 /// Domain contract the service was compiled against.
 /// `schema_version` of the submitted fixture document, not the contract this build implements.
 const SUBMITTED_SCHEMA_VERSION: &str = "0.1.0";
-
-fn fixture_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("ui-002-example.json")
-}
-
-/// The real example document, read from the committed fixture.
-fn example_graph() -> Value {
-    let bytes = fs::read(fixture_path()).expect("the example fixture reads");
-    serde_json::from_slice(&bytes).expect("the example fixture is JSON")
-}
-
-/// A graph document with the given nodes and edges and a minimal valid provenance block.
-fn graph_with(nodes: Value, edges: Value) -> Value {
-    json!({
-        "schema_version": "0.1.0",
-        "graph_id": "graph-test",
-        "revision": "rev-0001",
-        "nodes": nodes,
-        "edges": edges,
-        "provenance": {
-            "sources": [{ "kind": "human", "reference": "SIM-002 API test" }]
-        }
-    })
-}
 
 /// The run inputs the example is simulated with: every field explicit, nothing defaulted silently.
 fn run_inputs() -> Value {
@@ -76,29 +47,6 @@ fn run_inputs() -> Value {
         "max_sim_time_ms": 86_400_000,
         "max_trace_events": 200_000
     })
-}
-
-/// Posts a body through the real router and returns the status and the raw response text.
-async fn post_raw(path: &str, body: Vec<u8>, content_type: Option<&str>) -> (StatusCode, String) {
-    let mut builder = Request::builder().method("POST").uri(path);
-    if let Some(content_type) = content_type {
-        builder = builder.header("content-type", content_type);
-    }
-    let request = builder.body(Body::from(body)).expect("request builds");
-    let response = router().oneshot(request).await.expect("router responds");
-    let status = response.status();
-    let bytes = to_bytes(response.into_body(), 8 * 1024 * 1024)
-        .await
-        .expect("body reads");
-    let text = String::from_utf8(bytes.to_vec()).expect("body is UTF-8");
-    (status, text)
-}
-
-/// Posts a JSON body and parses the single response shape.
-async fn post_json(path: &str, body: Vec<u8>) -> (StatusCode, Value) {
-    let (status, text) = post_raw(path, body, Some("application/json")).await;
-    let value: Value = serde_json::from_str(&text).expect("response is JSON");
-    (status, value)
 }
 
 /// The simulate request body: the graph plus the explicit run inputs.
