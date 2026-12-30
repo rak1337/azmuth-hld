@@ -12,23 +12,6 @@ Read README.md and inspect Git status before changing files. Current user instru
 - Keep documentation in README.md. Put the problem, result and verification in commits/PRs rather than task, review and handoff files.
 - Do not deploy or expose the local API without explicit authorization.
 
-## Skills
-
-Selected with skill-hub from agent-skills on 2026-11-11. Re-run skill-hub when the work changes. Installed as symlinks into the local hub, so they are not part of the checkout.
-
-| Skill | Why it is here |
-| --- | --- |
-| frontend-design | The workbench and home screen carry a deliberate visual direction that new surfaces must match. |
-| web-design-guidelines | Dense canvas, drawer and form UI needs a repeatable accessibility and interaction review. |
-| break-ui | Long component names and 25-node graphs are where this layout fails first. |
-| mobile-native | The workbench ships a phone layout with fixed bars and a floating dock. |
-| react-best-practices | Playback re-renders the React Flow canvas every frame, so render cost is user-visible. |
-| composition-patterns | `App.tsx` and `Canvas.tsx` pass wide prop lists that keep growing. |
-| code-simplification | Large files and layered stylesheets need behaviour-preserving reduction. |
-
-Plugins to install: none.
-Missing setup: none.
-
 ## Merging and CI
 
 - Merge only when every check on the pull request's latest commit has finished and passed. A check that is already red
