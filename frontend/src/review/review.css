@@ -359,17 +359,9 @@
   gap: 6px;
 }
 
-.review-log .review-hint {
-  margin: 0;
-}
-
 .review-sessions__load {
   display: grid;
   gap: 4px;
-}
-
-.review-sessions__load .review-hint {
-  margin: 0;
 }
 
 .review-mix th select {

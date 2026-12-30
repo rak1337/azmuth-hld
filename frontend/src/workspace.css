@@ -26,18 +26,12 @@
 .app .component-library__item > svg:last-child { display:none; }
 .app .component-library__foot { padding:12px 16px; font-size:10px; color:var(--color-text-faint); }
 .app .canvas-host { --node-corner-radius:var(--radius-xs); }
-.app .graph-node { border:1px solid var(--color-line-strong); border-radius:var(--node-corner-radius); padding:12px; }
 .app .graph-node__head { flex-direction:row; }
 .app .graph-node__identity { align-items:flex-start; text-align:left; }
-.app .graph-node__icon { color:var(--node-accent); }
 .app .graph-node__kind { display:block; }
 .app[data-view="design"] .graph-node__detail { display:none; }
-.app .graph-node[data-selected="true"] { outline:2px solid var(--color-accent); outline-offset:3px; }
 .app .start-choice { display:flex; align-items:center; gap:10px; min-height:48px; padding:12px 18px; border:1px solid var(--color-line); border-radius:12px; background:var(--color-surface-raised); cursor:pointer; }
-.app .start-choice:first-child { background:var(--color-accent); border-color:var(--color-accent); }
-.app .start-choice:hover { filter:brightness(1.12); }
 .app .start-choice:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:4px; }
-.app .start-choice:first-child strong { color:var(--color-canvas); }
 .app .start-choice strong { font-size:13px; font-weight:600; color:var(--color-text); }
 .app .start-choice small,.app .start-choice > svg { display:none; }
 .app .design-inspector { background:var(--color-surface); }
@@ -58,9 +52,6 @@
 .viewport-tools button:hover { background:var(--color-surface-hover); color:var(--color-text); }
 .app .canvas-host[data-drawing-tool="pan"] .react-flow__pane { cursor:grab; }
 .app .canvas-host[data-drawing-tool="pan"] .react-flow__pane:active { cursor:grabbing; }
-.app .graph-node__icon { width:38px; height:42px; border-radius:10px; background:transparent; }
-.app .graph-node__label { letter-spacing:-.15px; }
-.app .graph-node__kind { text-transform:uppercase; margin-top:5px; }
 .app .graph-edge__path { stroke-linejoin:round; stroke-linecap:round; }
 @media(max-width:1000px) { .viewport-tools { bottom:88px; right:20px; } }
 @media(max-width:700px) { .app .app__stage > .component-library[data-open="true"] { left:12px; top:12px; max-height:calc(100% - 100px); } .drawing-tools { bottom:20px; max-width:calc(100% - 20px); gap:2px; } .drawing-tools button { width:34px; } .drawing-tools .drawing-tools__parts { padding:0 9px; } .viewport-tools { bottom:84px; right:12px; } }
@@ -137,14 +128,10 @@
 .app .graph-node__head{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:24px 34px;gap:8px 10px;align-items:center;width:100%;text-align:left}
 .app .graph-node__identity{display:contents}
 .app .graph-node__icon,.app .graph-node[data-overview="true"] .graph-node__icon{grid-row:1;grid-column:1;width:26px;height:24px;background:transparent;border-radius:0}
-.app .graph-node__icon svg{width:23px;height:23px}
 .app .graph-node__kind{grid-row:1;grid-column:2;justify-self:end;margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:18px;letter-spacing:.045em}
 .app .graph-node__label{grid-row:2;grid-column:1/-1;width:100%;min-width:0;align-self:start;font-size:13px;line-height:17px;font-weight:550;text-align:left;overflow-wrap:anywhere;word-break:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .app .graph-node__name-input{grid-row:2;grid-column:1/-1;width:100%;min-width:0}
 .app .graph-node[data-overview="true"]{padding:10px}
-.app .graph-node[data-overview="true"] .graph-node__head{grid-template-columns:20px minmax(0,1fr);grid-template-rows:16px 47px;gap:5px 8px}
-.app .graph-node[data-overview="true"] .graph-node__icon{width:20px;height:16px}
-.app .graph-node[data-overview="true"] .graph-node__icon svg{width:18px;height:18px}
 .app .graph-node[data-overview="true"] .graph-node__label{font-size:calc(13px * var(--node-label-scale));line-height:1.2;max-height:47px;-webkit-line-clamp:2;overflow:hidden}
 .app .graph-node__label:focus-visible{outline:1px solid var(--color-accent);outline-offset:3px;border-radius:3px}
 .app[data-view="design"] .canvas-host[data-connection-view="all"] .graph-edge__content[data-context-muted="true"]{opacity:1}
@@ -159,29 +146,7 @@
 
 /* Simulate palette, Design composition: family color carries component identity in both views. */
 .app .canvas-host {
-  background-color: var(--color-canvas);
   background-image: radial-gradient(var(--color-border) .7px, transparent .7px);
-}
-.app .graph-node {
-  background: var(--color-surface);
-  border-color: color-mix(in oklab, var(--node-accent) 24%, var(--color-border));
-  box-shadow: inset 3px 0 var(--node-accent), 0 4px 16px var(--color-shade-1);
-}
-.app .graph-node[data-selected="true"] {
-  outline-color: var(--node-accent);
-  border-color: var(--node-accent);
-  background: color-mix(in oklab, var(--node-accent) 8%, var(--color-surface));
-}
-.app .graph-node__kind { color: var(--node-accent); }
-.app .graph-node .react-flow__handle::after {
-  border-color: var(--node-accent); background: var(--color-canvas); opacity: .85;
-}
-.app .graph-node:hover .react-flow__handle::after,
-.app .graph-node[data-selected="true"] .react-flow__handle::after {
-  border-color: var(--node-accent); opacity: 1;
-}
-.app .graph-node .react-flow__handle:hover::after {
-  background: var(--node-accent);
 }
 .app .component-library__item {
   background: var(--color-surface-raised); border-color: var(--color-border);
@@ -216,33 +181,17 @@
 }
 
 /* Playback lives on the same uninterrupted drawing surface as authoring. */
-.app .bar__simulation-tools {
-  inset-block-start:auto; bottom:120px; inset-inline:auto; right:20px; min-height:44px;
-  padding:6px; gap:12px; border:1px solid var(--color-border);
-  border-radius:12px; background:var(--color-surface-raised); box-shadow:var(--shadow-raised);
-}
 .app .bar__simulation-tools .bar__lens { border-radius:7px; font-size:12px; }
 .app .bar__simulation-tools .bar__run { border-radius:7px; padding:8px 12px; }
-.app .bar__row--transport { background:var(--color-surface-raised); border-radius:14px; }
 .app[data-view="simulate"] .canvas-toolbar { margin:0; border-radius:12px; }
 /* Keep identity and live state inside the same fixed-size component card. */
-.app[data-view="simulate"] .graph-node { padding:8px; gap:3px; }
-.app[data-view="simulate"] .graph-node__head,
-.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__head { grid-template-rows:18px 30px; gap:3px 10px; }
-.app[data-view="simulate"] .graph-node__icon,
-.app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__icon { height:18px; }
-.app[data-view="simulate"] .graph-node__icon svg { height:18px; }
 .app[data-view="simulate"] .graph-node__label,
 .app[data-view="simulate"] .graph-node[data-overview="true"] .graph-node__label { font-size:13px; line-height:15px; max-height:30px; -webkit-line-clamp:2; }
-.app[data-view="simulate"] .graph-node__summary { padding-block-start:4px; border-block-start:1px solid var(--color-border); }
 .app[data-view="simulate"] .graph-node[data-thumbnail="true"] .graph-node__head { grid-template-rows:1fr; }
 
 .app[data-view="simulate"] .graph-node[data-thumbnail="true"] .graph-node__summary { display:none; }
 .app[data-view="simulate"] .react-flow__background { opacity:0; }
 @media(max-width:700px) {
-  .app .bar__command .bar__key { display:none; }
-  .app .bar__command { font-size:0; padding:8px; }
-  .app .bar__simulation-tools { top:auto; bottom:220px; right:12px; gap:6px; }
   .app[data-view="simulate"] .canvas-toolbar { top:auto; bottom:164px; left:12px; margin:0; }
 }
 
@@ -253,11 +202,6 @@
 @media(max-width:600px) {
   .app .bar__time { inline-size:6ch; }
   .app .bar__simulation-tools .bar__lens { padding-inline:8px; }
-}
-/* Narrow hosts keep the document heading accessible without crowding the mode switch. */
-@media(max-width:420px) {
-  .app .bar__simulation-tools { bottom:250px; }
-  .app[data-view="simulate"] .canvas-toolbar { bottom:130px; }
 }
 
 /* Keep run status and actions clear of the floating canvas controls. */
@@ -331,7 +275,6 @@
 .workload-profiles__mix { grid-area:1 / 2; display:inline-flex; align-items:center; gap:5px; }
 .workload-profiles li > details { min-width:0; width:100%; }
 .workload-profiles small { color:var(--color-text-muted); font-size:11px; line-height:1.5; }
-.app .graph-node__detail--queue { color:var(--color-warn); }
 /* The status strip itself is passive, but its details disclosure must accept input. */
 .app .sim-run-details { pointer-events:auto; }
 .app .graph-node__live[data-band="unknown"] .graph-node__dot { background:var(--color-text-muted); }
