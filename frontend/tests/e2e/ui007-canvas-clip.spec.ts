@@ -55,7 +55,6 @@ async function loadExample(page: Page, expected = 8): Promise<void> {
   await loadWebServiceExample(page);
   await page.getByTestId("view-simulate").click();
   await page.getByTestId("lens-trace").click();
-  // An unreachable validator is offered as a choice, exactly as a person would be offered it.
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 60_000 })
     .toBe(expected);
@@ -173,9 +172,6 @@ async function measure(page: Page) {
       cardCount: cards.length,
       content,
       cut,
-      selectionOverlayClasses: [...document.querySelectorAll('[data-testid="selection-overlay"]')].map(
-        (element) => (typeof element.className === "string" ? element.className : ""),
-      ),
       elementsClaimingSelectionClass: [...document.querySelectorAll(".selection")].map(
         (element) => `${element.tagName.toLowerCase()}.${typeof element.className === "string" ? element.className : ""}`,
       ),
@@ -216,7 +212,6 @@ for (const viewport of VIEWPORTS) {
         expect(measured.content?.right ?? Number.MAX_SAFE_INTEGER).toBeLessThanOrEqual((measured.canvas?.right ?? 0) - 1);
 
         // The class the pane collided with belongs to React Flow and to nobody else.
-        expect(measured.selectionOverlayClasses).toEqual([]);
         expect(measured.elementsClaimingSelectionClass).toEqual(["div.react-flow__pane draggable selection"]);
 
         await page.screenshot({

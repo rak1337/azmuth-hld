@@ -40,7 +40,6 @@ async function loadExample(page: Page): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await loadWebServiceExample(page);
-  // An unreachable validator is offered as a choice, exactly as a person would be offered it.
   await expect
     .poll(async () => await page.locator(".graph-node").count(), { timeout: 60_000 })
     .toBe(8);

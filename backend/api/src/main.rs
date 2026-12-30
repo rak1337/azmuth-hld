@@ -1,6 +1,4 @@
 //! Azmuth HLD API process entry point.
-//!
-//! BOOT-001 provides only the process boundary and a liveness endpoint.
 
 use std::net::SocketAddr;
 

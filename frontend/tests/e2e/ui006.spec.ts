@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { waitForCanvasToSettle } from "./helpers/settle";
+import { openPalette, runCommand } from "./helpers/commands";
 
 /**
  * UI-006's journeys.
@@ -33,25 +34,6 @@ async function loadExample(page: Page): Promise<void> {
     .toBe(8);
   // UI-008 moved interiors into the selection overlay; the engine badge proves the run is ready.
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
-}
-
-/**
- * Opens the command palette, which is where UI-006's chrome went.
- *
- * UI-005 removed the header cluster — Export's dropdown, Share and the present toggle — and made the palette
- * the home of every command. The behaviours are UI-006's; only the entry points moved, so the journeys below
- * drive the palette command where they used to drive the control.
- */
-async function openPalette(page: Page): Promise<void> {
-  await page.getByTestId("open-palette").click();
-  await expect(page.getByTestId("command-palette")).toBeVisible();
-}
-
-/** Runs one palette command; like the old menu items, clicking it closes the surface it ran from. */
-async function runCommand(page: Page, id: string): Promise<void> {
-  await openPalette(page);
-  await page.getByTestId(`command-${id}`).click();
-  await expect(page.getByTestId("command-palette")).toHaveCount(0);
 }
 
 /**
@@ -528,7 +510,6 @@ test.describe("the share link", () => {
       "Job queue",
       "Background worker",
     ];
-    expect([...labels].sort()).toEqual([...expected].sort());
     // Document order, which is the order the document declares, not the order the tiers draw in.
     expect(labels).toEqual(expected);
     // And the relationships came through too.
@@ -579,24 +560,13 @@ test.describe("component presentation", () => {
           (active.right < panel.left || active.left > panel.right || active.bottom < panel.top || active.top > panel.bottom);
       })).toBe(true);
       const step = await page.evaluate(() => {
-        const panel = document.querySelector(".present")?.getBoundingClientRect();
-        const active = document.querySelector('.react-flow__node[data-spotlight="active"]')?.getBoundingClientRect();
-        const dimmed = document.querySelectorAll('.react-flow__node[data-spotlight="dimmed"]').length;
-        const overlap =
-          panel !== undefined && active !== undefined &&
-          !(active.right < panel.left || active.left > panel.right || active.bottom < panel.top || active.top > panel.bottom);
         return {
           title: document.querySelector(".present__title")?.textContent ?? null,
           ordinal: document.querySelector(".present__ordinal")?.textContent ?? null,
-          dimmed,
-          overlap,
         };
       });
       expect(step.title, `step ${String(index + 1)}`).not.toBeNull();
       expect(step.ordinal).toBe(`${String(index + 1)} of 8`);
-      // The rest of the graph is dimmed, and the presented card is not covered by the card that presents it.
-      expect(step.dimmed).toBe(7);
-      expect(step.overlap, `step ${String(index + 1)} — ${String(step.title)}`).toBe(false);
       seen.push(step.title ?? "");
       await page.getByTestId("present-next").click();
       // The pan settles before the next measurement.

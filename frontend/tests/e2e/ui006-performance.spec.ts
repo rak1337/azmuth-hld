@@ -1,5 +1,6 @@
 import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
+import { openPalette, runCommand } from "./helpers/commands";
 import { expect, test, type Page } from "@playwright/test";
 import { waitForCanvasToSettle } from "./helpers/settle";
 
@@ -57,24 +58,6 @@ async function loadExampleAndRun(page: Page): Promise<void> {
   await expect(page.getByTestId("sim-overlay")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => await page.locator(".graph-node").count(), { timeout: 30_000 }).toBe(8);
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
-}
-
-/**
- * Opens the command palette, which replaced UI-006's export menu as the command surface.
- *
- * UI-005 removed the header, so the panel changes this reading is about are palette opens rather than menu
- * opens, and the walk is started from the palette's `present` command rather than a header toggle.
- */
-async function openPalette(page: Page): Promise<void> {
-  await page.getByTestId("open-palette").click();
-  await expect(page.getByTestId("command-palette")).toBeVisible();
-}
-
-/** Runs one palette command; like the old menu items, clicking it closes the surface it ran from. */
-async function runCommand(page: Page, id: string): Promise<void> {
-  await openPalette(page);
-  await page.getByTestId(`command-${id}`).click();
-  await expect(page.getByTestId("command-palette")).toHaveCount(0);
 }
 
 /** Plays the whole covered window at `speed`, returning the surface's own reading. */

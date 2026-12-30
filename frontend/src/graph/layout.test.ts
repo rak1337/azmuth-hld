@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { countCrossings } from "./testCrossings";
 import { exampleGraph } from "./example";
 import {
   COLUMN_GAP,
@@ -163,24 +164,13 @@ function endpoints(layout: TieredLayout, source: string, target: string) {
   };
 }
 
-/** The routes the canvas draws, computed the way GraphEdge computes them. */
-function routes(nodes: readonly Node[], edges: readonly Edge[]) {
-  const layout = tieredLayout(nodes, edges);
-  const routed = routeEdges(edges, layout);
-  return edges.map((edge) => {
-    const { sourcePoint, targetPoint } = endpoints(layout, edge.source, edge.target);
-    const route = routed.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 };
-    return { edge, points: orthogonalPoints(sourcePoint, targetPoint, route), sourcePoint, targetPoint };
-  });
-}
-
 describe("orthogonal routing on the example", () => {
   it("crosses no node card", () => {
     const graph = exampleGraph();
     const layout = tieredLayout(graph.nodes, graph.edges);
     const rects = cardRects(graph.nodes, layout);
 
-    for (const { edge, points } of routes(graph.nodes, graph.edges)) {
+    for (const { edge, points } of routesFor(graph.nodes, graph.edges)) {
       for (let index = 1; index < points.length; index += 1) {
         const from = points[index - 1]!;
         const to = points[index]!;
@@ -196,7 +186,7 @@ describe("orthogonal routing on the example", () => {
 
   it("leaves the source's right side and enters the target's left side", () => {
     const graph = exampleGraph();
-    for (const { edge, points, sourcePoint, targetPoint } of routes(graph.nodes, graph.edges)) {
+    for (const { edge, points, sourcePoint, targetPoint } of routesFor(graph.nodes, graph.edges)) {
       expect(points[0], `edge ${edge.id} must start at the source's right handle`).toEqual(sourcePoint);
       expect(points[points.length - 1], `edge ${edge.id} must end at the target's left handle`).toEqual(targetPoint);
       // Every segment is axis aligned: no diagonals in an orthogonal route.
@@ -232,66 +222,8 @@ function routesFor(nodes: readonly Node[], edges: readonly Edge[], order: "baryc
   const routed = routeEdges(edges, layout);
   return edges.map((edge) => {
     const { sourcePoint, targetPoint } = endpoints(layout, edge.source, edge.target);
-    return {
-      edge,
-      points: orthogonalPoints(
-        sourcePoint,
-        targetPoint,
-        routed.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 },
-      ),
-    };
+    const route = routed.get(edge.id) ?? { usesChannel: false, channelY: 0, stub: 0 };
+    return { edge, points: orthogonalPoints(sourcePoint, targetPoint, route), sourcePoint, targetPoint };
   });
 }
 
-/** Every pair of edges that crosses at a point interior to both, named for the failure message. */
-function countCrossings(
-  drawn: readonly { readonly edge: Edge; readonly points: readonly { x: number; y: number }[] }[],
-): string[] {
-  const crossings: string[] = [];
-  for (let left = 0; left < drawn.length; left += 1) {
-    for (let right = left + 1; right < drawn.length; right += 1) {
-      const a = drawn[left]!;
-      const b = drawn[right]!;
-      // Edges that share a card are allowed to meet at it.
-      if (
-        a.edge.source === b.edge.source ||
-        a.edge.target === b.edge.target ||
-        a.edge.source === b.edge.target ||
-        a.edge.target === b.edge.source
-      ) {
-        continue;
-      }
-      for (let i = 1; i < a.points.length; i += 1) {
-        for (let j = 1; j < b.points.length; j += 1) {
-          if (segmentsCross(a.points[i - 1]!, a.points[i]!, b.points[j - 1]!, b.points[j]!)) {
-            crossings.push(`${a.edge.id} × ${b.edge.id}`);
-          }
-        }
-      }
-    }
-  }
-  return crossings;
-}
-
-/** True when two axis-aligned segments cross at a point interior to both. */
-function segmentsCross(
-  a1: { x: number; y: number },
-  a2: { x: number; y: number },
-  b1: { x: number; y: number },
-  b2: { x: number; y: number },
-): boolean {
-  const aHorizontal = a1.y === a2.y;
-  const bHorizontal = b1.y === b2.y;
-  if (aHorizontal === bHorizontal) {
-    return false;
-  }
-  const horizontal = aHorizontal ? [a1, a2] : [b1, b2];
-  const vertical = aHorizontal ? [b1, b2] : [a1, a2];
-  const hy = horizontal[0]!.y;
-  const hLeft = Math.min(horizontal[0]!.x, horizontal[1]!.x);
-  const hRight = Math.max(horizontal[0]!.x, horizontal[1]!.x);
-  const vx = vertical[0]!.x;
-  const vTop = Math.min(vertical[0]!.y, vertical[1]!.y);
-  const vBottom = Math.max(vertical[0]!.y, vertical[1]!.y);
-  return vx > hLeft && vx < hRight && hy > vTop && hy < vBottom;
-}

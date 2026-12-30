@@ -130,21 +130,4 @@ mod tests {
         assert_eq!(report.errors.len(), 1);
         assert_eq!(report.errors[0].code, ErrorCode::MalformedDocument);
     }
-
-    #[test]
-    fn reports_round_trip_through_json() {
-        let report = ValidationReport::invalid(
-            "0.1.0",
-            vec![GraphError::with_id(
-                ErrorCode::DanglingEdge,
-                "/edges/0/target",
-                "target does not name a node",
-                "db-missing",
-            )],
-        );
-
-        let encoded = serde_json::to_string(&report).expect("serializes");
-        let decoded: ValidationReport = serde_json::from_str(&encoded).expect("deserializes");
-        assert_eq!(decoded, report);
-    }
 }

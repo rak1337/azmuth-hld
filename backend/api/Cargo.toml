@@ -15,7 +15,6 @@ tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 azmuth-hld-domain = { workspace = true }
-azmuth-hld-simulation = { workspace = true }
 
 azmuth-hld-engine.workspace = true
 

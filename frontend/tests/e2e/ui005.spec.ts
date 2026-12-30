@@ -1,4 +1,5 @@
 import { seekPlayback } from "./helpers/playback";
+import { canvasNode, loadExampleAndRun } from "./helpers/runs";
 import { openWorkbenchCommands } from "./helpers/commands";
 import { loadWebServiceExample, selectReferenceTemplate } from "./helpers/templates";
 /**
@@ -32,20 +33,6 @@ async function openTemplate(page: Page, id: string): Promise<void> {
   await page.getByTestId("view-simulate").click();
   await page.getByTestId("lens-trace").click();
   await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
-}
-
-/** Opens the workbench, loads the example and waits for the engine to answer. */
-async function loadExampleAndRun(page: Page): Promise<void> {
-  await open(page);
-  await loadWebServiceExample(page);
-  await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
-  await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 60_000 });
-}
-
-/** The canvas card for a component, by the label it shows. */
-function canvasNode(page: Page, label: string) {
-  return page.locator(".react-flow__node", { hasText: label }).first();
 }
 
 test.describe("a first contact that is not an empty rectangle", () => {

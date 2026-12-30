@@ -334,7 +334,6 @@ describe("live re-run", () => {
     });
     expect(screen.getByTestId("bottleneck-delta").textContent).toContain("previous run primary 969 ‰ → 800 ‰");
     expect(screen.getByTestId("bottleneck-delta").textContent).toContain("-169");
-    void 0;
     expect(screen.getByTestId("run-count").textContent).toContain("2");
   });
 });

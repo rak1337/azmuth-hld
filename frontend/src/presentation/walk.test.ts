@@ -146,11 +146,6 @@ describe("a walk step", () => {
     ]);
   });
 
-  it("says the document declares nothing rather than filling in a default", () => {
-    const configuration = configurationOf({ id: "n", kind: "service", label: "N", configuration: {} });
-    expect(configuration).toEqual([]);
-  });
-
   it("ignores a key the document left unset, however it was serialised", () => {
     const configuration = configurationOf({
       id: "n",

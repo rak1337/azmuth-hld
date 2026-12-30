@@ -255,6 +255,7 @@ fn cancellation_accounts_for_a_service_still_in_progress() {
 
     let metrics = engine.run();
     assert_eq!(metrics.stop, Some(StopReason::Cancelled));
+    assert_eq!(metrics.events_processed, 4);
     assert_eq!(metrics.covered_ms, cancelled_at.millis());
     assert_eq!(metrics.busy_ms, cancelled_at.millis());
     assert!(metrics.conservation_holds());
@@ -292,21 +293,6 @@ fn same_seed_replays_identical_traces_and_other_seeds_diverge() {
         first, third,
         "a different seed must produce a different trace when jitter is non-zero"
     );
-}
-
-#[test]
-fn cancellation_stops_cleanly_at_a_step_boundary() {
-    let mut engine = engine(scenario("cancelled", 1_000, 100, 1, 260, 0, Some(2)));
-    for _ in 0..5 {
-        assert!(engine.step().is_some());
-    }
-    let cancelled_at = engine.now();
-    engine.cancel();
-
-    let metrics = engine.run();
-    assert_eq!(metrics.stop, Some(StopReason::Cancelled));
-    assert_eq!(metrics.events_processed, 5);
-    assert_eq!(metrics.covered_ms, cancelled_at.millis());
 }
 
 #[test]

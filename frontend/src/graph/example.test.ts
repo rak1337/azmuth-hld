@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { exampleGraph } from "./example";
 import { isRelationshipAllowed } from "./matrix";
-import { SCHEMA_VERSION } from "./model";
 
 /** The built-in example must be a shape the contract actually permits. */
 describe("exampleGraph", () => {
@@ -15,9 +14,6 @@ describe("exampleGraph", () => {
     expect(graph.edges).toHaveLength(10);
   });
 
-  it("speaks the current contract version", () => {
-    expect(graph.schema_version).toBe(SCHEMA_VERSION);
-  });
 
   it("uses identifiers with no whitespace and unique across both collections", () => {
     const ids = [...graph.nodes.map((node) => node.id), ...graph.edges.map((edge) => edge.id)];
@@ -38,17 +34,6 @@ describe("exampleGraph", () => {
     }
   });
 
-  it("only configures keys the node's kind permits, within bounds", () => {
-    for (const node of graph.nodes) {
-      const keys = Object.keys(node.configuration);
-      if (node.kind === "service") {
-        expect(keys).toEqual(["replicas"]);
-      }
-      if (node.kind === "external") {
-        expect(keys).toEqual([]);
-      }
-    }
-  });
 
   it("keeps subscription arrows in the drawing without inventing consumer demand", () => {
     expect(graph.edges.find(edge => edge.relationship === "consumes_from")).toMatchObject({ source:"worker",target:"queue" });

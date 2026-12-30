@@ -5,16 +5,15 @@
 //! previous run. The UI-002 example topology is reconstructed here from the packet's table and edge
 //! list so the sweep exercises the same document shape the workbench submits.
 
-use azmuth_hld_domain::{
-    DatabaseEngine, Edge, EdgeBehavior, EvictionPolicy, Graph, GraphId, LoadBalancerAlgorithm,
-    Node, NodeConfiguration, NodeId, NodeKind, Provenance, QueueOrdering, Relationship, SourceKind,
-    SourceRef,
-};
+mod common;
+
+use azmuth_hld_domain::{DatabaseEngine, Graph, NodeConfiguration, NodeKind, Relationship};
 use azmuth_hld_simulation::{
     AnalysisInputs, CapacityError, CapacityReport, CapacityRunInputs, Guidance, Headroom,
     KIND_CAPACITY, LatencyStats, LoadRate, LoadSweep, LoadUnit, MAX_SWEEP_POINTS, Saturation,
     ThroughputSaturation, analyse, kind_capacity,
 };
+use common::{edge, graph, node, ui_002_example};
 
 /// Nearest-rank 95th percentile of a latency sample set, or `None` when there is no sample.
 fn p95_of(latency: &LatencyStats) -> Option<u64> {
@@ -22,136 +21,6 @@ fn p95_of(latency: &LatencyStats) -> Option<u64> {
         LatencyStats::Available { p95_ms, .. } => Some(*p95_ms),
         LatencyStats::Unavailable => None,
     }
-}
-
-fn id(value: &str) -> NodeId {
-    NodeId::new(value).expect("test identifier is valid")
-}
-
-fn gid(value: &str) -> GraphId {
-    GraphId::new(value).expect("test identifier is valid")
-}
-
-fn eid(value: &str) -> azmuth_hld_domain::EdgeId {
-    azmuth_hld_domain::EdgeId::new(value).expect("test identifier is valid")
-}
-
-fn node(id_value: &str, kind: NodeKind, configuration: NodeConfiguration) -> Node {
-    Node {
-        id: id(id_value),
-        kind,
-        label: format!("{id_value} label"),
-        parent_id: None,
-        technology: None,
-        configuration,
-        source_refs: Vec::new(),
-    }
-}
-
-fn edge(source: &str, relationship: Relationship, target: &str) -> Edge {
-    Edge {
-        id: eid(&format!("e-{source}-{}-{target}", relationship.as_str())),
-        source: id(source),
-        target: id(target),
-        relationship,
-        behavior: EdgeBehavior::default(),
-    }
-}
-
-fn graph(nodes: Vec<Node>, edges: Vec<Edge>) -> Graph {
-    Graph {
-        schema_version: "0.1.0".to_owned(),
-        graph_id: gid("graph-test"),
-        revision: "rev-0001".to_owned(),
-        nodes,
-        edges,
-        provenance: Provenance {
-            sources: vec![SourceRef {
-                kind: SourceKind::Human,
-                reference: "SIM-003 test".to_owned(),
-                title: None,
-                accessed: None,
-            }],
-            note: None,
-            recorded_at: None,
-        },
-    }
-}
-
-/// The UI-002 web service topology: eight nodes, ten edges, every triple permitted by the matrix.
-fn ui_002_example() -> Graph {
-    let nodes = vec![
-        node("cdn", NodeKind::External, NodeConfiguration::default()),
-        node(
-            "lb",
-            NodeKind::LoadBalancer,
-            NodeConfiguration {
-                algorithm: Some(LoadBalancerAlgorithm::RoundRobin),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "api",
-            NodeKind::Service,
-            NodeConfiguration {
-                replicas: Some(3),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "cache",
-            NodeKind::Cache,
-            NodeConfiguration {
-                eviction: Some(EvictionPolicy::Lru),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "primary",
-            NodeKind::Database,
-            NodeConfiguration {
-                engine: Some(DatabaseEngine::Postgres),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "replica",
-            NodeKind::Database,
-            NodeConfiguration {
-                engine: Some(DatabaseEngine::Postgres),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "queue",
-            NodeKind::Queue,
-            NodeConfiguration {
-                ordering: Some(QueueOrdering::Fifo),
-                ..NodeConfiguration::default()
-            },
-        ),
-        node(
-            "worker",
-            NodeKind::Worker,
-            NodeConfiguration {
-                concurrency: Some(4),
-                ..NodeConfiguration::default()
-            },
-        ),
-    ];
-    let edges = vec![
-        edge("lb", Relationship::RoutesTo, "api"),
-        edge("cdn", Relationship::Calls, "api"),
-        edge("api", Relationship::ReadsFrom, "cache"),
-        edge("api", Relationship::ReadsFrom, "primary"),
-        edge("api", Relationship::WritesTo, "primary"),
-        edge("api", Relationship::ReadsFrom, "replica"),
-        edge("api", Relationship::PublishesTo, "queue"),
-        edge("worker", Relationship::ConsumesFrom, "queue"),
-        edge("worker", Relationship::WritesTo, "primary"),
-        edge("worker", Relationship::ReadsFrom, "cache"),
-    ];
-    graph(nodes, edges)
 }
 
 /// A two-station chain whose ingress station is a `service`, so a server-count change is expressible
