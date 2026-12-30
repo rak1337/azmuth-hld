@@ -35,6 +35,7 @@ import { layeredLayout } from "./layout";
 import { allowedRelationships, isRelationshipAllowed } from "./matrix";
 import {
   BEHAVIOR_BOUNDS,
+  BEHAVIOR_KEYS,
   CONFIG_ENUM_OPTIONS,
   CONFIG_KEYS,
   CONFIG_NUMERIC_BOUNDS,
@@ -257,21 +258,9 @@ const DECIMAL_DIGITS = /^\d{1,20}$/;
  */
 export function sanitizeBehavior(input: EdgeBehaviorInput): EdgeBehavior {
   const result: EdgeBehavior = {};
-  const timeout = parseBoundedInteger(input.timeout_ms, BEHAVIOR_BOUNDS.timeout_ms);
-  if (timeout !== null) {
-    result.timeout_ms = timeout;
-  }
-  const retries = parseBoundedInteger(input.retries, BEHAVIOR_BOUNDS.retries);
-  if (retries !== null) {
-    result.retries = retries;
-  }
-  const backoff = parseBoundedInteger(input.backoff_ms, BEHAVIOR_BOUNDS.backoff_ms);
-  if (backoff !== null) {
-    result.backoff_ms = backoff;
-  }
-  const concurrency = parseBoundedInteger(input.concurrency, BEHAVIOR_BOUNDS.concurrency);
-  if (concurrency !== null) {
-    result.concurrency = concurrency;
+  for (const key of ["timeout_ms", "retries", "backoff_ms", "concurrency"] as const) {
+    const value = parseBoundedInteger(input[key], BEHAVIOR_BOUNDS[key]);
+    if (value !== null) result[key] = value;
   }
   const payload = input.payload_bytes;
   if (typeof payload === "string" && DECIMAL_DIGITS.test(payload.trim())) {
@@ -285,13 +274,7 @@ function configurationsEqual(a: NodeConfiguration, b: NodeConfiguration): boolea
 }
 
 function behaviorsEqual(a: EdgeBehavior, b: EdgeBehavior): boolean {
-  return (
-    a.timeout_ms === b.timeout_ms &&
-    a.retries === b.retries &&
-    a.backoff_ms === b.backoff_ms &&
-    a.concurrency === b.concurrency &&
-    a.payload_bytes === b.payload_bytes
-  );
+  return BEHAVIOR_KEYS.every((key) => a[key] === b[key]);
 }
 
 function selectionAfter(document: Graph, selection: Selection | null): Selection | null {
@@ -537,6 +520,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         const refusal = deleteRefusal(state.document, id, ids);
         if (refusal !== null) return refuse(state, refusal);
       }
+      // Deleting a node also deletes every edge that touched it: a dangling edge is invalid.
       const document = { ...state.document,
         nodes: state.document.nodes.filter(node => !ids.has(node.id)),
         edges: state.document.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target)) };
@@ -545,28 +529,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
 
     case "node/delete": {
-      const node = findNode(state.document, action.id);
-      if (node === undefined) {
-        return state;
-      }
-      const refusal = deleteRefusal(state.document, action.id);
-      if (refusal !== null) {
-        return refuse(state, refusal);
-      }
-      const layout: Record<NodeId, Point> = { ...state.layout };
-      delete layout[action.id];
-      const document: Graph = {
-        ...state.document,
-        // Deleting a node also deletes every edge that touched it: a dangling edge is invalid.
-        nodes: state.document.nodes.filter((candidate) => candidate.id !== action.id),
-        edges: state.document.edges.filter((edge) => edge.source !== action.id && edge.target !== action.id),
-      };
-      return commit(state, {
-        document,
-        layout,
-        counter: state.counter,
-        selection: selectionAfter(document, state.selection),
-      });
+      return editorReducer(state, { type: "nodes/delete", ids: [action.id] });
     }
 
     case "node/select": {

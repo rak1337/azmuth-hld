@@ -197,7 +197,7 @@ function geometry(
 }
 
 /** True when two axis-aligned segments cross at a point interior to both. */
-function segmentsCross(a1: Point, a2: Point, b1: Point, b2: Point): boolean {
+export function segmentsCross(a1: Point, a2: Point, b1: Point, b2: Point): boolean {
   const aHorizontal = a1.y === a2.y;
   if (aHorizontal === (b1.y === b2.y)) {
     // Collinear runs overlap rather than cross, and two verticals never cross; neither is this count.

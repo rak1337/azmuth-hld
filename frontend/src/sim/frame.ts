@@ -905,19 +905,7 @@ export function frameIndexOf(report: SimulationReport): FrameIndex {
 }
 
 /** A segment being folded, before its end is known. */
-interface SegmentDraft {
-  movementStartMs?: number;
-  pendingArrival?: boolean;
-  stage: RequestStage;
-  stationIndex: number;
-  stationId: string;
-  toStationIndex: number | null;
-  toStationId: string | null;
-  routeKey: string | null;
-  startMs: number;
-  endMs: number | null;
-  terminal: "journey_end" | "rejection" | null;
-}
+type SegmentDraft = { -readonly [Key in keyof LifeSegment]: LifeSegment[Key] };
 
 /**
  * Folds one request identity's events into contiguous segments.
@@ -1069,19 +1057,7 @@ function foldLife(
         : null;
   return {
     request,
-    segments: segments.map((draft) => ({
-      stage: draft.stage,
-      stationIndex: draft.stationIndex,
-      stationId: draft.stationId,
-      toStationIndex: draft.toStationIndex,
-      toStationId: draft.toStationId,
-      routeKey: draft.routeKey,
-      startMs: draft.startMs,
-      endMs: draft.endMs,
-      terminal: draft.terminal,
-      pendingArrival: draft.pendingArrival,
-      movementStartMs: draft.movementStartMs,
-    })),
+    segments,
     firstMs,
     lastMs,
     stationId: last?.stationId ?? null,

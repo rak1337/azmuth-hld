@@ -94,15 +94,7 @@ export function readPalette(element: HTMLElement | null): CanvasPalette | null {
     values[key] = value;
   }
   const palette: CanvasPalette = {
-    text: values["text"] ?? "",
-    textMuted: values["textMuted"] ?? "",
-    accent: values["accent"] ?? "",
-    accent2: values["accent2"] ?? "",
-    ok: values["ok"] ?? "",
-    warn: values["warn"] ?? "",
-    error: values["error"] ?? "",
-    borderStrong: values["borderStrong"] ?? "",
-    canvas: values["canvas"] ?? "",
+    ...(values as Record<keyof typeof PALETTE_TOKENS, string>),
     // The font stack is not a colour and is read the same way so the canvas never hard-codes a family.
     fontFamily: styles.getPropertyValue("--font-mono").trim(),
   };

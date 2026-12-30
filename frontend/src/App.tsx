@@ -323,39 +323,29 @@ function Workbench({ onDocumentChange }: { readonly onDocumentChange: (document:
     [editor.layout, setPaletteOpen],
   );
 
-  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+  /**
+   * The relationship a drawn connection gets: the one picked in the palette where the matrix permits it,
+   * otherwise the one the matrix infers, or `null` when it permits none.
+   */
+  const relationshipToDraw = useCallback((source: NodeId, target: NodeId) => {
     const sourceKind = findNode(editor.document, source)?.kind;
     const targetKind = findNode(editor.document, target)?.kind;
-    const relationship = pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
+    return pendingRelationship !== null && sourceKind !== undefined && targetKind !== undefined &&
       isRelationshipAllowed(sourceKind, pendingRelationship, targetKind) ? pendingRelationship : relationshipForPair(editor.document, source, target);
-    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
   }, [editor.document, pendingRelationship]);
+
+  const handleCanConnect = useCallback((source: NodeId, target: NodeId) => {
+    const relationship = relationshipToDraw(source, target);
+    return relationship !== null && edgeAddRefusal(editor.document, source, target, relationship) === null;
+  }, [editor.document, relationshipToDraw]);
 
   const handleConnect = useCallback(
     (source: NodeId, target: NodeId) => {
       send({ type: "details/close" });
-      // A relationship the user picked in the palette wins, but only where the matrix permits it. The
-      // reducer refuses the rest, so the choice can never author an edge the validator would reject.
-      const sourceKind = findNode(editor.document, source)?.kind;
-      const targetKind = findNode(editor.document, target)?.kind;
-      if (
-        pendingRelationship !== null &&
-        sourceKind !== undefined &&
-        targetKind !== undefined &&
-        isRelationshipAllowed(sourceKind, pendingRelationship, targetKind)
-      ) {
-        dispatch({ type: "edge/add", source, target, relationship: pendingRelationship });
-        return;
-      }
-      // Otherwise the relationship is inferred from the generated matrix so a drawn edge is always legal.
-      const relationship = relationshipForPair(editor.document, source, target);
-      if (relationship === null) {
-        dispatch({ type: "edge/add", source, target, relationship: "calls" });
-        return;
-      }
-      dispatch({ type: "edge/add", source, target, relationship });
+      // With no permitted relationship the reducer refuses the edge and says why.
+      dispatch({ type: "edge/add", source, target, relationship: relationshipToDraw(source, target) ?? "calls" });
     },
-    [editor.document, pendingRelationship],
+    [relationshipToDraw],
   );
 
   const handleRenameOnCard = useCallback((id: string, label: string) => {
