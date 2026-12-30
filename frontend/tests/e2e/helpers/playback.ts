@@ -11,16 +11,20 @@ export async function seekPlayback(page: Page, positionMs: number): Promise<void
   await slider.press("Home");
   const value = () => slider.inputValue().then(Number);
   // PageUp advances by a browser-defined larger step. Read each result rather than assume its size.
-  while (await value() < positionMs) {
+  let step = 0;
+  while (await value() + step < positionMs) {
     const before = await value();
     await slider.press("PageUp");
     const after = await value();
     if (after <= before) throw new Error("Playhead did not respond to keyboard seeking");
+    step = after - before;
   }
-  while (await value() > positionMs) {
+  // Finish from whichever side is nearer: one more large step and back, or forward from here.
+  if (positionMs - (await value()) > step / 2) await slider.press("PageUp");
+  while (await value() !== positionMs) {
     const before = await value();
-    await slider.press("ArrowLeft");
-    if (await value() >= before) throw new Error("Playhead did not respond to fine seeking");
+    await slider.press(before > positionMs ? "ArrowLeft" : "ArrowRight");
+    if (await value() === before) throw new Error("Playhead did not respond to fine seeking");
   }
   await expect(slider).toHaveValue(String(positionMs));
   await expect(page.getByTestId("transport-time")).toHaveText(`${positionMs} ms`);

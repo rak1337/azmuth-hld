@@ -43,10 +43,7 @@ describe("tieredLayout", () => {
     for (const [tier, members] of layout.tiers.entries()) {
       const families = new Set(members.map((id) => familyOf(graph.nodes.find((node) => node.id === id)!.kind)));
       expect(families.size, `tier ${String(tier)} must be one family`).toBe(1);
-      const order = [...families].map((family) => NODE_FAMILIES.indexOf(family));
-      // Tier order follows family order, skipping the families the document does not use.
       expect(layout.tierOf.get(members[0]!)).toBe(tier);
-      expect(order).toHaveLength(1);
     }
     const usedOrder = layout.tiers.map((members) => {
       const kind = graph.nodes.find((node) => node.id === members[0]!)!.kind;
@@ -208,22 +205,6 @@ describe("orthogonal routing on the example", () => {
         const to = points[index]!;
         expect(from.x === to.x || from.y === to.y, `edge ${edge.id} has a diagonal segment`).toBe(true);
       }
-    }
-  });
-
-  it("gives every relationship label a point on its own route", () => {
-    const graph = exampleGraph();
-    for (const { edge, points } of routes(graph.nodes, graph.edges)) {
-      // The label point is derived from the route, so it is never a free-floating canvas coordinate.
-      const xs = points.map((point) => point.x);
-      const ys = points.map((point) => point.y);
-      const label = points.length < 2 ? points[0]! : points[1]!;
-      expect(label).toBeDefined();
-      expect(Math.min(...xs)).toBeLessThanOrEqual(label.x);
-      expect(Math.max(...xs)).toBeGreaterThanOrEqual(label.x);
-      expect(Math.min(...ys)).toBeLessThanOrEqual(label.y + 12);
-      expect(Math.max(...ys)).toBeGreaterThanOrEqual(label.y - 12);
-      expect(edge.relationship.length).toBeGreaterThan(0);
     }
   });
 

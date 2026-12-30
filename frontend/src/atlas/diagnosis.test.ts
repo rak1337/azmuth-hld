@@ -51,7 +51,8 @@ describe("diagnose", () => {
   });
 
   it("leaves pass-through parts out, since they never queue", () => {
-    const result = diagnose(recordedReport, names);
+    // The recorded cdn has no utilisation, so give it one: only its being pass-through may leave it out.
+    const result = diagnose(withStations({ cdn: { utilisation_permille: 1000, in_system: 50 } }), names);
     expect(result.busiest?.id).not.toBe("cdn");
     expect([result.limit, ...result.alsoOverloaded].map((part) => part?.id)).not.toContain("cdn");
   });

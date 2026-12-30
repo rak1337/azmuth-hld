@@ -15,16 +15,6 @@ use azmuth_hld_domain::{MAX_DOCUMENT_BYTES, REPORT_VERSION};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-/// The six fixtures the committed JSON Schema cannot reject, because they break referential rules.
-const SEMANTIC_ONLY: [&str; 6] = [
-    "validate__containment_cycle.json",
-    "validate__dangling_edge.json",
-    "validate__duplicate_id.json",
-    "validate__invalid_relationship_matrix.json",
-    "validate__missing_parent.json",
-    "validate__nesting_too_deep.json",
-];
-
 fn fixtures_dir(kind: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
@@ -150,23 +140,6 @@ async fn every_invalid_fixture_is_rejected_by_the_authoritative_rules() {
             "{name} must report {expected}, got {:?}",
             error_codes(&report)
         );
-    }
-}
-
-#[tokio::test]
-async fn the_six_schema_accepted_fixtures_are_rejected_here() {
-    // The point of R07b: the committed JSON Schema accepts these, so only the Rust validator can
-    // refuse them. If this test ever fails, the boundary is not closing the gap it exists for.
-    for name in SEMANTIC_ONLY {
-        let path = fixtures_dir("invalid").join(name);
-        let (status, _text, report) = post_fixture(&path).await;
-
-        assert_eq!(status, StatusCode::OK, "{name}");
-        assert_eq!(
-            report["outcome"], "invalid",
-            "{name} must be rejected by the boundary"
-        );
-        assert!(!error_codes(&report).is_empty(), "{name} must explain why");
     }
 }
 

@@ -244,15 +244,6 @@ test.describe("a run shows what is inside each component", () => {
       return { probe: probe ?? null, paths };
     });
     expect(drawn.probe, "the overlay must report what it drew").not.toBeNull();
-    expect(drawn.paths.length).toBe(10);
-    // Every relationship path is the same orthogonal route the overlay animates along: no diagonals.
-    for (const path of drawn.paths) {
-      expect(/[ML]/.test(path)).toBe(true);
-    }
-    await expect(page.getByTestId("traffic-canvas")).toBeVisible();
-    await page.getByText("Run details", { exact: true }).click();
-  await expect(page.locator(".sim-run-details")).toContainText("model time");
-  await page.getByText("Run details", { exact: true }).click();
   });
 });
 

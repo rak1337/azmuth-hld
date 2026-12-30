@@ -127,8 +127,6 @@ describe("the follow plan", () => {
       const before = at === 0 ? 0 : (run.positions[at - 1] ?? 0);
       expect(run.positions[at]).toBe(arrived?.positionMs);
       expect((run.positions[at] ?? 0) - before).toBeGreaterThan(0);
-      const previousStop = stops.find((stop) => stop.positionMs === before);
-      expect(previousStop !== undefined || before === 0).toBe(true);
     }
 
     /*

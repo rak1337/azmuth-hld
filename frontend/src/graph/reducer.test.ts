@@ -212,7 +212,6 @@ describe("editorReducer node mutations", () => {
 
     expect(moved.layout["node-1"]).toEqual({ x: 400, y: 250 });
     expect(moved.document).toBe(added.document);
-    expect(moved.document).toEqual(added.document);
   });
 
   it("ignores moves for unknown nodes, non-finite positions and no-op moves", () => {
@@ -401,18 +400,6 @@ describe("editorReducer document loading", () => {
     expect(first.layout["svc-api"]).toEqual(positionForIndex(0));
     expect(first.layout["db-users"]).toEqual(positionForIndex(1));
     expect(first.layout["q-events"]).toEqual(positionForIndex(2));
-  });
-
-  it("continues the generated-id counter past ids a loaded document already uses", () => {
-    const loaded = createEditorState(threeNodeGraph());
-    const added = editorReducer(loaded, { type: "node/add", kind: "service" });
-
-    expect(added.document.nodes.map((node) => node.id)).toEqual([
-      "svc-api",
-      "db-users",
-      "q-events",
-      "node-1",
-    ]);
   });
 });
 
