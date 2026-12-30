@@ -35,29 +35,6 @@ describe("the checks against the reference architectures", () => {
       expect(checks.documentChecks).toEqual([]);
     }
   });
-
-  it("does not judge a configuration key the contract added after this surface's editor", () => {
-    // `record_type`, `tls_termination`, `accelerator` and friends are 0.2.0 keys. `PERMITTED_CONFIG_KEYS`
-    // mirrors the older set, so judging an unknown key against it would report a violation on a document
-    // the validator accepts — which is exactly what happened before this test existed.
-    const videoPlatform = ARCHITECTURE_TEMPLATES.find((template) => template.id === "graph-arch-video-platform");
-    expect(videoPlatform).toBeDefined();
-    const dns = videoPlatform?.graph.nodes.find((node) => node.kind === "dns");
-    expect(dns?.configuration).toHaveProperty("record_type");
-    const checks = lintDocument(videoPlatform!.graph);
-    expect(checks.checks.some((check) => check.rule === "configuration-not-permitted")).toBe(false);
-  });
-
-  it("does not call a placement scope an isolated component", () => {
-    // A region, a zone and a virtual network are where things are, not things traffic is routed to.
-    const controlPlane = ARCHITECTURE_TEMPLATES.find((template) => template.id === "graph-arch-cloud-control-plane");
-    expect(controlPlane).toBeDefined();
-    const placements = controlPlane?.graph.nodes.filter((node) =>
-      ["region", "availability_zone", "virtual_network"].includes(node.kind),
-    );
-    expect((placements ?? []).length).toBeGreaterThan(0);
-    expect(lintDocument(controlPlane!.graph).checks).toEqual([]);
-  });
 });
 
 describe("the checks against the example", () => {

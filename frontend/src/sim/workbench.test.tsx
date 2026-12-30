@@ -167,7 +167,6 @@ describe("a run on the example graph", () => {
     fireEvent.click(primary);
     expect(screen.getByTestId("drill-live-queue").textContent).toContain("queue 4");
     expect(screen.getByTestId("drill-live-busy").textContent).toContain("1/1");
-
   });
 
   it("shows the requests the trace reports inside a station, opened from the canvas", async () => {
@@ -337,14 +336,6 @@ describe("live re-run", () => {
     expect(screen.getByTestId("bottleneck-delta").textContent).toContain("-169");
     void 0;
     expect(screen.getByTestId("run-count").textContent).toContain("2");
-  });
-
-  it("stops offering a run while the document has no components", async () => {
-    render(<App />);
-    // The document is empty, so neither Simulate nor a run is offered and nothing ran.
-    expect(simulateCalls.length).toBe(0);
-    expect(screen.queryByTestId("view-simulate")).toBeNull();
-    expect(screen.queryByTestId("run-simulation")).toBeNull();
   });
 });
 

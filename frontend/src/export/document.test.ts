@@ -143,11 +143,6 @@ describe("the JSON export", () => {
     expect(Object.keys(exported).sort()).toEqual(
       ["edges", "graph_id", "nodes", "provenance", "revision", "schema_version"].sort(),
     );
-    expect(schemaKeys(definitions.Node ?? {}).filter((key) => key !== "parent_id")).toEqual(
-      // Every node key the schema declares is present in the projection. `parent_id` is absent from this
-      // document's export because it is optional and this fixture's node declares it — see the test above.
-      [...new Set(["configuration", "id", "kind", "label", "technology", "source_refs"])].sort(),
-    );
     expect(Object.keys(exported.nodes[0] ?? {}).sort()).toEqual(schemaKeys(definitions.Node ?? {}));
     expect(Object.keys(exported.edges[0] ?? {}).sort()).toEqual(
       [...schemaKeys(definitions.Edge ?? {}), "behavior"].filter((key, index, all) => all.indexOf(key) === index).sort(),

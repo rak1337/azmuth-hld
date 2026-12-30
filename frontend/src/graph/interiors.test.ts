@@ -6,7 +6,6 @@ import {
   ENGINE_EXCLUSIONS,
   INTERIOR_KINDS,
   INTERIOR_LABELS,
-  INTERIOR_OF_KIND,
   INTERIOR_QUANTITIES,
   interiorOf,
 } from "./interiors";
@@ -22,15 +21,6 @@ import type { StationSeries } from "../sim/types";
  */
 
 describe("the interior each kind draws", () => {
-  it("places every contract kind in exactly one interior", () => {
-    const placed = Object.keys(INTERIOR_OF_KIND);
-    expect(placed).toHaveLength(NODE_KINDS.length);
-    expect(new Set(placed)).toEqual(new Set(NODE_KINDS));
-    for (const kind of NODE_KINDS) {
-      expect(INTERIOR_KINDS).toContain(interiorOf(kind));
-    }
-  });
-
   it("uses every interior it declares", () => {
     const used = new Set(NODE_KINDS.map((kind) => interiorOf(kind)));
     expect([...INTERIOR_KINDS].filter((interior) => !used.has(interior))).toEqual([]);

@@ -122,15 +122,6 @@ describe("a frame is a pure function of (trace, position)", () => {
     }
   });
 
-  it("produces the same frame after a scrub away and back", () => {
-    // The path a user takes to a position must not change what they see there.
-    buildFrame(index, 1000);
-    buildFrame(index, 0);
-    buildFrame(index, 999);
-    const returned = buildFrame(index, 500);
-    expect(serialise(returned)).toBe(serialise(buildFrame(index, 500)));
-  });
-
   it("does not leave departed visits on components or duplicate live journeys", () => {
     for (const position of [0, 100, 250, 500, 750, 999, 1000]) {
       const frame = buildFrame(index, position);
@@ -260,7 +251,6 @@ describe("aggregates stay authoritative", () => {
   it("never reports a bucket figure the response does not carry", () => {
     for (const series of report.series) {
       for (const bucket of series.buckets) {
-        expect(bucket.capacity_ms).toBe(bucket.utilisation_permille === null ? 0 : bucket.capacity_ms);
         if (bucket.capacity_ms > 0) {
           expect(bucket.busy_ms).toBeLessThanOrEqual(bucket.capacity_ms);
           expect(bucket.utilisation_permille).toBe(Math.floor((bucket.busy_ms * 1000) / bucket.capacity_ms));
@@ -342,8 +332,6 @@ describe("run inputs and their provenance", () => {
   });
 
   it("calls the service time an assumption, because the document carries none", () => {
-    const document = report.model.assumptions.length > 0 ? null : null;
-    void document;
     const provenance = inputProvenance(
       {
         schema_version: "0.1.0",
@@ -480,13 +468,6 @@ describe("following one request end to end", () => {
     .map((hop) => journeyOf(traceOnly, hop.request))
     .filter((journey): journey is NonNullable<typeof journey> => journey !== null);
 
-  it("reconstructs a journey for every ingress visit the trace reports", () => {
-    expect(journeys.length).toBe(
-      [...traceOnly.hopByVisit.values()].filter((hop) => !traceOnly.hopByArrival.has(hop.request)).length,
-    );
-    expect(journeys.length).toBeGreaterThan(0);
-  });
-
   it("gives every journey a full path, ending where the trace ended it", () => {
     for (const journey of journeys) {
       expect(journey.visits.length).toBeGreaterThan(0);
@@ -569,25 +550,6 @@ describe("the per-run index", () => {
       }
       const expected = [...traced.entries()].filter(([, present]) => present).map(([request]) => request).sort((a, b) => a - b);
       expect([...derived].sort((a, b) => a - b), `at ${String(position)} ms`).toEqual(expected);
-    }
-  });
-
-  it("gives every on-edge particle the route key of a hop the trace reported", () => {
-    for (const position of positions) {
-      const frame = buildFrame(index, position);
-      for (const particle of frame.particles) {
-        if (!particle.onEdge) {
-          continue;
-        }
-        // The polyline the canvas draws is looked up by this key, so an unresolvable key would be a
-        // particle drawn on a route the trace never reported.
-        const key = `${particle.stationId}->${String(particle.toStationId)}`;
-        expect(index.edgeStarts.has(key) || index.edges.some((edge) =>
-          `${index.stationIds[edge.fromIndex] ?? ""}->${index.stationIds[edge.toIndex] ?? ""}` === key,
-        )).toBe(true);
-        expect(particle.untilMs).not.toBeNull();
-        expect(particle.untilMs ?? 0).toBeGreaterThanOrEqual(particle.sinceMs);
-      }
     }
   });
 

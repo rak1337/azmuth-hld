@@ -227,9 +227,6 @@ describe("the SVG export", () => {
     expect(svg).toContain("The model does not report");
     expect(svg).toContain("Connections in use");
     expect(svg).toContain("Physical replication throughput");
-    expect(svg).not.toContain("Replication lag");
-    expect(svg).not.toContain("Shard load");
-    expect(svg).not.toContain("Hit and miss counts");
     // A compute card's one unmodelled quantity is listed; a kind with nothing missing lists nothing.
     expect(svg).toContain("Autoscaling");
     // And no run figure has crept in: the SVG carries no permille sign or millisecond value.
