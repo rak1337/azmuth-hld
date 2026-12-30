@@ -46,6 +46,9 @@ impl NetworkEngine {
     }
 
     /// Processes exactly one event, returning the latest retained trace event.
+    ///
+    /// `None` means the run stopped, or that no event so far has left a trace: an autoscaler's check before
+    /// the first arrival leaves none. Loop on [`Self::advance`] to run to the end.
     pub fn step(&mut self) -> Option<&TraceEvent> {
         if self.advance() {
             self.trace.back()
@@ -55,7 +58,7 @@ impl NetworkEngine {
     }
 
     /// Processes exactly one event, reporting whether one was processed.
-    pub(super) fn advance(&mut self) -> bool {
+    pub fn advance(&mut self) -> bool {
         if self.stop.is_some() {
             return false;
         }
@@ -90,10 +93,8 @@ impl NetworkEngine {
     }
 
     /// Runs until a stop condition is reached and reports the result.
-    ///
-    /// Like repeated [`Self::step`], it stops once a processed event leaves no retained trace event.
     pub fn run(&mut self) -> SimulationReport {
-        while self.advance() && !self.trace.is_empty() {}
+        while self.advance() {}
         self.report()
     }
 

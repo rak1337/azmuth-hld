@@ -666,6 +666,11 @@ pub enum ModelError {
         /// What is wrong with it.
         reason: &'static str,
     },
+    /// The model derived from the run's workloads failed its audit.
+    WorkloadRefused {
+        /// What the audit found.
+        reason: String,
+    },
 }
 
 impl std::fmt::Display for ModelError {
@@ -707,6 +712,9 @@ impl std::fmt::Display for ModelError {
             Self::TooMuchIngress => formatter.write_str("too many explicit ingress nodes"),
             Self::RunInputOutOfBounds { field, reason } => {
                 write!(formatter, "run input `{field}` {reason}")
+            }
+            Self::WorkloadRefused { reason } => {
+                write!(formatter, "run input `workloads`: {reason}")
             }
         }
     }
@@ -804,6 +812,11 @@ pub struct Network {
     pub run: RunInputs,
     /// Number of edge pairs collapsed by deduplication.
     pub deduplicated_edges: usize,
+    /// Station pairs the document declares a `reads_from` wire for, kept because deduplication keeps only
+    /// the first of two wires between one pair.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub(crate) read_wires: BTreeSet<(usize, usize)>,
     /// Whether an unbounded queue was declared rather than a bounded one.
     pub queue_unbounded: bool,
     /// Whether ingress was derived from in-degree zero rather than named.
@@ -973,11 +986,7 @@ impl Network {
                     if !unique.insert(target)
                         || self.stations[station].kind != "database"
                         || read_group(station).unwrap_or(station) != primary
-                        || !self.routes.iter().any(|route| {
-                            route.from == caller
-                                && route.to == station
-                                && route.relationship == "reads_from"
-                        })
+                        || !self.read_wires.contains(&(caller, station))
                     {
                         return Err("physical query targets must be distinct copies of one group with actual caller reads_from wires".into());
                     }
@@ -1655,7 +1664,16 @@ pub fn validate_run(run: &RunInputs) -> Result<(), ModelError> {
             reason: "must be at least 1 when set; omit it for an unbounded queue",
         });
     }
-    for (_, millis) in &run.service_ms {
+    for (position, (kind, millis)) in run.service_ms.iter().enumerate() {
+        if run.service_ms[..position]
+            .iter()
+            .any(|(earlier, _)| earlier == kind)
+        {
+            return Err(ModelError::RunInputOutOfBounds {
+                field: "service_ms",
+                reason: "names a kind more than once",
+            });
+        }
         let longest = millis.saturating_add(run.jitter_ms);
         if longest > super::MAX_SERVICE_MS {
             return Err(ModelError::RunInputOutOfBounds {
@@ -1840,6 +1858,7 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
     // Derive traffic direction from relationship semantics; preserve document IDs.
     let mut routes: Vec<Route> = Vec::new();
     let mut seen_pairs = BTreeSet::new();
+    let mut read_wires = BTreeSet::new();
     let mut duplicated = 0_usize;
     for edge in &graph.edges {
         let from =
@@ -1862,6 +1881,9 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
             (from, to)
         };
         let request_route = is_request_relationship(edge.relationship);
+        if edge.relationship == Relationship::ReadsFrom {
+            read_wires.insert((from, to));
+        }
         let pair = (
             stations[from].id.clone(),
             stations[to].id.clone(),
@@ -2160,11 +2182,18 @@ pub fn from_graph(graph: Graph, run: RunInputs) -> Result<Network, ModelError> {
         ingress,
         run,
         deduplicated_edges: duplicated,
+        read_wires,
         queue_unbounded,
         ingress_derived,
         assumptions,
     };
-    network.audited().map_err(|_| if network.run.workloads.is_empty() { ModelError::NoIngress } else { ModelError::RunInputOutOfBounds { field: "workloads", reason: "requires unique names, positive timing within the run, and existing directed paths within the hop limit" } })?;
+    network.audited().map_err(|reason| {
+        if network.run.workloads.is_empty() {
+            ModelError::NoIngress
+        } else {
+            ModelError::WorkloadRefused { reason }
+        }
+    })?;
     Ok(network)
 }
 
