@@ -292,8 +292,9 @@ export function placeAnnotations(
     for (const nudge of ANNOTATION_NUDGES) {
       candidates.push({ x: annotation.anchor.x + nudge.x, y: annotation.anchor.y + nudge.y });
     }
-    for (const card of obstacles) {
-      const left = leftOf(annotation.anchor, width, card);
+    // Nearest first, so a label stays by the wire it names rather than beside the first card in the document.
+    const shifts = [...new Set(obstacles.map((card) => leftOf(annotation.anchor, width, card)))].sort((a, b) => b - a);
+    for (const left of shifts) {
       // Never off the drawing: a label the viewer clips is not a label. The padding is the floor.
       if (left >= PADDING / 2) {
         candidates.push({ x: left, y: annotation.anchor.y });
