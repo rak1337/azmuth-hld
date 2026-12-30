@@ -6,7 +6,7 @@ import { ICON_PATHS } from "@azmuth-hld/ui";
 import { exampleGraph } from "../graph/example";
 import { NODE_KIND_ICONS } from "../graph/families";
 import { layeredLayout } from "../graph/layout";
-import { NODE_KINDS, NODE_KIND_LABELS } from "../graph/model";
+import { NODE_KINDS, NODE_KIND_LABELS, RELATIONSHIP_LABELS } from "../graph/model";
 import { exportPositions, LabelTooLongError, annotationBox, documentToSvg, fitLabel, wrapLabel } from "./svg";
 import type { ExportPalette } from "./palette";
 
@@ -26,23 +26,7 @@ import type { ExportPalette } from "./palette";
  */
 
 /** Every relationship label the surface can render, so a card caption is not mistaken for one. */
-const RELATIONSHIP_LABEL_TEXTS: readonly string[] = [
-  "calls",
-  "reads from",
-  "writes to",
-  "publishes to",
-  "consumes from",
-  "routes to",
-  "resolves to",
-  "replicates to",
-  "shards to",
-  "streams to",
-  "indexes",
-  "authenticates with",
-  "observes",
-  "serves from",
-  "embeds into",
-];
+const RELATIONSHIP_LABEL_TEXTS: readonly string[] = Object.values(RELATIONSHIP_LABELS);
 
 const PALETTE: ExportPalette = {
   background: "oklch(0.145 0.014 277)",

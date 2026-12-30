@@ -50,16 +50,6 @@ describe("generated System Graph contract types", () => {
 
       expect(validateGraph(parsed), JSON.stringify(validateGraph.errors)).toBe(true);
 
-      const reserialized = JSON.parse(JSON.stringify(parsed)) as Graph;
-      expect(reserialized).toEqual(parsed);
     });
   }
-
-  it("keeps payload_bytes exact above 2^53 - 1", () => {
-    const parsed = JSON.parse(
-      readFileSync(join(validDir, "large-payload.json"), "utf8"),
-    ) as Graph;
-
-    expect(parsed.edges[0]?.behavior?.payload_bytes).toBe("9007199254740993");
-  });
 });

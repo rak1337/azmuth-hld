@@ -1,5 +1,5 @@
-import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
+import { canvasNode, loadExampleAndRun, openRunPanel } from "./helpers/runs";
 /**
  * UI-003's recorded end-to-end journey, against the running API and engine.
  *
@@ -8,20 +8,9 @@ import { seekPlayback } from "./helpers/playback";
  * configured workbench dev proxy, and it asserts the engine's own figures rather than the surface's
  * opinion of them: `primary` as the bottleneck at 955 per-mille, the covered window, the trace length,
  * the drill-down's bucket table, and the delta after an arrival-interval edit.
- *
- * It also measures the frame rate at every offered playback speed, because criterion 9 requires a
- * recorded reading per speed rather than an assurance.
  */
 
 import { expect, test, type Page } from "@playwright/test";
-
-/** Opens the run panel drawer, where the engine's own figures are read after UI-005. */
-async function openRunPanel(page: Page): Promise<void> {
-  await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
-  await page.getByTestId("open-run").click();
-  await expect(page.getByTestId("run-panel")).toBeVisible();
-}
 
 /** Opens the causal timeline drawer, which UI-005 moved behind the command palette. */
 async function openTimeline(page: Page): Promise<void> {
@@ -32,20 +21,6 @@ async function openTimeline(page: Page): Promise<void> {
 
 /** The example the run is produced from. */
 const EXAMPLE_LABEL = "Primary database";
-
-/** Opens the workbench, loads the example and waits for the engine to answer. */
-async function loadExampleAndRun(page: Page): Promise<void> {
-  await page.goto("/");
-  await loadWebServiceExample(page);
-  await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
-  await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
-}
-
-/** The canvas card for a component, by the label it shows. */
-function canvasNode(page: Page, label: string) {
-  return page.locator(".react-flow__node", { hasText: label }).first();
-}
 
 test.describe("a run becomes something watchable", () => {
   test("runs the example, scrubs it, opens a station and changes a parameter", async ({ page }) => {

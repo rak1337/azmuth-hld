@@ -1,6 +1,6 @@
 import type { CapacityResponse } from "../../src/sim/capacityTypes";
-import { loadWebServiceExample } from "./helpers/templates";
 import { seekPlayback } from "./helpers/playback";
+import { canvasNode, loadExampleAndRun, openRunPanel } from "./helpers/runs";
 import { openWorkbenchCommands } from "./helpers/commands";
 /**
  * UI-004's recorded end-to-end journeys, against the running API and engine.
@@ -29,29 +29,6 @@ async function openPalette(page: Page): Promise<void> {
   await expect(page.getByTestId("canvas-host")).toBeVisible();
   await openWorkbenchCommands(page);
   await expect(page.getByTestId("command-palette")).toBeVisible();
-}
-
-/** Opens the run panel drawer, which is where the engine's own figures are now read. */
-async function openRunPanel(page: Page): Promise<void> {
-  await expect(page.getByTestId("canvas-host")).toBeVisible();
-  await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
-  await page.getByTestId("open-run").click();
-  await expect(page.getByTestId("run-panel")).toBeVisible();
-}
-
-/** Opens the workbench, loads the example and waits for the engine to answer. */
-async function loadExampleAndRun(page: Page): Promise<void> {
-  await page.goto("/");
-  await loadWebServiceExample(page);
-  await page.getByTestId("view-simulate").click();
-  await page.getByTestId("lens-trace").click();
-  await expect(page.getByTestId("overlay-run-badge")).toBeVisible({ timeout: 30_000 });
-}
-
-/** The canvas card for a component, by the label it shows. */
-function canvasNode(page: Page, label: string) {
-  return page.locator(".react-flow__node", { hasText: label }).first();
 }
 
 test.describe("the palette offers the contract's whole vocabulary", () => {

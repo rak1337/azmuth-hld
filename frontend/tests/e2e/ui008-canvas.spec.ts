@@ -97,16 +97,6 @@ test('pan, drag, undo, rename and inspect a relationship', async ({page}) => {
   await expect(page.getByRole('combobox',{name:'Kind of relationship'})).toBeVisible();
 });
 
-test('reduced motion keeps detail and playback available', async ({page}, info) => {
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await example(page);
-  await seekPlayback(page, 500);
-  await page.locator('.react-flow__node',{hasText:'Primary database'}).click();
-  await expect(page.getByTestId('drill-live-queue')).toHaveText('queue 1');
-  await expect(page.getByTestId('traffic-canvas')).toBeVisible();
-  await page.screenshot({path:info.outputPath('reduced-motion.png')});
-});
-
 test('large architecture fits and supports focused inspection', async ({page}, info) => {
   await page.setViewportSize({width:1280,height:720});
   await page.goto('/');

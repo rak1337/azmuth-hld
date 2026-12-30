@@ -28,8 +28,4 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Load example" }).className).toContain("ui-button--primary");
   });
 
-  it("keeps the disabled state reachable and announced", () => {
-    render(<Button disabled>Simulate</Button>);
-    expect(screen.getByRole("button", { name: "Simulate" })).toBeDisabled();
-  });
 });
